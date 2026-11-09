@@ -54,9 +54,14 @@ data/runtime/valentine/material-preview/
 data/runtime/valentine/material-runtime/
 data/runtime/valentine/terrain-material-runtime/
 data/runtime/valentine/terrain-uv-runtime/
-docs/Obsidian/**/Attachments/preview-*.png
-docs/Obsidian/.obsidian/workspace*.json
-docs/Obsidian/.obsidian/plugins/obsidian-local-rest-api/data.json
+# Private workspace and local assets
+/docs/Obsidian/
+/docs/TEMP/
+/docs/local-artifacts/
+/data/processed/
+/apps/client/public/assets/models/
+/apps/client/public/assets/textures/
+/apps/tools/
 tools/rdo_pipeline/.venv/
 __pycache__/
 *.pyc
