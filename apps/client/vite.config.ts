@@ -1,26 +1,11 @@
 import { defineConfig, type ViteDevServer } from 'vite';
-import { createReadStream, existsSync, statSync } from 'node:fs';
-import { extname, resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
+import { createLocalRuntimeMiddleware } from './local-runtime';
 
 /** Only the explicit local preview directories are exposed; raw inputs stay private. */
 function installLocalRuntime(server: Pick<ViteDevServer, 'middlewares'>): void {
-  const mime: Record<string,string>={'.json':'application/json','.glb':'model/gltf-binary','.png':'image/png',
-    '.jpg':'image/jpeg','.webp':'image/webp','.css':'text/css','.woff2':'font/woff2','.txt':'text/plain'};
-  const mount=(url: string,folder: string): void=> {
-    const root=resolve(__dirname,folder);
-    server.middlewares.use(url,(request,response)=> {
-      try {
-        const pathname=decodeURIComponent(new URL(request.url??'/','http://localhost').pathname);
-        const candidate=resolve(root,`.${pathname}`);
-        if(!candidate.startsWith(`${root}${sep}`) || !existsSync(candidate) || !statSync(candidate).isFile()) {
-          response.statusCode=404;response.end('Local preview asset unavailable');return;
-        }
-        response.setHeader('Content-Type',mime[extname(candidate)]??'application/octet-stream');
-        const stream=createReadStream(candidate);
-        stream.on('error',()=>{response.statusCode=500;response.end('Local preview asset unreadable');});
-        stream.pipe(response);
-      } catch {response.statusCode=400;response.end('Invalid local preview path');}
-    });
+  const mount = (url: string, directory: string): void => {
+    server.middlewares.use(url, createLocalRuntimeMiddleware(resolve(__dirname, directory)));
   };
   mount('/runtime/valentine/verified-scene','../../data/runtime/valentine/verified-scene');
   mount('/runtime/valentine/local-preview','../../data/runtime/valentine/local-preview');
@@ -30,22 +15,12 @@ function installLocalRuntime(server: Pick<ViteDevServer, 'middlewares'>): void {
   mount('/runtime/interiors','../../data/runtime/interiors');
   mount('/runtime/minigames/darts','../../data/runtime/minigames/darts');
   mount('/runtime/minigames/poker','../../data/runtime/minigames/poker');
-  const file=(url: string,path: string): void=> {
-    server.middlewares.use(url,(request,response)=> {
-      try {
-        const candidate=resolve(__dirname,path);
-        if(new URL(request.url??'/','http://localhost').pathname!=='/' || !existsSync(candidate)) {
-          response.statusCode=404;response.end('Local preview data unavailable');return;
-        }
-        response.setHeader('Content-Type','application/json');
-        const stream=createReadStream(candidate);
-        stream.on('error',()=>{response.statusCode=500;response.end('Local preview data unreadable');});
-        stream.pipe(response);
-      } catch {response.statusCode=400;response.end('Invalid local preview data path');}
-    });
+  const valentineRuntime = resolve(__dirname, '../../data/runtime/valentine');
+  const file = (url: string, relativePath: string): void => {
+    server.middlewares.use(url, createLocalRuntimeMiddleware(valentineRuntime, relativePath));
   };
-  file('/runtime/valentine/placement-recovery/landmark-source-recovery.json','../../data/runtime/valentine/placement-recovery/landmark-source-recovery.json');
-  file('/runtime/valentine/pois.json','../../data/runtime/valentine/pois.json');
+  file('/runtime/valentine/placement-recovery/landmark-source-recovery.json', 'placement-recovery/landmark-source-recovery.json');
+  file('/runtime/valentine/pois.json', 'pois.json');
 }
 
 export default defineConfig({
