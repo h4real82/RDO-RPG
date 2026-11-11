@@ -74,14 +74,13 @@ Der [Projektstand vom 16.10.2026](docs/Project-Status-2026-10-16.md) bleibt als 
 
 | Stand | Zweck |
 | --- | --- |
-| `main`, lokal `D:/Projects/RDO-RPG` | Bestehender Three.js-/Colyseus-Prototyp; viele zusätzliche lokale Änderungen |
-| [`codex/rdo-restart-foundation`](https://github.com/h4real82/RDO-RPG/tree/codex/rdo-restart-foundation) | Aktive Restart-Implementierung: modularer Client, Weltverträge, Python-Pipeline und Tests |
+| `codex/valentine-livefeedback-access`, lokal `D:/Projects/RDO-RPG` | Aktive Valentine-Entwicklung und Vorschau |
+| [`codex/rdo-restart-foundation`](https://github.com/h4real82/RDO-RPG/tree/codex/rdo-restart-foundation) | Restart-Grundlage mit Weltverträgen, Python-Pipeline und Tests |
 
-Der Restart liegt lokal unter
+Der separate Restart-Worktree liegt unter
 `C:/Users/h4rea/.codex/worktrees/rdo-restart-foundation/RDO-RPG`.
-Sein Branch-Push ist noch kein Merge nach `main`. Die Pipeline-/Client-Tests oben
-beziehen sich auf den Restart. Ein frischer Clone enthält keine lokalen Rohdaten
-oder generierten Runtime-GLBs.
+Die oben genannten Pipeline- und Client-Tests beziehen sich auf den Restart.
+Ein frischer Clone enthält keine lokalen Rohdaten oder generierten Runtime-GLBs.
 
 ## Architektur
 
@@ -99,6 +98,12 @@ oder generierten Runtime-GLBs.
 - `infra`: Caddy und Docker. Deployment wurde in dieser Sitzung nicht neu geprüft.
 
 ## Lokal starten
+
+Für die aktuelle Valentine-Karte folge dem [Runbook zur lokalen Vorschau](docs/runbooks/local-runtime.md).
+Es beschreibt den Vite-Einstieg `map-preview.html`, das lokale Szenenmanifest
+und den historischen Snapshot der CMD-Starter.
+
+Für den allgemeinen Workspace-Start:
 
 Node.js 20+ und die in `package.json` festgelegte pnpm-Version verwenden.
 Im gewünschten Checkout:
