@@ -1131,3 +1131,10 @@ These decisions select the current active checkout as the destination; they do n
 | `??` | `tools/sync_textures_to_client.py` |
 | `??` | `tools/test_player_model_variants.py` |
 | `??` | `tools/validate_content_catalogs.py` |
+
+## Clean checkout validation · 2026-11-13
+
+- Selective commits now include `1c9fa3f1` (runtime dependencies), `ee441046` (building registry and definitions), and `ba76084e` (venue/interior runtime contracts), in addition to the earlier account/input commits listed above.
+- Backup for the latest group: `D:\Projects\RDO-RPG-Backups\2026-11-13-h4r107-venue-interior-dependency-group`.
+- A detached clean validation worktree at `D:\Projects\RDO-RPG-Backups\2026-11-13-h4r107-clean-validation` was advanced to `ba76084e`. `npx pnpm -r build` still fails in the clean client build. Remaining diagnostics include missing Hotel animation/audio helpers, vehicle/ground/start-point modules, Dynamite support, CameraGoal weight typing, runtime callback/API mismatches, and test loader signature mismatches. This is evidence that selective integration is incomplete; do not mark H4R-107 done.
+- The source worktree has substantial unrelated/unverified mixed changes remaining. No broad staging, asset cleanup, or destructive worktree reset was performed.
