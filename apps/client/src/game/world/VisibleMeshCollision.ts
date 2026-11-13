@@ -11,10 +11,14 @@ export class VisibleMeshCollision {
   private readonly candidates = new Map<Group, Candidate>();
   private readonly ray = new Raycaster();
   private readonly origin=new Vector3();private readonly forward=new Vector3();private readonly backward=new Vector3();private readonly hits:Intersection[]=[];
+  private readonly cameraRay = new Raycaster();
+  private readonly cameraDirection = new Vector3();
+  private readonly cameraBoxHit = new Vector3();
+  private readonly cameraHits: Intersection[] = [];
   private sourceMask?: (from:Position,to:Position)=>boolean;
   lastHit: { asset: string; mesh: string } | undefined;
 
-  constructor(){Object.assign(this.ray,{firstHitOnly:true});}
+  constructor(){Object.assign(this.ray,{firstHitOnly:true});Object.assign(this.cameraRay,{firstHitOnly:true});}
   setAuthoredSourceMask(mask:(from:Position,to:Position)=>boolean):void{this.sourceMask=mask;}
 
   add(instance: Group): void {
@@ -32,6 +36,26 @@ export class VisibleMeshCollision {
   }
 
   remove(instance: Group): void { this.candidates.delete(instance); }
+
+  cameraClearance(from: Vector3, to: Vector3): number {
+    const direction = this.cameraDirection.subVectors(to, from);
+    const length = direction.length();
+    if (!Number.isFinite(length) || length === 0) return 0;
+    this.cameraRay.set(from, direction.divideScalar(length));
+    this.cameraRay.far = length;
+    const reaches = (box: Box3) => box.containsPoint(from)
+      || Boolean(this.cameraRay.ray.intersectBox(box, this.cameraBoxHit) && from.distanceTo(this.cameraBoxHit) <= this.cameraRay.far);
+    for (const { bounds, meshes } of this.candidates.values()) {
+      if (!reaches(bounds)) continue;
+      for (const { mesh, bounds: part } of meshes) {
+        if (!reaches(part)) continue;
+        this.cameraHits.length = 0;
+        const [hit] = this.cameraRay.intersectObject(mesh, false, this.cameraHits);
+        if (hit) this.cameraRay.far = Math.min(this.cameraRay.far, hit.distance);
+      }
+    }
+    return this.cameraRay.far < length ? Math.max(0, this.cameraRay.far - .14) : length;
+  }
 
   /** Stationary recovery validation. Bounds only reject distant meshes; triangles decide contact. */
   overlapsBody(position: Position): boolean {
@@ -77,7 +101,7 @@ export class VisibleMeshCollision {
     return false;
   }
 
-  blocksTransition(from: Position, to: Position): boolean {
+  blocksTransition(from: Position, to: Position, occupiedSeat?: Mesh): boolean {
     this.lastHit = undefined;
     const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
     const horizontalLength = Math.hypot(dx, dz), length = Math.hypot(dx, dy, dz);
@@ -94,6 +118,7 @@ export class VisibleMeshCollision {
       if (Math.max(from.x, to.x) + 0.25 < bounds.min.x || Math.min(from.x, to.x) - 0.25 > bounds.max.x
         || Math.max(from.z, to.z) + 0.25 < bounds.min.z || Math.min(from.z, to.z) - 0.25 > bounds.max.z) continue;
       for (const { mesh, bounds: part } of meshes) {
+        if (mesh === occupiedSeat) continue;
         if (part.max.y < Math.min(from.y, to.y) + 0.35 || part.min.y > Math.max(from.y, to.y) + 1.55) continue;
         if (Math.max(from.x, to.x) + 0.25 < part.min.x || Math.min(from.x, to.x) - 0.25 > part.max.x
           || Math.max(from.z, to.z) + 0.25 < part.min.z || Math.min(from.z, to.z) - 0.25 > part.max.z) continue;

@@ -7,6 +7,7 @@ export interface HotelGuestDialogCallbacks {
   onChanged?: () => void;
   onMinigame?: (gameId: string, variantId?: string) => void;
   onWettsaufen?: () => void;
+  onScene?: (scene: 'room' | 'robbery' | 'saloon') => boolean;
   onClose?: () => void;
 }
 
@@ -38,8 +39,32 @@ export class HotelGuestDialog {
       this.callbacks.onClose?.();
     }));
     d.panel.dataset.venue = 'hotel_guest';
-    this.renderMain(d);
+    if (this.callbacks.onScene) this.renderLobby(d);
+    else this.renderMain(d);
     return d;
+  }
+
+  private renderLobby(dialog: VenueDialog): void {
+    text('p', '„Die Postkutsche hat mich bis nach Valentine gebracht. Leistest du mir Gesellschaft, Cowboy?“', dialog.content);
+    const actions = [
+      ['room', 'Gemeinsam aufs Zimmer gehen'],
+      ['robbery', 'Hotel überfallen'],
+      ['saloon', 'Etwas trinken gehen'],
+    ] as const;
+    for (const [scene, label] of actions) {
+      dialog.button(label, () => {
+        try {
+          if (!dialog.isOpen) return;
+          if (this.callbacks.onScene?.(scene)) dialog.close();
+          else dialog.status.textContent = 'Das geht gerade nicht.';
+        } catch (error) {
+          dialog.status.textContent = 'Die Aktion konnte nicht gestartet werden.';
+          console.error('Could not start hotel scene.', error);
+        }
+      });
+    }
+    dialog.button('Spielorte in Valentine', () => this.renderMinigamesGuide(dialog));
+    dialog.button('Tonika ansehen', () => this.renderTonicShop(dialog));
   }
 
   // --- Step 1: Main Greeting ---
@@ -348,7 +373,7 @@ export class HotelGuestDialog {
     `;
     d.content.append(box);
 
-    const btnBack = d.button('Verstanden, danke für den Tipp!', () => this.renderOtherOptions(d));
+    const btnBack = d.button('Verstanden, danke für den Tipp!', () => this.callbacks.onScene ? this.renderLobby(d) : this.renderOtherOptions(d));
     btnBack.className = 'rdo-venue__order-btn';
   }
 
@@ -454,7 +479,7 @@ export class HotelGuestDialog {
 
     d.content.append(grid);
 
-    const btnBack = d.button('Zurück zur Auswahl', () => this.renderOtherOptions(d));
+    const btnBack = d.button('Zurück zur Auswahl', () => this.callbacks.onScene ? this.renderLobby(d) : this.renderOtherOptions(d));
     btnBack.className = 'rdo-venue__order-btn';
   }
 
@@ -515,3 +540,4 @@ export class HotelGuestDialog {
     btnClose.className = 'rdo-venue__order-btn';
   }
 }
+

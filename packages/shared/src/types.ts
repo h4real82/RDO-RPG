@@ -24,7 +24,27 @@ export interface AttackMessage {
   direction?: Direction;
 }
 
+export interface ModerationReportPayload {
+  targetSessionId: string;
+  targetUsername?: string;
+  reason: string;
+  messageId?: string;
+  details?: string;
+}
+
+export interface ModerationActionPayload {
+  action: 'mute' | 'unmute' | 'kick' | 'delete_message' | 'promote' | 'demote' | 'transfer_host';
+  targetSessionId: string;
+  durationSeconds?: number;
+  reason?: string;
+  messageId?: string;
+}
+
 export interface ChatMessagePayload {
+  id?: string;
+  sender?: string;
+  senderRole?: string;
+  senderSessionId?: string;
   message: string;
 }
 
@@ -73,7 +93,7 @@ export interface MapData {
 export interface POIDefinition {
   id: string;
   name: string;
-  category: 'saloon' | 'sheriff' | 'store' | 'doctor' | 'stable' | 'travel' | 'church' | 'station';
+  category: 'saloon' | 'sheriff' | 'store' | 'doctor' | 'stable' | 'travel' | 'church' | 'station' | 'station_master' | 'station_info';
   x: number;
   y: number;
   radius: number;
