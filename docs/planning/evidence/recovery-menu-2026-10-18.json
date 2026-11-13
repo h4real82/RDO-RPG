@@ -1,0 +1,86 @@
+{
+  "createdUtc": "2026-10-17T23:01:03.416317+00:00",
+  "issues": [
+    "H4R-84",
+    "H4R-85"
+  ],
+  "implementationWorktree": "C:/Users/h4rea/.codex/worktrees/rdo-restart-foundation/RDO-RPG",
+  "branch": "codex/rdo-restart-foundation",
+  "scope": "Local solo recovery and menu feedback only",
+  "clientTests": 97,
+  "clientTestFiles": 23,
+  "independentReview": {
+    "focusedTests": 31,
+    "focusedFiles": 6,
+    "buildExit": 0,
+    "unresolvedFindings": 0,
+    "fixedFinding": "P2: require complete neighbourhood after partial obstacle load failure"
+  },
+  "build": {
+    "restartExit": 0,
+    "mainExit": 0
+  },
+  "scene": {
+    "sha256": "4823c2651fb5715573fa3582807734f07abf36186113731a77a99cc7def43be8",
+    "unchanged": true,
+    "placements": 150,
+    "terrain": 25
+  },
+  "feedbackOriginalSha256": "956e1098d1929d2b354140bca01fa52b459fc16e0fbac307bfd36ba738280f90",
+  "reports": [
+    {
+      "path": "data/runtime/valentine/test-artifacts/app-concept/report.json",
+      "startedUtc": "2026-10-17T22:52:37.891Z",
+      "passed": true,
+      "errors": 0,
+      "cases": null,
+      "sha256": "4eb6826356fa1c2b724a2fdd2f444d9b788ce6d5d97c4899f87524cde65b1881"
+    },
+    {
+      "path": "data/runtime/valentine/test-artifacts/road-recovery/review-green-report.json",
+      "startedUtc": "2026-10-17T22:57:12.878Z",
+      "passed": true,
+      "errors": 0,
+      "cases": 2,
+      "sha256": "3ff798624ffcc52dfa5943e27e88e601c39fbd819841b4c2fada4718cc55d3dd"
+    },
+    {
+      "path": "data/runtime/valentine/test-artifacts/frontier-feedback/production-report.json",
+      "startedUtc": "2026-10-17T22:58:00.376Z",
+      "passed": true,
+      "errors": 0,
+      "cases": null,
+      "sha256": "ad788ebd8335bba1473e475a591c7e359098f866bd96babb9c5c7cbd70b7cbee"
+    },
+    {
+      "path": "data/runtime/valentine/test-artifacts/frontier-shell/recovery-final-report.json",
+      "startedUtc": "2026-10-17T22:58:06.101Z",
+      "passed": true,
+      "errors": 0,
+      "cases": 2,
+      "sha256": "c13d83b7f24c59d8346d284a38779ac17b3eee056c61e0b78bb1cff4f51af1bb"
+    },
+    {
+      "path": "data/runtime/valentine/test-artifacts/frontier-layout/recovery-final-report.json",
+      "startedUtc": "2026-10-17T22:58:03.476Z",
+      "passed": true,
+      "errors": 0,
+      "cases": null,
+      "sha256": "5ab43f645798e7c2f3fe3a48b677617ecc1931d3ee1c2f94654c2a4ba1998b3f"
+    },
+    {
+      "path": "data/runtime/valentine/test-artifacts/input-guards/recovery-final-report.json",
+      "startedUtc": "2026-10-17T22:59:06.307Z",
+      "passed": true,
+      "errors": 0,
+      "cases": 12,
+      "sha256": "0abecd7eaa725185ab804d645c41cd030883997acbeab03fa060e14898e20362"
+    }
+  ],
+  "scopeLimits": [
+    "10-cycle lifecycle passed before readiness-only fix; recovery, production3cycles and guards12 repeated after it",
+    "Controlled DEV unsupported location is not a reproduction of the user original stuck location",
+    "No whole-route, generic collision repair, multiplayer, wallet or interior acceptance",
+    "Original Stitch saloon background remains unavailable; CSS atmosphere is a documented approximation"
+  ]
+}

@@ -1,0 +1,1629 @@
+{
+  "catalog": {
+    "scope": "64 HD drawable names read from full user OpenIV archive screenshots; not generated map geometry or proof of resource delivery",
+    "archive": "RDR 2 > levels_5.rpf > levels > rdr3 > terrain > jklm_07_10 > l_09_.rpf",
+    "screenshots": [
+      {
+        "path": "D:\\Projects\\RDO-RPG\\docs\\TEMP\\User-Intake\\OpenIV-Boundary-Identifikation\\OpenIV_YYSUh6sEfn.png",
+        "sha256": "274546537b683efc1807aca58ff7e978608777dce96d12637f5374eabc54ebcc"
+      },
+      {
+        "path": "D:\\Projects\\RDO-RPG\\docs\\TEMP\\User-Intake\\OpenIV-Boundary-Identifikation\\OpenIV_sAmHImmJhj.png",
+        "sha256": "4c62c297d04bf108b1b787123bbf85b8e59a206f2490907a3b26dfefee5b332e"
+      }
+    ],
+    "entries": [
+      {
+        "originalFilename": "l_09__hd_0_-1_-1.ydr",
+        "model": "l_09__hd_0_-1_-1",
+        "archetypeHash": "0x4fc8de59",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-1_-2.ydr",
+        "model": "l_09__hd_0_-1_-2",
+        "archetypeHash": "0x3e8b3bde",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-1_-3.ydr",
+        "model": "l_09__hd_0_-1_-3",
+        "archetypeHash": "0x63648590",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-1_-4.ydr",
+        "model": "l_09__hd_0_-1_-4",
+        "archetypeHash": "0x5149e15b",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-1_0.ydr",
+        "model": "l_09__hd_0_-1_0",
+        "archetypeHash": "0xd0d8dc70",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-1_1.ydr",
+        "model": "l_09__hd_0_-1_1",
+        "archetypeHash": "0xdf2178fd",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-1_2.ydr",
+        "model": "l_09__hd_0_-1_2",
+        "archetypeHash": "0xd0a3dc02",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-1_3.ydr",
+        "model": "l_09__hd_0_-1_3",
+        "archetypeHash": "0x7b8d31d6",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-2_-1.ydr",
+        "model": "l_09__hd_0_-2_-1",
+        "archetypeHash": "0x9cbbce09",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-2_-2.ydr",
+        "model": "l_09__hd_0_-2_-2",
+        "archetypeHash": "0x4abdaa12",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-2_-3.ydr",
+        "model": "l_09__hd_0_-2_-3",
+        "archetypeHash": "0x7cfe8e8f",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-2_-4.ydr",
+        "model": "l_09__hd_0_-2_-4",
+        "archetypeHash": "0xaaf36a78",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-2_0.ydr",
+        "model": "l_09__hd_0_-2_0",
+        "archetypeHash": "0x12205fa7",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-2_1.ydr",
+        "model": "l_09__hd_0_-2_1",
+        "archetypeHash": "0x48064b72",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-2_2.ydr",
+        "model": "l_09__hd_0_-2_2",
+        "archetypeHash": "0xee4497f0",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-2_3.ydr",
+        "model": "l_09__hd_0_-2_3",
+        "archetypeHash": "0x21e3ff36",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-3_-1.ydr",
+        "model": "l_09__hd_0_-3_-1",
+        "archetypeHash": "0xde4b7d97",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-3_-2.ydr",
+        "model": "l_09__hd_0_-3_-2",
+        "archetypeHash": "0xcc05d90c",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-3_-3.ydr",
+        "model": "l_09__hd_0_-3_-3",
+        "archetypeHash": "0xf2a5265a",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-3_-4.ydr",
+        "model": "l_09__hd_0_-3_-4",
+        "archetypeHash": "0xe0ea82e5",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-3_0.ydr",
+        "model": "l_09__hd_0_-3_0",
+        "archetypeHash": "0xe4fc50d7",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-3_1.ydr",
+        "model": "l_09__hd_0_-3_1",
+        "archetypeHash": "0xf6a5f42a",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-3_2.ydr",
+        "model": "l_09__hd_0_-3_2",
+        "archetypeHash": "0x345a6f92",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-3_3.ydr",
+        "model": "l_09__hd_0_-3_3",
+        "archetypeHash": "0xd628b330",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-4_-1.ydr",
+        "model": "l_09__hd_0_-4_-1",
+        "archetypeHash": "0x3e1128c7",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-4_-2.ydr",
+        "model": "l_09__hd_0_-4_-2",
+        "archetypeHash": "0x63d87455",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-4_-3.ydr",
+        "model": "l_09__hd_0_-4_-3",
+        "archetypeHash": "0x8ac04228",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-4_-4.ydr",
+        "model": "l_09__hd_0_-4_-4",
+        "archetypeHash": "0xc052ad4c",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-4_0.ydr",
+        "model": "l_09__hd_0_-4_0",
+        "archetypeHash": "0x4d81fc6c",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-4_1.ydr",
+        "model": "l_09__hd_0_-4_1",
+        "archetypeHash": "0x3f3c5fe1",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-4_2.ydr",
+        "model": "l_09__hd_0_-4_2",
+        "archetypeHash": "0x28953293",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_-4_3.ydr",
+        "model": "l_09__hd_0_-4_3",
+        "archetypeHash": "0x1a5a961e",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_0_-1.ydr",
+        "model": "l_09__hd_0_0_-1",
+        "archetypeHash": "0x095e97a2",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_0_-2.ydr",
+        "model": "l_09__hd_0_0_-2",
+        "archetypeHash": "0x171d331f",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_0_-3.ydr",
+        "model": "l_09__hd_0_0_-3",
+        "archetypeHash": "0x73d5ec8f",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_0_-4.ydr",
+        "model": "l_09__hd_0_0_-4",
+        "archetypeHash": "0x419b081a",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_0_0.ydr",
+        "model": "l_09__hd_0_0_0",
+        "archetypeHash": "0x7f5c1633",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_0_1.ydr",
+        "model": "l_09__hd_0_0_1",
+        "archetypeHash": "0xed677244",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_0_2.ydr",
+        "model": "l_09__hd_0_0_2",
+        "archetypeHash": "0x4e5eb435",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_0_3.ydr",
+        "model": "l_09__hd_0_0_3",
+        "archetypeHash": "0x44239fbf",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_1_-1.ydr",
+        "model": "l_09__hd_0_1_-1",
+        "archetypeHash": "0x3f6518fd",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_1_-2.ydr",
+        "model": "l_09__hd_0_1_-2",
+        "archetypeHash": "0x874828c2",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_1_-3.ydr",
+        "model": "l_09__hd_0_1_-3",
+        "archetypeHash": "0xd53bc4a8",
+        "screenshot": "OpenIV_YYSUh6sEfn.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_1_-4.ydr",
+        "model": "l_09__hd_0_1_-4",
+        "archetypeHash": "0xaa196e64",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_1_0.ydr",
+        "model": "l_09__hd_0_1_0",
+        "archetypeHash": "0x1d762078",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_1_1.ydr",
+        "model": "l_09__hd_0_1_1",
+        "archetypeHash": "0x13a40cd4",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_1_2.ydr",
+        "model": "l_09__hd_0_1_2",
+        "archetypeHash": "0x492877dc",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_1_3.ydr",
+        "model": "l_09__hd_0_1_3",
+        "archetypeHash": "0x36ead361",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_2_-1.ydr",
+        "model": "l_09__hd_0_2_-1",
+        "archetypeHash": "0xa88fdde1",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_2_-2.ydr",
+        "model": "l_09__hd_0_2_-2",
+        "archetypeHash": "0xcaeb2297",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_2_-3.ydr",
+        "model": "l_09__hd_0_2_-3",
+        "archetypeHash": "0xbd238708",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_2_-4.ydr",
+        "model": "l_09__hd_0_2_-4",
+        "archetypeHash": "0xef75ebac",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_2_0.ydr",
+        "model": "l_09__hd_0_2_0",
+        "archetypeHash": "0x75dc7464",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_2_1.ydr",
+        "model": "l_09__hd_0_2_1",
+        "archetypeHash": "0x2c1c60e1",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_2_2.ydr",
+        "model": "l_09__hd_0_2_2",
+        "archetypeHash": "0x22524d4d",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_2_3.ydr",
+        "model": "l_09__hd_0_2_3",
+        "archetypeHash": "0x48a019ec",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_3_-1.ydr",
+        "model": "l_09__hd_0_3_-1",
+        "archetypeHash": "0xa8150e5f",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_3_-2.ydr",
+        "model": "l_09__hd_0_3_-2",
+        "archetypeHash": "0xb4eda810",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_3_-3.ydr",
+        "model": "l_09__hd_0_3_-3",
+        "archetypeHash": "0xc3b7c5a4",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_3_-4.ydr",
+        "model": "l_09__hd_0_3_-4",
+        "archetypeHash": "0xf0ba1fa8",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_3_0.ydr",
+        "model": "l_09__hd_0_3_0",
+        "archetypeHash": "0xad046658",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_3_1.ydr",
+        "model": "l_09__hd_0_3_1",
+        "archetypeHash": "0x2a2ae0a3",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_3_2.ydr",
+        "model": "l_09__hd_0_3_2",
+        "archetypeHash": "0x1cc045ce",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      },
+      {
+        "originalFilename": "l_09__hd_0_3_3.ydr",
+        "model": "l_09__hd_0_3_3",
+        "archetypeHash": "0x47ca9be2",
+        "screenshot": "OpenIV_sAmHImmJhj.png"
+      }
+    ]
+  },
+  "matchedRelevant": 55,
+  "missingKnown": 33,
+  "candidates": [
+    {
+      "archetypeHash": "0x63648590",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 26,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -416.0,
+        736.0037,
+        112.9207
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -448.0,
+        "maxX": -384.0,
+        "minZ": -768.00736,
+        "maxZ": -704.00004
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-1_-3.ydr",
+      "model": "l_09__hd_0_-1_-3",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x5149e15b",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 27,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -480.0,
+        736.0,
+        109.179
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -512.0,
+        "maxX": -448.0,
+        "minZ": -768.0,
+        "maxZ": -704.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-1_-4.ydr",
+      "model": "l_09__hd_0_-1_-4",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xdf2178fd",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 29,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -160.0,
+        736.0,
+        125.456
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -192.0,
+        "maxX": -128.0,
+        "minZ": -768.0,
+        "maxZ": -704.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-1_1.ydr",
+      "model": "l_09__hd_0_-1_1",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xd0a3dc02",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 30,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -96.0,
+        736.0,
+        135.1107
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -128.0,
+        "maxX": -64.0,
+        "minZ": -768.0,
+        "maxZ": -704.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-1_2.ydr",
+      "model": "l_09__hd_0_-1_2",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xaaf36a78",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 35,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -479.9954,
+        672.001,
+        106.4014
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -512.00004,
+        "maxX": -447.99076,
+        "minZ": -704.01369,
+        "maxZ": -639.9883
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-2_-4.ydr",
+      "model": "l_09__hd_0_-2_-4",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xee4497f0",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 38,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -95.99463,
+        671.9944,
+        117.5433
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -128.0,
+        "maxX": -63.98926,
+        "minZ": -704.00002,
+        "maxZ": -639.98878
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-2_2.ydr",
+      "model": "l_09__hd_0_-2_2",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xcc05d90c",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 41,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -352.0005,
+        607.9998,
+        106.8406
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -384.00099,
+        "maxX": -320.00001,
+        "minZ": -640.00004,
+        "maxZ": -575.99956
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-3_-2.ydr",
+      "model": "l_09__hd_0_-3_-2",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xf2a5265a",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 42,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -415.9966,
+        608.0007,
+        107.4094
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -448.00002,
+        "maxX": -383.99318,
+        "minZ": -640.00192,
+        "maxZ": -575.99948
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-3_-3.ydr",
+      "model": "l_09__hd_0_-3_-3",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xe0ea82e5",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 43,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -479.9968,
+        608.0,
+        105.9775
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -511.99997,
+        "maxX": -447.99363,
+        "minZ": -640.0,
+        "maxZ": -576.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-3_-4.ydr",
+      "model": "l_09__hd_0_-3_-4",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x345a6f92",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 46,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -96.0,
+        608.0,
+        116.9503
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -128.0,
+        "maxX": -64.0,
+        "minZ": -640.0,
+        "maxZ": -576.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-3_2.ydr",
+      "model": "l_09__hd_0_-3_2",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x3e1128c7",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 48,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -288.0,
+        544.0,
+        97.64792
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -320.0,
+        "maxX": -256.0,
+        "minZ": -576.0,
+        "maxZ": -512.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-4_-1.ydr",
+      "model": "l_09__hd_0_-4_-1",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x63d87455",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 49,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -352.0,
+        544.0,
+        98.33809
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -384.0,
+        "maxX": -320.0,
+        "minZ": -576.0,
+        "maxZ": -512.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-4_-2.ydr",
+      "model": "l_09__hd_0_-4_-2",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x8ac04228",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 50,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -416.0,
+        544.0,
+        101.048
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -448.0,
+        "maxX": -384.0,
+        "minZ": -576.0,
+        "maxZ": -512.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-4_-3.ydr",
+      "model": "l_09__hd_0_-4_-3",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xc052ad4c",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 51,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -480.0,
+        544.0,
+        101.3987
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -512.0,
+        "maxX": -448.0,
+        "minZ": -576.0,
+        "maxZ": -512.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-4_-4.ydr",
+      "model": "l_09__hd_0_-4_-4",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x4d81fc6c",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 52,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -223.9976,
+        544.0,
+        103.842
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -256.00883,
+        "maxX": -191.98637,
+        "minZ": -576.0,
+        "maxZ": -512.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-4_0.ydr",
+      "model": "l_09__hd_0_-4_0",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x3f3c5fe1",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 53,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -160.0066,
+        544.0,
+        109.1474
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -192.01319,
+        "maxX": -128.00001,
+        "minZ": -576.0,
+        "maxZ": -512.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-4_1.ydr",
+      "model": "l_09__hd_0_-4_1",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x28953293",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 54,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -95.99732,
+        544.0049,
+        118.6088
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -128.0,
+        "maxX": -63.99464,
+        "minZ": -576.00978,
+        "maxZ": -512.00002
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_-4_2.ydr",
+      "model": "l_09__hd_0_-4_2",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x73d5ec8f",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 58,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -415.9963,
+        800.0,
+        114.9611
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -447.99996,
+        "maxX": -383.99264,
+        "minZ": -832.0,
+        "maxZ": -768.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_0_-3.ydr",
+      "model": "l_09__hd_0_0_-3",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x419b081a",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 59,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -480.0,
+        800.0,
+        105.527
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -512.0,
+        "maxX": -448.0,
+        "minZ": -832.0,
+        "maxZ": -768.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_0_-4.ydr",
+      "model": "l_09__hd_0_0_-4",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xed677244",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 61,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -160.0049,
+        799.9971,
+        135.7665
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -192.00978,
+        "maxX": -128.00002,
+        "minZ": -832.00442,
+        "maxZ": -767.98978
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_0_1.ydr",
+      "model": "l_09__hd_0_0_1",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x4e5eb435",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 62,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -95.99341,
+        800.0031,
+        161.0541
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -128.0,
+        "maxX": -63.98682,
+        "minZ": -832.00627,
+        "maxZ": -767.99993
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_0_2.ydr",
+      "model": "l_09__hd_0_0_2",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x874828c2",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 65,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -352.0,
+        863.9949,
+        115.8353
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -384.0,
+        "maxX": -320.0,
+        "minZ": -896.00003,
+        "maxZ": -831.98977
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_1_-2.ydr",
+      "model": "l_09__hd_0_1_-2",
+      "screenshot": "OpenIV_YYSUh6sEfn.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xaa196e64",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 67,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -479.9932,
+        864.0046,
+        105.6386
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -512.00004,
+        "maxX": -447.98636,
+        "minZ": -896.01315,
+        "maxZ": -831.99605
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_1_-4.ydr",
+      "model": "l_09__hd_0_1_-4",
+      "screenshot": "OpenIV_sAmHImmJhj.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x1d762078",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 68,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -223.998,
+        863.9988,
+        130.6514
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -256.00581,
+        "maxX": -191.99019,
+        "minZ": -896.01076,
+        "maxZ": -831.98684
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_1_0.ydr",
+      "model": "l_09__hd_0_1_0",
+      "screenshot": "OpenIV_sAmHImmJhj.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x13a40cd4",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 69,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -160.0,
+        864.0,
+        149.7643
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -192.0,
+        "maxX": -128.0,
+        "minZ": -896.0,
+        "maxZ": -832.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_1_1.ydr",
+      "model": "l_09__hd_0_1_1",
+      "screenshot": "OpenIV_sAmHImmJhj.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x492877dc",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 70,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -95.99512,
+        864.0049,
+        178.8916
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -128.0,
+        "maxX": -63.99024,
+        "minZ": -896.0132,
+        "maxZ": -831.9966
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_1_2.ydr",
+      "model": "l_09__hd_0_1_2",
+      "screenshot": "OpenIV_sAmHImmJhj.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xef75ebac",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 75,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -479.9932,
+        927.9993,
+        99.90698
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -512.00004,
+        "maxX": -447.98636,
+        "minZ": -960.00345,
+        "maxZ": -895.99515
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_2_-4.ydr",
+      "model": "l_09__hd_0_2_-4",
+      "screenshot": "OpenIV_sAmHImmJhj.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x2c1c60e1",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 77,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -160.0,
+        928.0,
+        154.3264
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -192.0,
+        "maxX": -128.0,
+        "minZ": -960.0,
+        "maxZ": -896.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_2_1.ydr",
+      "model": "l_09__hd_0_2_1",
+      "screenshot": "OpenIV_sAmHImmJhj.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x22524d4d",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 78,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -96.0,
+        928.0007,
+        182.1065
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -128.0,
+        "maxX": -64.0,
+        "minZ": -960.01315,
+        "maxZ": -895.98825
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_2_2.ydr",
+      "model": "l_09__hd_0_2_2",
+      "screenshot": "OpenIV_sAmHImmJhj.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xb4eda810",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 81,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -352.0,
+        992.0,
+        120.1156
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -384.0,
+        "maxX": -320.0,
+        "minZ": -1024.0,
+        "maxZ": -960.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_3_-2.ydr",
+      "model": "l_09__hd_0_3_-2",
+      "screenshot": "OpenIV_sAmHImmJhj.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xc3b7c5a4",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 82,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -416.0,
+        991.9931,
+        105.6955
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -448.0,
+        "maxX": -384.0,
+        "minZ": -1023.99994,
+        "maxZ": -959.98626
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_3_-3.ydr",
+      "model": "l_09__hd_0_3_-3",
+      "screenshot": "OpenIV_sAmHImmJhj.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0xf0ba1fa8",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 83,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -480.0,
+        992.0,
+        95.97524
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -512.0,
+        "maxX": -448.0,
+        "minZ": -1024.0,
+        "maxZ": -960.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_3_-4.ydr",
+      "model": "l_09__hd_0_3_-4",
+      "screenshot": "OpenIV_sAmHImmJhj.png",
+      "requiredBy": []
+    },
+    {
+      "archetypeHash": "0x2a2ae0a3",
+      "modelName": null,
+      "resourcePresent": false,
+      "sourceYmap": "l_09__strm_0_ymap.xml",
+      "entityIndex": 85,
+      "sourceYtyp": "jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+      "gamePosition": [
+        -160.0,
+        992.0,
+        151.1323
+      ],
+      "gameRotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "gameScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds": {
+        "minX": -192.0,
+        "maxX": -128.0,
+        "minZ": -1024.0,
+        "maxZ": -960.0
+      },
+      "runtimePresent": false,
+      "flag": "[FLAG: Data Missing]",
+      "missing": "original filename and visible drawable export",
+      "originalFilename": "l_09__hd_0_3_1.ydr",
+      "model": "l_09__hd_0_3_1",
+      "screenshot": "OpenIV_sAmHImmJhj.png",
+      "requiredBy": []
+    }
+  ],
+  "snapshotStage": "Historical Batch07 catalog matching before the three Batch08 deliveries. Missing flags/counts are acquisition state at that time, not current filename uncertainty.",
+  "currentEvidence": "docs/Valentine-Terrain-Batch08-2026-10-17.json"
+}

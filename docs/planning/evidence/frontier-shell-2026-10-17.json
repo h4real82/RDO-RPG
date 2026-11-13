@@ -1,0 +1,112 @@
+{
+  "completedAtUtc": "2026-10-17T22:26:48.997607+00:00",
+  "completedLocalDate": "2026-10-18",
+  "issue": "H4R-60",
+  "worktree": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG",
+  "branch": "codex/rdo-restart-foundation",
+  "selectedStitchScreen": "3685448016174192a49f29d4d05186f2",
+  "htmlSha256": "865db5325ad906148bf4e71ee4df6fc0405453be137bfd3f6c75c92c2fe7d91c",
+  "tests": {
+    "production": {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\frontier-shell\\final-report.json",
+      "sha256": "0b4889c952e015c286561aa6f3e5ac72737934cb02ff3a3bc8c33f728707342b",
+      "timestamp": "2026-10-17T22:23:47.442Z",
+      "passed": true,
+      "errors": [],
+      "caseCount": 2,
+      "cycles": 3
+    },
+    "layoutAndMobileFocus": {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\frontier-layout\\focus-green-report.json",
+      "sha256": "a1662ba4e470bd453d22ba9e6320f66c301fce4f8d6820e3cf1d0341361cb198",
+      "timestamp": "2026-10-17T22:23:16.060Z",
+      "passed": true,
+      "errors": [],
+      "caseCount": 0,
+      "cycles": null
+    },
+    "tenSessionCycles": {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\app-concept\\report.json",
+      "sha256": "2f7160c4ddff4ee702abda213f995ea7cbd3668e47a6629196ba8b44c8994ff9",
+      "timestamp": "2026-10-17T20:14:45.343Z",
+      "passed": true,
+      "errors": [],
+      "caseCount": 0,
+      "cycles": 10
+    },
+    "inputGuards": {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\input-guards\\final-report.json",
+      "sha256": "0f18f8c6aeb526e1b62c453f6b8538e98d1673f59aeab43409606a2648f6f47b",
+      "timestamp": "2026-10-17T22:24:59.252Z",
+      "passed": true,
+      "errors": [],
+      "caseCount": 12,
+      "cycles": null
+    },
+    "previewHttp": {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\stitch-intake-2026-10-17\\preview-http-report.json",
+      "sha256": "400040e6fb6239d6a91044f6d6fc38b2ca74b6c729b501aa01c994845d9c47ad",
+      "timestamp": "2026-10-17T22:25:09.306Z",
+      "passed": true,
+      "errors": [],
+      "caseCount": 0,
+      "cycles": null
+    }
+  },
+  "clientTests": {
+    "passed": 86,
+    "files": 21
+  },
+  "pipelineTests": {
+    "passed": 145
+  },
+  "mandatoryBuild": {
+    "mainExitCode": 0,
+    "restartExitCode": 0
+  },
+  "listenerAudit": {
+    "reachableModules": 28,
+    "directSites": 11,
+    "delegatedSites": 17
+  },
+  "assetHashesVerified": 9,
+  "terrain": {
+    "placements": 150,
+    "terrainTiles": 25,
+    "priorPlacementsUnchanged": 147,
+    "priorUniqueAssetsUnchanged": 143,
+    "sourceBoundsMissing": 39,
+    "knownNamesMissingResources": 30,
+    "unknownNames": 9,
+    "groundSamples": 1657,
+    "groundHits": 1009,
+    "groundMissing": 648
+  },
+  "implementationSha256": {
+    "apps/client/src/main.ts": "5b96ed7cfc595cfb6826bec98544fd30b238f2a56933544f5d79a48d04ba0872",
+    "apps/client/src/app/AppShell.ts": "e031115dec478484c65a62587b759de8ac9761711c4062d76ec515f72dd1db90",
+    "apps/client/src/app/AppShell.css": "bb659cfb7f36905989baebbe9cd1434ac0c45ea61d5800bed36ceb2be3d22570",
+    "apps/client/src/game/ValentineRuntime.ts": "8449f4c5a06a8d95b55fe7f1197353bde1c894485318dfa572b4250465afcfe8",
+    "apps/client/src/game/presentation/Hud.ts": "8c93967360a99ce0bd1b97afc480980874e3fe66b976fe376e6bec17fe980e3b",
+    "apps/client/vite.config.ts": "5ab5a685611daefce10a6b0d001a891be453fae5543ff0baad51ebf7d1b379fd",
+    "apps/client/index.html": "7cef6490b83fedfda9546c8baf49bf4f319dacde39bc7c335c02c4dbead7282b"
+  },
+  "review": {
+    "independentStaticReview": "No new P1/P2 findings in reviewed delta; P3 mobile focus reproduced and fixed",
+    "reviewerOwnBuild": "not completed: reviewer quota ended",
+    "primaryBuilds": "completed in main and restart"
+  },
+  "limitations": [
+    "Local production preview only, no deployment",
+    "Ten cycles after ledger layout; final one-line focus fix covered by focused RED/GREEN, client/build/3 production cycles/12 guards",
+    "Original old saloon background HTTP403; original project art and CSS wood used",
+    "No complete-map, full route, server physics, touch world controls, auth, multiplayer or media playback acceptance",
+    "No commit, push, upload, live migration or external portal change"
+  ],
+  "linearStatusVerified": {
+    "H4R-60": "Done",
+    "H4R-27": "In Progress",
+    "H4R-28": "In Progress"
+  },
+  "linearDocumentUrl": "https://linear.app/h4real82/document/frontier-konkrete-stitch-app-shell-und-lokale-build-abnahme-0ca48d5157c3"
+}

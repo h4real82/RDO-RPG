@@ -2,6 +2,10 @@
 
 ## Changelog · 19.10.2026 · Spielerprofil und Menü
 
+**3D-Auswahl vorbereitet:** Lokale GLB-Kacheln für Figuren und Pferde mit roter Auswahlumrandung und langsamer Rotation nur der Auswahl. Fehlende Dateien bleiben gesperrt. Je acht lokale Cowboy- und Pferdemodelle vorhanden: je sieben abgeleitete Varianten der beiden CC-BY-Referenzen, darunter zwei Cowboys ohne Hut, andere Kleidung, Fell-/Sattelfarben und Körperproportionen. Modelldrehung hat einen eigenen Start/Pause-Schalter, auch bei aktivierter reduzierter Bewegung. Auswahl zunächst nur lokale Vorschau, kein Spielmodell-/Cloudwechsel. [Modellordner, Qualitätsvorgaben und Tests](docs/runbooks/player-models.md) · [H4R-97](https://linear.app/h4real82/issue/H4R-97).
+
+**Menü-Nachbesserung 19.10.:** Original-Saloonbild und Charakterporträt aus dem ausgewählten geretteten Stitch-Screen 361503569235164707 als mitgelieferte UI-Bilder ergänzt. Licht/Glut bewegen sich sichtbar; reduzierte Bewegung stoppt die Effekte. Das Charakterverzeichnis ist auch für Gäste und bei Kontenausfall sichtbar, inklusive geplanter Figuren-/Pferdebereiche. Modell-/Pferdeauswahl und Charakterstatistiken bleiben ausdrücklich noch nicht implementiert. [Prüfbericht](docs/planning/Stitch-Visual-Followup-2026-10-19.md).
+
 - Stitch-basierte Anmelde-/Registrierungsansichten und Charakterseite mit eigenem Inventar, Coins-Konto und Buchungen ergänzt. Wiederherstellung, Passwortänderung und Abmeldung sind an die neue Account-API angeschlossen. **Google entfällt auf Benutzerwunsch.**
 - Serverseitiges E-Mail-Konto mit geschützter Browsersitzung; feste Account-UUID, einmaliger Starterbestand und transaktionales Coins-Ledger. Bestehende Charakter-/Inventartabellen werden weiterverwendet; kein Browser-Guthaben als Wahrheit.
 - Lokale SQL-/API-/Browserprüfungen vorhanden. **Noch kein Livebetrieb:** Datenbankzugang, Auth-E-Mail-Konfiguration und Schemafreigabe fehlen. Die Solo-Vorschau bleibt ungespeichert; private/Discord-Sessions und Sessionboni sind noch nicht verfügbar. Build und Stubtests ersetzen diese Abnahme nicht.

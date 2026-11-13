@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.archify\\architecture-player-accounts-20261018-213000\\account-access.json",
+    "sha256": "d12aff80a806d919c3433711b6a642ec3798c50566a9725ba6a0a4f60d4f7b60",
+    "bytes": 2275
+  },
+  "artifact": {
+    "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.archify\\architecture-player-accounts-20261018-213000\\account-access.html",
+    "sha256": "d30849382a23f9701fcd67840500f5f232a5ea1e72297fc57b411f6ad662e21f",
+    "bytes": 818239
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.archify\\architecture-player-accounts-20261018-213000\\account-access.finalize.json",
+    "summaryReceipt": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.archify\\architecture-player-accounts-20261018-213000\\account-access.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.archify\\architecture-player-accounts-20261018-213000\\account-access.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.1.0",
+    "availableVersion": "3.1.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-10-18T19:27:03.727Z",
+    "source": "network",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3928
+}

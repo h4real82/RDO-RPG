@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+
+<html lang="de"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="__RESCUED_ASSET_e6154908c44c742b6ee92c88__" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="__RESCUED_ASSET_57c48687b79dd7809b6c79ab__" rel="stylesheet"/>
+<link href="__RESCUED_ASSET_85b88de6c127390064ec23c5__" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="__RESCUED_ASSET_3f13e7495584e13deb5ed8c4__"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-secondary-fixed": "#281800", "error": "#ffb4ab", "border-ornament": "#3E3731", "background": "#151311", "secondary-container": "#895d00", "on-error": "#690005", "parchment-primary": "#E5DEC9", "primary-fixed-dim": "#ffb4ab", "primary": "#ffb4ab", "primary-fixed": "#ffdad6", "inverse-primary": "#b42724", "on-tertiary-container": "#9fcfff", "on-background": "#e8e1dd", "inverse-surface": "#e8e1dd", "surface-dim": "#151311", "on-error-container": "#ffdad6", "on-secondary-container": "#ffdfb4", "inverse-on-surface": "#33302d", "surface": "#151311", "surface-container": "#211f1d", "surface-bright": "#3c3936", "faded-ink": "#8C8275", "on-secondary-fixed-variant": "#604100", "on-tertiary": "#003354", "surface-container-lowest": "#100e0c", "on-surface": "#e8e1dd", "surface-container-highest": "#373432", "surface-container-low": "#1d1b19", "secondary-fixed-dim": "#f6bd5f", "tertiary-container": "#00598d", "on-secondary": "#432c00", "outline": "#a98986", "on-primary-fixed-variant": "#910810", "outline-variant": "#5a413e", "primary-container": "#a61c1c", "on-primary-container": "#ffb8b1", "tertiary-fixed": "#cee5ff", "on-primary-fixed": "#410002", "surface-card": "#1F1B18", "tertiary": "#97cbff", "on-surface-variant": "#e2beba", "on-primary": "#690006", "surface-variant": "#373432", "error-container": "#93000a", "on-tertiary-fixed-variant": "#004a77", "tertiary-fixed-dim": "#97cbff", "secondary-fixed": "#ffddae", "on-tertiary-fixed": "#001d33", "border-subtle": "#3A322C", "secondary": "#f6bd5f", "surface-container-high": "#2c2927", "surface-raised": "#2A2420", "surface-tint": "#ffb4ab" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-md": "1rem", "margin-mobile": "1.25rem", "space-lg": "1.5rem", "margin": "3rem", "space-sm": "0.5rem", "space-xl": "2.5rem", "gutter": "1.5rem", "space-xs": "0.25rem", "gutter-mobile": "1rem" }, "fontFamily": { "label-lg": [ "Playfair Display" ], "headline-md": [ "Playfair Display" ], "headline-xl": [ "Playfair Display" ], "body-md": [ "Vollkorn" ], "headline-lg": [ "Playfair Display" ], "headline-xl-mobile": [ "Playfair Display" ], "headline-sm": [ "Playfair Display" ], "body-sm": [ "Vollkorn" ], "body-lg": [ "Vollkorn" ], "label-md": [ "Playfair Display" ], "headline-lg-mobile": [ "Playfair Display" ], "label-sm": [ "Playfair Display" ] }, "fontSize": { "label-lg": [ "15px", { "lineHeight": "20px", "letterSpacing": "0.12em", "fontWeight": "700" } ], "headline-md": [ "24px", { "lineHeight": "32px", "letterSpacing": "0.04em", "fontWeight": "600" } ], "headline-xl": [ "48px", { "lineHeight": "56px", "letterSpacing": "0.08em", "fontWeight": "700" } ], "body-md": [ "16px", { "lineHeight": "24px", "fontWeight": "400" } ], "headline-lg": [ "36px", { "lineHeight": "44px", "letterSpacing": "0.05em", "fontWeight": "600" } ], "headline-xl-mobile": [ "32px", { "lineHeight": "40px", "letterSpacing": "0.06em", "fontWeight": "700" } ], "headline-sm": [ "20px", { "lineHeight": "28px", "letterSpacing": "0.03em", "fontWeight": "600" } ], "body-sm": [ "14px", { "lineHeight": "20px", "fontWeight": "400" } ], "body-lg": [ "18px", { "lineHeight": "28px", "fontWeight": "400" } ], "label-md": [ "13px", { "lineHeight": "18px", "letterSpacing": "0.10em", "fontWeight": "600" } ], "headline-lg-mobile": [ "26px", { "lineHeight": "34px", "letterSpacing": "0.04em", "fontWeight": "600" } ], "label-sm": [ "11px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "600" } ] } } } };</script><link href="__RESCUED_ASSET_011fbd8241f7aa13f97eb64d__" rel="stylesheet"><style data-recovery="content-only">
+  html,body{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;overflow:auto!important;background:transparent!important}
+  body>header,body>footer,aside{display:none!important}body>div{padding:0!important;margin:0!important}
+  main{padding:0!important;margin:0!important;min-height:0!important;background:transparent!important}
+  .material-symbols-outlined{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-feature-settings:'liga';-webkit-font-smoothing:antialiased}
+  </style></head><body class="bg-background font-body-md text-body-md text-on-surface antialiased selection:bg-primary-container selection:text-parchment-primary"><header class="fixed top-0 left-0 right-0 z-50 h-20 bg-surface-container-lowest/95 border-b border-border-subtle shadow-[0_2px_12px_rgba(0,0,0,0.85)] flex items-center justify-between px-gutter backdrop-blur-md"><div class="flex items-center gap-space-md"><div class="relative flex items-center justify-center p-space-xs border border-secondary/40 rounded-full bg-surface-container-low shadow-[inset_0_1px_0_rgba(229,222,201,0.1)]"><img alt="Profile" class="w-8 h-8 rounded-full object-cover grayscale contrast-125 sepia-[0.35]" src="__RESCUED_ASSET_05026bad89cad3973a2e83b6__"/></div><div class="flex flex-col"><div class="flex items-center gap-space-sm"><span class="font-label-md text-label-md uppercase tracking-[0.15em] text-secondary">THE VALENTINE CHRONICLES</span><span class="font-label-sm text-label-sm uppercase px-space-xs py-0.5 bg-primary-container/30 border border-primary-container text-primary font-bold">BUILD V0.9.4A</span></div><div class="flex items-center gap-space-xs mt-0.5"><span class="font-headline-sm text-headline-sm text-parchment-primary tracking-wide">RDO RPG</span><span class="text-secondary text-sm">◆</span><span class="font-body-sm text-body-sm text-faded-ink italic">Troublemakers OUTLAW Experience</span></div></div></div><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-xs font-label-md text-label-md text-faded-ink bg-surface-container-low/80 border border-border-subtle px-space-sm py-1"><span class="material-symbols-outlined text-sm text-secondary">schedule</span><span>11:20:00 CST</span></div><div class="font-label-md text-label-md text-parchment-primary border border-border-subtle px-space-sm py-1 bg-surface-container-low/80 flex items-center gap-space-xs cursor-pointer hover:border-secondary transition-colors"><span>🇩🇪 DE ▾</span></div><div class="flex items-center gap-space-md border-l border-border-subtle pl-space-lg"><div class="flex flex-col items-end"><span class="font-label-sm text-label-sm tracking-[0.12em] text-faded-ink uppercase">STATUS</span><span class="font-label-md text-label-md text-primary uppercase font-bold tracking-wider">GUEST OUTLAW • NICHT ANGEMELDET</span></div><button class="font-label-md text-label-md uppercase px-space-md py-space-xs border border-primary-container bg-surface-card text-parchment-primary hover:bg-primary-container hover:text-surface-container-lowest transition-all shadow-[0_2px_4px_rgba(0,0,0,0.8)]">★ REGISTRIEREN / ANMELDEN</button></div></div></header><aside class="fixed left-0 top-20 bottom-14 w-72 bg-surface-container-lowest border-r border-border-subtle z-40 flex flex-col justify-between py-space-lg"><div class="flex flex-col"><div class="px-space-lg pb-space-md border-b border-border-subtle/50 mb-space-md"><span class="font-label-sm text-label-sm uppercase tracking-[0.2em] text-secondary block">REGIONALES DIREKTORIUM</span><div class="flex items-center gap-2 mt-1"><div class="w-1.5 h-1.5 bg-primary rounded-full"></div><span class="font-body-sm text-body-sm text-faded-ink">New Hanover • Valentine Bezirk</span></div></div><nav class="flex flex-col w-full" data-active-classes="border-l-4 border-l-secondary bg-surface-raised text-secondary font-headline-md font-bold tracking-wider shadow-[inset_0_1px_0_rgba(229,222,201,0.06)] pl-space-md"><a class="font-headline-sm text-headline-sm uppercase px-space-lg py-space-md text-parchment-primary border-l-4 border-l-transparent hover:border-l-primary hover:bg-surface-raised hover:text-primary transition-all flex items-center justify-between" data-path="spielen" href="#"><span>SPIELEN</span><span class="text-xs text-border-ornament">◆</span></a><a class="font-headline-sm text-headline-sm uppercase px-space-lg py-space-md text-parchment-primary border-l-4 border-l-transparent hover:border-l-primary hover:bg-surface-raised hover:text-primary transition-all flex items-center justify-between" data-path="charakter" href="#"><span>CHARAKTER</span><span class="text-xs text-border-ornament">◆</span></a><a aria-current="page" class="uppercase px-space-lg py-space-md transition-all flex items-center justify-between border-l-4 border-l-secondary bg-surface-raised text-secondary font-headline-md font-bold tracking-wider shadow-[inset_0_1px_0_rgba(229,222,201,0.06)] pl-space-md" data-path="einstellungen" href="#"><span>EINSTELLUNGEN</span><span class="text-xs text-border-ornament">◆</span></a><a class="font-headline-sm text-headline-sm uppercase px-space-lg py-space-md text-parchment-primary border-l-4 border-l-transparent hover:border-l-primary hover:bg-surface-raised hover:text-primary transition-all flex items-center justify-between" data-path="projektstatus" href="#"><span>PROJEKTSTATUS</span><span class="text-xs text-border-ornament">◆</span></a><a class="font-headline-sm text-headline-sm uppercase px-space-lg py-space-md text-parchment-primary border-l-4 border-l-transparent hover:border-l-primary hover:bg-surface-raised hover:text-primary transition-all flex items-center justify-between" data-path="ueber-das-spiel" href="#"><span>ÜBER DAS SPIEL</span><span class="text-xs text-border-ornament">◆</span></a></nav></div><div class="px-space-lg pt-space-md border-t border-border-subtle/50"><div class="p-space-sm border border-border-subtle bg-surface-container-low flex items-center justify-between"><span class="font-label-sm text-label-sm text-faded-ink uppercase">SERVERSIGNAL</span><span class="font-label-sm text-label-sm text-secondary uppercase font-bold tracking-widest">VERBUNDEN</span></div></div></aside><div class="pl-72"><main class="relative pt-20 pb-14 min-h-screen bg-surface-container-lowest bg-[radial-gradient(#2A2420_1px,transparent_1px)] [background-size:20px_20px]"><div class="flex flex-col w-full">
+<div class="px-space-xl py-space-lg w-full max-w-[1580px] mx-auto">
+<!-- Top Dossier Ledger Header -->
+<div class="flex items-end justify-between pb-space-sm mb-space-md bg-surface-container-low px-space-lg py-space-sm shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">tune</span>
+<div>
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-[0.25em] text-secondary">REGISTER DER FRONTIER-SYSTEME</span>
+<span class="text-faded-ink text-xs">◆</span>
+<span class="font-label-sm text-label-sm text-faded-ink uppercase">VALENTINE DEPOT • ORDNER 1899-C</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-parchment-primary uppercase tracking-wide leading-none mt-0.5">EINSTELLUNGEN &amp; TELEGRAFIE</h1>
+</div>
+</div>
+<div class="flex items-center gap-space-lg">
+<div class="flex flex-col text-right">
+<span class="font-label-sm text-label-sm text-faded-ink uppercase tracking-wider">LETZTE SYNCHRONISATION</span>
+<span class="font-body-sm text-body-sm text-secondary">POSTKONTOR VALENTINE • 11:19:42 CST</span>
+</div>
+<div class="px-space-sm py-1 bg-surface-raised flex items-center gap-space-xs text-parchment-primary">
+<span class="w-2 h-2 bg-secondary rounded-full animate-pulse"></span>
+<span class="font-label-sm text-label-sm tracking-widest uppercase">TERMINAL AKTIV</span>
+</div>
+</div>
+</div>
+<!-- Main Two-Column Configuration Frame -->
+<div class="grid grid-cols-12 gap-space-lg">
+<!-- COLUMN 1: SPIEL-EINSTELLUNGEN -->
+<div class="col-span-12 lg:col-span-6 bg-surface-card p-space-lg shadow-[0_4px_16px_rgba(0,0,0,0.9)] flex flex-col justify-between">
+<div>
+<!-- Section Title Strip -->
+<div class="bg-surface-container-low px-space-md py-space-xs flex items-center justify-between mb-space-md shadow-[inset_0_1px_0_rgba(229,222,201,0.06)]">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-sm">precision_manufacturing</span>
+<span class="font-label-lg text-label-lg uppercase text-secondary tracking-widest">I. SPIEL-EINSTELLUNGEN</span>
+</div>
+<span class="font-label-sm text-label-sm text-faded-ink uppercase tracking-wider">AUDIO • DISPLAY • STEUERUNG</span>
+</div>
+<div class="space-y-space-md">
+<!-- SFX Lautstärke -->
+<div class="p-space-sm bg-surface-container-low/70 transition-colors">
+<div class="flex justify-between items-center mb-space-xs">
+<span class="font-label-md text-label-md uppercase text-parchment-primary tracking-wide">SFX LAUTSTÄRKE</span>
+<span class="font-label-md text-label-md text-secondary font-bold" id="val-sfx">80%</span>
+</div>
+<div class="relative flex items-center h-4">
+<div class="w-full h-1 bg-surface-container-highest relative">
+<div class="h-full bg-secondary" id="track-sfx" style="width: 80%;"></div>
+</div>
+<input class="absolute w-full opacity-0 cursor-pointer h-6 z-10" max="100" min="0" oninput="document.getElementById('val-sfx').innerText = this.value + '%'; document.getElementById('track-sfx').style.width = this.value + '%';" type="range" value="80"/>
+<div class="absolute w-3 h-5 bg-secondary pointer-events-none shadow-[0_1px_4px_rgba(0,0,0,0.9)]" style="left: calc(80% - 6px);"></div>
+</div>
+<div class="flex justify-between text-faded-ink font-label-sm text-label-sm mt-1">
+<span>STUMM</span>
+<span>SCHLAGBOLZEN • HUFE</span>
+<span>100% MAX</span>
+</div>
+</div>
+<!-- Musik Lautstärke -->
+<div class="p-space-sm bg-surface-container-low/70 transition-colors">
+<div class="flex justify-between items-center mb-space-xs">
+<span class="font-label-md text-label-md uppercase text-parchment-primary tracking-wide">MUSIK LAUTSTÄRKE (SALOON &amp; AMBIENCE)</span>
+<span class="font-label-md text-label-md text-secondary font-bold" id="val-music">65%</span>
+</div>
+<div class="relative flex items-center h-4">
+<div class="w-full h-1 bg-surface-container-highest relative">
+<div class="h-full bg-secondary" id="track-music" style="width: 65%;"></div>
+</div>
+<input class="absolute w-full opacity-0 cursor-pointer h-6 z-10" max="100" min="0" oninput="document.getElementById('val-music').innerText = this.value + '%'; document.getElementById('track-music').style.width = this.value + '%';" type="range" value="65"/>
+<div class="absolute w-3 h-5 bg-secondary pointer-events-none shadow-[0_1px_4px_rgba(0,0,0,0.9)]" style="left: calc(65% - 6px);"></div>
+</div>
+<div class="flex justify-between text-faded-ink font-label-sm text-label-sm mt-1">
+<span>0%</span>
+<span>BALLADEN • BANJO</span>
+<span>100%</span>
+</div>
+</div>
+<!-- Detail-Renderstufe -->
+<div class="p-space-sm bg-surface-container-low/70">
+<div class="flex justify-between items-center mb-space-xs">
+<span class="font-label-md text-label-md uppercase text-parchment-primary tracking-wide">DETAIL-RENDERSTUFE (GRAFIK)</span>
+<span class="font-label-sm text-label-sm text-primary uppercase font-bold tracking-widest">RDO PRESET</span>
+</div>
+<div class="grid grid-cols-4 gap-space-xs mt-space-xs" id="render-options">
+<button class="render-btn py-space-xs text-center font-label-sm text-label-sm uppercase text-faded-ink bg-surface-container hover:bg-surface-raised transition-all" onclick="setRenderStage(this)" type="button">NIEDRIG</button>
+<button class="render-btn py-space-xs text-center font-label-sm text-label-sm uppercase text-faded-ink bg-surface-container hover:bg-surface-raised transition-all" onclick="setRenderStage(this)" type="button">MITTEL</button>
+<button class="render-btn py-space-xs text-center font-label-sm text-label-sm uppercase text-on-secondary bg-secondary font-bold shadow-[0_1px_3px_rgba(0,0,0,0.8)]" onclick="setRenderStage(this)" type="button">HOCH ◆</button>
+<button class="render-btn py-space-xs text-center font-label-sm text-label-sm uppercase text-faded-ink bg-surface-container hover:bg-surface-raised transition-all" onclick="setRenderStage(this)" type="button">ULTRA</button>
+</div>
+<p class="font-body-sm text-body-sm text-faded-ink italic mt-2">Ausgewählt: <span class="text-parchment-primary">Hoch (Native 1080p, Partikeldichte Valentine Schlamm: Voll)</span></p>
+</div>
+<!-- Mausverhalten & Sensibilität -->
+<div class="p-space-sm bg-surface-container-low/70">
+<div class="flex justify-between items-center mb-space-xs">
+<span class="font-label-md text-label-md uppercase text-parchment-primary tracking-wide">MAUS-SENSIBILITÄT</span>
+<span class="font-label-md text-label-md text-secondary font-bold" id="val-sens">1.25x</span>
+</div>
+<div class="relative flex items-center h-4">
+<div class="w-full h-1 bg-surface-container-highest relative">
+<div class="h-full bg-secondary" id="track-sens" style="width: 50%;"></div>
+</div>
+<input class="absolute w-full opacity-0 cursor-pointer h-6 z-10" max="2.0" min="0.5" oninput="document.getElementById('val-sens').innerText = parseFloat(this.value).toFixed(2) + 'x'; document.getElementById('track-sens').style.width = ((this.value - 0.5) / 1.5 * 100) + '%';" step="0.05" type="range" value="1.25"/>
+<div class="absolute w-3 h-5 bg-secondary pointer-events-none shadow-[0_1px_4px_rgba(0,0,0,0.9)]" style="left: calc(50% - 6px);"></div>
+</div>
+<!-- Mausglätten Toggle -->
+<div class="flex items-center justify-between mt-space-md pt-space-xs bg-surface-raised/40 p-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-base">straighten</span>
+<div>
+<span class="font-label-md text-label-md uppercase text-parchment-primary block">MAUSGLÄTTEN (DEADZONE FILTER)</span>
+<span class="font-body-sm text-body-sm text-faded-ink">Unterdrückt Zitterbewegungen beim Zielen</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs bg-surface-container-lowest p-0.5" id="toggle-smoothing">
+<button class="px-space-sm py-0.5 font-label-sm text-label-sm uppercase bg-primary-container text-parchment-primary font-bold" onclick="setToggle(this, true)" type="button">AN</button>
+<button class="px-space-sm py-0.5 font-label-sm text-label-sm uppercase text-faded-ink hover:text-parchment-primary" onclick="setToggle(this, false)" type="button">AUS</button>
+</div>
+</div>
+</div>
+<!-- Fullscreen Toggle -->
+<div class="p-space-sm bg-surface-container-low/70 flex items-center justify-between">
+<div>
+<span class="font-label-md text-label-md uppercase text-parchment-primary block tracking-wide">VOLLBILD-MODUS (EXKLUSIV 1920x1080)</span>
+<span class="font-body-sm text-body-sm text-faded-ink">Minimiert Latenz beim Ziehen des Revolvers</span>
+</div>
+<div class="flex items-center gap-space-xs bg-surface-container-lowest p-0.5" id="toggle-fullscreen">
+<button class="px-space-sm py-0.5 font-label-sm text-label-sm uppercase bg-primary-container text-parchment-primary font-bold" onclick="setToggle(this, true)" type="button">AN</button>
+<button class="px-space-sm py-0.5 font-label-sm text-label-sm uppercase text-faded-ink hover:text-parchment-primary" onclick="setToggle(this, false)" type="button">AUS</button>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between text-faded-ink font-label-sm text-label-sm">
+<span>HARDWARE PROFILE: DUAL ACTION REVOLVER V2</span>
+<span class="text-secondary uppercase">PROFILE GESICHERT</span>
+</div>
+</div>
+<!-- COLUMN 2: INHALT-EINSTELLUNGEN & RADIO-STATIONS -->
+<div class="col-span-12 lg:col-span-6 bg-surface-card p-space-lg shadow-[0_4px_16px_rgba(0,0,0,0.9)] flex flex-col justify-between">
+<div>
+<!-- Section Title Strip -->
+<div class="bg-surface-container-low px-space-md py-space-xs flex items-center justify-between mb-space-md shadow-[inset_0_1px_0_rgba(229,222,201,0.06)]">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-sm">radio</span>
+<span class="font-label-lg text-label-lg uppercase text-secondary tracking-widest">II. INHALT &amp; TELEGRAFIE-SENDER</span>
+</div>
+<span class="font-label-sm text-label-sm text-faded-ink uppercase tracking-wider">AM-WELLEN • FRONTIER RELAYS</span>
+</div>
+<div class="space-y-space-md">
+<!-- Station 1: H4REAL82 Modus (Highlighted) -->
+<div class="p-space-md bg-surface-container-low relative overflow-hidden shadow-[inset_0_1px_0_rgba(229,222,201,0.08)]">
+<div class="flex items-start justify-between">
+<div>
+<div class="flex items-center gap-space-xs mb-1">
+<span class="px-space-xs py-0.5 bg-primary-container text-parchment-primary font-label-sm text-label-sm uppercase font-bold">SPEZIAL-SENDER</span>
+<span class="font-label-md text-label-md text-secondary font-bold tracking-widest">1882.4 kHz AM</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-parchment-primary uppercase tracking-wide">H4REAL82 MODUS • SUNO BROADCAST</h2>
+<p class="font-body-sm text-body-sm text-faded-ink mt-0.5">Atmosphärischer Frontier Blues, Cinematic Western Beats &amp; Grit Outlaw Soundscapes.</p>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-sm text-label-sm text-secondary uppercase font-bold bg-surface-raised px-space-xs py-0.5">STATUS: BEREIT</span>
+<span class="font-label-sm text-label-sm text-faded-ink mt-1">BITRATE 320 KBPS</span>
+</div>
+</div>
+<!-- Stream Button Link -->
+<div class="mt-space-md flex items-center justify-between pt-space-xs">
+<div class="flex items-center gap-space-xs text-parchment-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-secondary text-sm">cell_tower</span>
+<span class="italic text-faded-ink">Direkte Drahtverbindung aktiv</span>
+</div>
+<a class="px-space-md py-space-xs bg-primary-container hover:bg-surface-raised text-parchment-primary hover:text-secondary font-label-md text-label-md uppercase tracking-wider flex items-center gap-space-xs shadow-[0_2px_4px_rgba(0,0,0,0.8)] transition-all" href="https://suno.com/@h4real82" rel="noopener noreferrer" target="_blank">
+<span>STREAM ÖFFNEN</span>
+<span class="material-symbols-outlined text-sm">open_in_new</span>
+</a>
+</div>
+</div>
+<!-- Station 2: Valentine Saloon Radio -->
+<div class="p-space-md bg-surface-container-low transition-colors">
+<div class="flex items-start justify-between">
+<div>
+<div class="flex items-center gap-space-xs mb-1">
+<span class="px-space-xs py-0.5 bg-surface-raised text-faded-ink font-label-sm text-label-sm uppercase">LOKAL STATION</span>
+<span class="font-label-md text-label-md text-secondary font-bold tracking-widest">1540.0 kHz AM</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-parchment-primary uppercase tracking-wide">VALENTINE SALOON RADIO</h2>
+<p class="font-body-sm text-body-sm text-faded-ink mt-0.5">Klassischer Ragtime, Honky Tonk Klaviermusik &amp; Geschichten aus dem Smithfields Saloon.</p>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-sm text-label-sm text-primary uppercase font-bold bg-surface-raised px-space-xs py-0.5">ONLINE</span>
+<span class="font-label-sm text-label-sm text-faded-ink mt-1">VALENTINE LIVE</span>
+</div>
+</div>
+<div class="mt-space-sm flex items-center justify-between text-body-sm text-faded-ink">
+<span class="flex items-center gap-1 font-body-sm text-body-sm">
+<span class="text-secondary text-xs">◆</span> Aktueller Titel: <em>„Cumberland Gap Whiskey Jig“</em>
+</span>
+<span class="font-label-sm text-label-sm uppercase text-secondary">AKTIV</span>
+</div>
+</div>
+<!-- Telegrafen-Meldungsfilter -->
+<div class="p-space-md bg-surface-container-low">
+<div class="flex justify-between items-center mb-space-xs">
+<div>
+<span class="font-label-md text-label-md uppercase text-parchment-primary block tracking-wide">TELEGRAFEN-MELDUNGSFILTER</span>
+<span class="font-body-sm text-body-sm text-faded-ink">Bestimmt den Radius für Sheriff- &amp; Kopfgeldmeldungen</span>
+</div>
+<span class="material-symbols-outlined text-secondary">filter_alt</span>
+</div>
+<div class="grid grid-cols-2 gap-space-sm mt-space-sm" id="filter-options">
+<button class="filter-btn p-space-sm bg-secondary text-on-secondary text-left font-label-sm text-label-sm uppercase font-bold shadow-[0_2px_4px_rgba(0,0,0,0.8)] transition-all" onclick="setFilter(this)" type="button">
+<div class="flex items-center justify-between">
+<span>NUR VALENTINE BEZIRK</span>
+<span class="text-xs">◆</span>
+</div>
+<span class="font-body-sm text-body-sm normal-case block mt-1 opacity-90">Lokale Geschehnisse, Bankkutschen &amp; Deputy-Warnungen.</span>
+</button>
+<button class="filter-btn p-space-sm bg-surface-container text-faded-ink hover:text-parchment-primary text-left font-label-sm text-label-sm uppercase transition-all" onclick="setFilter(this)" type="button">
+<div class="flex items-center justify-between">
+<span>ALLE TERRITORIEN</span>
+<span class="text-xs">◇</span>
+</div>
+<span class="font-body-sm text-body-sm normal-case block mt-1 opacity-70">Saint Denis, Blackwater, Ambarino &amp; New Austin Relays.</span>
+</button>
+</div>
+</div>
+<!-- Sender Actions Ledger Toolbar -->
+<div class="bg-surface-container-low p-space-sm flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-faded-ink uppercase tracking-wider">SENDERVERWALTUNG:</span>
+<div class="flex items-center gap-space-xs">
+<button class="px-space-sm py-1 bg-surface-card hover:bg-surface-raised text-parchment-primary font-label-sm text-label-sm uppercase flex items-center gap-1 transition-all" type="button">
+<span class="material-symbols-outlined text-secondary text-xs">add</span> SENDER HINZUFÜGEN
+                </button>
+<button class="px-space-sm py-1 bg-surface-card hover:bg-surface-raised text-faded-ink hover:text-parchment-primary font-label-sm text-label-sm uppercase flex items-center gap-1 transition-all" type="button">
+<span class="material-symbols-outlined text-xs">edit</span> EDITIEREN
+                </button>
+<button class="px-space-sm py-1 bg-surface-card hover:bg-surface-raised text-primary font-label-sm text-label-sm uppercase flex items-center gap-1 transition-all" type="button">
+<span class="material-symbols-outlined text-xs">delete</span> ENTFERNEN
+                </button>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between text-faded-ink font-label-sm text-label-sm">
+<span>FREQUENZBAND: WESTERN UNION PATENTED 1894</span>
+<span class="text-secondary uppercase">2 SENDER GESPEICHERT</span>
+</div>
+</div>
+</div>
+<!-- Bottom Action & Confirmation Bar -->
+<div class="mt-space-lg p-space-md bg-surface-card shadow-[0_4px_12px_rgba(0,0,0,0.85)] flex items-center justify-between">
+<div class="flex items-center gap-space-lg">
+<a class="font-label-md text-label-md uppercase text-faded-ink hover:text-parchment-primary transition-colors flex items-center gap-space-xs" href="#">
+<span class="material-symbols-outlined text-sm">arrow_back</span>
+<span>ZURÜCK ZUR AUSWAHL [ESC]</span>
+</a>
+<span class="text-faded-ink text-xs">◆</span>
+<button class="font-label-md text-label-md uppercase text-faded-ink hover:text-primary transition-colors" onclick="alert('Standardwerte wiederhergestellt.')" type="button">
+          STANDARDWERTE LADEN
+        </button>
+</div>
+<div class="flex items-center gap-space-md">
+<div class="hidden items-center gap-space-xs font-label-sm text-label-sm text-secondary uppercase animate-fade-in" id="save-status">
+<span class="material-symbols-outlined text-sm">done_all</span>
+<span>KONFIGURATION IN VALENTINE GESICHERT!</span>
+</div>
+<button class="px-space-xl py-space-sm bg-primary-container hover:bg-surface-raised text-parchment-primary hover:text-secondary font-label-lg text-label-lg uppercase tracking-widest shadow-[0_2px_8px_rgba(0,0,0,0.9)] flex items-center gap-space-sm transition-all transform active:scale-95" onclick="saveConfiguration()" type="button">
+<span class="text-secondary text-base">★</span>
+<span>[ENTER] SPEICHERN</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Ensure the active sidebar item highlights correctly to EINSTELLUNGEN with crimson red banner #a61c1c and arrow >
+  (function initSidebar() {
+    const navItems = document.querySelectorAll('aside nav a');
+    navItems.forEach(item => {
+      const isSettings = item.getAttribute('data-path') === 'einstellungen' || item.textContent.includes('EINSTELLUNGEN');
+      if (isSettings) {
+        item.className = 'font-headline-sm text-headline-sm uppercase px-space-lg py-space-md bg-primary-container text-parchment-primary font-bold shadow-[inset_0_1px_0_rgba(229,222,201,0.2)] pl-space-lg flex items-center justify-between transition-all';
+        item.innerHTML = '<span>EINSTELLUNGEN</span><span class="text-secondary font-bold text-base">&gt;</span>';
+      } else {
+        item.className = 'font-headline-sm text-headline-sm uppercase px-space-lg py-space-md text-parchment-primary hover:bg-surface-raised hover:text-primary transition-all flex items-center justify-between';
+        item.innerHTML = '<span>' + item.querySelector('span').textContent + '</span><span class="text-xs text-faded-ink">◆</span>';
+      }
+    });
+  })();
+
+  function setRenderStage(button) {
+    const group = document.querySelectorAll('#render-options .render-btn');
+    group.forEach(btn => {
+      btn.className = 'render-btn py-space-xs text-center font-label-sm text-label-sm uppercase text-faded-ink bg-surface-container hover:bg-surface-raised transition-all';
+      btn.innerText = btn.innerText.replace(' ◆', '');
+    });
+    button.className = 'render-btn py-space-xs text-center font-label-sm text-label-sm uppercase text-on-secondary bg-secondary font-bold shadow-[0_1px_3px_rgba(0,0,0,0.8)]';
+    button.innerText = button.innerText + ' ◆';
+  }
+
+  function setToggle(btn, isActive) {
+    const parent = btn.parentElement;
+    const buttons = parent.querySelectorAll('button');
+    if (isActive) {
+      buttons[0].className = 'px-space-sm py-0.5 font-label-sm text-label-sm uppercase bg-primary-container text-parchment-primary font-bold';
+      buttons[1].className = 'px-space-sm py-0.5 font-label-sm text-label-sm uppercase text-faded-ink hover:text-parchment-primary';
+    } else {
+      buttons[0].className = 'px-space-sm py-0.5 font-label-sm text-label-sm uppercase text-faded-ink hover:text-parchment-primary';
+      buttons[1].className = 'px-space-sm py-0.5 font-label-sm text-label-sm uppercase bg-surface-raised text-parchment-primary font-bold';
+    }
+  }
+
+  function setFilter(button) {
+    const buttons = document.querySelectorAll('#filter-options .filter-btn');
+    buttons.forEach(b => {
+      b.className = 'filter-btn p-space-sm bg-surface-container text-faded-ink hover:text-parchment-primary text-left font-label-sm text-label-sm uppercase transition-all';
+      const mark = b.querySelector('.text-xs');
+      if (mark) mark.innerText = '◇';
+    });
+    button.className = 'filter-btn p-space-sm bg-secondary text-on-secondary text-left font-label-sm text-label-sm uppercase font-bold shadow-[0_2px_4px_rgba(0,0,0,0.8)] transition-all';
+    const activeMark = button.querySelector('.text-xs');
+    if (activeMark) activeMark.innerText = '◆';
+  }
+
+  function saveConfiguration() {
+    const status = document.getElementById('save-status');
+    status.classList.remove('hidden');
+    status.classList.add('flex');
+    setTimeout(() => {
+      status.classList.add('hidden');
+      status.classList.remove('flex');
+    }, 3500);
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      saveConfiguration();
+    }
+  });
+</script></main></div><footer class="fixed bottom-0 left-0 right-0 h-14 bg-surface-container-lowest/95 border-t border-border-subtle z-50 flex items-center justify-between px-gutter backdrop-blur-md"><div class="flex items-center gap-space-md text-faded-ink"><span class="font-label-sm text-label-sm uppercase tracking-[0.15em] text-secondary font-bold">VALENTINE-GESETZ</span><span class="text-border-ornament">•</span><span class="font-body-sm text-body-sm text-parchment-primary flex items-center gap-1"><span class="text-secondary">🔊</span> Audio: AN</span><span class="text-border-ornament">•</span><span class="font-body-sm text-body-sm italic text-faded-ink">„Einmal Gesetzloser, immer Gesetzloser. Möge die Grenze vergeben, was unsere Revolver nicht können.“</span></div><div class="flex items-center gap-space-md"><span class="font-label-sm text-label-sm text-faded-ink uppercase tracking-widest">[ESC/TAB] NAVIGIEREN | [ENTER] WÄHLEN</span><span class="font-label-sm text-label-sm uppercase px-space-sm py-0.5 bg-primary-container border border-primary text-parchment-primary font-bold shadow-[0_1px_3px_rgba(0,0,0,0.7)]">VALENTINE INSTANZ</span></div></footer>
+<script data-recovery="navigation-only">
+(()=>{'use strict';
+ const route="settings";
+ const routes={play:'play',customizer:'character',character:'character',char:'character',settings:'settings',status:'status',about:'about',login:'login',register:'register'};
+ const send=(view)=>{if(routes[view])parent.postMessage({type:'recovery:navigate',view:routes[view]},'*');};
+ const report=(message)=>{parent.postMessage({type:'recovery:notice',message},'*');};
+ const originalSwitch=window.switchTab;
+ if(!['login','register'].includes(route)&&typeof originalSwitch==='function')originalSwitch(route==='character'?'customizer':route);
+ window.switchTab=send;
+ window.switchAuthMode=send;
+ const labels=[['SPIELEN','play'],['CHARAKTER','character'],['EINSTELLUNGEN','settings'],['PROJEKTSTATUS','status'],['ÜBER DAS SPIEL','about']];
+ function safeListener(type,fn){document.addEventListener(type,event=>{try{if(event&&document.documentElement)fn(event);}catch(error){report('Vorschauaktion konnte nicht ausgeführt werden.');}},true);}
+ safeListener('click',event=>{
+  if(!(event.target instanceof Element))return;
+  const el=event.target.closest('button,a,[onclick]');if(!el||!document.contains(el))return;
+  const label=(el.textContent||'').replace(/\s+/g,' ').trim().toUpperCase();
+  const code=el.getAttribute('onclick')||'';
+  let dest=null;
+  const call=code.match(/(?:switchTab|switchNav)\(['"]([^'"]+)/);
+  if(call)dest=routes[call[1]];
+  if(el.closest('aside,nav,[data-purpose="primary-navigation"]')){
+   for(const [name,view]of labels)if(label.includes(name))dest=view;
+   if(label.includes('ZURÜCK'))dest='play';
+   if(label==='ANMELDEN')dest='login';if(label==='REGISTRIEREN')dest='register';
+  }
+  if(label.includes('REGISTRIEREN / ANMELDEN')||label.includes('REGISTRIEREN/ ANMELDEN')||label.includes('JETZT ANMELDEN'))dest='login';
+  if(label.includes('ZURÜCK ZUM MENÜ')||label.includes('ZURÜCK ZUR AUSWAHL')||label.includes('ZURÜCK ZUM HAUPTMENÜ'))dest='play';
+  if(dest){event.preventDefault();event.stopImmediatePropagation();send(dest);return;}
+  // Preserved design controls are demonstrations. Never report a real account/save.
+  if(/SPEICHERN|SICHERN|GOOGLE SCHNELL|DISCORD SCHNELL/.test(label)){
+   event.preventDefault();event.stopImmediatePropagation();report('Designvorschau: Es wurden keine Konten, Spielstände oder Anmeldungen gespeichert.');return;
+  }
+  if(route==='login'&&el.id==='btn-register-submit'){
+   event.preventDefault();event.stopImmediatePropagation();report('Anmeldeansicht gerettet. Dies ist eine Designvorschau ohne Kontoanmeldung.');
+  }
+ });
+ safeListener('submit',event=>{event.preventDefault();event.stopImmediatePropagation();report('Designvorschau: Formulare werden nicht versendet.');});
+ safeListener('keydown',event=>{
+  if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();send('play');}
+  if(event.key==='Enter'&&route!=='play'&&route!=='character'){event.preventDefault();event.stopImmediatePropagation();report('Designvorschau: Es werden keine Daten gespeichert.');}
+ });
+ window.addEventListener('message',event=>{try{
+  const child=document.getElementById('recovered-content');
+  if(event.source!==child?.contentWindow||!event.data)return;
+  if(event.data.type==='recovery:navigate')send(event.data.view);
+  else if(event.data.type==='recovery:notice')report(event.data.message);
+ }catch{}});
+ for(const el of document.querySelectorAll('#nav-auth-login,#nav-auth-register')){
+  const active=el.id==='nav-auth-'+route;el.classList.toggle('tab-active',active);el.classList.toggle('text-parchment',active);
+ }
+ window.addEventListener('error',event=>{try{if(event?.message)parent.postMessage({type:'recovery:error',message:event.message},'*');}catch{};});
+ parent.postMessage({type:'recovery:ready',view:route},'*');
+})();
+</script>
+</body></html>

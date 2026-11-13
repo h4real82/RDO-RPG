@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {clipToCell,makeHeightSampler,makeGapSurface,makeGroundRibbon,loadNativeTerrainSurface} from './prepare-authored-landscape.mjs';
+import {clipToCell,makeHeightSampler,makeGapSurface,makeGroundRibbon,loadNativeTerrainSurface,sourceSampler} from './prepare-authored-landscape.mjs';
 
 test('native render coverage includes slopes excluded from walking support',async()=>{
  const primitive={getAttribute:()=>({getArray:()=>[0,0,0,0,4,1,1,0,0]}),getIndices:()=>({getArray:()=>[0,1,2]})};
@@ -67,4 +67,10 @@ test('feathered road borders fade onto existing terrain without punching holes i
  }
  const rail=makeGroundRibbon([{x:0,z:0},{x:3,z:0}],.085,()=>10);
  assert.equal(rail.colors,undefined,'rail heads do not inherit transparent road borders');
+});
+
+test('road bends share a mitered cross-section instead of leaving an outer wedge',()=>{
+ const data=makeGroundRibbon([{x:0,z:0},{x:10,z:0},{x:10,z:10}],4,()=>12,0,.035);
+ const triangles=[];for(let i=0;i<data.positions.length;i+=9){const t=[];for(let j=0;j<3;j++)t.push({x:data.positions[i+j*3],y:data.positions[i+j*3+1],z:data.positions[i+j*3+2]});triangles.push(t);}
+ const sample=sourceSampler(triangles);assert.ok(Math.abs(sample(11,-1.5)-12.035)<1e-5,'outer road corner needs a continuous surface');
 });

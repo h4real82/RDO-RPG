@@ -61,6 +61,7 @@ def _explicit_exclusion(placement: Mapping[str, Any], model: str) -> str | None:
 
 def select_world_state(
     placements: Sequence[Mapping[str, Any]], *, state: str = 'default_day',
+    additive_models: frozenset[str] = frozenset(),
 ) -> WorldStateSelection:
     if state != 'default_day':
         raise ValueError(f'unsupported world state: {state}')
@@ -78,13 +79,15 @@ def select_world_state(
 
     best_rank: dict[tuple[tuple[float, float, float], str], int] = {}
     for placement, model in candidates:
+        if model in additive_models:
+            continue
         key = (_position_key(placement), _family(model))
         best_rank[key] = min(best_rank.get(key, 99), _detail_rank(model))
 
     accepted: list[dict[str, Any]] = []
     for placement, model in candidates:
         key = (_position_key(placement), _family(model))
-        if _detail_rank(model) > best_rank[key]:
+        if model not in additive_models and _detail_rank(model) > best_rank[key]:
             excluded.append({'placement': placement, 'reason': 'duplicate-lower-detail-shell'})
         else:
             accepted.append(placement)

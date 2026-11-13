@@ -1,0 +1,646 @@
+{
+  "checked": "2026-10-19",
+  "assets": [
+    {
+      "title": "Western Cowboy (Rigged)",
+      "author": "human being (stevedaman)",
+      "source": "https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "western_cowboy_rigged.glb",
+      "sha256": "5d743f09c5642123287fb864270381dc0401623528d0da7672ab1f27a316dd2f",
+      "modifications": "None; runtime copy renamed model.glb",
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "cowboy-01",
+      "kind": "characters",
+      "runtime": "data/runtime/player-models/characters/cowboy-01/model.glb"
+    },
+    {
+      "title": "Outlaw · Bordeaux",
+      "author": "human being (stevedaman)",
+      "source": "https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "western_cowboy_rigged.glb",
+      "sha256": "0d84552cba73cd6a41897aaafa1a7b2789c99e5f560fd36a1b93c864a4974fc7",
+      "modifications": {
+        "id": "cowboy-02",
+        "label": "Outlaw · Bordeaux",
+        "scale": [
+          1.04,
+          1,
+          1.04
+        ],
+        "hat": "wide",
+        "colors": {
+          "shirt": [
+            114,
+            37,
+            35
+          ],
+          "pants": [
+            38,
+            47,
+            64
+          ],
+          "hat": [
+            48,
+            35,
+            28
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "cowboy-02",
+      "derivedFrom": "cowboy-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "characters",
+      "runtime": "data/runtime/player-models/characters/cowboy-02/model.glb"
+    },
+    {
+      "title": "Spurenleser · Blau",
+      "author": "human being (stevedaman)",
+      "source": "https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "western_cowboy_rigged.glb",
+      "sha256": "5e4cbe2e90a159c51754329e2fdc35ba49962a25e3d6e30ca32e91a5e88683da",
+      "modifications": {
+        "id": "cowboy-03",
+        "label": "Spurenleser · Blau",
+        "scale": [
+          0.94,
+          1.06,
+          0.96
+        ],
+        "hat": "standard",
+        "colors": {
+          "shirt": [
+            35,
+            69,
+            105
+          ],
+          "pants": [
+            57,
+            47,
+            38
+          ],
+          "hat": [
+            125,
+            89,
+            51
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "cowboy-03",
+      "derivedFrom": "cowboy-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "characters",
+      "runtime": "data/runtime/player-models/characters/cowboy-03/model.glb"
+    },
+    {
+      "title": "Ranger · Waldgrün",
+      "author": "human being (stevedaman)",
+      "source": "https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "western_cowboy_rigged.glb",
+      "sha256": "b7eef96bc3c14696645587cc977f1650eb8f30654f33a43e9fa23e7f7d270983",
+      "modifications": {
+        "id": "cowboy-04",
+        "label": "Ranger · Waldgrün",
+        "scale": [
+          1.13,
+          0.98,
+          1.12
+        ],
+        "hat": "wide",
+        "colors": {
+          "shirt": [
+            46,
+            77,
+            49
+          ],
+          "pants": [
+            42,
+            44,
+            40
+          ],
+          "hat": [
+            67,
+            57,
+            37
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "cowboy-04",
+      "derivedFrom": "cowboy-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "characters",
+      "runtime": "data/runtime/player-models/characters/cowboy-04/model.glb"
+    },
+    {
+      "title": "Reisender · Sand",
+      "author": "human being (stevedaman)",
+      "source": "https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "western_cowboy_rigged.glb",
+      "sha256": "37ebf466acca7d04c3bbe28d665498867606de3db1e807eda8af9e6c0b991844",
+      "modifications": {
+        "id": "cowboy-05",
+        "label": "Reisender · Sand",
+        "scale": [
+          0.97,
+          1.08,
+          0.98
+        ],
+        "hat": "standard",
+        "colors": {
+          "shirt": [
+            154,
+            128,
+            83
+          ],
+          "pants": [
+            49,
+            61,
+            81
+          ],
+          "hat": [
+            147,
+            116,
+            65
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "cowboy-05",
+      "derivedFrom": "cowboy-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "characters",
+      "runtime": "data/runtime/player-models/characters/cowboy-05/model.glb"
+    },
+    {
+      "title": "Revolverheld · Ohne Hut",
+      "author": "human being (stevedaman)",
+      "source": "https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "western_cowboy_rigged.glb",
+      "sha256": "967a0c06f3d236d66bd6fe8d3224c813cfba9ff5db75ad22be3b6ded67e3bd53",
+      "modifications": {
+        "id": "cowboy-06",
+        "label": "Revolverheld · Ohne Hut",
+        "scale": [
+          1.08,
+          0.95,
+          1.1
+        ],
+        "hat": "none",
+        "colors": {
+          "shirt": [
+            87,
+            38,
+            31
+          ],
+          "pants": [
+            42,
+            38,
+            35
+          ],
+          "hat": [
+            55,
+            44,
+            36
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "cowboy-06",
+      "derivedFrom": "cowboy-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "characters",
+      "runtime": "data/runtime/player-models/characters/cowboy-06/model.glb"
+    },
+    {
+      "title": "Kundschafter · Ohne Hut",
+      "author": "human being (stevedaman)",
+      "source": "https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "western_cowboy_rigged.glb",
+      "sha256": "b6e5380e192505041cdb716487f32b6e99869c548a77061b03f17c979adab503",
+      "modifications": {
+        "id": "cowboy-07",
+        "label": "Kundschafter · Ohne Hut",
+        "scale": [
+          0.9,
+          1.04,
+          0.92
+        ],
+        "hat": "none",
+        "colors": {
+          "shirt": [
+            43,
+            68,
+            88
+          ],
+          "pants": [
+            85,
+            66,
+            45
+          ],
+          "hat": [
+            100,
+            80,
+            60
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "cowboy-07",
+      "derivedFrom": "cowboy-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "characters",
+      "runtime": "data/runtime/player-models/characters/cowboy-07/model.glb"
+    },
+    {
+      "title": "Veteran · Schiefer",
+      "author": "human being (stevedaman)",
+      "source": "https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "western_cowboy_rigged.glb",
+      "sha256": "6fcdeab27ffb3fa293f46847f1213737be345594c43b42002e7a3ae6e4dc4ce5",
+      "modifications": {
+        "id": "cowboy-08",
+        "label": "Veteran · Schiefer",
+        "scale": [
+          1.1,
+          1.02,
+          1.08
+        ],
+        "hat": "wide",
+        "colors": {
+          "shirt": [
+            76,
+            82,
+            87
+          ],
+          "pants": [
+            42,
+            55,
+            45
+          ],
+          "hat": [
+            43,
+            43,
+            41
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "cowboy-08",
+      "derivedFrom": "cowboy-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "characters",
+      "runtime": "data/runtime/player-models/characters/cowboy-08/model.glb"
+    },
+    {
+      "title": "Animated Rigged Horse With Saddle",
+      "author": "Ayan (ayanahmadbutt)",
+      "source": "https://sketchfab.com/3d-models/animated-rigged-horse-with-saddle-b08743c2c4734fb98a4e0a2f5767c318",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "animated_rigged_horse_with_saddle.glb",
+      "sha256": "173695209a0ef603ade8f7840944f5b20c9a3d7b3df4127567210b05d202e985",
+      "modifications": "None; runtime copy renamed model.glb",
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "horse-01",
+      "kind": "horses",
+      "runtime": "data/runtime/player-models/horses/horse-01/model.glb"
+    },
+    {
+      "title": "Rappe",
+      "author": "Ayan (ayanahmadbutt)",
+      "source": "https://sketchfab.com/3d-models/animated-rigged-horse-with-saddle-b08743c2c4734fb98a4e0a2f5767c318",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "animated_rigged_horse_with_saddle.glb",
+      "sha256": "3daf54c0c7b572ed153ff91fa734a3e8b3de3b74bfa6b382c7dc34184b76da16",
+      "modifications": {
+        "id": "horse-02",
+        "label": "Rappe",
+        "scale": [
+          1.02,
+          1.04,
+          1.06
+        ],
+        "colors": {
+          "coat": [
+            29,
+            27,
+            25
+          ],
+          "saddle": [
+            92,
+            52,
+            27
+          ],
+          "trim": [
+            42,
+            26,
+            19
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "horse-02",
+      "derivedFrom": "horse-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "horses",
+      "runtime": "data/runtime/player-models/horses/horse-02/model.glb"
+    },
+    {
+      "title": "Schimmel",
+      "author": "Ayan (ayanahmadbutt)",
+      "source": "https://sketchfab.com/3d-models/animated-rigged-horse-with-saddle-b08743c2c4734fb98a4e0a2f5767c318",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "animated_rigged_horse_with_saddle.glb",
+      "sha256": "937b69f81ec22386f4e2cffb70dd6c5753023d47eb95e0200fa118836d8c3695",
+      "modifications": {
+        "id": "horse-03",
+        "label": "Schimmel",
+        "scale": [
+          0.97,
+          1.03,
+          0.98
+        ],
+        "colors": {
+          "coat": [
+            197,
+            195,
+            181
+          ],
+          "saddle": [
+            42,
+            37,
+            34
+          ],
+          "trim": [
+            92,
+            66,
+            43
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "horse-03",
+      "derivedFrom": "horse-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "horses",
+      "runtime": "data/runtime/player-models/horses/horse-03/model.glb"
+    },
+    {
+      "title": "Fuchs",
+      "author": "Ayan (ayanahmadbutt)",
+      "source": "https://sketchfab.com/3d-models/animated-rigged-horse-with-saddle-b08743c2c4734fb98a4e0a2f5767c318",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "animated_rigged_horse_with_saddle.glb",
+      "sha256": "a9bff9decb64235f5ea56cf94adea5bd229e5f819cb4a89085cfc660b48f664d",
+      "modifications": {
+        "id": "horse-04",
+        "label": "Fuchs",
+        "scale": [
+          0.96,
+          0.97,
+          0.98
+        ],
+        "colors": {
+          "coat": [
+            151,
+            71,
+            30
+          ],
+          "saddle": [
+            87,
+            48,
+            24
+          ],
+          "trim": [
+            36,
+            27,
+            21
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "horse-04",
+      "derivedFrom": "horse-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "horses",
+      "runtime": "data/runtime/player-models/horses/horse-04/model.glb"
+    },
+    {
+      "title": "Falbe",
+      "author": "Ayan (ayanahmadbutt)",
+      "source": "https://sketchfab.com/3d-models/animated-rigged-horse-with-saddle-b08743c2c4734fb98a4e0a2f5767c318",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "animated_rigged_horse_with_saddle.glb",
+      "sha256": "773bd34a71681467c4bd79921070253c2ec575c75b51d3043940a99098fdb410",
+      "modifications": {
+        "id": "horse-05",
+        "label": "Falbe",
+        "scale": [
+          1.02,
+          1.01,
+          1
+        ],
+        "colors": {
+          "coat": [
+            185,
+            151,
+            92
+          ],
+          "saddle": [
+            52,
+            32,
+            22
+          ],
+          "trim": [
+            111,
+            67,
+            31
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "horse-05",
+      "derivedFrom": "horse-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "horses",
+      "runtime": "data/runtime/player-models/horses/horse-05/model.glb"
+    },
+    {
+      "title": "Dunkelbrauner · Kräftig",
+      "author": "Ayan (ayanahmadbutt)",
+      "source": "https://sketchfab.com/3d-models/animated-rigged-horse-with-saddle-b08743c2c4734fb98a4e0a2f5767c318",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "animated_rigged_horse_with_saddle.glb",
+      "sha256": "9720ff58e6cf8ea511f77412ef763ff410a5c5914ea977f1e33f687ec7c3e44b",
+      "modifications": {
+        "id": "horse-06",
+        "label": "Dunkelbrauner · Kräftig",
+        "scale": [
+          1.08,
+          1.06,
+          1.17
+        ],
+        "colors": {
+          "coat": [
+            61,
+            36,
+            24
+          ],
+          "saddle": [
+            117,
+            79,
+            44
+          ],
+          "trim": [
+            51,
+            27,
+            18
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "horse-06",
+      "derivedFrom": "horse-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "horses",
+      "runtime": "data/runtime/player-models/horses/horse-06/model.glb"
+    },
+    {
+      "title": "Palomino · Klein",
+      "author": "Ayan (ayanahmadbutt)",
+      "source": "https://sketchfab.com/3d-models/animated-rigged-horse-with-saddle-b08743c2c4734fb98a4e0a2f5767c318",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "animated_rigged_horse_with_saddle.glb",
+      "sha256": "f357359e620aa5d3bd3c3911273777752adf0b5cce278bb495e82763fce6defb",
+      "modifications": {
+        "id": "horse-07",
+        "label": "Palomino · Klein",
+        "scale": [
+          0.91,
+          0.88,
+          0.94
+        ],
+        "colors": {
+          "coat": [
+            205,
+            168,
+            95
+          ],
+          "saddle": [
+            118,
+            58,
+            32
+          ],
+          "trim": [
+            61,
+            35,
+            24
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "horse-07",
+      "derivedFrom": "horse-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "horses",
+      "runtime": "data/runtime/player-models/horses/horse-07/model.glb"
+    },
+    {
+      "title": "Kohlfuchs · Groß",
+      "author": "Ayan (ayanahmadbutt)",
+      "source": "https://sketchfab.com/3d-models/animated-rigged-horse-with-saddle-b08743c2c4734fb98a4e0a2f5767c318",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "downloadMethod": "Official Sketchfab signed-in Download, converted GLB, highest offered texture resolution",
+      "downloaded": "2026-10-19",
+      "sourceFilename": "animated_rigged_horse_with_saddle.glb",
+      "sha256": "849aa36259e55e0539f6d4e4f0af583afb473cc04216038ec8f6c88ca49457df",
+      "modifications": {
+        "id": "horse-08",
+        "label": "Kohlfuchs · Groß",
+        "scale": [
+          1.07,
+          1.12,
+          1.03
+        ],
+        "colors": {
+          "coat": [
+            89,
+            43,
+            26
+          ],
+          "saddle": [
+            40,
+            39,
+            38
+          ],
+          "trim": [
+            143,
+            107,
+            59
+          ]
+        }
+      },
+      "qualityStatus": "Visually checked in local roster; user acceptance and gameplay rig integration pending",
+      "id": "horse-08",
+      "derivedFrom": "horse-01",
+      "recipe": "data/reference/player-models/variants.json",
+      "kind": "horses",
+      "runtime": "data/runtime/player-models/horses/horse-08/model.glb"
+    }
+  ]
+}

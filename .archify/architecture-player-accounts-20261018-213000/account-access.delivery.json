@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "413a8d7d-df2b-4fc5-b201-a18d9666031e",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.archify\\architecture-player-accounts-20261018-213000\\account-access.json",
+  "output": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.archify\\architecture-player-accounts-20261018-213000\\account-access.html",
+  "specification": {
+    "sha256": "d12aff80a806d919c3433711b6a642ec3798c50566a9725ba6a0a4f60d4f7b60",
+    "bytes": 2275
+  },
+  "artifact": {
+    "sha256": "d30849382a23f9701fcd67840500f5f232a5ea1e72297fc57b411f6ad662e21f",
+    "bytes": 818239
+  }
+}

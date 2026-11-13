@@ -3,8 +3,96 @@
     "id": "valentine-sheriff",
     "name": "Sheriff's Office",
     "manifestRef": "valentine:d39386b4eb21ae1a",
-    "position": { "x": -259.0177, "y": 120.1503, "z": -741.3681 },
+    "position": {
+      "x": -259.0177,
+      "y": 120.1503,
+      "z": -741.3681
+    },
     "radius": 4,
     "category": "sheriff"
+  },
+  {
+    "id": "valentine-cinema",
+    "name": "Wanderkino · Magic Lantern Theater",
+    "manifestRef": "valentine:54699040c3a1d7ca",
+    "position": {
+      "x": -348.39,
+      "y": 118.47,
+      "z": -698.2
+    },
+    "radius": 6.5,
+    "category": "cinema"
+  },
+  {
+    "id": "valentine-cinema-booth",
+    "name": "Kinokasse · Magic Lantern Tickets",
+    "manifestRef": "valentine:24c0c78c63cc346a",
+    "position": {
+      "x": -354.7,
+      "y": 116.8,
+      "z": -705.89
+    },
+    "radius": 4.5,
+    "category": "cinema"
+  },
+  {
+    "id": "valentine-memorial",
+    "name": "Erinnerungsraum · Hotel Lounge",
+    "manifestRef": "valentine:cb03cea32867a99b",
+    "position": {
+      "x": -322.71,
+      "y": 117.1,
+      "z": -767.63
+    },
+    "radius": 5,
+    "category": "memorial"
+  },
+  {
+    "id": "valentine-archery",
+    "name": "Valentine Schießstand · Bogenschießen",
+    "manifestRef": "valentine:archery-range",
+    "position": {
+      "x": -215,
+      "y": 119.5,
+      "z": -710
+    },
+    "radius": 5.5,
+    "category": "archery"
+  },
+  {
+    "id": "valentine-station",
+    "name": "Bahnhof Valentine · Fahrkarten & Schaffner",
+    "manifestRef": "valentine:val_01_trainstn_ext",
+    "position": {
+      "x": -182.85,
+      "y": 112.95,
+      "z": -632.42
+    },
+    "radius": 5,
+    "category": "station"
+  },
+  {
+    "id": "valentine-station-info",
+    "name": "Infostand · Ortsführer & Mechaniken",
+    "manifestRef": "valentine:val_01_trainstn_ext",
+    "position": {
+      "x": -173.85,
+      "y": 112.95,
+      "z": -635.02
+    },
+    "radius": 4.5,
+    "category": "station_info"
+  },
+  {
+    "id": "valentine-doctor-shed-garage",
+    "name": "Garagentor öffnen · Scheune",
+    "manifestRef": "valentine:doctor-yard-shed-garage",
+    "position": {
+      "x": -297.48,
+      "y": 118.2,
+      "z": -818
+    },
+    "radius": 4.5,
+    "category": "doctor_shed_garage_door"
   }
 ]

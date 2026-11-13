@@ -59,5 +59,16 @@ export class SourceBoundaryRoom extends Room<SourceState> {
     this.state.players.set(client.sessionId,player);
     client.send('boundary',{id:this.state.boundaryId,coordinateSpace:this.state.coordinateSpace,scope:'boundary-only'});
   }
-  onLeave(client: Client) { this.intents.delete(client.sessionId); this.state.players.delete(client.sessionId); }
+  async onLeave(client: Client, consented?: boolean) {
+    if (!consented) {
+      try {
+        await this.allowReconnection(client, 30);
+        return;
+      } catch {
+        // window expired
+      }
+    }
+    this.intents.delete(client.sessionId);
+    this.state.players.delete(client.sessionId);
+  }
 }

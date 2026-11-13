@@ -1,6 +1,34 @@
 from rdo_pipeline.terrain_coverage import terrain_world_bounds, audit_terrain_bounds
 
 
+def test_unknown_sector_tile_is_reported_by_hash_without_fabricated_filename(tmp_path):
+    from rdo_pipeline.terrain_coverage import read_sector_terrain_candidates, build_sector_gap_report
+    ymap, ytyp = tmp_path/'sector_ymap.xml', tmp_path/'types_ytyp.xml'
+    ymap.write_text('''<CMapData><entities><Item type="CEntityDef">
+      <archetypeName>0x12345678</archetypeName><position x="10" y="20" z="30"/>
+      <rotation x="0" y="0" z="0" w="1"/><scaleXY value="1"/><scaleZ value="1"/>
+      <lodLevel>LODTYPES_DEPTH_HD</lodLevel></Item></entities></CMapData>''')
+    ytyp.write_text('''<CMapTypes><archetypes><Item><name>0x12345678</name>
+      <bbMin x="-32" y="-32" z="-1"/><bbMax x="32" y="32" z="1"/>
+      </Item></archetypes></CMapTypes>''')
+    candidates = read_sector_terrain_candidates([ymap], [ytyp], set())
+    assert candidates[0]['modelName'] is None
+    assert candidates[0]['archetypeHash'] == '0x12345678'
+    assert candidates[0]['bounds'] == {'minX': -22, 'maxX': 42, 'minZ': -52, 'maxZ': 12}
+    report = build_sector_gap_report(candidates, [{'id': 'house-anchor', 'x': 10, 'z': -20}])
+    target = report['exportTargets'][0]
+    assert target['modelName'] is None
+    assert target['requiredBy'] == ['house-anchor']
+    assert report['meshGroundVerified'] is False
+
+
+def test_missing_sector_metadata_remains_an_explicit_gap():
+    from rdo_pipeline.terrain_coverage import build_sector_gap_report
+    report = build_sector_gap_report([], [{'id': 'north', 'x': 1, 'z': 2}])
+    assert report['exportTargets'] == []
+    assert report['points'][0]['status'] == 'source-bounds-missing'
+
+
 def tile(name, x=0, z=0, rotation=0):
     return {'asset': f'models/{name}.glb', 'position': {'x': x, 'y': 0, 'z': z},
             'scale': {'x': 1, 'y': 1, 'z': 1}, 'rotation': {'x': 0, 'y': rotation, 'z': 0}}

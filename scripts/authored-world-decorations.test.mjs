@@ -5,7 +5,6 @@ import {
   buildSteamTrain,
   buildStagecoach,
   buildFreightWagon,
-  buildHitchedHorse,
   buildStreetDog,
   buildChicken
 } from './authored-world-decorations.mjs';
@@ -64,15 +63,6 @@ test('buildFreightWagon supports open cargo and covered prairie wagon', () => {
   assert.ok(ctxCovered.visualMeshes.some(m => m.key === 'cloth'), 'covered wagon should have canvas canopy');
 });
 
-test('buildHitchedHorse creates equestrian anatomy, saddle, bridle, and collision', () => {
-  const ctx = createMockContext(114.0);
-  const success = buildHitchedHorse(ctx, { x: -304.3, z: -785.6, yaw: 1.48, coat: 'chestnut' });
-  assert.equal(success, true);
-  assert.ok(ctx.visualMeshes.some(m => m.key === 'horseChestnut'), 'should use chestnut coat material');
-  assert.ok(ctx.visualMeshes.some(m => m.key === 'leather'), 'should have leather saddle');
-  assert.equal(ctx.collisionBoxes.length, 1, 'should have soft collision bounds');
-});
-
 test('buildStreetDog creates sleeping curled and sitting alert postures', () => {
   const ctxSleep = createMockContext(114.5);
   const okSleep = buildStreetDog(ctxSleep, { x: -306.8, z: -791.8, yaw: 0.85, pose: 'sleeping' });
@@ -92,3 +82,4 @@ test('buildChicken creates body, tail feathers, comb, wattle and beak', () => {
   assert.ok(ctx.visualMeshes.some(m => m.key === 'comb'), 'should have red comb and wattle');
   assert.ok(ctx.visualMeshes.some(m => m.key === 'chicken'), 'should have feathered body');
 });
+

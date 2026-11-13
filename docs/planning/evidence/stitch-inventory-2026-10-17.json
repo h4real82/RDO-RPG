@@ -1,0 +1,654 @@
+{
+  "capturedAt": "2026-10-17",
+  "project": {
+    "name": "projects/13198547175565752607",
+    "title": "RDO-RPG Concept",
+    "updateTime": "2026-10-17T12:00:51.770107Z",
+    "designTheme": {
+      "bodyFont": "VOLLKORN",
+      "bodyFontFamily": "Vollkorn",
+      "colorMode": "DARK",
+      "colorVariant": "FIDELITY",
+      "customColor": "#a61c1c",
+      "designMd": "---\nname: Frontier Outlaw Ledger\ncolors:\n  surface: '#151311'\n  surface-dim: '#151311'\n  surface-bright: '#3c3936'\n  surface-container-lowest: '#100e0c'\n  surface-container-low: '#1d1b19'\n  surface-container: '#211f1d'\n  surface-container-high: '#2c2927'\n  surface-container-highest: '#373432'\n  on-surface: '#e8e1dd'\n  on-surface-variant: '#e2beba'\n  inverse-surface: '#e8e1dd'\n  inverse-on-surface: '#33302d'\n  outline: '#a98986'\n  outline-variant: '#5a413e'\n  surface-tint: '#ffb4ab'\n  primary: '#ffb4ab'\n  on-primary: '#690006'\n  primary-container: '#a61c1c'\n  on-primary-container: '#ffb8b1'\n  inverse-primary: '#b42724'\n  secondary: '#f6bd5f'\n  on-secondary: '#432c00'\n  secondary-container: '#895d00'\n  on-secondary-container: '#ffdfb4'\n  tertiary: '#97cbff'\n  on-tertiary: '#003354'\n  tertiary-container: '#00598d'\n  on-tertiary-container: '#9fcfff'\n  error: '#ffb4ab'\n  on-error: '#690005'\n  error-container: '#93000a'\n  on-error-container: '#ffdad6'\n  primary-fixed: '#ffdad6'\n  primary-fixed-dim: '#ffb4ab'\n  on-primary-fixed: '#410002'\n  on-primary-fixed-variant: '#910810'\n  secondary-fixed: '#ffddae'\n  secondary-fixed-dim: '#f6bd5f'\n  on-secondary-fixed: '#281800'\n  on-secondary-fixed-variant: '#604100'\n  tertiary-fixed: '#cee5ff'\n  tertiary-fixed-dim: '#97cbff'\n  on-tertiary-fixed: '#001d33'\n  on-tertiary-fixed-variant: '#004a77'\n  background: '#151311'\n  on-background: '#e8e1dd'\n  surface-variant: '#373432'\n  surface-card: '#1F1B18'\n  surface-raised: '#2A2420'\n  border-subtle: '#3A322C'\n  border-ornament: '#3E3731'\n  parchment-primary: '#E5DEC9'\n  faded-ink: '#8C8275'\ntypography:\n  headline-xl:\n    fontFamily: Playfair Display\n    fontSize: 48px\n    fontWeight: '700'\n    lineHeight: 56px\n    letterSpacing: 0.08em\n  headline-xl-mobile:\n    fontFamily: Playfair Display\n    fontSize: 32px\n    fontWeight: '700'\n    lineHeight: 40px\n    letterSpacing: 0.06em\n  headline-lg:\n    fontFamily: Playfair Display\n    fontSize: 36px\n    fontWeight: '600'\n    lineHeight: 44px\n    letterSpacing: 0.05em\n  headline-lg-mobile:\n    fontFamily: Playfair Display\n    fontSize: 26px\n    fontWeight: '600'\n    lineHeight: 34px\n    letterSpacing: 0.04em\n  headline-md:\n    fontFamily: Playfair Display\n    fontSize: 24px\n    fontWeight: '600'\n    lineHeight: 32px\n    letterSpacing: 0.04em\n  headline-sm:\n    fontFamily: Playfair Display\n    fontSize: 20px\n    fontWeight: '600'\n    lineHeight: 28px\n    letterSpacing: 0.03em\n  body-lg:\n    fontFamily: Vollkorn\n    fontSize: 18px\n    fontWeight: '400'\n    lineHeight: 28px\n  body-md:\n    fontFamily: Vollkorn\n    fontSize: 16px\n    fontWeight: '400'\n    lineHeight: 24px\n  body-sm:\n    fontFamily: Vollkorn\n    fontSize: 14px\n    fontWeight: '400'\n    lineHeight: 20px\n  label-lg:\n    fontFamily: Playfair Display\n    fontSize: 15px\n    fontWeight: '700'\n    lineHeight: 20px\n    letterSpacing: 0.12em\n  label-md:\n    fontFamily: Playfair Display\n    fontSize: 13px\n    fontWeight: '600'\n    lineHeight: 18px\n    letterSpacing: 0.10em\n  label-sm:\n    fontFamily: Playfair Display\n    fontSize: 11px\n    fontWeight: '600'\n    lineHeight: 16px\n    letterSpacing: 0.08em\nspacing:\n  gutter: 1.5rem\n  gutter-mobile: 1rem\n  margin: 3rem\n  margin-mobile: 1.25rem\n  space-xs: 0.25rem\n  space-sm: 0.5rem\n  space-md: 1rem\n  space-lg: 1.5rem\n  space-xl: 2.5rem\n---\n\n## Brand & Style\n\nThis design system channels the atmospheric, sun-scorched, and smoke-blackened grit of the 1890s American Frontier, drawing aesthetic cues from period ledgers, woodblock broadsheets, and turn-of-the-century outlaw dossiers. It blends tactile historical texture with structured, utilitarian elegance.\n\nThe target audience encompasses immersion-focused gamers, historical narrative creators, and tabletop/roleplay communities seeking an authentic period interface without sacrificing modern digital ergonomics. \n\nThe aesthetic is grounded in **Tactile Period Minimalist & Woodblock Editorial**:\n- Darkened pine, weathered canvas, and tarnished brass anchor the atmosphere.\n- Crisp framing borders and ornamental diamond filigree (`◆`) invoke historical letterpress printing techniques.\n- Typography honors the density and authority of nineteenth-century broadsheet headlines, balanced by highly legible, scholarly text fonts for sustained reading.\n- Visual feedback mirrors ink stampings, metal brandings, and tactile physical toggles.\n\n## Colors\n\nThe palette reproduces the materials of an 1890s field station: charcoal-charred timber, aged parchment paper, dried cinnabar ink, and tarnished brass cartridge casings.\n\n- **Primary (`#A61C1C` - Crimson / Zinnoberrot):** Reserved for destructive actions, high-alert badges, active selection indicators, and primary calls to action. It mimics deep red stamp ink applied to ledger pages.\n- **Secondary (`#C69239` - Tarnished Brass / Altgold):** Used for honors, monetary transactions, decorative diamond separators, key iconography, and premium status highlights.\n- **Neutral Canvas (`#141210` - Weathered Timber):** Deep, warm, low-reflection tone serving as the foundational backdrop, reducing eye fatigue and grounding all content.\n- **Named Surfaces & Typography:**\n  - `surface-card` (`#1F1B18`): The mid-tone ground for containers and cards.\n  - `border-subtle` (`#3A322C`) and `border-ornament` (`#3E3731`): Hairline rules that frame components like carved wood panels.\n  - `parchment-primary` (`#E5DEC9`): Off-white, soft parchment shade ensuring high contrast without harsh digital brightness.\n  - `faded-ink` (`#8C8275`): Secondary descriptive text and disabled labels, evoking weathered penmanship.\n\n## Typography\n\nThe typographic hierarchy pairs dramatic, high-contrast transitional editorial headers (`Playfair Display`) with an earthy, robust, and legible book serif (`Vollkorn`) that echoes period book typography and typewriter clarity.\n\n- **Headlines & Display:** Always rendered in small-caps or uppercase styling with expanded tracking (`0.05em` to `0.12em`). They evoke woodblock frontier newspapers and telegraph dispatches.\n- **Body & Longform:** Set in `Vollkorn` to ensure comfortable reading across dark surfaces. High x-height and sturdy serifs withstand atmospheric background textures.\n- **Labels, Badges & Buttons:** Rendered in `Playfair Display` bold, all-caps, with deliberate letter-spacing to emphasize authority and command attention.\n\n## Layout & Spacing\n\nLayouts follow a structured, rigid editorial grid inspired by ledger sheets and gazettes:\n\n- **Grid Framework:** A 12-column layout on desktop displays (`>1024px`) transitioning to a 6-column grid on tablet (`768px-1023px`), and a 4-column column on mobile devices (`<768px`).\n- **Margins & Gutters:** Spacious outer margins evoke broadsheet borders. Mobile views compact margins down to `1.25rem` while preserving distinct vertical padding.\n- **Vertical Rhythm:** Content elements are spaced using multiples of `space-md` (`1rem`). Large narrative sections are delineated by ornamental divider bars rather than sheer blank space.\n\n## Elevation & Depth\n\nThis design system rejects glossy, modern ambient blur drop shadows in favor of historical physical layering:\n\n- **Border-Delimited Surfaces:** Hierarchy is established through thin, incised double-borders (`1px solid #3A322C`) and subtle background shifts between `#141210` (canvas), `#1F1B18` (cards), and `#2A2420` (hovered/active surfaces).\n- **Physical Inset & Letterpress Relief:** Rather than floating upward, raised elements feature an inward border highlight (`inset 0 1px 0 rgba(229, 222, 201, 0.08)`) and a tight, razor-thin black drop shadow (`0 2px 4px rgba(0, 0, 0, 0.8)`), resembling ink pressed into coarse paper or metal plates mounted to wood.\n- **Modal & Backdrop Occlusion:** Modals and overlays use an opaque `#141210` at 85% opacity, paired with an all-around `1px solid #C69239` brass inset boundary line.\n\n## Shapes\n\nThe shape system strictly uses **Level 0 (Sharp)** geometries (`0px` border-radius). \n\nAll containers, buttons, badges, inputs, and flyout menus possess crisp, razor-sharp 90-degree corners. This evokes hand-cut paper, wooden docket boards, stamped metal plates, and printing-press type slugs. Chamfered or notched corner trims (45-degree corner clippings) can be applied via CSS clip-path to primary cards and hero plaques to echo period certificate framing.\n\n## Components\n\n### Buttons\n- **Primary:** Border of `1px solid #A61C1C`, filled with `#1F1B18`, text in `#E5DEC9`. On hover, the background flood-fills completely with `#A61C1C` while text transitions to sharp `#141210`.\n- **Secondary (Brass):** Border of `1px solid #C69239`, text in `#C69239`. On hover, fills with `#C69239` with text turning `#141210`.\n- **Tertiary / Ghost:** No background; `1px dashed #3A322C` bottom underline, shifting to solid `#E5DEC9` on focus/hover.\n- **Typography:** All-caps `Playfair Display`, `0.1em` letter spacing.\n\n### Cards & Panels\n- **Container:** Background `#1F1B18`, border `1px solid #3A322C`.\n- **Ornamental Framing:** High-priority cards feature an inner border inset by `4px` (`border: 1px solid rgba(198, 146, 57, 0.3)`).\n- **Header Separator:** Card headers terminate with an ornamental diamond horizontal rule.\n\n### Dividers & Rules\n- Thin horizontal lines (`1px solid #3E3731`) interrupted at the center by a small decorative diamond symbol (`◆` in `#C69239`), flanked by `0.5rem` spacing.\n\n### Chips & Badges\n- Sharp, rectangular tags (`0px` radius).\n- Background `#141210`, border `1px solid #8C8275`, text in `parchment-primary` (`11px`, bold, uppercase).\n- Bounty/Alert variant: Border and text in `#A61C1C`.\n\n### Form Inputs & Checkboxes\n- **Input Fields:** Background `#141210`, bottom-and-side borders `1px solid #3A322C`. Placeholder text in `#8C8275`. On focus, border highlights to `#C69239` with no glow ring.\n- **Checkboxes:** Sharp square (`16x16px`), border `1px solid #8C8275`. When checked, filled with `#A61C1C` with a sharp parchment `X` or brass crossmark.\n\n### Lists & Ledger Entries\n- Alternating subtle rows (`#1F1B18` and `#1A1715`).\n- Row borders are hairline `#3A322C` dashed dividers.\n- Numeric and monetary columns are right-aligned and rendered in brass `#C69239`.",
+      "font": "PLAYFAIR_DISPLAY",
+      "headlineFont": "PLAYFAIR_DISPLAY",
+      "headlineFontFamily": "Playfair Display",
+      "labelFont": "PLAYFAIR_DISPLAY",
+      "labelFontFamily": "Playfair Display",
+      "namedColors": {
+        "background": "#151311",
+        "border-ornament": "#3E3731",
+        "border-subtle": "#3A322C",
+        "error": "#ffb4ab",
+        "error_container": "#93000a",
+        "faded-ink": "#8C8275",
+        "inverse_on_surface": "#33302d",
+        "inverse_primary": "#b42724",
+        "inverse_surface": "#e8e1dd",
+        "on_background": "#e8e1dd",
+        "on_error": "#690005",
+        "on_error_container": "#ffdad6",
+        "on_primary": "#690006",
+        "on_primary_container": "#ffb8b1",
+        "on_primary_fixed": "#410002",
+        "on_primary_fixed_variant": "#910810",
+        "on_secondary": "#432c00",
+        "on_secondary_container": "#ffdfb4",
+        "on_secondary_fixed": "#281800",
+        "on_secondary_fixed_variant": "#604100",
+        "on_surface": "#e8e1dd",
+        "on_surface_variant": "#e2beba",
+        "on_tertiary": "#003354",
+        "on_tertiary_container": "#9fcfff",
+        "on_tertiary_fixed": "#001d33",
+        "on_tertiary_fixed_variant": "#004a77",
+        "outline": "#a98986",
+        "outline_variant": "#5a413e",
+        "parchment-primary": "#E5DEC9",
+        "primary": "#ffb4ab",
+        "primary_container": "#a61c1c",
+        "primary_fixed": "#ffdad6",
+        "primary_fixed_dim": "#ffb4ab",
+        "secondary": "#f6bd5f",
+        "secondary_container": "#895d00",
+        "secondary_fixed": "#ffddae",
+        "secondary_fixed_dim": "#f6bd5f",
+        "surface": "#151311",
+        "surface-card": "#1F1B18",
+        "surface-raised": "#2A2420",
+        "surface_bright": "#3c3936",
+        "surface_container": "#211f1d",
+        "surface_container_high": "#2c2927",
+        "surface_container_highest": "#373432",
+        "surface_container_low": "#1d1b19",
+        "surface_container_lowest": "#100e0c",
+        "surface_dim": "#151311",
+        "surface_tint": "#ffb4ab",
+        "surface_variant": "#373432",
+        "tertiary": "#97cbff",
+        "tertiary_container": "#00598d",
+        "tertiary_fixed": "#cee5ff",
+        "tertiary_fixed_dim": "#97cbff"
+      },
+      "overrideNeutralColor": "#141210",
+      "overridePrimaryColor": "#a61c1c",
+      "overrideSecondaryColor": "#c69239",
+      "spacing": {
+        "gutter": "1.5rem",
+        "gutter-mobile": "1rem",
+        "margin": "3rem",
+        "margin-mobile": "1.25rem",
+        "space-lg": "1.5rem",
+        "space-md": "1rem",
+        "space-sm": "0.5rem",
+        "space-xl": "2.5rem",
+        "space-xs": "0.25rem"
+      },
+      "spacingScale": 2,
+      "typography": {
+        "body-lg": {
+          "fontFamily": "Vollkorn",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "28px"
+        },
+        "body-md": {
+          "fontFamily": "Vollkorn",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "lineHeight": "24px"
+        },
+        "body-sm": {
+          "fontFamily": "Vollkorn",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "lineHeight": "20px"
+        },
+        "headline-lg": {
+          "fontFamily": "Playfair Display",
+          "fontSize": "36px",
+          "fontWeight": "600",
+          "letterSpacing": "0.05em",
+          "lineHeight": "44px"
+        },
+        "headline-lg-mobile": {
+          "fontFamily": "Playfair Display",
+          "fontSize": "26px",
+          "fontWeight": "600",
+          "letterSpacing": "0.04em",
+          "lineHeight": "34px"
+        },
+        "headline-md": {
+          "fontFamily": "Playfair Display",
+          "fontSize": "24px",
+          "fontWeight": "600",
+          "letterSpacing": "0.04em",
+          "lineHeight": "32px"
+        },
+        "headline-sm": {
+          "fontFamily": "Playfair Display",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "letterSpacing": "0.03em",
+          "lineHeight": "28px"
+        },
+        "headline-xl": {
+          "fontFamily": "Playfair Display",
+          "fontSize": "48px",
+          "fontWeight": "700",
+          "letterSpacing": "0.08em",
+          "lineHeight": "56px"
+        },
+        "headline-xl-mobile": {
+          "fontFamily": "Playfair Display",
+          "fontSize": "32px",
+          "fontWeight": "700",
+          "letterSpacing": "0.06em",
+          "lineHeight": "40px"
+        },
+        "label-lg": {
+          "fontFamily": "Playfair Display",
+          "fontSize": "15px",
+          "fontWeight": "700",
+          "letterSpacing": "0.12em",
+          "lineHeight": "20px"
+        },
+        "label-md": {
+          "fontFamily": "Playfair Display",
+          "fontSize": "13px",
+          "fontWeight": "600",
+          "letterSpacing": "0.10em",
+          "lineHeight": "18px"
+        },
+        "label-sm": {
+          "fontFamily": "Playfair Display",
+          "fontSize": "11px",
+          "fontWeight": "600",
+          "letterSpacing": "0.08em",
+          "lineHeight": "16px"
+        }
+      }
+    }
+  },
+  "screens": [
+    {
+      "height": "1024",
+      "htmlCode": {},
+      "name": "projects/13198547175565752607/screens/16875024699575197487",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1VPspOG5W3--mIZ2Y-p2g1FV-WZBnbd9MHWZYRyEepjVxBZz6lCazKWG5MSOhivcFY0x4ZjKDoKO9ZU9w6_VN6E7yNVb5TcCgxr_womr150IG_VGQ6qeSjyhXyTmHr07vo7IjbjHOrNbX63T4Fe2Zzt6F0F-xMIjj7LElXX-VSZAGn8MJaqTi1TNSvPqlG1hjtwD6EaCO-mCiEAM66HY3o6_maENtohvRVV04swMx5TDLw70rbIOESM8Ul07lE4tAFmHYvLyVpSNw",
+        "name": "projects/13198547175565752607/files/16875024699575197296"
+      },
+      "title": "image.png",
+      "width": "1024"
+    },
+    {
+      "height": "1024",
+      "htmlCode": {},
+      "name": "projects/13198547175565752607/screens/512a54d7712c441abdfe22341c4f753b",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1X2h2_4HYT0uFeGPgqGSXscl6NcPrhy2c9OnLb8ADyPeSRNiXpi8CoDn5Qx0Oh1aUUgGZo6t4I7nB0dl3N16oYY2P7_Cvq1RxVr_sTWL5WGUxt5HMcoXAeIgkxnH871AEKNeLLnZiAW31dEAbgAlhIG_EjyOVmjlfgeFnetI2IaLq2kFBnAIv6O6P2dbtQQbTiBvFkLtQnbAj8NV0hg8lr9zP5J2efccYJstdwGJiRqLaXoOs3rD9fGxeU",
+        "name": "projects/13198547175565752607/screens/512a54d7712c441abdfe22341c4f753b/fileEntries/screenshot"
+      },
+      "title": "Western game emblem badge, ornate circular vintage brass and dark iron stamped frame: On the left, the beautiful western outlaw cowgirl with cowboy hat, leather corset and dual revolvers. Facing off against her in a high-stakes standoff on the right is a menacing posse of multiple rival outlaw cowgirls and bandits in leather duster coats and hats aiming revolvers. Posse vs lone gunslinger showdown, gritty dark Red Dead 1890s Western frontier style, cinematic firelight and shadow, black background.",
+      "width": "1024"
+    },
+    {
+      "height": "1024",
+      "htmlCode": {},
+      "name": "projects/13198547175565752607/screens/1dcc71173e8943069281d43c4a3ef307",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1VsmJWiHZ1vF2FlThMqZ2rJmOTD2soQBbdPAlY-j4YX8ecL_Df_XBacarBghzD78DqAb7QHq_iO3dKQfaQSDtIezg1RbWVKI31IJqoBzOQIYHOoLtKtaE8eIxM6q1BY2LVM6J7FoYhumSlFN83uLkN9yx9JEmQVtzups2Lz988daKfq_rorB7KFE9tXUjFoXn1UTq_OsMCqgyCX1bLMwpcU6emk1EOuIdIRCMyVcblBDHN3_kWEd-j_2WOZ",
+        "name": "projects/13198547175565752607/screens/1dcc71173e8943069281d43c4a3ef307/fileEntries/screenshot"
+      },
+      "title": "Isolate the cowboy outlaw woman character and ornate carved wooden frame completely from the background. Remove the white and grey checkerboard pattern grid entirely. The background outside the ornate wooden frame and around the character must be pure solid transparent / isolated clean solid black background, with zero grid tiles or checkerboard artifacting. Keep the woman holding two revolvers, her cowgirl hat, leather outfit, and the ornate western wooden-and-brass frame identical in detail, lighting, and style.",
+      "width": "1024"
+    },
+    {
+      "height": "1024",
+      "htmlCode": {},
+      "name": "projects/13198547175565752607/screens/353516678377118309",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1UiqFNuwH5AJTWK6uEEmKzOnnZ_hIY7186RBu5BVo54pEmjoVFHi20-9c7o7w_2UDDbUzCF2gLW-D5JHlRP21ZrYb8afaJPY7G8ZjcBsYzUYrsSXMdq2a2q8A1G7CudCPrmlK3Hh7UBIxzKLHoxdGw4RDoqHalddUpXfASmG0-5bQj_FFmyEAXw2a19HIPG_UQyPbGWLbRSoRvNNwYJ-cdpRXZkjiW7QChLBO1S2-aR_xrWe7G1nNFRwhnTnCTEwK-fSubIdMuNdw",
+        "name": "projects/13198547175565752607/files/353516678377116850"
+      },
+      "title": "image.png",
+      "width": "1024"
+    },
+    {
+      "height": "1768",
+      "htmlCode": {
+        "downloadUrl": "https://stitch.googleapis.com/v1/projects/13198547175565752607/files/16355573760786053596:download",
+        "mimeType": "text/markdown",
+        "name": "projects/13198547175565752607/files/16355573760786053596"
+      },
+      "name": "projects/13198547175565752607/screens/16355573760786053067",
+      "screenshot": {},
+      "title": "DESIGN.md",
+      "width": "780"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ8Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpbCiVodG1sXzAwMDY1ZDVmNzYyYzU1NzkwMjNiZGFkNjRhMDRiNjkxEgsSBxCH_fWUlxUYAZIBJAoKcHJvamVjdF9pZBIWQhQxMzE5ODU0NzE3NTU2NTc1MjYwNw&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/13198547175565752607/files/1107081795311067669"
+      },
+      "name": "projects/13198547175565752607/screens/281eba52999a439191b7a179a9de75da",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1Vw_JXB6WBYrwv4LDTcPeXz4VUwjeYldThps_-z2rH04zFq-nyMq9pEVhK9iEPvolNvcvb1lxNuZxWXGs7cHO1df9Qwvul00GbKXu9x3KLUgSAqbz7z3jLIGcmR1lFUYtKQ08mbncPjqj0dQsO3IS9MRhxzURVPpNZuuUIml1HJwjOVOaCAq9KCjxnDIifF8Qb5iLP7PKFbhfUTUEFyDaSL4SkpUFyb4wIrnd5Xc0zG4gwYvtqgiIrFCPY",
+        "name": "projects/13198547175565752607/files/4686890706327689574"
+      },
+      "title": "Frontier Outlaw - Game Canvas & Burger-Menü (Codex Viewport)",
+      "width": "2560"
+    },
+    {
+      "height": "1024",
+      "htmlCode": {},
+      "name": "projects/13198547175565752607/screens/0de47eec6e0d415ab1a2444ccc44a1aa",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1XLlin6uxlBFXzd52yyxAlix9o-LiyngoH-okibfce-UBDUAjXAaoGyEdfKcNGr_EC-rXEUkSVSmGM7JTJG883QMhjbdb5_5u6J2VqczsWIP3x6dj-Y9wsrSsixu-f7FJQF6HX7Otmb1IHgb-IaoJNfn291lU09gQeTb4xuv5HiYi9Cx1RSMv8N_s2HINNtTNV3t7_XxLr9BcwOS8kDT6bO-2ONpAw5Tf0BSC22VAVmmGmTJdAzMgv9u1ru",
+        "name": "projects/13198547175565752607/screens/0de47eec6e0d415ab1a2444ccc44a1aa/fileEntries/screenshot"
+      },
+      "title": "Western game emblem badge, ornate circular vintage brass and dark iron stamped frame: On the left, the beautiful western outlaw cowgirl with cowboy hat, leather corset and dual revolvers in 1890s gritty style. Facing her in a showdown duel on the right is a glowing mechanical retro-futuristic steampunk metallic Brass and Iron Robot A.I. Outlaw with glowing red ocular sensor lens and metallic revolver. Dramatic standoff, gritty dark Red Dead 1890s Western frontier atmosphere, cinematic lighting, dramatic shadows, black background.",
+      "width": "1024"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ8Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpbCiVodG1sXzAwMDY1ZDVmOGU4Njk3YzIwOTY4YTAwNzI0M2JiN2NiEgsSBxCH_fWUlxUYAZIBJAoKcHJvamVjdF9pZBIWQhQxMzE5ODU0NzE3NTU2NTc1MjYwNw&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/13198547175565752607/screens/3685448016174192a49f29d4d05186f2/fileEntries/html"
+      },
+      "name": "projects/13198547175565752607/screens/3685448016174192a49f29d4d05186f2",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1WWWxN_Z9bU0bWYgnPK0hQ9nliXP2QWW4YOZYxcWDrKzHmGrlpXxica7X_QJ6BzkiXW8Hfv14jo06aoRbzrJUwzXDWcxRl7QLXg_mKs5rZ2bMjhgsqiBsVRmNKPruOhxGIdwJLt7JBUSRgsrB2YtPrNXOF6rB_44_z-0m_Ufh2VRXiIVm5-UIENgkaOcwRjUpV30OBJ3qNBU1T10LBIoCvbq_kvrVDefqR4XFLZf_pk1rPyHrFzEV2IKPk",
+        "name": "projects/13198547175565752607/screens/3685448016174192a49f29d4d05186f2/fileEntries/screenshot"
+      },
+      "title": "Frontier Outlaw - Desktop Hauptmenü (RDO Style)",
+      "width": "2560"
+    },
+    {
+      "height": "1600",
+      "htmlCode": {},
+      "name": "projects/13198547175565752607/screens/2750654901843792909",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1X5JomVq1NmNZLig8uA0Q_zF0xtHj5OMxc6vO-TGcJ-e3n6xrcOjEEIZRNfDIxckg4gszYsa2Vx3JxNopCu3DkLGGXXM7zw0rD1SKp9l_wXVZjFScp82A5_rGN8Uk2fEJt2ykJleRv1UBIAkfRPoUaegwXZiTX4V8XbDSlKCKlyHxoUwys1XfdpDjlipqgxtUH_JgKDOzVeGX8w1Y70lgz96LwSqnmegCQDIGtmqmbn6m4mlDz7o0bAkJaSquqUzwFP1OAFZtxJPN8",
+        "name": "projects/13198547175565752607/files/2750654901843792918"
+      },
+      "title": "image.png",
+      "width": "1600"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ8Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpbCiVodG1sXzAwMDY1ZDVmYjIxMTBhYjgwNDRmN2Y3ZGI1MGQ3NzVkEgsSBxCH_fWUlxUYAZIBJAoKcHJvamVjdF9pZBIWQhQxMzE5ODU0NzE3NTU2NTc1MjYwNw&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/13198547175565752607/files/14494357691246962389"
+      },
+      "name": "projects/13198547175565752607/screens/cb83f38ecbd94e4295965194247cbb91",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1Uge7mGfBbvcD3BOrLcc2FlZxyCSfVTbhdhQfeeFyIHpH9xp96knlW2_ef7KiZC1qPGU9uN87EDtnQDzC0QxSuczK4IvEcfqA9rdOfTBMDeOZrWp2MWs__L8fNOP7kh9GSBQdRx-5yiRmU_NxgwzTIBPUABYRf6pYcaaWBbNKMzkCan4n7kUmjHmKrgztL7QteL6aXOKZhNfgaKHIKKkibrII9Inti1rHd1_q10JS04X6q9-swfVO1NhhXQ",
+        "name": "projects/13198547175565752607/screens/cb83f38ecbd94e4295965194247cbb91/fileEntries/screenshot"
+      },
+      "title": "Frontier Outlaw - In-Game Spielwelt & System Menü (Valentine 1899)",
+      "width": "2560"
+    },
+    {
+      "height": "2048",
+      "htmlCode": {},
+      "name": "projects/13198547175565752607/screens/3364818336262380806",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1WZ_URzUb9clArEY1bZBfF81FqH_R4fiFx0H4KsbCK1FyiEHwo8-ycqDV7mEA1KmDemqNaJSR595d6enED0lTes6Gh51VFMhiTcWh90hFL1ZNdtuGZJWj6bj21jgRqsr239U7bc53wHMtRbdfjL-Btrj02F9V_faJG1yAv8xBTFx6NhL7x11-da-fRByZ4Q0MrSfUrO8UMzIoANzJhnTBKNU8uF-DhCd2Ckbn2ibm0QuDaf97GPzO89sUFw6LB94fS8CzBIMIgANrs",
+        "name": "projects/13198547175565752607/files/3364818336262378755"
+      },
+      "title": "Gemini_Generated_Image_jtss5ojtss5ojtss.jpg",
+      "width": "2048"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ8Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpbCiVodG1sXzAwMDY1ZDVmNzYxMzhlOWMwNWYxMzg3OGY5MTM1ZmExEgsSBxCH_fWUlxUYAZIBJAoKcHJvamVjdF9pZBIWQhQxMzE5ODU0NzE3NTU2NTc1MjYwNw&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/13198547175565752607/files/16538432767265912988"
+      },
+      "name": "projects/13198547175565752607/screens/c3cd88d5cc974002a495cd7e70c150e9",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1UOdwqQEOsVTjuAQrNwg45uAGmZBlxGY3PrN2BR-IZRmkwYG4vmsfAC8ioqEOKIFDJBxJDlElxWZF_xr4smVz2tmnZplkzbjRSzVbIr92DJPRYNdlQXERlnpMRBMxYgouH6hg8utR3DsaV5Er5e9nDhbFuKiPS9_1zRbr0Gdc9HKHmNLdjdTs11hF9oxzSD8yR5oVYrofFW3MhGXs6Ie_JGTsLnzhO9gTiayIEcv2GEgKt_WZaasANWx6NR",
+        "name": "projects/13198547175565752607/files/18333818993255574740"
+      },
+      "title": "Frontier Outlaw - Game Canvas & Ausgeklapptes Burger-Menü",
+      "width": "2560"
+    },
+    {
+      "deviceType": "MOBILE",
+      "height": "884",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ8Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpbCiVodG1sXzAwMDY1ZDVmYTFlOGVhNTkwMjNiZGFkNjRhMDRiNjkxEgsSBxCH_fWUlxUYAZIBJAoKcHJvamVjdF9pZBIWQhQxMzE5ODU0NzE3NTU2NTc1MjYwNw&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/13198547175565752607/screens/106b964e414e4655ae71c91411b081f8/fileEntries/html"
+      },
+      "name": "projects/13198547175565752607/screens/106b964e414e4655ae71c91411b081f8",
+      "screenshot": {},
+      "title": "Frontier Outlaw - Desktop Hauptmenü (RDO Style)",
+      "width": "390"
+    },
+    {
+      "height": "1024",
+      "htmlCode": {},
+      "name": "projects/13198547175565752607/screens/1d329911dae64d5985058c3c22875ee0",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1WorX8jB4olSJcbpb5y7eEzwmXVTOGr1b_BYC7iaKm7izpODzcWIsPC5Gu8gGomyBDFWzB_6SoEPhzBRPbZpUmtttul_uS0tDljad9HFgMaw7YNK6qELlA_0--v5getI7yDIRkJLkcI-5CzyZlxo9yDec7Z6k9HyVWKiaTsjlJroaiIdfhEX2RJPKLndZnEmaCsWcMsRLVYfTYMmzzbVflFYj64yPphUX0ArRAtmEv3L0GpAPLN1jB4ZUiu",
+        "name": "projects/13198547175565752607/screens/1d329911dae64d5985058c3c22875ee0/fileEntries/screenshot"
+      },
+      "title": "Western game emblem badge, ornate circular vintage brass and dark iron stamped frame: On the left, the beautiful western outlaw cowgirl with cowboy hat, leather corset and revolvers. On the right, facing her in a dramatic showdown duel, is the purple Discord horned mascot creature dressed as a gritty Western outlaw wearing a leather cowboy hat, leather bandolier scarf, and holding dual revolvers exactly like in the reference image. Face-off duel Cowgirl versus Western Discord Outlaw, gritty dark 1890s Red Dead aesthetic, cinematic lighting, black background.",
+      "width": "1024"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ8Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpbCiVodG1sXzAwMDY1ZDczOWI2NjYwNWIwOTY4YTBkOGIyMjY4MjczEgsSBxCH_fWUlxUYAZIBJAoKcHJvamVjdF9pZBIWQhQxMzE5ODU0NzE3NTU2NTc1MjYwNw&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/13198547175565752607/files/7621996397459750217"
+      },
+      "name": "projects/13198547175565752607/screens/17793f8d75524de78d9f738e82b7699d",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1XLBSbXPqru5KU73fQdD2dII07YB75zXg7i9d7IHZLUx9P1WEH-AcUdh0fNhhYG6D8QwiZqhnbHxAVrQzPPlXzQ2QBe70tQo9ifOsPczaKyB5P6VOuLhaBTRf6P9AXwbaAQ5-fex5ZOdKfvKFfWDsmy_BqKh23kQxReG3H6lfUtczx8XwO13x4nix5ehoLpGI5WINg0_uYaz5rOKcxDmGTj_kGnwPYo00SrgE5wXUxwpsVDpKwzhfNSCJI",
+        "name": "projects/13198547175565752607/files/334887366761415128"
+      },
+      "title": "Frontier Outlaw - Desktop Hauptmenü (RDO Style)",
+      "width": "2560"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ8Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpbCiVodG1sXzAwMDY1ZDVmYjIyODU5YjgwNDRmN2NlNTAzMzNmNjY5EgsSBxCH_fWUlxUYAZIBJAoKcHJvamVjdF9pZBIWQhQxMzE5ODU0NzE3NTU2NTc1MjYwNw&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/13198547175565752607/files/15279249823646156264"
+      },
+      "name": "projects/13198547175565752607/screens/10b5022ad66944a1a467fb9b1d0eee2e",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1WGBJKXD0wzeBLmvukhCosgxV0u-NHX1o1qDiqY7B2_hNBZfX6U-KEEGFMA0zQRjcYog6jHMe2Smq4altGsLQdDFhk2gyVjXzvZ2mnpWQVa2qoaFzLRRa0JW9RjTMdHe4O31kP2b59yuYFSUkCVr0p0Q5tU30AhqrzvU89STBsl1zRCOAKMvjtVr6BEaAbyluFMeLH0VhSRAo-qExCJgHqRgKNDJP-AHWv7Pouq14z_Jx4snud12L7ZKQoH",
+        "name": "projects/13198547175565752607/screens/10b5022ad66944a1a467fb9b1d0eee2e/fileEntries/screenshot"
+      },
+      "title": "Frontier Outlaw - In-Game Spielwelt & System Menü (Valentine 1899)",
+      "width": "2560"
+    },
+    {
+      "height": "1024",
+      "htmlCode": {},
+      "name": "projects/13198547175565752607/screens/3958122050748019983",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1V_79aH0EE8crIBO6LkAWWV0xpxq2s5XRW7QCM8U1cuNdViBQbgSWzEMoiPt__6Nx7zwWee1R2d06DxxNyMh-zz88zLPOQxU39OTr0SQQCnAT-3FFHjN5Utso_mIRJx7aZx2oYudTQCwjJNcUueLfXF_YGQilCzH8B5_ZI2bOxgeV6sI_Yl0PEsO8RFpA9fWvrqA3HW_Go6n9zQF2CzV87nYXiUGxDnZfgVGssca0Jby1LcGFpyAo5wOyVpgw7ale_2bwCd84MBIA",
+        "name": "projects/13198547175565752607/files/3958122050748018808"
+      },
+      "title": "image.png",
+      "width": "1024"
+    },
+    {
+      "height": "2048",
+      "htmlCode": {},
+      "name": "projects/13198547175565752607/screens/16963713014843763518",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1VhUGHdyKZSFU_9oUzPSB0lhDgInjfAIIAWFuA3wWuVFe8JIsFT2MBQghrRZ4-PcffIG4O1M2GYsUCfmYd-2u_jGRJfUps0zHdLb457Q4FCX4r2u1hf7gFKjeN90-KlJLTqzseadoGNvndEJeUOiHKgd6iySZkdNjj4g7Giqt6_sxzD7HoOXlYxs_4BBuxHeD0MespXXWA8ZgilYRx0gt1Xr6V1lQFnOfvZnoyP8QODikPH6UB3uEODZJjUZ5qBYZWcM9reHdX7LPo",
+        "name": "projects/13198547175565752607/files/16963713014843762385"
+      },
+      "title": "image.png",
+      "width": "2048"
+    },
+    {
+      "height": "1024",
+      "htmlCode": {},
+      "name": "projects/13198547175565752607/screens/16176900702043764106",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1W6oFLG7Hz1BagrG2CqRZ9NDHt4_OThxHPWsPoWE1pN1GrgAiwBg1EwMTW50TRcX0EDKIt-smGlkKdaiYWrA1GlMjqiKyg6Z4jDMmjsMFSIQ6gJuPfhXeA9sMichInobmDJCh35imzDMs2nvOwUU0qvo1FGOlAbNjhSXlQTQPFcWTpxShXBYGUlTgQtUbFcLE5Ur44hs00FTorD40HDJGZrWbQD_Pc7dI3t9AC5-XFzDn0ns0QfQ49GvVmJi-hsFvtvCUarAAtwvyY",
+        "name": "projects/13198547175565752607/files/16176900702043764961"
+      },
+      "title": "image.png",
+      "width": "1024"
+    },
+    {
+      "deviceType": "DESKTOP",
+      "height": "2048",
+      "htmlCode": {
+        "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ8Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpbCiVodG1sXzAwMDY1ZDVmNzViM2M1MmYwOTY4YTBkOGIyMjY4MjczEgsSBxCH_fWUlxUYAZIBJAoKcHJvamVjdF9pZBIWQhQxMzE5ODU0NzE3NTU2NTc1MjYwNw&filename=&opi=89354086",
+        "mimeType": "text/html",
+        "name": "projects/13198547175565752607/files/17480059079749482587"
+      },
+      "name": "projects/13198547175565752607/screens/fa24d536a1664becae1049590ad492a0",
+      "screenshot": {
+        "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1UQL50D1WeNf_p-OkDHuHQ4UW4h3nCNmSzow9k5_ihKtgYa0oLoa0tyQLt66FXRGwnGZMVSDojUaDweR_TCHpKMG00Ua-af0DR2giEvx38Q-i0NdKXlNQNpUR0OXLLoiEBDJcJEw8XnG0SKl91rSkiZ1qv-wQAISijzSoxCZQZnKUJiTsZ19N1wEWc6L9rSAzLuRfbn8I3MdruwiCfb6hOUDtL3qSUBelfyuF0A0r-NAjFu-mO8hV0hshU",
+        "name": "projects/13198547175565752607/files/13193177357414426163"
+      },
+      "title": "Frontier Outlaw - Multiplayer Game Canvas & Posse Menü (Valentine 1899)",
+      "width": "2560"
+    }
+  ],
+  "instances": [
+    {
+      "height": 512,
+      "id": "0de47eec6e0d415ab1a2444ccc44a1aa",
+      "label": "Generating Image...",
+      "sourceScreen": "projects/13198547175565752607/screens/0de47eec6e0d415ab1a2444ccc44a1aa",
+      "width": 512,
+      "x": 1243,
+      "y": 2005
+    },
+    {
+      "height": 1024,
+      "id": "106b964e414e4655ae71c91411b081f8",
+      "isResized": true,
+      "label": "Frontier Outlaw - Desktop Hauptmenü (RDO Style)",
+      "sourceScreen": "projects/13198547175565752607/screens/106b964e414e4655ae71c91411b081f8",
+      "width": 1280,
+      "x": 7320,
+      "y": 2267
+    },
+    {
+      "height": 1024,
+      "id": "10b5022ad66944a1a467fb9b1d0eee2e",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13198547175565752607/screens/10b5022ad66944a1a467fb9b1d0eee2e",
+      "width": 1280,
+      "x": 2688,
+      "y": 5096
+    },
+    {
+      "height": 1024,
+      "id": "17793f8d75524de78d9f738e82b7699d",
+      "isFavourite": true,
+      "label": "Frontier Outlaw - Desktop Hauptmenü (RDO Style)",
+      "sourceScreen": "projects/13198547175565752607/screens/17793f8d75524de78d9f738e82b7699d",
+      "width": 1280,
+      "x": 1868
+    },
+    {
+      "height": 512,
+      "id": "1d329911dae64d5985058c3c22875ee0",
+      "label": "Generating Image...",
+      "sourceScreen": "projects/13198547175565752607/screens/1d329911dae64d5985058c3c22875ee0",
+      "width": 512,
+      "x": 667,
+      "y": 2005
+    },
+    {
+      "height": 512,
+      "id": "1dcc71173e8943069281d43c4a3ef307",
+      "label": "Generating Image...",
+      "sourceScreen": "projects/13198547175565752607/screens/1dcc71173e8943069281d43c4a3ef307",
+      "width": 512,
+      "x": 576,
+      "y": 2792
+    },
+    {
+      "height": 1768,
+      "id": "254d5b8c-6189-4212-84f5-a3af38e0043f",
+      "label": "DESIGN.md",
+      "sourceScreen": "projects/13198547175565752607/screens/16355573760786053067",
+      "type": "SCREEN_INSTANCE",
+      "width": 780
+    },
+    {
+      "height": 1024,
+      "id": "281eba52999a439191b7a179a9de75da",
+      "label": "Solo Session",
+      "sourceScreen": "projects/13198547175565752607/screens/281eba52999a439191b7a179a9de75da",
+      "width": 1280,
+      "x": 7414,
+      "y": 16
+    },
+    {
+      "height": 1024,
+      "id": "3685448016174192a49f29d4d05186f2",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13198547175565752607/screens/3685448016174192a49f29d4d05186f2",
+      "width": 1280,
+      "x": 5897
+    },
+    {
+      "height": 512,
+      "id": "40e49274-69c4-4ad4-86f7-3a881454d461",
+      "label": "image.png",
+      "sourceScreen": "projects/13198547175565752607/screens/2750654901843792909",
+      "type": "SCREEN_INSTANCE",
+      "width": 512,
+      "x": 606,
+      "y": 3436
+    },
+    {
+      "height": 512,
+      "hidden": true,
+      "id": "45440c0c7c18474889946ea13adff9c8",
+      "label": "Generating Image...",
+      "sourceScreen": "projects/13198547175565752607/screens/45440c0c7c18474889946ea13adff9c8",
+      "width": 512,
+      "x": 576,
+      "y": 4328
+    },
+    {
+      "height": 512,
+      "id": "47f2d9ec-6dd4-424a-8f1a-8dbce4804ade",
+      "label": "image.png",
+      "sourceScreen": "projects/13198547175565752607/screens/3958122050748019983",
+      "type": "SCREEN_INSTANCE",
+      "width": 512,
+      "x": 1881,
+      "y": 2738
+    },
+    {
+      "height": 512,
+      "id": "504a0330-1002-45eb-90a3-1b9a37971ab7",
+      "label": "image.png",
+      "sourceScreen": "projects/13198547175565752607/screens/16963713014843763518",
+      "type": "SCREEN_INSTANCE",
+      "width": 512,
+      "y": 3560
+    },
+    {
+      "height": 512,
+      "id": "512a54d7712c441abdfe22341c4f753b",
+      "label": "Generating Image...",
+      "sourceScreen": "projects/13198547175565752607/screens/512a54d7712c441abdfe22341c4f753b",
+      "width": 512,
+      "x": 1819,
+      "y": 2005
+    },
+    {
+      "height": 512,
+      "id": "513f79f0-5513-4f7b-9ea6-6517de2ce6b3",
+      "label": "image.png",
+      "sourceScreen": "projects/13198547175565752607/screens/16176900702043764106",
+      "type": "SCREEN_INSTANCE",
+      "width": 512,
+      "y": 2792
+    },
+    {
+      "height": 4205,
+      "hidden": true,
+      "id": "71d888859161458bbae752ea4ab056f7",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13198547175565752607/screens/71d888859161458bbae752ea4ab056f7",
+      "width": 1280,
+      "y": 6376
+    },
+    {
+      "height": 512,
+      "id": "a55170f0-9dc6-45b6-9287-265d36ca844a",
+      "label": "image.png",
+      "sourceScreen": "projects/13198547175565752607/screens/16875024699575197487",
+      "type": "SCREEN_INSTANCE",
+      "width": 512,
+      "x": 1275,
+      "y": 3431
+    },
+    {
+      "height": 540,
+      "id": "assets_7699e48a6355447ea68b2dae1b924d51",
+      "sourceAsset": "assets/7699e48a6355447ea68b2dae1b924d51",
+      "type": "DESIGN_SYSTEM_INSTANCE",
+      "width": 960,
+      "x": 844
+    },
+    {
+      "height": 1024,
+      "id": "c3cd88d5cc974002a495cd7e70c150e9",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13198547175565752607/screens/c3cd88d5cc974002a495cd7e70c150e9",
+      "width": 1280,
+      "x": 1331,
+      "y": 5105
+    },
+    {
+      "height": 512,
+      "id": "c9c3dfea-a1c1-45b7-b269-d811753193ec",
+      "label": "Gemini_Generated_Image_jtss5ojtss5ojtss.jpg",
+      "sourceScreen": "projects/13198547175565752607/screens/3364818336262380806",
+      "type": "SCREEN_INSTANCE",
+      "width": 512,
+      "x": 1238,
+      "y": 2687
+    },
+    {
+      "height": 1024,
+      "id": "cb83f38ecbd94e4295965194247cbb91",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13198547175565752607/screens/cb83f38ecbd94e4295965194247cbb91",
+      "width": 1280,
+      "y": 5096
+    },
+    {
+      "height": 7003,
+      "hidden": true,
+      "id": "f18a8e711bac417398ab237213ebe21f",
+      "label": "Generating Screen...",
+      "sourceScreen": "projects/13198547175565752607/screens/f18a8e711bac417398ab237213ebe21f",
+      "width": 1280,
+      "x": 1344,
+      "y": 6376
+    },
+    {
+      "height": 1024,
+      "id": "fa24d536a1664becae1049590ad492a0",
+      "label": "Multiplayer Session",
+      "sourceScreen": "projects/13198547175565752607/screens/fa24d536a1664becae1049590ad492a0",
+      "width": 1280,
+      "x": 3209
+    },
+    {
+      "height": 512,
+      "id": "fd4241cd-2a5d-443e-957f-16d500434987",
+      "label": "image.png",
+      "sourceScreen": "projects/13198547175565752607/screens/353516678377118309",
+      "type": "SCREEN_INSTANCE",
+      "width": 512,
+      "y": 2024
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "source": "D:\\Projects\\RDO-RPG\\data\\raw\\placement-recovery\\levels_1\\0x2B2E065D_ymap.xml",
+  "entityIndex": 0,
+  "modelName": "val_01_aucgate1m_open",
+  "sourceEntity": {
+    "modelName": "0x55868542",
+    "sourceFile": "D:\\Projects\\RDO-RPG\\data\\raw\\placement-recovery\\levels_1\\0x2B2E065D_ymap.xml",
+    "position": [
+      -225.3737,
+      645.7088,
+      112.5487
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      0.9059388,
+      -0.4234089
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "placement": {
+    "asset": "models/valentine/val_01_aucgate1m_open.glb",
+    "position": {
+      "x": -225.3737,
+      "y": 112.5487,
+      "z": -645.7088
+    },
+    "rotation": {
+      "x": 3.141592653589793,
+      "y": 0.8744096305812119,
+      "z": -3.141592653589793
+    },
+    "scale": {
+      "x": 1.0,
+      "y": 1.0,
+      "z": 1.0
+    },
+    "layer": "buildings",
+    "lod": 0,
+    "tags": [
+      "exterior",
+      "source-verified",
+      "source:root-ymap",
+      "role:dressing"
+    ],
+    "id": "source:audited-auction-gate-open",
+    "chunkId": "-1:-3"
+  },
+  "note": "Existing named local GLB and direct entity binding; adapter convention checked against Sollumz_RDR/CodeWalker. No inferred filename.",
+  "sourceSha256": "e592004950732c8ec7cfe7fa4ea1695672384764c46531db14057cf62819791d"
+}

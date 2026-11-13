@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "af21a4bb-6dd1-4fa2-ba65-5b48a5ebd490",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\Projects\\RDO-RPG\\.archify\\architecture-rdo-rpg-20261017-000000\\candidate.json",
+  "output": "D:\\Projects\\RDO-RPG\\.archify\\architecture-rdo-rpg-20261017-000000\\rdo-rpg-architecture.html",
+  "specification": {
+    "sha256": "e488417f5bdceeaab9afef3d3ac9dbb6635c209eee2ebf63ac910db66bb0e37b",
+    "bytes": 5509
+  },
+  "artifact": {
+    "sha256": "d886f5dd8ced882f6411b00374d9c1681d71d56d8eea9445ad6c83a3f65cbadd",
+    "bytes": 827475
+  }
+}

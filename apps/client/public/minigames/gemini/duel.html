@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- RDO wrapper: isolated practice; original intake retained unchanged. -->
+<script>
+(() => {
+  const listen = EventTarget.prototype.addEventListener;
+  const report = (error) => {
+    try { console.error('[RDO imported game]', error); } catch (_) {}
+  };
+  window.__rdoImportedError = report;
+  window.__rdoImportedListen = (target, type, callback, options) => {
+    if (!target || typeof target.addEventListener !== 'function' || !callback) return;
+    const guarded = function(event) {
+      try {
+        if (!event || !event.currentTarget) return;
+        const result = typeof callback === 'function'
+          ? callback.call(this, event)
+          : typeof callback.handleEvent === 'function' ? callback.handleEvent(event) : undefined;
+        if (result && typeof result.catch === 'function') result.catch(report);
+      } catch (error) { report(error); }
+    };
+    try { listen.call(target, type, guarded, options); } catch (error) { report(error); }
+  };
+  listen.call(window, 'keydown', (event) => {
+    try {
+      if (!event || event.key !== 'Escape') return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (window.parent !== window) window.parent.postMessage({type:'rdo-imported-minigame:close'}, '*');
+    } catch (error) { report(error); }
+  }, true);
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RED DEAD DUEL: 1899 — Artillery Outlaws</title>
+    <link rel="stylesheet" href="/minigames/gemini/vendor/tailwind.css">
+    
+    
+    <link rel="stylesheet" href="/minigames/gemini/vendor/fonts-duel.css">
+    <style>
+        :root {
+            --rdr-red: #9e1b1b;
+            --rdr-bright-red: #cc2222;
+            --rdr-gold: #d4af37;
+            --rdr-parchment: #e6dcc8;
+            --rdr-dark: #0e0b09;
+        }
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            box-sizing: border-box;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #080605;
+            font-family: 'Special Elite', serif;
+            color: var(--rdr-parchment);
+        }
+        .font-western {
+            font-family: 'Rye', serif;
+            letter-spacing: 0.06em;
+        }
+        .font-cinzel {
+            font-family: 'Cinzel', serif;
+        }
+        /* RDR2 Gritty Border & Panels */
+        .rdr-panel {
+            background: linear-gradient(180deg, rgba(20, 15, 12, 0.92) 0%, rgba(10, 8, 6, 0.96) 100%);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85), inset 0 0 18px rgba(0, 0, 0, 0.9);
+            position: relative;
+        }
+        .rdr-panel::before {
+            content: '';
+            position: absolute;
+            inset: 2px;
+            border: 1px solid rgba(158, 27, 27, 0.35);
+            pointer-events: none;
+            border-radius: inherit;
+        }
+        .rdr-btn {
+            background: linear-gradient(180deg, #8f1616 0%, #590b0b 100%);
+            border: 1px solid #d4af37;
+            color: #f7eedc;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+            box-shadow: 0 4px 15px rgba(158, 27, 27, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .rdr-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #b81d1d 0%, #750e0e 100%);
+            transform: translateY(-1px) scale(1.02);
+            box-shadow: 0 6px 22px rgba(204, 34, 34, 0.75), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+        }
+        .rdr-btn:active:not(:disabled) {
+            transform: translateY(1px) scale(0.98);
+        }
+        .rdr-btn:disabled {
+            opacity: 0.45;
+            filter: grayscale(0.7);
+            cursor: not-allowed;
+        }
+        /* Custom Range Sliders */
+        input[type=range].rdr-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            background: linear-gradient(90deg, #2b1d16, #5c1919, #9e1b1b);
+            border-radius: 4px;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            outline: none;
+        }
+        input[type=range].rdr-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #f5d77f 0%, #b8860b 75%, #4a3505 100%);
+            border: 2px solid #fff3d1;
+            box-shadow: 0 0 8px rgba(212, 175, 55, 0.9);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        input[type=range].rdr-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+        }
+        /* Weapon Cards */
+        .weapon-card {
+            background: rgba(24, 18, 15, 0.88);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            transition: all 0.16s ease;
+        }
+        .weapon-card:hover:not(.disabled) {
+            border-color: rgba(212, 175, 55, 0.7);
+            background: rgba(45, 24, 18, 0.92);
+            transform: translateY(-2px);
+        }
+        .weapon-card.active {
+            background: linear-gradient(145deg, rgba(135, 22, 22, 0.92), rgba(55, 10, 10, 0.96));
+            border-color: #f5d77f;
+            box-shadow: 0 0 15px rgba(204, 34, 34, 0.65), inset 0 0 8px rgba(212, 175, 55, 0.35);
+        }
+        .weapon-card.disabled {
+            opacity: 0.38;
+            cursor: not-allowed;
+        }
+        /* Film grain overlay */
+        .film-grain {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 25;
+            opacity: 0.045;
+            background-image: radial-gradient(rgba(255,255,255,0.6) 1px, transparent 0);
+            background-size: 3px 3px;
+        }
+        /* Cinematic Vignette */
+        .cinematic-vignette {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            box-shadow: inset 0 0 110px rgba(0,0,0,0.85), inset 0 0 40px rgba(20,5,0,0.6);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 4px rgba(204, 34, 34, 0.8)); }
+            50% { filter: drop-shadow(0 0 12px rgba(255, 190, 60, 1)); }
+        }
+        .deadeye-glow {
+            animation: pulseGlow 2s infinite;
+        }
+    </style>
+</head>
+<body class="relative select-none">
+
+    <!-- Film Grain & Cinematic Vignette Overlays -->
+    <div class="film-grain"></div>
+    <div class="cinematic-vignette"></div>
+
+    <!-- Main 2020 HD Game Canvas -->
+    <canvas id="gameCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+
+    <!-- TOP HUD: Player Status, Wind, Weather & Mode Controls -->
+    <header class="fixed top-0 left-0 right-0 z-30 px-2 sm:px-5 pt-2 sm:pt-3 pointer-events-none flex flex-col gap-1.5">
+        <div class="max-w-7xl mx-auto w-full grid grid-cols-12 items-center gap-2">
+            
+            <!-- Left Cowboy: Arthur / Outlaw 1 -->
+            <div id="p1HudCard" class="col-span-4 sm:col-span-4 rdr-panel rounded-lg p-2 sm:p-3 pointer-events-auto transition-all duration-300">
+                <div class="flex items-center justify-between gap-1">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-red-900 to-black border border-amber-500/70 flex items-center justify-center shadow-inner">
+                            <span class="font-western text-amber-400 text-sm sm:text-base">I</span>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <h2 class="font-western text-xs sm:text-base text-amber-100 tracking-wider leading-none">MORGAN</h2>
+                                <span id="p1PoisonBadge" class="hidden px-1.5 py-0.5 text-[10px] rounded bg-emerald-900/90 border border-emerald-400 text-emerald-200 font-bold animate-pulse">☣ GIFT (<span id="p1PoisonTurns">0</span>)</span>
+                            </div>
+                            <p id="p1TurnTag" class="text-[10px] sm:text-xs text-amber-400/90 mt-0.5">AM ZUG • ZIELE</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span id="p1HpText" class="font-western text-sm sm:text-xl text-red-400">100</span>
+                        <span class="text-[10px] text-amber-200/60 block">LEBEN</span>
+                    </div>
+                </div>
+                <!-- RDR2 Core & Health Bar -->
+                <div class="w-full h-2.5 sm:h-3 bg-black/80 rounded-full overflow-hidden border border-amber-500/30 mt-1.5 p-0.5">
+                    <div id="p1HpBar" class="h-full bg-gradient-to-r from-red-800 via-red-600 to-amber-500 rounded-full transition-all duration-500" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <!-- Center HUD: Wind Vane, Weather Condition & Match Controls -->
+            <div class="col-span-4 sm:col-span-4 rdr-panel rounded-lg p-2 sm:p-2.5 pointer-events-auto flex flex-col items-center justify-center text-center">
+                <div class="flex items-center justify-between w-full px-1 mb-1">
+                    <span id="weatherBadge" class="text-[10px] sm:text-xs font-cinzel font-bold text-amber-300 tracking-widest uppercase truncate">☀ GOLDEN HOUR</span>
+                    <span id="gravityBadge" class="text-[10px] text-amber-200/70 hidden md:inline">Luftdruck: Normal</span>
+                </div>
+
+                <!-- Dynamic Wind Indicator -->
+                <div class="w-full bg-black/70 border border-amber-500/30 rounded px-2 py-1 flex items-center justify-between gap-2">
+                    <span class="text-[10px] sm:text-xs text-amber-100/80 uppercase tracking-wider">Wind:</span>
+                    <div class="flex-1 flex items-center justify-center gap-1.5">
+                        <svg id="windArrowSvg" class="w-5 h-5 text-amber-400 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 12h16m0 0l-6-6m6 6l-6 6"/>
+                        </svg>
+                        <span id="windSpeedText" class="font-western text-xs sm:text-sm text-amber-300">14 km/h</span>
+                    </div>
+                    <div class="w-12 sm:w-16 h-2 bg-stone-900 rounded-full overflow-hidden border border-stone-700">
+                        <div id="windMeterBar" class="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-red-500 transition-all duration-500" style="width: 40%;"></div>
+                    </div>
+                </div>
+
+                <!-- Quick Top Action Buttons -->
+                <div class="flex items-center justify-center gap-1.5 mt-1.5 w-full">
+                    <button id="modeToggleBtn" class="px-2 py-0.5 rounded text-[10px] sm:text-xs bg-stone-900/90 hover:bg-stone-800 border border-amber-500/40 text-amber-200 transition">
+                        🤖 vs. KI-Outlaw
+                    </button>
+                    <button id="weatherCycleBtn" title="Wetter wechseln" class="px-2 py-0.5 rounded text-[10px] sm:text-xs bg-stone-900/90 hover:bg-stone-800 border border-amber-500/40 text-amber-200 transition">
+                        🌩 Wetter
+                    </button>
+                    <button id="newTerrainBtn" title="Neues Gelände generieren" class="px-2 py-0.5 rounded text-[10px] sm:text-xs bg-stone-900/90 hover:bg-stone-800 border border-amber-500/40 text-amber-200 transition">
+                        ⛰ Gelände
+                    </button>
+                    <button id="muteBtn" title="Ton An/Aus" class="px-2 py-0.5 rounded text-[10px] sm:text-xs bg-stone-900/90 hover:bg-stone-800 border border-amber-500/40 text-amber-200 transition">
+                        🔊
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Cowboy: Micah / Outlaw 2 -->
+            <div id="p2HudCard" class="col-span-4 sm:col-span-4 rdr-panel rounded-lg p-2 sm:p-3 pointer-events-auto transition-all duration-300 opacity-75">
+                <div class="flex items-center justify-between gap-1">
+                    <div class="text-left">
+                        <span id="p2HpText" class="font-western text-sm sm:text-xl text-red-400">100</span>
+                        <span class="text-[10px] text-amber-200/60 block">LEBEN</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-right">
+                        <div>
+                            <div class="flex items-center justify-end gap-1.5">
+                                <span id="p2PoisonBadge" class="hidden px-1.5 py-0.5 text-[10px] rounded bg-emerald-900/90 border border-emerald-400 text-emerald-200 font-bold animate-pulse">☣ GIFT (<span id="p2PoisonTurns">0</span>)</span>
+                                <h2 id="p2NameText" class="font-western text-xs sm:text-base text-amber-100 tracking-wider leading-none">BELL (KI)</h2>
+                            </div>
+                            <p id="p2TurnTag" class="text-[10px] sm:text-xs text-stone-400 mt-0.5">WARTET</p>
+                        </div>
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-stone-800 to-black border border-amber-500/70 flex items-center justify-center shadow-inner">
+                            <span class="font-western text-amber-400 text-sm sm:text-base">II</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="w-full h-2.5 sm:h-3 bg-black/80 rounded-full overflow-hidden border border-amber-500/30 mt-1.5 p-0.5">
+                    <div id="p2HpBar" class="h-full bg-gradient-to-l from-red-800 via-red-600 to-amber-500 rounded-full transition-all duration-500 ml-auto" style="width: 100%"></div>
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- CENTER FLOATING BANNER FOR TURN / WEATHER EVENTS -->
+    <div id="centerToast" class="fixed top-28 left-1/2 -translate-x-1/2 z-30 pointer-events-none transition-all duration-500 opacity-0 transform -translate-y-3">
+        <div class="rdr-panel px-6 py-2 rounded-full border border-amber-400/60 text-center">
+            <span id="centerToastText" class="font-western text-sm sm:text-lg text-amber-200 tracking-widest uppercase">DUELL BEGINNT</span>
+        </div>
+    </div>
+
+    <!-- BOTTOM CONTROL DECK: Angle, Power, Weapon Wheel Bar & Fire Button -->
+    <footer class="fixed bottom-0 left-0 right-0 z-30 p-2 sm:p-3 pointer-events-none">
+        <div class="max-w-7xl mx-auto w-full rdr-panel rounded-xl p-2.5 sm:p-3.5 pointer-events-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3 items-center">
+                
+                <!-- Aiming Sliders (Angle & Power) -->
+                <div class="lg:col-span-4 grid grid-cols-2 gap-2.5 bg-black/55 p-2 rounded-lg border border-amber-500/20">
+                    <!-- Angle Control -->
+                    <div class="flex flex-col justify-between">
+                        <div class="flex items-center justify-between text-xs mb-1">
+                            <span class="text-amber-200/80 uppercase tracking-wider">Winkel</span>
+                            <span id="angleValueText" class="font-western text-amber-400 text-sm">45°</span>
+                        </div>
+                        <input id="angleSlider" type="range" min="5" max="175" value="45" class="rdr-slider">
+                        <div class="flex justify-between text-[10px] text-stone-400 mt-1">
+                            <button id="angleMinusBtn" class="px-1.5 py-0.5 bg-stone-900 rounded hover:text-amber-300 border border-stone-700">-1°</button>
+                            <span class="text-[9px] self-center">Pfeiltasten ◄ ►</span>
+                            <button id="anglePlusBtn" class="px-1.5 py-0.5 bg-stone-900 rounded hover:text-amber-300 border border-stone-700">+1°</button>
+                        </div>
+                    </div>
+
+                    <!-- Power Control -->
+                    <div class="flex flex-col justify-between">
+                        <div class="flex items-center justify-between text-xs mb-1">
+                            <span class="text-amber-200/80 uppercase tracking-wider">Schusskraft</span>
+                            <span id="powerValueText" class="font-western text-red-400 text-sm">65%</span>
+                        </div>
+                        <input id="powerSlider" type="range" min="10" max="100" value="65" class="rdr-slider">
+                        <div class="flex justify-between text-[10px] text-stone-400 mt-1">
+                            <button id="powerMinusBtn" class="px-1.5 py-0.5 bg-stone-900 rounded hover:text-amber-300 border border-stone-700">-1%</button>
+                            <span class="text-[9px] self-center">Pfeiltasten ▲ ▼</span>
+                            <button id="powerPlusBtn" class="px-1.5 py-0.5 bg-stone-900 rounded hover:text-amber-300 border border-stone-700">+1%</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6 Weapons Arsenal Selector -->
+                <div id="weaponSelectorGrid" class="lg:col-span-6 grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                    <!-- Populated dynamically by JS -->
+                </div>
+
+                <!-- Fire Button & Active Weapon Info -->
+                <div class="lg:col-span-2 flex flex-col gap-1">
+                    <button id="fireButton" class="rdr-btn w-full py-2.5 sm:py-3.5 rounded-lg font-western text-base sm:text-xl tracking-widest flex items-center justify-center gap-2 deadeye-glow">
+                        <span>🎯 FEUER!</span>
+                    </button>
+                    <div id="selectedWeaponDesc" class="text-[10px] text-center text-amber-200/75 truncate px-1">
+                        Cattleman Revolver • Solider Einzelschuss
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </footer>
+
+    <!-- END OF MATCH MODAL (RDR2 "TOT / DUELL GEWONNEN" SCREEN) -->
+    <div id="gameOverModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="rdr-panel max-w-lg w-full rounded-xl p-6 sm:p-8 text-center border-2 border-red-800/80 shadow-2xl">
+            <div class="text-xs font-cinzel tracking-[0.35em] text-amber-400 uppercase mb-1">1899 • New Austin Frontier</div>
+            <h1 id="victoryTitle" class="font-western text-3xl sm:text-5xl text-red-600 drop-shadow-[0_4px_12px_rgba(204,34,34,0.9)] tracking-wider my-3">
+                DUELL GEWONNEN
+            </h1>
+            <div class="w-48 h-0.5 bg-gradient-to-r from-transparent via-amber-500 to-transparent mx-auto my-3"></div>
+            <p id="victorySubtitle" class="text-sm sm:text-base text-amber-100/90 mb-6">
+                Arthur Morgan hat das Gesetz der Prärie mit Blei und Pulver durchgesetzt.
+            </p>
+            <div id="matchStatsBox" class="bg-black/60 border border-amber-500/30 rounded-lg p-3 mb-6 grid grid-cols-3 gap-2 text-xs">
+                <div>
+                    <span class="text-stone-400 block">Runden</span>
+                    <span id="statTurns" class="font-western text-base text-amber-300">6</span>
+                </div>
+                <div>
+                    <span class="text-stone-400 block">Rest-Leben</span>
+                    <span id="statRemainingHp" class="font-western text-base text-red-400">65 HP</span>
+                </div>
+                <div>
+                    <span class="text-stone-400 block">Wetter</span>
+                    <span id="statWeather" class="font-western text-xs text-amber-200">Sunset</span>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button id="playAgainBtn" class="rdr-btn px-6 py-3 rounded-lg font-western text-base tracking-wider flex-1">
+                    🤠 NEUES DUELL STARTEN
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**************************************************************************
+         * RED DEAD DUEL: 1899 — 2020 HD CANVAS ARTILLERY ENGINE
+         * Complete standalone implementation:
+         * - Web Audio API Western Synthesizer & Sound Effects
+         * - Destructible Pixel-Heightmap + Strata Canyon Terrain + Cratering
+         * - Atmospheric Lighting (Golden Hour, Thunderstorm, Sandstorm, Foggy Dawn)
+         * - 6 Authentic RDR2 Weapons with unique physics, wind drag, poison & cluster
+         **************************************************************************/
+
+        // ==================== 1. WEB AUDIO WESTERN SOUND ENGINE ====================
+        class WesternAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            // Helper to generate white/pink noise buffer for explosions & gunshots
+            createNoiseBuffer(duration = 1.0) {
+                const bufferSize = this.ctx.sampleRate * duration;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                return buffer;
+            }
+
+            playShot(weaponId) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+
+                if (weaponId === 'revolver') {
+                    // Punchy Western Cattleman crack
+                    this.triggerGunBlast(now, 0.28, 950, 140, 0.7);
+                } else if (weaponId === 'sniper') {
+                    // High-velocity supersonic crack + deep echo
+                    this.triggerGunBlast(now, 0.48, 2200, 90, 0.95);
+                    this.playRicochetWhistle(now + 0.06, 1600, 420, 0.25);
+                } else if (weaponId === 'shotgun') {
+                    // Heavy double-barrel boom
+                    this.triggerGunBlast(now, 0.42, 620, 65, 1.0);
+                    this.triggerGunBlast(now + 0.03, 0.38, 480, 55, 0.8);
+                } else if (weaponId === 'poison_arrow' || weaponId === 'dynamite_arrow') {
+                    // Bow string twang + air whoosh
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(195, now);
+                    osc.frequency.exponentialRampToValueAtTime(68, now + 0.24);
+                    gain.gain.setValueAtTime(0.45, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.27);
+                } else if (weaponId === 'dynamite') {
+                    // Fuse spark + throw grunt/whoosh
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = this.createNoiseBuffer(0.35);
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(3200, now);
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.34);
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start(now);
+                }
+            }
+
+            triggerGunBlast(startTime, duration, startFreq, endFreq, volume) {
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = this.createNoiseBuffer(duration);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(startFreq, startTime);
+                filter.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(volume, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.008, startTime + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(startTime);
+
+                // Low-end punch oscillator
+                const osc = this.ctx.createOscillator();
+                const oscGain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, startTime);
+                osc.frequency.exponentialRampToValueAtTime(32, startTime + 0.14);
+                oscGain.gain.setValueAtTime(volume * 0.6, startTime);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.15);
+                osc.connect(oscGain);
+                oscGain.connect(this.ctx.destination);
+                osc.start(startTime);
+                osc.stop(startTime + 0.16);
+            }
+
+            playRicochetWhistle(startTime, f1 = 1800, f2 = 380, dur = 0.32) {
+                if (this.muted || !this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(f1, startTime);
+                osc.frequency.exponentialRampToValueAtTime(f2, startTime + dur);
+                gain.gain.setValueAtTime(0.18, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(startTime);
+                osc.stop(startTime + dur + 0.02);
+            }
+
+            playExplosion(scale = 1.0) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const dur = 0.85 * scale;
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = this.createNoiseBuffer(dur);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(480, now);
+                filter.frequency.exponentialRampToValueAtTime(42, now + dur);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(Math.min(1.0, 0.9 * scale), now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + dur);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+
+                // Sub-bass shockwave
+                const sub = this.ctx.createOscillator();
+                const subGain = this.ctx.createGain();
+                sub.type = 'sine';
+                sub.frequency.setValueAtTime(85, now);
+                sub.frequency.exponentialRampToValueAtTime(22, now + 0.45);
+                subGain.gain.setValueAtTime(0.85, now);
+                subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+                sub.connect(subGain);
+                subGain.connect(this.ctx.destination);
+                sub.start(now);
+                sub.stop(now + 0.48);
+            }
+
+            playPoisonHiss() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = this.createNoiseBuffer(0.45);
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1900, now);
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.44);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            playDuelBell() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                // Ennio Morricone / RDR2 style low chime
+                const freqs = [220, 329.63, 440, 659.25];
+                freqs.forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+                    osc.frequency.setValueAtTime(f, now);
+                    gain.gain.setValueAtTime(0.14 / (idx + 1), now);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.4);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 1.45);
+                });
+            }
+        }
+
+        const audio = new WesternAudioEngine();
+
+        // ==================== 2. WEAPON ARSENAL SPECIFICATION ====================
+        const WEAPONS_CONFIG = [
+            {
+                id: 'revolver',
+                name: 'Revolver',
+                fullName: 'Cattleman Revolver',
+                desc: 'Standardwaffe (∞ Munition) • Solider Schaden (26 HP), geringer Windeinfluss',
+                ammo: Infinity,
+                damage: 26,
+                blastRadius: 16,
+                craterRadius: 12,
+                speedMultiplier: 1.08,
+                windFactor: 0.45,
+                gravityFactor: 0.92,
+                pellets: 1,
+                spread: 0,
+                color: '#ffd166',
+                iconSvg: `<svg viewBox="0 0 24 24" class="w-5 h-5 fill-current"><path d="M2 8h13l2 2h4v3h-3l-2 2h-3l-1 4H8l1-4H5l-3-3V8z"/></svg>`
+            },
+            {
+                id: 'sniper',
+                name: 'Scharfschütze',
+                fullName: 'Carcano Scharfschützengewehr',
+                desc: 'Extrem schnelle Kugel • Kaum Windeinfluss • Kritischer Schaden (46 HP) + Zielhilfe',
+                ammo: 2,
+                damage: 46,
+                blastRadius: 14,
+                craterRadius: 10,
+                speedMultiplier: 1.55,
+                windFactor: 0.15,
+                gravityFactor: 0.52,
+                pellets: 1,
+                spread: 0,
+                color: '#ff4d4d',
+                iconSvg: `<svg viewBox="0 0 24 24" class="w-5 h-5 fill-current"><path d="M1 11h22v2H1v-2zm6-3h6v2H7V8zm-4 5l3 4h3l-1-4H3z"/></svg>`
+            },
+            {
+                id: 'shotgun',
+                name: 'Schrotflinte',
+                fullName: 'Abgesägte Doppelläufige Schrotflinte',
+                desc: 'Feuert 7 Schrotkugeln (Streuung) • Verheerend auf kurze & mittlere Distanz (bis 49 HP)',
+                ammo: 3,
+                damage: 8, // 8 x 7 = 56 max potential
+                blastRadius: 10,
+                craterRadius: 8,
+                speedMultiplier: 0.98,
+                windFactor: 0.85,
+                gravityFactor: 1.0,
+                pellets: 7,
+                spread: 0.13,
+                color: '#f9844a',
+                iconSvg: `<svg viewBox="0 0 24 24" class="w-5 h-5 fill-current"><path d="M2 10h19v3H2v-3zm0 4h11l-2 4H6l1-4H2z"/><circle cx="22" cy="9" r="1"/><circle cx="22" cy="14" r="1"/></svg>`
+            },
+            {
+                id: 'poison_arrow',
+                name: 'Gift-Pfeil',
+                fullName: 'Präparierter Oleander-Giftpfeil',
+                desc: 'Stark vom Wind beeinflusst • 16 HP Treffer + 3 Runden lang je 10 HP Giftschaden',
+                ammo: 2,
+                damage: 16,
+                poisonTurns: 3,
+                poisonDot: 10,
+                blastRadius: 18,
+                craterRadius: 6,
+                speedMultiplier: 0.94,
+                windFactor: 1.35,
+                gravityFactor: 0.95,
+                pellets: 1,
+                spread: 0,
+                color: '#4ade80',
+                iconSvg: `<svg viewBox="0 0 24 24" class="w-5 h-5 fill-current"><path d="M2 12l16-6-3 6 3 6-16-6zm16 0h4v1h-4v-1z"/></svg>`
+            },
+            {
+                id: 'dynamite_arrow',
+                name: 'Dynamit-Pfeil',
+                fullName: 'Explosiver Dynamit-Pfeil',
+                desc: 'Schwere Bogenflugbahn • Sofortige Riesen-Explosion (bis 60 HP) & tiefer Krater',
+                ammo: 1,
+                damage: 60,
+                blastRadius: 72,
+                craterRadius: 58,
+                speedMultiplier: 0.86,
+                windFactor: 1.1,
+                gravityFactor: 1.12,
+                pellets: 1,
+                spread: 0,
+                color: '#ff9f1c',
+                iconSvg: `<svg viewBox="0 0 24 24" class="w-5 h-5 fill-current"><path d="M12 2l2.4 5.2L20 8l-4 4.2 1 5.8-5-2.8-5 2.8 1-5.8L4 8l5.6-.8L12 2z"/></svg>`
+            },
+            {
+                id: 'dynamite',
+                name: 'Dynamit-Wurf',
+                fullName: 'Brennende Dynamit-Stange',
+                desc: 'Schwerer Wurf • Prallt am Boden ab & sprengt nach kurzer Lunte massiven Krater (55 HP)',
+                ammo: 2,
+                damage: 55,
+                blastRadius: 78,
+                craterRadius: 64,
+                speedMultiplier: 0.76,
+                windFactor: 0.55,
+                gravityFactor: 1.25,
+                bounces: 2,
+                pellets: 1,
+                spread: 0,
+                color: '#ef233c',
+                iconSvg: `<svg viewBox="0 0 24 24" class="w-5 h-5 fill-current"><path d="M6 14L14 6l4 4-8 8-4-4zm11-9c1.5-1.5 4-1 4 1s-2 2-3 3"/></svg>`
+            }
+        ];
+
+        // ==================== 3. WEATHER & ATMOSPHERE PRESETS ====================
+        const WEATHER_PRESETS = [
+            {
+                id: 'golden_hour',
+                name: '☀ Golden Hour',
+                gravityText: 'Luftdruck: Normal',
+                gravityMod: 1.0,
+                dragMod: 0.0005,
+                windRange: [18, 52],
+                skyTop: '#1a090d',
+                skyMid: '#7c1d18',
+                skyBot: '#ea8c3f',
+                sunColor: 'rgba(255, 195, 95, 0.85)',
+                fogAlpha: 0.12,
+                aimPreviewLength: 28
+            },
+            {
+                id: 'thunderstorm',
+                name: '⛈ Gewittersturm',
+                gravityText: 'Schwerer Regen (+Schwerkraft)',
+                gravityMod: 1.18,
+                dragMod: 0.0014,
+                windRange: [35, 85],
+                skyTop: '#060911',
+                skyMid: '#182432',
+                skyBot: '#394b59',
+                sunColor: 'rgba(160, 195, 235, 0.25)',
+                fogAlpha: 0.24,
+                aimPreviewLength: 22
+            },
+            {
+                id: 'sandstorm',
+                name: '🌪 New Austin Sandsturm',
+                gravityText: 'Starke Böen (++Wind)',
+                gravityMod: 0.96,
+                dragMod: 0.0022,
+                windRange: [55, 110],
+                skyTop: '#2b1306',
+                skyMid: '#7d3f16',
+                skyBot: '#cf7d38',
+                sunColor: 'rgba(255, 160, 60, 0.45)',
+                fogAlpha: 0.35,
+                aimPreviewLength: 18
+            },
+            {
+                id: 'foggy_dawn',
+                name: '🌫 Dichter Nebel',
+                gravityText: 'Kurze Ziel-Sichtweite',
+                gravityMod: 1.04,
+                dragMod: 0.001,
+                windRange: [8, 35],
+                skyTop: '#0d1317',
+                skyMid: '#2c3e47',
+                skyBot: '#7c8f96',
+                sunColor: 'rgba(220, 235, 240, 0.5)',
+                fogAlpha: 0.45,
+                aimPreviewLength: 11
+            }
+        ];
+
+        // ==================== 4. MAIN GAME STATE & ENGINE ====================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let W = window.innerWidth;
+        let H = window.innerHeight;
+
+        // Terrain data
+        let terrainHeight = [];      // 1D heightmap array (y coordinate from top)
+        let terrainProps = [];       // Cacti, western boulders, dead shrubs, fence posts
+        let bgMountainsFar = [];     // Parallax layer 1
+        let bgMountainsMid = [];     // Parallax layer 2
+
+        // Environment & Weather
+        let currentWeatherIdx = 0;
+        let windSpeed = 0;           // -110 to +110
+        let lightningFlash = 0;      // 0 to 1 intensity during thunderstorm
+        let ambientParticles = [];   // Dust motes, rain drops, sand grains
+        let activeProjectiles = [];  // Flying bullets, arrows, dynamite
+        let particles = [];          // Sparks, smoke, blood, dirt chunks, poison clouds
+        let floatingTexts = [];      // Floating damage & status numbers
+        let screenShake = 0;
+        let slowMoFactor = 1.0;
+
+        // Game / Turn state
+        let vsAI = true;
+        let currentPlayerIdx = 0;    // 0 = Left (Morgan), 1 = Right (Bell)
+        let gamePhase = 'AIMING';    // 'AIMING', 'FIRING', 'SETTLING', 'AI_THINKING', 'GAME_OVER'
+        let turnCounter = 1;
+        let selectedWeaponIdx = 0;
+
+        // Players
+        let players = [];
+
+        function createInitialPlayers() {
+            const p1Ammo = {};
+            const p2Ammo = {};
+            WEAPONS_CONFIG.forEach(w => {
+                p1Ammo[w.id] = w.ammo;
+                p2Ammo[w.id] = w.ammo;
+            });
+
+            players = [
+                {
+                    id: 0,
+                    name: 'MORGAN',
+                    x: Math.floor(W * 0.14),
+                    y: 0,
+                    hp: 100,
+                    maxHp: 100,
+                    angle: 42,       // 0 = right, 90 = up, 180 = left
+                    power: 64,
+                    facing: 1,
+                    ammo: p1Ammo,
+                    poisonTurns: 0,
+                    recoil: 0,
+                    hitFlash: 0,
+                    hatColor: '#291d15',
+                    coatColor: '#3d2618',
+                    bandanaColor: '#9e1b1b'
+                },
+                {
+                    id: 1,
+                    name: vsAI ? 'BELL (KI)' : 'BELL (P2)',
+                    x: Math.floor(W * 0.86),
+                    y: 0,
+                    hp: 100,
+                    maxHp: 100,
+                    angle: 138,      // Pointing left
+                    power: 64,
+                    facing: -1,
+                    ammo: p2Ammo,
+                    poisonTurns: 0,
+                    recoil: 0,
+                    hitFlash: 0,
+                    hatColor: '#bab2a6',
+                    coatColor: '#1f1d1b',
+                    bandanaColor: '#b8860b'
+                }
+            ];
+        }
+
+        // ==================== 5. PROCEDURAL WESTERN TERRAIN GENERATOR ====================
+        function generateTerrain() {
+            terrainHeight = new Float32Array(W + 1);
+            terrainProps = [];
+
+            // Choose a random Western archetype: Canyon Mesa, Twin Butte, Valley Pass, Jagged Ridge
+            const archetype = Math.floor(Math.random() * 4);
+            const baseHeight = H * 0.67;
+            const seed1 = Math.random() * 100;
+            const seed2 = Math.random() * 100;
+            const seed3 = Math.random() * 100;
+
+            for (let x = 0; x <= W; x++) {
+                const nx = x / W;
+                let h = baseHeight;
+
+                // Multi-octave Perlin-like sine synthesis
+                const wave1 = Math.sin(nx * Math.PI * 2.5 + seed1) * (H * 0.085);
+                const wave2 = Math.sin(nx * Math.PI * 6.2 + seed2) * (H * 0.035);
+                const wave3 = Math.cos(nx * Math.PI * 14.0 + seed3) * (H * 0.012);
+
+                h += wave1 + wave2 + wave3;
+
+                if (archetype === 0) {
+                    // Central Rio Bravo Mesa (high flat-ish plateau in middle)
+                    const centerDist = Math.abs(nx - 0.5);
+                    if (centerDist < 0.22) {
+                        const mesaLift = Math.min(1, (0.22 - centerDist) * 12) * (H * 0.17);
+                        h -= mesaLift;
+                    }
+                } else if (archetype === 1) {
+                    // Deep Canyon Gorge in the center with higher cliffs on sides
+                    const canyonDip = Math.exp(-Math.pow((nx - 0.5) * 4.5, 2)) * (H * 0.14);
+                    h += canyonDip;
+                } else if (archetype === 2) {
+                    // Twin Peaks between the cowboys
+                    const peak1 = Math.exp(-Math.pow((nx - 0.36) * 8, 2)) * (H * 0.15);
+                    const peak2 = Math.exp(-Math.pow((nx - 0.64) * 8, 2)) * (H * 0.15);
+                    h -= (peak1 + peak2);
+                } else {
+                    // Rolling Heartlands Hills
+                    h -= Math.sin(nx * Math.PI) * (H * 0.07);
+                }
+
+                // Clamp within playable screen bounds
+                terrainHeight[x] = Math.max(H * 0.30, Math.min(H * 0.81, h));
+            }
+
+            // Smooth tiny plateau under Player 1 and Player 2 so they stand stably
+            if (players.length === 2) {
+                players[0].x = Math.floor(W * (0.11 + Math.random() * 0.07));
+                players[1].x = Math.floor(W * (0.82 + Math.random() * 0.07));
+                flattenStandZone(players[0].x, 28);
+                flattenStandZone(players[1].x, 28);
+                syncPlayerHeights();
+            }
+
+            // Generate Western Props (Saguaro Cacti, Boulders, Dead Shrubs, Skulls)
+            const propCount = Math.floor(W / 65);
+            for (let i = 0; i < propCount; i++) {
+                const px = Math.floor(60 + Math.random() * (W - 120));
+                if (players.some(p => Math.abs(p.x - px) < 48)) continue;
+                const types = ['cactus', 'boulder', 'shrub', 'cross'];
+                terrainProps.push({
+                    x: px,
+                    type: types[Math.floor(Math.random() * types.length)],
+                    scale: 0.7 + Math.random() * 0.65,
+                    seed: Math.random()
+                });
+            }
+
+            // Generate Parallax Distant Mesas & Mountains
+            bgMountainsFar = [];
+            bgMountainsMid = [];
+            for (let x = 0; x <= W; x += 20) {
+                const nx = x / W;
+                const farH = H * 0.52 - Math.abs(Math.sin(nx * 5 + seed1)) * (H * 0.16) - Math.cos(nx * 13) * (H * 0.03);
+                const midH = H * 0.60 - Math.abs(Math.cos(nx * 6.5 + seed2)) * (H * 0.12) - Math.sin(nx * 17) * (H * 0.025);
+                bgMountainsFar.push({ x, y: farH });
+                bgMountainsMid.push({ x, y: midH });
+            }
+        }
+
+        function flattenStandZone(centerX, halfWidth) {
+            const targetY = terrainHeight[centerX];
+            for (let x = Math.max(0, centerX - halfWidth); x <= Math.min(W, centerX + halfWidth); x++) {
+                const dist = Math.abs(x - centerX) / halfWidth;
+                const blend = Math.pow(dist, 2);
+                terrainHeight[x] = targetY * (1 - blend) + terrainHeight[x] * blend;
+            }
+        }
+
+        function syncPlayerHeights() {
+            players.forEach(p => {
+                const cx = Math.max(10, Math.min(W - 10, Math.round(p.x)));
+                p.x = cx;
+                p.y = terrainHeight[cx];
+            });
+        }
+
+        // Real-time Terrain Crater Destruction
+        function deformTerrainCrater(cx, cy, radius) {
+            const startX = Math.max(1, Math.floor(cx - radius));
+            const endX = Math.min(W - 1, Math.ceil(cx + radius));
+
+            for (let x = startX; x <= endX; x++) {
+                const dx = x - cx;
+                const chord = Math.sqrt(Math.max(0, radius * radius - dx * dx));
+                const craterBottom = cy + chord * 0.88;
+                if (craterBottom > terrainHeight[x]) {
+                    terrainHeight[x] = Math.min(H * 0.90, Math.max(terrainHeight[x], craterBottom));
+                }
+            }
+
+            // Destroy surface props inside the blast radius
+            terrainProps = terrainProps.filter(prop => Math.hypot(prop.x - cx, terrainHeight[prop.x] - cy) > radius * 1.1);
+
+            // Drop players into new craters
+            syncPlayerHeights();
+        }
+
+        // ==================== 6. WEATHER & WIND MANAGEMENT ====================
+        function randomizeWindAndWeather(changeWeather = false) {
+            if (changeWeather) {
+                currentWeatherIdx = (currentWeatherIdx + 1) % WEATHER_PRESETS.length;
+            }
+            const weather = WEATHER_PRESETS[currentWeatherIdx];
+            const [minW, maxW] = weather.windRange;
+            const magnitude = minW + Math.random() * (maxW - minW);
+            const direction = Math.random() < 0.5 ? -1 : 1;
+            windSpeed = Math.round(magnitude * direction);
+
+            updateWeatherAndWindHUD();
+        }
+
+        function shiftWindSlightlyEachTurn() {
+            const weather = WEATHER_PRESETS[currentWeatherIdx];
+            const delta = (Math.random() - 0.5) * 48;
+            windSpeed = Math.max(-weather.windRange[1], Math.min(weather.windRange[1], Math.round(windSpeed + delta)));
+            if (Math.abs(windSpeed) < 5) windSpeed = windSpeed >= 0 ? 9 : -9;
+            updateWeatherAndWindHUD();
+        }
+
+        function initAmbientParticles() {
+            ambientParticles = [];
+            for (let i = 0; i < 95; i++) {
+                ambientParticles.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    size: 1 + Math.random() * 2.5,
+                    speedOffset: 0.6 + Math.random() * 0.8,
+                    alpha: 0.2 + Math.random() * 0.5
+                });
+            }
+        }
+
+        // ==================== 7. HUD & CONTROLS BINDING ====================
+        function renderWeaponSelector() {
+            const container = document.getElementById('weaponSelectorGrid');
+            const activePlayer = players[currentPlayerIdx];
+            container.innerHTML = '';
+
+            WEAPONS_CONFIG.forEach((w, idx) => {
+                const count = activePlayer ? activePlayer.ammo[w.id] : w.ammo;
+                const isInfinite = count === Infinity;
+                const isOut = count <= 0;
+                const isSelected = idx === selectedWeaponIdx;
+
+                const btn = document.createElement('button');
+                btn.className = `weapon-card rounded-lg p-1.5 sm:p-2 flex flex-col items-center justify-between text-center relative ${isSelected ? 'active' : ''} ${isOut ? 'disabled' : ''}`;
+                btn.disabled = isOut || gamePhase !== 'AIMING';
+
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between w-full text-[10px] px-0.5">
+                        <span class="text-amber-300/80 font-bold">#${idx + 1}</span>
+                        <span class="px-1 rounded ${isInfinite ? 'bg-amber-900/60 text-amber-200' : 'bg-red-950/90 text-amber-300 border border-amber-500/30'} font-bold">
+                            ${isInfinite ? '∞' : count + 'x'}
+                        </span>
+                    </div>
+                    <div class="my-1" style="color: ${w.color}">
+                        ${w.iconSvg}
+                    </div>
+                    <div class="text-[10px] sm:text-[11px] font-bold text-amber-100 leading-tight truncate w-full">${w.name}</div>
+                `;
+
+                window.__rdoImportedListen.bind(null, btn)('click', () => {
+                    if (isOut || gamePhase !== 'AIMING') return;
+                    selectedWeaponIdx = idx;
+                    renderWeaponSelector();
+                    document.getElementById('selectedWeaponDesc').textContent = `${w.fullName} • ${w.desc}`;
+                });
+
+                container.appendChild(btn);
+            });
+
+            const currentW = WEAPONS_CONFIG[selectedWeaponIdx];
+            document.getElementById('selectedWeaponDesc').textContent = `${currentW.fullName} • ${currentW.desc}`;
+        }
+
+        function updateWeatherAndWindHUD() {
+            const weather = WEATHER_PRESETS[currentWeatherIdx];
+            document.getElementById('weatherBadge').textContent = weather.name;
+            document.getElementById('gravityBadge').textContent = weather.gravityText;
+
+            const absWind = Math.abs(windSpeed);
+            document.getElementById('windSpeedText').textContent = `${absWind} km/h`;
+            const arrow = document.getElementById('windArrowSvg');
+            arrow.style.transform = windSpeed >= 0 ? 'rotate(0deg)' : 'rotate(180deg)';
+
+            const pct = Math.min(100, Math.round((absWind / 110) * 100));
+            document.getElementById('windMeterBar').style.width = `${pct}%`;
+        }
+
+        function updatePlayerHUD() {
+            const p1 = players[0];
+            const p2 = players[1];
+            if (!p1 || !p2) return;
+
+            document.getElementById('p1HpText').textContent = Math.max(0, Math.ceil(p1.hp));
+            document.getElementById('p1HpBar').style.width = `${Math.max(0, (p1.hp / p1.maxHp) * 100)}%`;
+            document.getElementById('p2HpText').textContent = Math.max(0, Math.ceil(p2.hp));
+            document.getElementById('p2HpBar').style.width = `${Math.max(0, (p2.hp / p2.maxHp) * 100)}%`;
+            document.getElementById('p2NameText').textContent = vsAI ? 'BELL (KI)' : 'BELL (P2)';
+
+            // Poison status badges
+            const p1Poison = document.getElementById('p1PoisonBadge');
+            const p2Poison = document.getElementById('p2PoisonBadge');
+            if (p1.poisonTurns > 0) {
+                p1Poison.classList.remove('hidden');
+                document.getElementById('p1PoisonTurns').textContent = p1.poisonTurns;
+            } else {
+                p1Poison.classList.add('hidden');
+            }
+            if (p2.poisonTurns > 0) {
+                p2Poison.classList.remove('hidden');
+                document.getElementById('p2PoisonTurns').textContent = p2.poisonTurns;
+            } else {
+                p2Poison.classList.add('hidden');
+            }
+
+            // Active turn highlighting
+            const p1Card = document.getElementById('p1HudCard');
+            const p2Card = document.getElementById('p2HudCard');
+            if (currentPlayerIdx === 0) {
+                p1Card.classList.remove('opacity-60');
+                p1Card.classList.add('ring-2', 'ring-amber-400/80');
+                p2Card.classList.add('opacity-60');
+                p2Card.classList.remove('ring-2', 'ring-amber-400/80');
+                document.getElementById('p1TurnTag').textContent = 'AM ZUG • ZIELE';
+                document.getElementById('p2TurnTag').textContent = 'WARTET';
+            } else {
+                p2Card.classList.remove('opacity-60');
+                p2Card.classList.add('ring-2', 'ring-amber-400/80');
+                p1Card.classList.add('opacity-60');
+                p1Card.classList.remove('ring-2', 'ring-amber-400/80');
+                document.getElementById('p2TurnTag').textContent = vsAI ? 'KI BERECHNET SCHUSS...' : 'AM ZUG • ZIELE';
+                document.getElementById('p1TurnTag').textContent = 'WARTET';
+            }
+
+            // Sync Sliders with current active player
+            const active = players[currentPlayerIdx];
+            const angleSlider = document.getElementById('angleSlider');
+            const powerSlider = document.getElementById('powerSlider');
+            angleSlider.value = Math.round(active.angle);
+            powerSlider.value = Math.round(active.power);
+            document.getElementById('angleValueText').textContent = `${Math.round(active.angle)}°`;
+            document.getElementById('powerValueText').textContent = `${Math.round(active.power)}%`;
+
+            const controlsLocked = gamePhase !== 'AIMING' || (vsAI && currentPlayerIdx === 1);
+            angleSlider.disabled = controlsLocked;
+            powerSlider.disabled = controlsLocked;
+            document.getElementById('fireButton').disabled = controlsLocked;
+        }
+
+        let toastTimeout = null;
+        function showBannerToast(text) {
+            const toast = document.getElementById('centerToast');
+            const label = document.getElementById('centerToastText');
+            label.textContent = text;
+            toast.classList.remove('opacity-0', '-translate-y-3');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-3');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2100);
+        }
+
+        // ==================== 8. BALLISTICS & FIRING SYSTEM ====================
+        function getMuzzlePosition(player) {
+            const rad = (player.angle * Math.PI) / 180;
+            const shoulderX = player.x;
+            const shoulderY = player.y - 34;
+            return {
+                x: shoulderX + Math.cos(rad) * 26,
+                y: shoulderY - Math.sin(rad) * 26,
+                rad
+            };
+        }
+
+        function fireSelectedWeapon() {
+            if (gamePhase !== 'AIMING') return;
+            const shooter = players[currentPlayerIdx];
+            const weapon = WEAPONS_CONFIG[selectedWeaponIdx];
+
+            if (shooter.ammo[weapon.id] <= 0) {
+                selectedWeaponIdx = 0;
+                renderWeaponSelector();
+                return;
+            }
+
+            // Deduct ammo
+            if (shooter.ammo[weapon.id] !== Infinity) {
+                shooter.ammo[weapon.id]--;
+            }
+
+            gamePhase = 'FIRING';
+            shooter.recoil = 1.0;
+            screenShake = weapon.id === 'sniper' || weapon.id === 'shotgun' ? 8 : 4;
+            audio.playShot(weapon.id);
+
+            const muzzle = getMuzzlePosition(shooter);
+            const baseSpeed = (shooter.power * 0.215 + 3.2) * weapon.speedMultiplier;
+
+            // Spawn muzzle flash particles
+            for (let i = 0; i < 18; i++) {
+                const spreadAng = muzzle.rad + (Math.random() - 0.5) * 0.55;
+                const spd = 2 + Math.random() * 7;
+                particles.push({
+                    x: muzzle.x,
+                    y: muzzle.y,
+                    vx: Math.cos(spreadAng) * spd,
+                    vy: -Math.sin(spreadAng) * spd,
+                    size: 2 + Math.random() * 4,
+                    color: i % 2 === 0 ? '#ffd166' : '#ff6b35',
+                    life: 1.0,
+                    decay: 0.06 + Math.random() * 0.05,
+                    gravity: 0
+                });
+            }
+
+            // Spawn 1 or multiple (Shotgun) projectiles
+            const count = weapon.pellets || 1;
+            for (let i = 0; i < count; i++) {
+                const spreadOffset = count > 1 ? (i - (count - 1) / 2) * (weapon.spread / count) + (Math.random() - 0.5) * 0.05 : 0;
+                const shotAngle = muzzle.rad + spreadOffset;
+                const speedVar = count > 1 ? baseSpeed * (0.93 + Math.random() * 0.14) : baseSpeed;
+
+                activeProjectiles.push({
+                    x: muzzle.x,
+                    y: muzzle.y,
+                    vx: Math.cos(shotAngle) * speedVar,
+                    vy: -Math.sin(shotAngle) * speedVar,
+                    weapon,
+                    shooterId: shooter.id,
+                    bouncesLeft: weapon.bounces || 0,
+                    fuseTimer: weapon.id === 'dynamite' ? 85 : 0,
+                    trail: [],
+                    rotation: 0
+                });
+            }
+
+            updatePlayerHUD();
+            renderWeaponSelector();
+        }
+
+        // Simulate ballistic trajectory for Aim Preview & AI Solver
+        function simulateTrajectoryPoints(shooter, angleDeg, powerPct, weapon, maxSteps = 26) {
+            const rad = (angleDeg * Math.PI) / 180;
+            const startX = shooter.x + Math.cos(rad) * 26;
+            const startY = (shooter.y - 34) - Math.sin(rad) * 26;
+            const speed = (powerPct * 0.215 + 3.2) * weapon.speedMultiplier;
+
+            let x = startX;
+            let y = startY;
+            let vx = Math.cos(rad) * speed;
+            let vy = -Math.sin(rad) * speed;
+
+            const weather = WEATHER_PRESETS[currentWeatherIdx];
+            const gravity = 0.24 * weather.gravityMod * weapon.gravityFactor;
+            const windAccel = (windSpeed * 0.00125) * weapon.windFactor;
+            const drag = weather.dragMod;
+
+            const pts = [];
+            for (let step = 0; step < maxSteps * 3; step++) {
+                vx += windAccel;
+                vx *= (1 - drag);
+                vy += gravity;
+                x += vx;
+                y += vy;
+                if (step % 3 === 0) {
+                    pts.push({ x, y });
+                }
+                if (x < 0 || x > W || y > H) break;
+                const tx = Math.floor(x);
+                if (tx >= 0 && tx <= W && y >= terrainHeight[tx]) break;
+            }
+            return pts;
+        }
+
+        // ==================== 9. PROJECTILE PHYSICS & IMPACT RESOLUTION ====================
+        function updateProjectiles() {
+            if (activeProjectiles.length === 0) return;
+
+            const weather = WEATHER_PRESETS[currentWeatherIdx];
+
+            for (let i = activeProjectiles.length - 1; i >= 0; i--) {
+                const p = activeProjectiles[i];
+                const w = p.weapon;
+
+                const gravity = 0.24 * weather.gravityMod * w.gravityFactor;
+                const windAccel = (windSpeed * 0.00125) * w.windFactor;
+                const drag = weather.dragMod;
+
+                // Sub-stepping for high-precision collision detection
+                const subSteps = 3;
+                let destroyed = false;
+
+                for (let s = 0; s < subSteps; s++) {
+                    p.vx += windAccel / subSteps;
+                    p.vx *= (1 - drag / subSteps);
+                    p.vy += gravity / subSteps;
+
+                    p.x += p.vx / subSteps;
+                    p.y += p.vy / subSteps;
+                    p.rotation += 0.12 / subSteps;
+
+                    // Out of bounds check
+                    if (p.x < -40 || p.x > W + 40 || p.y > H + 50) {
+                        destroyed = true;
+                        break;
+                    }
+
+                    // Check direct cowboy hit
+                    for (const target of players) {
+                        const cowboyCenterX = target.x;
+                        const cowboyCenterY = target.y - 26;
+                        const dist = Math.hypot(p.x - cowboyCenterX, p.y - cowboyCenterY);
+
+                        if (dist < 22 && !(target.id === p.shooterId && p.trail.length < 6)) {
+                            triggerProjectileImpact(p, p.x, p.y, target);
+                            destroyed = true;
+                            break;
+                        }
+                    }
+                    if (destroyed) break;
+
+                    // Check terrain collision
+                    const ix = Math.max(0, Math.min(W, Math.round(p.x)));
+                    if (p.y >= terrainHeight[ix]) {
+                        // Thrown Dynamite bounces before exploding
+                        if (w.id === 'dynamite' && p.bouncesLeft > 0 && p.fuseTimer > 12) {
+                            p.bouncesLeft--;
+                            p.y = terrainHeight[ix] - 2;
+                            // Calculate terrain slope normal
+                            const hL = terrainHeight[Math.max(0, ix - 4)];
+                            const hR = terrainHeight[Math.min(W, ix + 4)];
+                            const slopeAngle = Math.atan2(hR - hL, 8);
+                            p.vy = -Math.abs(p.vy) * 0.45;
+                            p.vx = p.vx * 0.62 + Math.sin(slopeAngle) * 2.2;
+                            audio.playRicochetWhistle(audio.ctx ? audio.ctx.currentTime : 0, 500, 180, 0.12);
+                        } else {
+                            triggerProjectileImpact(p, p.x, terrainHeight[ix], null);
+                            destroyed = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!destroyed && w.id === 'dynamite') {
+                    p.fuseTimer--;
+                    if (p.fuseTimer <= 0) {
+                        triggerProjectileImpact(p, p.x, p.y, null);
+                        destroyed = true;
+                    }
+                }
+
+                if (!destroyed) {
+                    p.trail.push({ x: p.x, y: p.y });
+                    if (p.trail.length > (w.id === 'sniper' ? 18 : 12)) p.trail.shift();
+
+                    // Spawn smoke/spark trail for dynamite & poison arrow
+                    if (w.id === 'dynamite' || w.id === 'dynamite_arrow') {
+                        particles.push({
+                            x: p.x,
+                            y: p.y,
+                            vx: (Math.random() - 0.5) * 1.5,
+                            vy: -1 - Math.random() * 1.5,
+                            size: 2.5 + Math.random() * 2.5,
+                            color: Math.random() < 0.5 ? '#ffbe0b' : '#adb5bd',
+                            life: 0.7,
+                            decay: 0.05,
+                            gravity: -0.02
+                        });
+                    } else if (w.id === 'poison_arrow') {
+                        particles.push({
+                            x: p.x,
+                            y: p.y,
+                            vx: (Math.random() - 0.5) * 1.0,
+                            vy: (Math.random() - 0.5) * 1.0,
+                            size: 3,
+                            color: '#4ade80',
+                            life: 0.65,
+                            decay: 0.04,
+                            gravity: -0.01
+                        });
+                    }
+                } else {
+                    activeProjectiles.splice(i, 1);
+                }
+            }
+
+            // If all projectiles finished, transition turn after short settle
+            if (activeProjectiles.length === 0 && gamePhase === 'FIRING') {
+                gamePhase = 'SETTLING';
+                setTimeout(() => advanceTurn(), 950);
+            }
+        }
+
+        function triggerProjectileImpact(proj, ix, iy, directTarget) {
+            const w = proj.weapon;
+            const isExplosive = w.id === 'dynamite' || w.id === 'dynamite_arrow';
+            const isPoison = w.id === 'poison_arrow';
+
+            // 1. Deform terrain crater
+            if (w.craterRadius > 0) {
+                deformTerrainCrater(ix, iy, w.craterRadius);
+            }
+
+            // 2. Sound & Camera Shake
+            if (isExplosive) {
+                audio.playExplosion(1.3);
+                screenShake = 22;
+            } else if (isPoison) {
+                audio.playPoisonHiss();
+                screenShake = 6;
+            } else {
+                audio.playExplosion(0.45);
+                screenShake = 5;
+            }
+
+            // 3. Visual Explosion / Dirt / Poison Particles
+            const pCount = isExplosive ? 68 : (isPoison ? 38 : 22);
+            for (let i = 0; i < pCount; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = (1 + Math.random() * (isExplosive ? 11 : 5));
+                let col = '#8d5b4c';
+                if (isExplosive) {
+                    const palette = ['#ffbe0b', '#fb5607', '#ff006e', '#3a2e2b', '#d90429'];
+                    col = palette[Math.floor(Math.random() * palette.length)];
+                } else if (isPoison) {
+                    col = Math.random() < 0.6 ? '#22c55e' : '#86efac';
+                } else {
+                    col = Math.random() < 0.4 ? '#e09f3e' : '#5c3c28';
+                }
+
+                particles.push({
+                    x: ix,
+                    y: iy,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - (isExplosive ? 2.5 : 1.2),
+                    size: isExplosive ? 3 + Math.random() * 7 : 2 + Math.random() * 3.5,
+                    color: col,
+                    life: 1.0,
+                    decay: 0.018 + Math.random() * 0.025,
+                    gravity: isPoison ? -0.03 : 0.16
+                });
+            }
+
+            // 4. Calculate Damage to Players (Direct Hit or Splash Radius)
+            players.forEach(player => {
+                const px = player.x;
+                const py = player.y - 25;
+                const dist = Math.hypot(ix - px, iy - py);
+
+                let dmg = 0;
+                if (directTarget && directTarget.id === player.id) {
+                    dmg = w.damage;
+                    // Headshot bonus if impact is near the hat/head
+                    if (iy < player.y - 34 && (w.id === 'revolver' || w.id === 'sniper')) {
+                        dmg = Math.round(dmg * 1.25);
+                        spawnFloatingText(px, py - 35, 'DEAD EYE KRITISCH!', '#ffd166');
+                    }
+                    // Brief Dead Eye Slow-Mo on strong direct hits
+                    if (dmg >= 25) {
+                        slowMoFactor = 0.35;
+                        setTimeout(() => { slowMoFactor = 1.0; }, 420);
+                    }
+                } else if (dist <= w.blastRadius + 16) {
+                    const falloff = Math.max(0.15, 1 - (dist / (w.blastRadius + 18)));
+                    dmg = Math.round(w.damage * falloff);
+                }
+
+                if (dmg > 0) {
+                    applyDamageToPlayer(player, dmg, isPoison ? '#4ade80' : '#ef4444');
+                    if (isPoison) {
+                        player.poisonTurns = w.poisonTurns || 3;
+                        spawnFloatingText(px, py - 24, '☣ VERGIFTET (3 RUNDEN)', '#4ade80');
+                    }
+                }
+            });
+
+            updatePlayerHUD();
+        }
+
+        function applyDamageToPlayer(player, amount, color = '#ef4444') {
+            player.hp = Math.max(0, player.hp - amount);
+            player.hitFlash = 1.0;
+            spawnFloatingText(player.x, player.y - 48, `-${amount} HP`, color);
+
+            // Blood / dust hit splatter
+            for (let i = 0; i < 14; i++) {
+                particles.push({
+                    x: player.x,
+                    y: player.y - 26,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: -Math.random() * 5,
+                    size: 2.5 + Math.random() * 3,
+                    color: '#9e1b1b',
+                    life: 1.0,
+                    decay: 0.035,
+                    gravity: 0.18
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color) {
+            floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                life: 1.0
+            });
+        }
+
+        // ==================== 10. TURN MANAGEMENT & SMART AI OUTLAW ====================
+        function advanceTurn() {
+            // Check victory condition
+            if (players[0].hp <= 0 || players[1].hp <= 0) {
+                triggerGameOver();
+                return;
+            }
+
+            currentPlayerIdx = currentPlayerIdx === 0 ? 1 : 0;
+            if (currentPlayerIdx === 0) turnCounter++;
+
+            const activePlayer = players[currentPlayerIdx];
+
+            // Apply Poison DoT at the start of the poisoned player's turn
+            if (activePlayer.poisonTurns > 0) {
+                activePlayer.poisonTurns--;
+                audio.playPoisonHiss();
+                applyDamageToPlayer(activePlayer, 10, '#4ade80');
+                spawnFloatingText(activePlayer.x, activePlayer.y - 65, '☣ GIFTSCHADEN -10 HP', '#4ade80');
+
+                if (activePlayer.hp <= 0) {
+                    updatePlayerHUD();
+                    setTimeout(() => triggerGameOver(), 650);
+                    return;
+                }
+            }
+
+            // Shift wind each turn; occasional dramatic weather change
+            if (Math.random() < 0.22) {
+                randomizeWindAndWeather(true);
+                showBannerToast(`WETTERUMSCHWUNG: ${WEATHER_PRESETS[currentWeatherIdx].name}`);
+            } else {
+                shiftWindSlightlyEachTurn();
+            }
+
+            // Ensure selected weapon has ammo for the current player
+            if (activePlayer.ammo[WEAPONS_CONFIG[selectedWeaponIdx].id] <= 0) {
+                selectedWeaponIdx = 0;
+            }
+
+            gamePhase = 'AIMING';
+            updatePlayerHUD();
+            renderWeaponSelector();
+
+            if (vsAI && currentPlayerIdx === 1) {
+                gamePhase = 'AI_THINKING';
+                updatePlayerHUD();
+                setTimeout(() => executeAITurn(), 950);
+            }
+        }
+
+        function executeAITurn() {
+            if (gamePhase === 'GAME_OVER') return;
+            const ai = players[1];
+            const target = players[0];
+
+            // Choose tactical weapon based on ammo & situation
+            const availableIdx = [];
+            WEAPONS_CONFIG.forEach((w, idx) => {
+                if (ai.ammo[w.id] > 0) availableIdx.push(idx);
+            });
+
+            // Prioritize special weapons 65% of the time if available
+            let chosenWeaponIdx = 0;
+            const specials = availableIdx.filter(idx => idx !== 0);
+            if (specials.length > 0 && Math.random() < 0.72) {
+                // If target is not poisoned and AI has poison arrow, high chance to use it
+                const poisonIdx = specials.find(idx => WEAPONS_CONFIG[idx].id === 'poison_arrow');
+                if (poisonIdx !== undefined && target.poisonTurns === 0 && Math.random() < 0.65) {
+                    chosenWeaponIdx = poisonIdx;
+                } else {
+                    chosenWeaponIdx = specials[Math.floor(Math.random() * specials.length)];
+                }
+            }
+            selectedWeaponIdx = chosenWeaponIdx;
+            const weapon = WEAPONS_CONFIG[selectedWeaponIdx];
+            renderWeaponSelector();
+
+            // Simulated Ballistic Solver: test candidate (angle, power) pairs to find closest trajectory to Player 1
+            let bestAngle = 135;
+            let bestPower = 65;
+            let bestDist = Infinity;
+
+            const minAngle = weapon.id === 'sniper' ? 115 : 108;
+            const maxAngle = 165;
+
+            for (let a = minAngle; a <= maxAngle; a += 3) {
+                for (let p = 25; p <= 98; p += 3) {
+                    const pts = simulateTrajectoryPoints(ai, a, p, weapon, 65);
+                    if (pts.length > 0) {
+                        const last = pts[pts.length - 1];
+                        const dist = Math.hypot(last.x - target.x, last.y - (target.y - 24));
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            bestAngle = a;
+                            bestPower = p;
+                        }
+                    }
+                }
+            }
+
+            // Add slight human outlaw imperfection (+/- small jitter)
+            const inaccuracy = turnCounter === 1 ? 4.5 : 2.6;
+            ai.angle = Math.max(95, Math.min(172, Math.round(bestAngle + (Math.random() - 0.5) * inaccuracy * 2)));
+            ai.power = Math.max(15, Math.min(100, Math.round(bestPower + (Math.random() - 0.5) * inaccuracy * 2.2)));
+
+            gamePhase = 'AIMING';
+            updatePlayerHUD();
+
+            setTimeout(() => {
+                if (gamePhase === 'AIMING' && currentPlayerIdx === 1) {
+                    fireSelectedWeapon();
+                }
+            }, 450);
+        }
+
+        function triggerGameOver() {
+            gamePhase = 'GAME_OVER';
+            audio.playDuelBell();
+
+            const p1Alive = players[0].hp > 0;
+            const winner = p1Alive ? players[0] : players[1];
+
+            const modal = document.getElementById('gameOverModal');
+            const title = document.getElementById('victoryTitle');
+            const subtitle = document.getElementById('victorySubtitle');
+
+            if (p1Alive) {
+                title.textContent = 'DUELL GEWONNEN';
+                title.className = 'font-western text-3xl sm:text-5xl text-amber-400 drop-shadow-[0_4px_12px_rgba(212,175,55,0.8)] tracking-wider my-3';
+                subtitle.textContent = 'Arthur Morgan zieht schneller als sein eigener Schatten. Dein Rivale liegt im Staub von New Austin.';
+            } else {
+                title.textContent = vsAI ? 'TOT — NIEDERLAGE' : `${winner.name} SIEGT`;
+                title.className = 'font-western text-3xl sm:text-5xl text-red-600 drop-shadow-[0_4px_12px_rgba(204,34,34,0.9)] tracking-wider my-3';
+                subtitle.textContent = vsAI
+                    ? 'Micah Bell hat dich im gnadenlosen Kreuzfeuer von Wind und Blei erwischt.'
+                    : `${winner.name} hat das Duell für sich entschieden!`;
+            }
+
+            document.getElementById('statTurns').textContent = turnCounter;
+            document.getElementById('statRemainingHp').textContent = `${Math.ceil(winner.hp)} HP`;
+            document.getElementById('statWeather').textContent = WEATHER_PRESETS[currentWeatherIdx].name.replace(/^[^\s]+\s/, '');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // ==================== 11. 2020 HD CANVAS RENDERING PIPELINE ====================
+        function drawScene() {
+            ctx.save();
+
+            // Apply Screen Shake
+            if (screenShake > 0.2) {
+                const dx = (Math.random() - 0.5) * screenShake * 1.6;
+                const dy = (Math.random() - 0.5) * screenShake * 1.6;
+                ctx.translate(dx, dy);
+                screenShake *= 0.87;
+            } else {
+                screenShake = 0;
+            }
+
+            const weather = WEATHER_PRESETS[currentWeatherIdx];
+
+            // 1. Atmospheric Sky Gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.78);
+            skyGrad.addColorStop(0, weather.skyTop);
+            skyGrad.addColorStop(0.52, weather.skyMid);
+            skyGrad.addColorStop(1, weather.skyBot);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Thunderstorm Lightning Flash
+            if (weather.id === 'thunderstorm') {
+                if (Math.random() < 0.006 && lightningFlash <= 0.05) {
+                    lightningFlash = 0.85;
+                }
+                if (lightningFlash > 0.01) {
+                    ctx.fillStyle = `rgba(225, 240, 255, ${lightningFlash * 0.55})`;
+                    ctx.fillRect(0, 0, W, H);
+                    lightningFlash *= 0.84;
+                }
+            }
+
+            // 2. Volumetric Setting Sun / Moon & God Rays
+            const sunX = W * 0.5;
+            const sunY = H * 0.44;
+            const sunGrad = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, H * 0.45);
+            sunGrad.addColorStop(0, weather.sunColor);
+            sunGrad.addColorStop(0.35, weather.skyBot + '66');
+            sunGrad.addColorStop(1, 'transparent');
+            ctx.fillStyle = sunGrad;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, H * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3. Parallax Mountain Silhouettes (Far & Mid Mesas)
+            drawParallaxMountainLayer(bgMountainsFar, 'rgba(24, 12, 14, 0.65)');
+            drawParallaxMountainLayer(bgMountainsMid, 'rgba(38, 18, 15, 0.82)');
+
+            // 4. Volumetric Canyon Mist between mountains and foreground
+            const mistGrad = ctx.createLinearGradient(0, H * 0.42, 0, H * 0.72);
+            mistGrad.addColorStop(0, 'transparent');
+            mistGrad.addColorStop(0.5, `rgba(215, 165, 120, ${weather.fogAlpha})`);
+            mistGrad.addColorStop(1, 'transparent');
+            ctx.fillStyle = mistGrad;
+            ctx.fillRect(0, H * 0.42, W, H * 0.30);
+
+            // 5. Destructible Canyon Terrain with Sedimentary Rock Strata
+            drawDestructibleTerrain();
+
+            // 6. Western Surface Props (Cacti, Boulders, Wooden Crosses)
+            drawTerrainProps();
+
+            // 7. Interactive Aiming Trajectory Arc & Carcano Sniper Sight
+            if (gamePhase === 'AIMING' && !(vsAI && currentPlayerIdx === 1)) {
+                drawAimingArc();
+            }
+
+            // 8. Cowboys (Left & Right Rigged Western Outlaws)
+            players.forEach(p => drawCowboy(p));
+
+            // 9. Active Projectiles & Trails
+            drawProjectiles();
+
+            // 10. Explosion, Smoke, Blood & Poison Particles
+            updateAndDrawParticles();
+
+            // 11. Weather Particles (Wind-blown Dust, Sandstorm, or Rain)
+            updateAndDrawWeatherParticles(weather);
+
+            // 12. Floating Damage & Status Numbers
+            updateAndDrawFloatingTexts();
+
+            ctx.restore();
+        }
+
+        function drawParallaxMountainLayer(points, color) {
+            if (points.length === 0) return;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, H);
+            for (const pt of points) {
+                ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.lineTo(W, H);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawDestructibleTerrain() {
+            // Fill main rock body
+            const rockGrad = ctx.createLinearGradient(0, H * 0.3, 0, H);
+            rockGrad.addColorStop(0, '#6e3524');
+            rockGrad.addColorStop(0.28, '#4a2218');
+            rockGrad.addColorStop(0.65, '#2b140e');
+            rockGrad.addColorStop(1, '#120806');
+
+            ctx.fillStyle = rockGrad;
+            ctx.beginPath();
+            ctx.moveTo(0, H);
+            for (let x = 0; x <= W; x += 2) {
+                ctx.lineTo(x, terrainHeight[x]);
+            }
+            ctx.lineTo(W, H);
+            ctx.closePath();
+            ctx.fill();
+
+            // Draw sedimentary canyon strata lines clipped to terrain
+            ctx.save();
+            ctx.clip();
+            ctx.strokeStyle = 'rgba(215, 130, 80, 0.12)';
+            ctx.lineWidth = 3;
+            for (let y = H * 0.32; y < H; y += 22) {
+                ctx.beginPath();
+                for (let x = 0; x <= W; x += 30) {
+                    const waveY = y + Math.sin(x * 0.015 + y) * 5;
+                    if (x === 0) ctx.moveTo(x, waveY);
+                    else ctx.lineTo(x, waveY);
+                }
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Sunlit top crust rim along the terrain surface
+            ctx.strokeStyle = '#c97a46';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let x = 0; x <= W; x += 2) {
+                if (x === 0) ctx.moveTo(x, terrainHeight[x]);
+                else ctx.lineTo(x, terrainHeight[x]);
+            }
+            ctx.stroke();
+        }
+
+        function drawTerrainProps() {
+            terrainProps.forEach(prop => {
+                const x = prop.x;
+                const y = terrainHeight[x];
+                const s = prop.scale;
+
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(s, s);
+
+                if (prop.type === 'cactus') {
+                    ctx.fillStyle = '#1f2e1b';
+                    ctx.strokeStyle = '#405936';
+                    ctx.lineWidth = 1.5;
+                    // Main trunk
+                    ctx.beginPath();
+                    ctx.roundRect(-4, -36, 8, 38, 4);
+                    ctx.fill();
+                    ctx.stroke();
+                    // Left arm
+                    ctx.beginPath();
+                    ctx.roundRect(-14, -26, 11, 6, 3);
+                    ctx.roundRect(-14, -34, 6, 12, 3);
+                    ctx.fill();
+                    // Right arm
+                    ctx.beginPath();
+                    ctx.roundRect(3, -20, 11, 6, 3);
+                    ctx.roundRect(8, -30, 6, 14, 3);
+                    ctx.fill();
+                } else if (prop.type === 'boulder') {
+                    ctx.fillStyle = '#381c14';
+                    ctx.beginPath();
+                    ctx.moveTo(-14, 2);
+                    ctx.lineTo(-10, -11);
+                    ctx.lineTo(3, -14);
+                    ctx.lineTo(15, -5);
+                    ctx.lineTo(13, 2);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (prop.type === 'cross') {
+                    ctx.strokeStyle = '#3d2516';
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 2);
+                    ctx.lineTo(2, -26);
+                    ctx.moveTo(-9, -18);
+                    ctx.lineTo(11, -16);
+                    ctx.stroke();
+                } else {
+                    // Dead desert shrub
+                    ctx.strokeStyle = '#4a321f';
+                    ctx.lineWidth = 1.5;
+                    for (let b = -2; b <= 2; b++) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(b * 5, -10 - Math.abs(b) * 2);
+                        ctx.stroke();
+                    }
+                }
+                ctx.restore();
+            });
+        }
+
+        function drawCowboy(p) {
+            const time = performance.now() * 0.003;
+            const breath = Math.sin(time + p.id * 2) * 1.2;
+            const weapon = WEAPONS_CONFIG[selectedWeaponIdx];
+            const isActive = currentPlayerIdx === p.id;
+
+            if (p.recoil > 0.01) p.recoil *= 0.82;
+            if (p.hitFlash > 0.01) p.hitFlash *= 0.85;
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+
+            // Poison green aura if poisoned
+            if (p.poisonTurns > 0) {
+                const auraGrad = ctx.createRadialGradient(0, -26, 4, 0, -26, 32);
+                auraGrad.addColorStop(0, 'rgba(74, 222, 128, 0.38)');
+                auraGrad.addColorStop(1, 'transparent');
+                ctx.fillStyle = auraGrad;
+                ctx.beginPath();
+                ctx.arc(0, -26, 32, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Shadow under boots
+            ctx.fillStyle = 'rgba(0,0,0,0.55)';
+            ctx.beginPath();
+            ctx.ellipse(0, 1, 14, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Boots & Spurs
+            ctx.fillStyle = '#170f0b';
+            ctx.fillRect(-8, -14, 6, 14);
+            ctx.fillRect(2, -14, 6, 14);
+
+            // Duster Coat & Torso
+            ctx.fillStyle = p.hitFlash > 0.2 ? '#ff4d4d' : p.coatColor;
+            ctx.beginPath();
+            ctx.moveTo(-11, -12);
+            ctx.lineTo(-9, -36 + breath);
+            ctx.lineTo(9, -36 + breath);
+            ctx.lineTo(12, -12);
+            ctx.closePath();
+            ctx.fill();
+
+            // Western Poncho / Bandana Accent
+            ctx.fillStyle = p.bandanaColor;
+            ctx.beginPath();
+            ctx.moveTo(-9, -36 + breath);
+            ctx.lineTo(9, -36 + breath);
+            ctx.lineTo(0, -27 + breath);
+            ctx.closePath();
+            ctx.fill();
+
+            // Head
+            ctx.fillStyle = p.poisonTurns > 0 ? '#86efac' : '#d6a784';
+            ctx.beginPath();
+            ctx.arc(0, -43 + breath, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Iconic Cowboy Stetson Hat
+            ctx.fillStyle = p.hatColor;
+            // Brim
+            ctx.beginPath();
+            ctx.ellipse(0, -47 + breath, 15, 3.2, -0.06 * p.facing, 0, Math.PI * 2);
+            ctx.fill();
+            // Crown
+            ctx.beginPath();
+            ctx.moveTo(-8, -47 + breath);
+            ctx.lineTo(-6, -55 + breath);
+            ctx.lineTo(0, -53.5 + breath);
+            ctx.lineTo(6, -55 + breath);
+            ctx.lineTo(8, -47 + breath);
+            ctx.closePath();
+            ctx.fill();
+
+            // Aiming Arm & Equipped Weapon
+            const aimRad = (p.angle * Math.PI) / 180;
+            const recoilAngle = p.recoil * 0.35 * (p.id === 0 ? 1 : -1);
+
+            ctx.save();
+            ctx.translate(0, -34 + breath);
+            ctx.rotate(-aimRad - recoilAngle);
+
+            // Arm
+            ctx.strokeStyle = p.coatColor;
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(15, 0);
+            ctx.stroke();
+
+            // Draw active weapon silhouette at hand
+            const wId = isActive ? weapon.id : 'revolver';
+            ctx.fillStyle = '#c0c5ce';
+            ctx.strokeStyle = '#5c3c28';
+            if (wId === 'sniper' || wId === 'shotgun') {
+                // Long rifle barrel + wooden stock
+                ctx.fillStyle = '#5e3719';
+                ctx.fillRect(6, -2, 10, 4);
+                ctx.fillStyle = '#adb5bd';
+                ctx.fillRect(14, -2.5, wId === 'sniper' ? 18 : 13, 2.5);
+                if (wId === 'sniper') {
+                    // Brass scope
+                    ctx.fillStyle = '#d4af37';
+                    ctx.fillRect(15, -5, 9, 2);
+                }
+            } else if (wId === 'poison_arrow' || wId === 'dynamite_arrow') {
+                // Hunting Bow
+                ctx.strokeStyle = '#6f4518';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.arc(14, 0, 11, -Math.PI * 0.45, Math.PI * 0.45);
+                ctx.stroke();
+                // Arrow shaft
+                ctx.strokeStyle = wId === 'poison_arrow' ? '#4ade80' : '#ff9f1c';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(10, 0);
+                ctx.lineTo(27, 0);
+                ctx.stroke();
+            } else if (wId === 'dynamite') {
+                // Red Dynamite Stick with sparking fuse
+                ctx.fillStyle = '#d90429';
+                ctx.fillRect(14, -3, 10, 4.5);
+                ctx.fillStyle = '#ffd166';
+                ctx.beginPath();
+                ctx.arc(25, -2, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // Cattleman Revolver
+                ctx.fillStyle = '#adb5bd';
+                ctx.fillRect(14, -3, 11, 3.2);
+                ctx.fillStyle = '#5e3719';
+                ctx.fillRect(12, -1, 4, 5);
+            }
+
+            ctx.restore();
+
+            // Small Player Overhead Indicator
+            if (isActive && gamePhase === 'AIMING') {
+                ctx.fillStyle = '#f5d77f';
+                ctx.beginPath();
+                ctx.moveTo(0, -64 + Math.sin(time * 2.5) * 3);
+                ctx.lineTo(-5, -72 + Math.sin(time * 2.5) * 3);
+                ctx.lineTo(5, -72 + Math.sin(time * 2.5) * 3);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function drawAimingArc() {
+            const shooter = players[currentPlayerIdx];
+            const weapon = WEAPONS_CONFIG[selectedWeaponIdx];
+            const weather = WEATHER_PRESETS[currentWeatherIdx];
+
+            const previewLen = weapon.id === 'sniper' ? weather.aimPreviewLength + 16 : weather.aimPreviewLength;
+            const pts = simulateTrajectoryPoints(shooter, shooter.angle, shooter.power, weapon, previewLen);
+
+            // Carcano Sniper Scope Laser Line
+            if (weapon.id === 'sniper' && pts.length > 1) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(239, 68, 68, 0.35)';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, pts[0].y);
+                pts.forEach(pt => ctx.lineTo(pt.x, pt.y));
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Trajectory Arc Dots
+            pts.forEach((pt, idx) => {
+                const alpha = Math.max(0.08, 1 - idx / pts.length);
+                ctx.fillStyle = weapon.color;
+                ctx.globalAlpha = alpha * 0.85;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, idx === 0 ? 3.5 : 2.3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1.0;
+        }
+
+        function drawProjectiles() {
+            activeProjectiles.forEach(p => {
+                const w = p.weapon;
+
+                // Draw glowing ballistic trail
+                if (p.trail.length > 1) {
+                    ctx.save();
+                    ctx.strokeStyle = w.color;
+                    ctx.lineWidth = w.id === 'sniper' ? 3 : 2;
+                    ctx.beginPath();
+                    p.trail.forEach((t, idx) => {
+                        if (idx === 0) ctx.moveTo(t.x, t.y);
+                        else ctx.lineTo(t.x, t.y);
+                    });
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Draw projectile head
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                if (w.id === 'dynamite') {
+                    ctx.rotate(p.rotation);
+                    ctx.fillStyle = '#d90429';
+                    ctx.fillRect(-6, -3, 12, 6);
+                    ctx.fillStyle = '#ffbe0b';
+                    ctx.beginPath();
+                    ctx.arc(7, -2, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (w.id === 'poison_arrow' || w.id === 'dynamite_arrow') {
+                    const ang = Math.atan2(p.vy, p.vx);
+                    ctx.rotate(ang);
+                    ctx.strokeStyle = '#e6ccb2';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-10, 0);
+                    ctx.lineTo(8, 0);
+                    ctx.stroke();
+                    ctx.fillStyle = w.color;
+                    ctx.beginPath();
+                    ctx.arc(8, 0, 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = '#fff3b0';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, w.id === 'shotgun' ? 2.4 : 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            });
+        }
+
+        function updateAndDrawParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx * slowMoFactor;
+                pt.y += pt.vy * slowMoFactor;
+                pt.vy += pt.gravity * slowMoFactor;
+                pt.life -= pt.decay * slowMoFactor;
+
+                if (pt.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function updateAndDrawWeatherParticles(weather) {
+            ctx.save();
+            ambientParticles.forEach(ap => {
+                const windPush = (windSpeed * 0.08) * ap.speedOffset;
+                ap.x += windPush;
+                ap.y += weather.id === 'thunderstorm' ? 9.5 * ap.speedOffset : 0.7 * ap.speedOffset;
+
+                if (ap.x > W) ap.x = 0;
+                if (ap.x < 0) ap.x = W;
+                if (ap.y > H) ap.y = 0;
+
+                if (weather.id === 'thunderstorm') {
+                    // Slanted Rain streaks
+                    ctx.strokeStyle = `rgba(185, 215, 245, ${ap.alpha * 0.7})`;
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.moveTo(ap.x, ap.y);
+                    ctx.lineTo(ap.x - windPush * 1.6, ap.y - 12);
+                    ctx.stroke();
+                } else if (weather.id === 'sandstorm') {
+                    // Thick blowing sand
+                    ctx.fillStyle = `rgba(235, 165, 90, ${ap.alpha * 0.85})`;
+                    ctx.beginPath();
+                    ctx.arc(ap.x, ap.y, ap.size * 1.3, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Warm prairie embers / dust motes
+                    ctx.fillStyle = `rgba(255, 220, 155, ${ap.alpha * 0.55})`;
+                    ctx.beginPath();
+                    ctx.arc(ap.x, ap.y, ap.size * 0.85, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+            ctx.restore();
+        }
+
+        function updateAndDrawFloatingTexts() {
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 0.85;
+                ft.life -= 0.016;
+                if (ft.life <= 0) {
+                    floatingTexts.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.font = 'bold 16px "Rye", serif';
+                ctx.fillStyle = '#000';
+                ctx.fillText(ft.text, ft.x - 28 + 1.5, ft.y + 1.5);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x - 28, ft.y);
+                ctx.restore();
+            }
+        }
+
+        // ==================== 12. INTERACTION, MOUSE DRAG AIMING & KEYBOARD ====================
+        function setupEventListeners() {
+            const angleSlider = document.getElementById('angleSlider');
+            const powerSlider = document.getElementById('powerSlider');
+
+            window.__rdoImportedListen.bind(null, angleSlider)('input', (e) => {
+                if (gamePhase !== 'AIMING') return;
+                players[currentPlayerIdx].angle = Number(e.target.value);
+                document.getElementById('angleValueText').textContent = `${e.target.value}°`;
+            });
+
+            window.__rdoImportedListen.bind(null, powerSlider)('input', (e) => {
+                if (gamePhase !== 'AIMING') return;
+                players[currentPlayerIdx].power = Number(e.target.value);
+                document.getElementById('powerValueText').textContent = `${e.target.value}%`;
+            });
+
+            // Fine adjustment buttons
+            window.__rdoImportedListen.bind(null, document.getElementById('angleMinusBtn'))('click', () => adjustAim(-1, 0));
+            window.__rdoImportedListen.bind(null, document.getElementById('anglePlusBtn'))('click', () => adjustAim(1, 0));
+            window.__rdoImportedListen.bind(null, document.getElementById('powerMinusBtn'))('click', () => adjustAim(0, -1));
+            window.__rdoImportedListen.bind(null, document.getElementById('powerPlusBtn'))('click', () => adjustAim(0, 1));
+
+            window.__rdoImportedListen.bind(null, document.getElementById('fireButton'))('click', () => fireSelectedWeapon());
+
+            // Top bar buttons
+            window.__rdoImportedListen.bind(null, document.getElementById('modeToggleBtn'))('click', (e) => {
+                vsAI = !vsAI;
+                e.target.textContent = vsAI ? '🤖 vs. KI-Outlaw' : '🤠 2-Spieler Duell';
+                startNewMatch(false);
+            });
+
+            window.__rdoImportedListen.bind(null, document.getElementById('weatherCycleBtn'))('click', () => {
+                randomizeWindAndWeather(true);
+                showBannerToast(`WETTER: ${WEATHER_PRESETS[currentWeatherIdx].name}`);
+            });
+
+            window.__rdoImportedListen.bind(null, document.getElementById('newTerrainBtn'))('click', () => {
+                startNewMatch(true);
+            });
+
+            window.__rdoImportedListen.bind(null, document.getElementById('muteBtn'))('click', (e) => {
+                const isMuted = audio.toggleMute();
+                e.target.textContent = isMuted ? '🔇' : '🔊';
+            });
+
+            window.__rdoImportedListen.bind(null, document.getElementById('playAgainBtn'))('click', () => {
+                document.getElementById('gameOverModal').classList.add('hidden');
+                document.getElementById('gameOverModal').classList.remove('flex');
+                startNewMatch(true);
+            });
+
+            // Direct Canvas Click / Touch Drag Aiming
+            let isDraggingCanvas = false;
+            const updateAimFromPointer = (clientX, clientY) => {
+                if (gamePhase !== 'AIMING' || (vsAI && currentPlayerIdx === 1)) return;
+                const shooter = players[currentPlayerIdx];
+                const dx = clientX - shooter.x;
+                const dy = (shooter.y - 34) - clientY;
+                let deg = Math.round((Math.atan2(dy, dx) * 180) / Math.PI);
+                deg = Math.max(5, Math.min(175, deg));
+                const dist = Math.hypot(dx, dy);
+                const pwr = Math.max(15, Math.min(100, Math.round(dist / 3.4)));
+
+                shooter.angle = deg;
+                shooter.power = pwr;
+                updatePlayerHUD();
+            };
+
+            window.__rdoImportedListen.bind(null, canvas)('pointerdown', (e) => {
+                isDraggingCanvas = true;
+                updateAimFromPointer(e.clientX, e.clientY);
+            });
+            window.__rdoImportedListen.bind(null, window)('pointermove', (e) => {
+                if (isDraggingCanvas) updateAimFromPointer(e.clientX, e.clientY);
+            });
+            window.__rdoImportedListen.bind(null, window)('pointerup', () => {
+                isDraggingCanvas = false;
+            });
+
+            // Keyboard Shortcuts (Arrows for Angle/Power, 1-6 for Weapons, Space/Enter to Fire)
+            window.__rdoImportedListen.bind(null, window)('keydown', (e) => {
+                if (gamePhase !== 'AIMING' || (vsAI && currentPlayerIdx === 1)) return;
+                if (e.key === 'ArrowLeft') { e.preventDefault(); adjustAim(1, 0); }
+                else if (e.key === 'ArrowRight') { e.preventDefault(); adjustAim(-1, 0); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); adjustAim(0, 2); }
+                else if (e.key === 'ArrowDown') { e.preventDefault(); adjustAim(0, -2); }
+                else if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault();
+                    fireSelectedWeapon();
+                } else if (e.key >= '1' && e.key <= '6') {
+                    const idx = parseInt(e.key, 10) - 1;
+                    const w = WEAPONS_CONFIG[idx];
+                    if (w && players[currentPlayerIdx].ammo[w.id] > 0) {
+                        selectedWeaponIdx = idx;
+                        renderWeaponSelector();
+                    }
+                }
+            });
+
+            window.__rdoImportedListen.bind(null, window)('resize', () => {
+                W = window.innerWidth;
+                H = window.innerHeight;
+                canvas.width = W;
+                canvas.height = H;
+                generateTerrain();
+                initAmbientParticles();
+            });
+        }
+
+        function adjustAim(deltaAngle, deltaPower) {
+            if (gamePhase !== 'AIMING' || (vsAI && currentPlayerIdx === 1)) return;
+            const p = players[currentPlayerIdx];
+            p.angle = Math.max(5, Math.min(175, p.angle + deltaAngle));
+            p.power = Math.max(10, Math.min(100, p.power + deltaPower));
+            updatePlayerHUD();
+        }
+
+        // ==================== 13. INITIALIZATION & MAIN GAME LOOP ====================
+        function startNewMatch(regenerateMap = true) {
+            turnCounter = 1;
+            currentPlayerIdx = 0;
+            selectedWeaponIdx = 0;
+            activeProjectiles = [];
+            particles = [];
+            floatingTexts = [];
+            gamePhase = 'AIMING';
+
+            createInitialPlayers();
+            if (regenerateMap) {
+                generateTerrain();
+            } else {
+                syncPlayerHeights();
+            }
+            randomizeWindAndWeather(false);
+            updatePlayerHUD();
+            renderWeaponSelector();
+            audio.playDuelBell();
+            showBannerToast('HIGH NOON DUELL • RUNDE 1');
+        }
+
+        function gameLoop() {
+            updateProjectiles();
+            drawScene();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.__rdoImportedListen(window, 'load', function () {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = W;
+            canvas.height = H;
+
+            initAmbientParticles();
+            setupEventListeners();
+            startNewMatch(true);
+            gameLoop();
+        });
+    </script>
+</body>
+</html>

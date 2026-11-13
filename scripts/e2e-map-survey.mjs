@@ -1,9 +1,11 @@
+import{stableMapPreview}from'./lib/stable-map-preview.mjs';
 import {chromium} from 'playwright';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 const only=(process.argv[3]??'').split(',').filter(Boolean);
 const stage=process.argv[2]??'final',out=`data/runtime/valentine/test-artifacts/headless-map-2026-10-23/survey-${stage}`;
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1200,height:850}});
+const hotReload=await stableMapPreview(page);
 const report={at:new Date().toISOString(),errors:[],cases:[],scope:'DEV relocation onto sampled terrain 2m beyond each ramp; real mouse approach, entrance and exit. Does not prove arbitrary town routes or original portal accuracy.'};
 page.on('pageerror',error=>report.errors.push(error.message));
 const world=(c,p)=>{const x=p.x-c.x,z=p.z-c.z,co=Math.cos(c.yaw??0),si=Math.sin(c.yaw??0);return{x:c.x+x*co+z*si,y:p.y,z:c.z-x*si+z*co};};
@@ -22,7 +24,7 @@ async function roomWalk(c,target){
  return true;
 }
 try{
- await page.goto('http://127.0.0.1:4178/');await page.locator('[data-game-ready=true]').waitFor({timeout:60000});
+ await page.goto('http://127.0.0.1:4178/');await page.locator('[data-game-ready=true]').waitFor({timeout:60000});await page.waitForFunction(()=>Boolean(window.__rdoPreview?.getState),undefined,{timeout:60000});
  const registry=JSON.parse(await readFile('data/reference/valentine/buildings/registry.json','utf8'));
  for(const ref of registry.buildings){
   if(only.length&&!only.includes(ref.id))continue;
@@ -35,6 +37,10 @@ try{
   if(await page.locator('.rdo-context').count())await page.locator('.rdo-context').getByRole('button',{name:'Schließen',exact:true}).click();
   await page.keyboard.press('0');
   await page.evaluate(p=>window.__rdoPreview.teleport(p),from);await page.evaluate(()=>window.__rdoPreview.waitForChunks());await page.waitForTimeout(1300);
+  // An arbitrary point 2m beyond the foot can lie in the neighbouring house.
+  // Keep the setup outside all interiors rather than pretending it is street.
+  if((await page.evaluate(()=>window.__rdoPreview.getState())).context.mode==='indoor'){for(const distance of[1,.6,.3]){const candidate=world(c,{x:c.doorX,y:0,z:c.rampStart+c.frontDirection*distance});candidate.y=await page.evaluate(p=>window.__rdoPreview.sampleGround(p.x,p.z),candidate);await page.evaluate(p=>window.__rdoPreview.teleport(p),candidate);if((await page.evaluate(()=>window.__rdoPreview.getState())).context.mode!=='indoor'){Object.assign(from,candidate);entry.approachSetupDistance=distance;break;}}await page.waitForTimeout(1300);}
+
   if(Math.abs(Math.cos(c.yaw??0))<.15){await page.keyboard.down('e');await page.waitForTimeout(450);await page.keyboard.up('e');await page.waitForTimeout(700);entry.cameraRotatedWithKeyboard=true;}
   entry.before=await page.evaluate(()=>window.__rdoPreview.getState());
   entry.probe=await page.evaluate(({from,to})=>window.__rdoPreview.probeMove(from,to),{from:entry.before.player,to});
@@ -68,8 +74,9 @@ try{
    // before clicking the doorway instead of expecting an action across the room.
    const inner=world(c,{x:c.doorX,y:c.floorY,z:c.front-c.frontDirection*.65});
    entry.exitApproached=await roomWalk(c,inner);entry.exitApproachDiagnostic=roomWalkDiagnostic;
+   const earlyExit=await page.evaluate(()=>window.__rdoPreview.getState().context.mode!=='indoor');if(earlyExit)entry.exitApproached=true;
    await page.waitForTimeout(1200);
-   const exitPixel=await page.evaluate(p=>window.__rdoPreview.project(p),door);await page.mouse.click(exitPixel.x,exitPixel.y);
+   if(!earlyExit){const exitPixel=await page.evaluate(p=>window.__rdoPreview.project(p),door);await page.mouse.click(exitPixel.x,exitPixel.y);}
    try{await page.waitForFunction(()=>{const s=window.__rdoPreview.getState();return s.context.mode!=='indoor'&&!s.moveTarget;},undefined,{timeout:15000});entry.exited=true;}
    catch{entry.exited=false;entry.exitMenu=await page.locator('.rdo-context').textContent().catch(()=>null);}
    entry.outside=await page.evaluate(()=>window.__rdoPreview.getState());
@@ -79,7 +86,7 @@ try{
   await writeFile(`${out}/progress.json`,JSON.stringify(report,null,2));
 
  }
- report.passed=report.errors.length===0&&report.cases.every(c=>c.approached&&c.entered&&c.interiorWalk&&c.exitApproached&&c.exited&&c.reachedTerrain&&c.probe.allowed&&Math.abs(c.probe.position.y-c.to.y)<.12);
+ report.hotReload=hotReload;report.passed=report.errors.length===0&&report.cases.every(c=>c.approached&&c.entered&&c.interiorWalk&&c.exitApproached&&c.exited&&c.reachedTerrain&&c.probe.allowed&&Math.abs(c.probe.position.y-c.to.y)<.12);
 }catch(error){report.failure=String(error);report.passed=false;}
 finally{await writeFile(`${out}/report.json`,JSON.stringify(report,null,2));await browser.close();}
 console.log(JSON.stringify({passed:report.passed,errors:report.errors,failure:report.failure,cases:report.cases.map(c=>({id:c.id,entered:c.entered,exited:c.exited,probe:c.probe}))}));

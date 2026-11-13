@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="de"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RDO RPG • Authentifizierung &amp; Kontoverwaltung</title>
+<!-- Google Fonts & Material Symbols -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&amp;family=Vollkorn:ital,wght@0,400..900;1,400..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS with Forms & Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-primary": "#b42724",
+            "secondary": "#f6bd5f",
+            "on-secondary-fixed": "#281800",
+            "error-container": "#93000a",
+            "on-tertiary-fixed-variant": "#004a77",
+            "on-surface": "#e8e1dd",
+            "on-primary": "#690006",
+            "surface-container-lowest": "#100e0c",
+            "secondary-container": "#895d00",
+            "error": "#ffb4ab",
+            "surface-bright": "#3c3936",
+            "primary": "#ffb4ab",
+            "parchment-primary": "#E5DEC9",
+            "surface-container": "#211f1d",
+            "on-surface-variant": "#e2beba",
+            "on-primary-fixed-variant": "#910810",
+            "on-tertiary-fixed": "#001d33",
+            "surface-container-low": "#1d1b19",
+            "surface-variant": "#373432",
+            "on-error-container": "#ffdad6",
+            "on-secondary": "#432c00",
+            "on-primary-fixed": "#410002",
+            "surface": "#151311",
+            "border-subtle": "#3A322C",
+            "outline": "#a98986",
+            "inverse-on-surface": "#33302d",
+            "on-tertiary-container": "#9fcfff",
+            "tertiary-fixed": "#cee5ff",
+            "inverse-surface": "#e8e1dd",
+            "primary-fixed-dim": "#ffb4ab",
+            "on-primary-container": "#ffb8b1",
+            "border-ornament": "#3E3731",
+            "outline-variant": "#5a413e",
+            "surface-raised": "#2A2420",
+            "tertiary-container": "#00598d",
+            "primary-fixed": "#ffdad6",
+            "on-error": "#690005",
+            "on-tertiary": "#003354",
+            "surface-tint": "#ffb4ab",
+            "on-secondary-container": "#ffdfb4",
+            "secondary-fixed-dim": "#f6bd5f",
+            "on-background": "#e8e1dd",
+            "on-secondary-fixed-variant": "#604100",
+            "surface-dim": "#151311",
+            "faded-ink": "#8C8275",
+            "surface-container-highest": "#373432",
+            "tertiary-fixed-dim": "#97cbff",
+            "surface-container-high": "#2c2927",
+            "primary-container": "#a61c1c",
+            "background": "#151311",
+            "tertiary": "#97cbff",
+            "surface-card": "#1F1B18",
+            "secondary-fixed": "#ffddae"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter-mobile": "1rem",
+            "space-xl": "2.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "margin-mobile": "1.25rem",
+            "margin": "3rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Playfair Display"],
+            "headline-sm": ["Playfair Display"],
+            "label-md": ["Playfair Display"],
+            "label-lg": ["Playfair Display"],
+            "headline-xl": ["Playfair Display"],
+            "headline-md": ["Playfair Display"],
+            "body-lg": ["Vollkorn"],
+            "body-sm": ["Vollkorn"],
+            "headline-lg-mobile": ["Playfair Display"],
+            "body-md": ["Vollkorn"],
+            "headline-lg": ["Playfair Display"],
+            "headline-xl-mobile": ["Playfair Display"]
+          },
+          "fontSize": {
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "0.03em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.10em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "letterSpacing": "0.12em", "fontWeight": "700" }],
+            "headline-xl": ["48px", { "lineHeight": "56px", "letterSpacing": "0.08em", "fontWeight": "700" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["26px", { "lineHeight": "34px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+            "headline-xl-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "0.06em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .ornament-rule {
+      display: flex;
+      align-items: center;
+      text-align: center;
+    }
+    .ornament-rule::before,
+    .ornament-rule::after {
+      content: '';
+      flex: 1;
+      border-bottom: 1px solid #3E3731;
+    }
+    .ornament-rule:not(:empty)::before {
+      margin-right: 0.75rem;
+    }
+    .ornament-rule:not(:empty)::after {
+      margin-left: 0.75rem;
+    }
+    .wood-texture-overlay {
+      background-image: radial-gradient(circle at 50% 30%, rgba(20, 18, 16, 0.45) 0%, rgba(10, 9, 8, 0.95) 100%);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased min-h-screen selection:bg-primary-container selection:text-parchment-primary relative">
+<!-- Atmospheric Background Glow Layer -->
+<div class="fixed inset-0 pointer-events-none wood-texture-overlay z-0"></div>
+<!-- Shared Component: TopAppBar -->
+<header class="relative z-20 flex justify-between items-center w-full px-4 md:px-8 py-3 bg-surface-card dark:bg-surface-card border-b border-border-subtle" style="box-shadow: inset 0 -1px 0 rgba(229, 222, 201, 0.05);">
+<!-- Left: Brand Emblem & Title -->
+<div class="flex items-center space-x-3">
+<div class="w-10 h-10 rounded-full border border-secondary p-0.5 flex items-center justify-center bg-surface shadow-md">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">shield</span>
+</div>
+<div>
+<div class="text-headline-md font-headline-md uppercase tracking-wider text-secondary dark:text-secondary leading-none">
+          RDO RPG
+        </div>
+<div class="text-label-sm font-label-sm text-faded-ink tracking-widest uppercase mt-0.5">
+          Valentine • Territorium New Hanover
+        </div>
+</div>
+</div>
+<!-- Center/Right: Node Security Status & Actions -->
+<div class="flex items-center space-x-4">
+<div class="hidden sm:flex flex-col text-right">
+<span class="text-label-sm font-label-sm text-faded-ink uppercase tracking-wider">Kontozugriff // Sicherer Saloon-Knoten</span>
+<span class="text-label-sm font-label-sm text-secondary font-bold flex items-center justify-end space-x-1.5">
+<span class="inline-block w-2 h-2 rounded-full bg-secondary-container border border-secondary animate-pulse"></span>
+<span>Nicht angemeldet</span>
+</span>
+</div>
+<div class="h-6 w-px bg-border-subtle hidden sm:block"></div>
+<div class="flex items-center space-x-2">
+<button class="p-2 text-faded-ink hover:text-parchment-primary active:opacity-80 transition-colors duration-150 border border-border-subtle hover:border-secondary bg-surface" title="Synchronisieren" type="button">
+<span class="material-symbols-outlined text-[20px]">sync</span>
+</button>
+<button class="p-2 text-faded-ink hover:text-parchment-primary active:opacity-80 transition-colors duration-150 border border-border-subtle hover:border-secondary bg-surface" title="Hilfe" type="button">
+<span class="material-symbols-outlined text-[20px]">help</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Canvas Container -->
+<main class="relative z-10 max-w-7xl mx-auto px-4 md:px-8 py-8 md:py-12 space-y-12">
+<!-- Screen Narrative Title & Ornate Header -->
+<section class="text-center space-y-3">
+<div class="inline-flex items-center space-x-2 px-3 py-1 bg-surface border border-border-subtle text-faded-ink text-label-sm font-label-sm uppercase tracking-widest">
+<span>◆</span>
+<span>Amtliches Melde- &amp; Grundbuchamt Valentine 1899</span>
+<span>◆</span>
+</div>
+<h1 class="text-headline-lg-mobile md:text-headline-xl font-headline-xl text-parchment-primary tracking-wide uppercase">
+        Authentifizierung &amp; Ledger-Zugang
+      </h1>
+<p class="max-w-2xl mx-auto text-body-md font-body-md text-faded-ink italic">
+        "Ein jeder Wanderer, Gesetzlose und Geschäftsmann bedarf eines verzeichneten Eintrags, auf dass seine Taten im Territorium New Hanover unvergessen bleiben."
+      </p>
+<div class="ornament-rule max-w-md mx-auto text-secondary text-xs">◆</div>
+</section>
+<!-- Editorial Split Layout: Persistence Information (Left) & Auth Card (Right) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<!-- LEFT COLUMN: Identität & Persistenz Ledger (5 cols on lg) -->
+<section class="lg:col-span-5 bg-surface-card border border-border-subtle p-6 md:p-8 space-y-6 relative overflow-hidden" style="box-shadow: inset 0 1px 0 rgba(229, 222, 201, 0.08), 0 2px 4px rgba(0, 0, 0, 0.8);">
+<!-- Subtle inner corner ornament border -->
+<div class="absolute inset-2 border border-secondary/20 pointer-events-none"></div>
+<div class="space-y-2 relative z-10">
+<div class="flex items-center space-x-2 text-secondary">
+<span class="material-symbols-outlined text-lg">history_edu</span>
+<span class="text-label-sm font-label-sm tracking-widest uppercase">Offizielle Bekanntmachung</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-parchment-primary border-b border-border-ornament pb-3">
+            PERSISTENZ &amp; IDENTITÄT
+          </h2>
+</div>
+<p class="text-body-md font-body-md text-on-surface leading-relaxed relative z-10">
+          Im rauen Grenzland von Valentine gehen ungesicherte Errungenschaften im Schlamm der Hauptstraße verloren. Eine dauerhafte Eintragung in das Hauptregister garantiert die unveränderliche Persistenz Deines Outlaw-Daseins:
+        </p>
+<!-- Ledger Scope List -->
+<div class="space-y-4 relative z-10">
+<div class="p-3.5 bg-surface-container-low border border-border-subtle">
+<div class="flex items-start space-x-3">
+<span class="material-symbols-outlined text-secondary text-xl mt-0.5">inventory_2</span>
+<div>
+<h4 class="text-label-md font-label-md text-parchment-primary uppercase">Echtes Inventar-Ledger</h4>
+<p class="text-body-sm font-body-sm text-faded-ink mt-0.5">
+                  Gewehre, Revolver, Munition, Jagdbeute, Pelze und Proviant bleiben lückenlos an Deinen Namen gebunden.
+                </p>
+</div>
+</div>
+</div>
+<div class="p-3.5 bg-surface-container-low border border-border-subtle">
+<div class="flex items-start space-x-3">
+<span class="material-symbols-outlined text-secondary text-xl mt-0.5">restore</span>
+<div>
+<h4 class="text-label-md font-label-md text-parchment-primary uppercase">Sitzungs-Wiederherstellung</h4>
+<p class="text-body-sm font-body-sm text-faded-ink mt-0.5">
+                  Verlasse den Saloon jederzeit. Bei Deiner Rückkehr steht Dein Charakter am identischen Lagerfeuer oder Tresen bereit.
+                </p>
+</div>
+</div>
+</div>
+<div class="p-3.5 bg-surface-container-low border border-border-subtle">
+<div class="flex items-start space-x-3">
+<span class="material-symbols-outlined text-secondary text-xl mt-0.5">cloud_sync</span>
+<div>
+<h4 class="text-label-md font-label-md text-parchment-primary uppercase">Automatische Cloud-Synchronisation</h4>
+<p class="text-body-sm font-body-sm text-faded-ink mt-0.5">
+                  Dein Vermögen, Rang und Posse-Bindungen werden kontinuierlich mit der sicheren Valentine-Datenbank abgeglichen.
+                </p>
+</div>
+</div>
+</div>
+</div>
+<!-- Sheriff Seal Note -->
+<div class="pt-4 border-t border-border-ornament flex items-center justify-between text-faded-ink text-label-sm font-label-sm relative z-10">
+<span>Stadtsiegel Valentine No. 1899</span>
+<span class="text-secondary font-bold">New Hanover Archives</span>
+</div>
+</section>
+<!-- RIGHT COLUMN: Authentifizierungs-Formular 'Willkommen in Valentine' (7 cols on lg) -->
+<section class="lg:col-span-7 bg-surface-container-low border border-secondary p-6 md:p-8 space-y-6 relative" style="box-shadow: 0 4px 20px rgba(0, 0, 0, 0.95);">
+<!-- Filigree Edge Accent -->
+<div class="absolute inset-1.5 border border-secondary/30 pointer-events-none"></div>
+<!-- Form Header -->
+<div class="space-y-1 relative z-10">
+<div class="text-label-sm font-label-sm uppercase tracking-widest text-secondary flex items-center space-x-2">
+<span>◆</span>
+<span>Zugang zum Frontier Outlaw Ledger</span>
+<span>◆</span>
+</div>
+<h2 class="text-headline-lg-mobile md:text-headline-md font-headline-md text-parchment-primary">
+            Willkommen in Valentine
+          </h2>
+</div>
+<!-- Interactive Western Tab Controls -->
+<div class="flex border-b border-border-subtle relative z-10" role="tablist">
+<button aria-selected="true" class="flex-1 py-3 px-4 text-center text-label-md font-label-md uppercase tracking-wider text-secondary border-b-2 border-primary-container bg-surface-card transition-all" id="tab-login" onclick="switchTab('login')" role="tab" type="button">
+<span class="inline-flex items-center space-x-2">
+<span class="material-symbols-outlined text-sm">key</span>
+<span>Anmelden</span>
+</span>
+</button>
+<button aria-selected="false" class="flex-1 py-3 px-4 text-center text-label-md font-label-md uppercase tracking-wider text-faded-ink hover:text-parchment-primary border-b-2 border-transparent transition-all" id="tab-register" onclick="switchTab('register')" role="tab" type="button">
+<span class="inline-flex items-center space-x-2">
+<span class="material-symbols-outlined text-sm">edit_document</span>
+<span>Registrieren</span>
+</span>
+</button>
+</div>
+<!-- TAB 1: ANMELDEN (LOGIN) FORM -->
+<form class="space-y-5 relative z-10" id="form-login" onsubmit="event.preventDefault();">
+<div class="space-y-2">
+<label class="block text-label-sm font-label-sm text-parchment-primary uppercase tracking-wider" for="login-email">
+              E-Mail-Adresse
+            </label>
+<div class="relative">
+<input class="w-full bg-surface border border-border-subtle focus:border-secondary focus:ring-0 text-parchment-primary px-3.5 py-2.5 text-body-md font-body-md placeholder:text-faded-ink" id="login-email" placeholder="outlaw@frontier.de" required="" type="email"/>
+<span class="material-symbols-outlined absolute right-3 top-2.5 text-faded-ink text-xl pointer-events-none">mail</span>
+</div>
+</div>
+<div class="space-y-2">
+<div class="flex justify-between items-center">
+<label class="block text-label-sm font-label-sm text-parchment-primary uppercase tracking-wider" for="login-pass">
+                Passwort
+              </label>
+<a class="text-label-sm font-label-sm text-secondary hover:text-parchment-primary underline decoration-dashed transition-colors" href="#">
+                Passwort vergessen?
+              </a>
+</div>
+<div class="relative">
+<input class="w-full bg-surface border border-border-subtle focus:border-secondary focus:ring-0 text-parchment-primary px-3.5 py-2.5 text-body-md font-body-md placeholder:text-faded-ink" id="login-pass" placeholder="••••••••••••" required="" type="password"/>
+<button class="absolute right-3 top-2.5 text-faded-ink hover:text-secondary focus:outline-none" onclick="togglePassVisibility('login-pass', this)" title="Passwort anzeigen" type="button">
+<span class="material-symbols-outlined text-xl">visibility</span>
+</button>
+</div>
+</div>
+<div class="flex items-center space-x-2.5 pt-1">
+<input checked="" class="w-4 h-4 bg-surface border-border-subtle rounded-none text-primary-container focus:ring-0 focus:ring-offset-0 cursor-pointer" id="remember-me" type="checkbox"/>
+<label class="text-body-sm font-body-sm text-on-surface select-none cursor-pointer" for="remember-me">
+              Angemeldet bleiben auf dieser Station
+            </label>
+</div>
+<!-- Primary CTA Button (Design System Compliant) -->
+<div class="pt-2">
+<button class="w-full py-3.5 px-6 border border-primary-container bg-surface-card hover:bg-primary-container text-parchment-primary hover:text-surface font-label-lg text-label-lg tracking-widest uppercase transition-colors duration-150 flex items-center justify-center space-x-2 shadow-md" type="submit">
+<span class="material-symbols-outlined text-xl">login</span>
+<span>ANMELDEN</span>
+</button>
+</div>
+</form>
+<!-- TAB 2: REGISTRIEREN (REGISTER) FORM (Initially Hidden) -->
+<form class="space-y-5 hidden relative z-10" id="form-register" onsubmit="event.preventDefault();">
+<!-- Verification Dispatch Banner -->
+<div class="p-3 bg-surface border border-secondary/40 flex items-start space-x-2.5">
+<span class="material-symbols-outlined text-secondary text-xl mt-0.5">mark_email_unread</span>
+<div class="text-body-sm font-body-sm text-parchment-primary">
+<span class="font-bold text-secondary">Depeschen-Hinweis:</span> Eine Verifikations-Depesche wird nach Erstellung direkt an das Postamt gesendet.
+            </div>
+</div>
+<div class="space-y-2">
+<label class="block text-label-sm font-label-sm text-parchment-primary uppercase tracking-wider" for="reg-name">
+              Anzeigename
+            </label>
+<input class="w-full bg-surface border border-border-subtle focus:border-secondary focus:ring-0 text-parchment-primary px-3.5 py-2.5 text-body-md font-body-md placeholder:text-faded-ink" id="reg-name" placeholder="z.B. Dein Outlaw-Rufname (z.B. Dutch Morgan)" required="" type="text"/>
+</div>
+<div class="space-y-2">
+<label class="block text-label-sm font-label-sm text-parchment-primary uppercase tracking-wider" for="reg-email">
+              E-Mail-Adresse
+            </label>
+<input class="w-full bg-surface border border-border-subtle focus:border-secondary focus:ring-0 text-parchment-primary px-3.5 py-2.5 text-body-md font-body-md placeholder:text-faded-ink" id="reg-email" placeholder="deine-adresse@revolver.de" required="" type="email"/>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="space-y-2">
+<label class="block text-label-sm font-label-sm text-parchment-primary uppercase tracking-wider" for="reg-pass">
+                Passwort
+              </label>
+<input class="w-full bg-surface border border-border-subtle focus:border-secondary focus:ring-0 text-parchment-primary px-3.5 py-2.5 text-body-md font-body-md placeholder:text-faded-ink" id="reg-pass" placeholder="Mind. 8 Zeichen" required="" type="password"/>
+</div>
+<div class="space-y-2">
+<label class="block text-label-sm font-label-sm text-parchment-primary uppercase tracking-wider" for="reg-pass-confirm">
+                Passwort bestätigen
+              </label>
+<input class="w-full bg-surface border border-border-subtle focus:border-secondary focus:ring-0 text-parchment-primary px-3.5 py-2.5 text-body-md font-body-md placeholder:text-faded-ink" id="reg-pass-confirm" placeholder="Wiederholen" required="" type="password"/>
+</div>
+</div>
+<!-- Register CTA -->
+<div class="pt-2">
+<button class="w-full py-3.5 px-6 border border-secondary bg-surface-card hover:bg-secondary text-secondary hover:text-surface font-label-lg text-label-lg tracking-widest uppercase transition-colors duration-150 flex items-center justify-center space-x-2 shadow-md" type="submit">
+<span class="material-symbols-outlined text-xl">app_registration</span>
+<span>KONTO ERSTELLEN</span>
+</button>
+</div>
+</form>
+<!-- Guest fallback within panel -->
+<div class="pt-4 border-t border-border-subtle text-center relative z-10">
+<p class="text-body-sm font-body-sm text-faded-ink">
+            Du möchtest die Valentine-Chronik zunächst ohne Konto ansehen?
+          </p>
+<button class="mt-2 text-label-sm font-label-sm text-secondary hover:text-parchment-primary uppercase tracking-widest underline decoration-dotted transition-colors" type="button">
+            OHNE SPEICHERN ERKUNDEN (Gäste-Modus)
+          </button>
+</div>
+</section>
+</div>
+<!-- Ornate Divider Between Main Flow and Preview -->
+<div class="ornament-rule text-secondary">
+<span class="px-3 text-label-sm font-label-sm uppercase tracking-widest text-faded-ink">Eintragungs-Vorschau</span>
+</div>
+<!-- SECTION 3: Profile Preview Section -->
+<section class="bg-surface-card border border-border-subtle p-6 md:p-8 space-y-6">
+<!-- Section Label & Explicit Preview Banner -->
+<div class="space-y-2">
+<div class="inline-block bg-primary-container/20 border border-primary-container px-3 py-1 text-primary text-label-sm font-label-sm uppercase tracking-wider">
+          LAYOUTVORSCHAU // DEIN PROFIL IM VALENTINE LEDGER
+        </div>
+<p class="text-body-sm font-body-sm text-faded-ink">
+          Dies ist eine unverbindliche Entwurfsvorschau der Datenbindung und Profil-Attribute nach Deiner erfolgreichen Authentifizierung im Frontier-Register.
+        </p>
+</div>
+<!-- Preview Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6 items-stretch">
+<!-- Portrait Placeholder & Name -->
+<div class="bg-surface border border-border-subtle p-5 flex flex-col items-center text-center justify-center space-y-4">
+<div class="w-24 h-24 rounded-full border-2 border-secondary p-1 flex items-center justify-center bg-surface-container-high relative">
+<span class="material-symbols-outlined text-4xl text-faded-ink">person</span>
+<div class="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-surface border border-secondary flex items-center justify-center text-secondary text-xs">
+<span class="material-symbols-outlined text-xs">lock</span>
+</div>
+</div>
+<div>
+<div class="text-label-sm font-label-sm uppercase text-faded-ink">Anzeigename</div>
+<div class="text-headline-sm font-headline-sm text-parchment-primary mt-1">
+              [Dein Outlaw-Name]
+            </div>
+<div class="text-body-sm font-body-sm text-faded-ink italic">Noch nicht zugewiesen</div>
+</div>
+</div>
+<!-- Ledger Status Column 1: Charakter & Inventar -->
+<div class="bg-surface border border-border-subtle p-5 flex flex-col justify-between space-y-4">
+<div class="space-y-3">
+<div class="flex items-center justify-between border-b border-border-subtle pb-2">
+<span class="text-label-sm font-label-sm uppercase text-faded-ink">Eigener Charakter</span>
+<span class="material-symbols-outlined text-secondary text-lg">badge</span>
+</div>
+<div class="p-2.5 bg-surface-container-low border border-border-subtle">
+<span class="text-body-sm font-body-sm text-on-surface block font-semibold">Status:</span>
+<span class="text-body-sm font-body-sm text-secondary">Wartet auf Erstellung oder Kontoverknüpfung</span>
+</div>
+</div>
+<div class="space-y-1">
+<div class="flex items-center justify-between text-label-sm font-label-sm text-faded-ink uppercase">
+<span>Inventar-Kapazität</span>
+<span class="text-parchment-primary">0 / 30 kg</span>
+</div>
+<div class="w-full bg-surface-container-highest h-2 border border-border-subtle">
+<div class="bg-secondary h-full w-0"></div>
+</div>
+<span class="text-xs text-faded-ink italic block pt-1">Synchronisation ausstehend</span>
+</div>
+</div>
+<!-- Ledger Status Column 2: Coins-Konto & Safe -->
+<div class="bg-surface border border-border-subtle p-5 flex flex-col justify-between space-y-4">
+<div class="space-y-3">
+<div class="flex items-center justify-between border-b border-border-subtle pb-2">
+<span class="text-label-sm font-label-sm uppercase text-faded-ink">Coins-Konto (Bank of Valentine)</span>
+<span class="material-symbols-outlined text-secondary text-lg">account_balance</span>
+</div>
+<div class="p-3 bg-surface-container-low border border-border-subtle text-center">
+<span class="text-label-sm font-label-sm text-faded-ink uppercase tracking-wider block">Depot-Status</span>
+<span class="text-body-md font-body-md text-secondary font-bold block mt-1">
+                Wartet auf Kontobestätigung
+              </span>
+</div>
+</div>
+<div class="text-xs text-faded-ink border-t border-border-subtle pt-2">
+            Ledger-Protokoll: Nullbestand bis zur Erstverknüpfung im Sheriff-Büro gesichert.
+          </div>
+</div>
+<!-- Discord Integration Card -->
+<div class="bg-surface border border-secondary/60 p-5 flex flex-col justify-between space-y-4">
+<div class="space-y-2">
+<div class="flex items-center space-x-2 text-secondary">
+<span class="material-symbols-outlined text-lg">forum</span>
+<span class="text-label-sm font-label-sm uppercase tracking-wider">Posse Voice &amp; Chat</span>
+</div>
+<h4 class="text-headline-sm font-headline-sm text-parchment-primary">Discord verbinden</h4>
+<p class="text-body-sm font-body-sm text-faded-ink leading-snug">
+              Discord-Sessions und Posse-Voice-Kanäle werden erst nach erfolgreicher Kontoverknüpfung und Verfügbarkeit des Session-Dienstes freigeschaltet.
+            </p>
+</div>
+<button class="w-full py-2.5 px-3 border border-secondary text-secondary hover:bg-secondary hover:text-surface font-label-sm text-label-sm uppercase tracking-wider transition-colors" type="button">
+            DISCORD VERBINDEN
+          </button>
+</div>
+</div>
+<!-- Bottom Preview Actions -->
+<div class="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-border-subtle gap-4">
+<div class="text-body-sm font-body-sm text-faded-ink">
+          Möchtest Du ohne dauerhaften Account testen?
+        </div>
+<button class="px-6 py-2.5 border border-border-subtle hover:border-secondary bg-surface text-parchment-primary hover:text-secondary font-label-md text-label-md uppercase tracking-wider transition-all" type="button">
+          OHNE SPEICHERN ERKUNDEN
+        </button>
+</div>
+</section>
+<!-- Navigation Back to Main Menu & System Status Footer -->
+<footer class="pt-6 pb-12 border-t border-border-subtle space-y-6">
+<div class="flex flex-col md:flex-row justify-between items-center gap-4">
+<a class="inline-flex items-center space-x-2 text-label-md font-label-md text-secondary hover:text-parchment-primary tracking-widest uppercase transition-colors" href="#">
+<span>➔</span>
+<span>ZURÜCK ZUM HAUPTMENÜ</span>
+</a>
+<div class="flex items-center space-x-3 text-faded-ink text-body-sm font-body-sm">
+<span class="material-symbols-outlined text-secondary text-base">verified_user</span>
+<span>System-Status: Alle Valentine-Dienste online • 256-Bit SSL Ledger-Verschlüsselung</span>
+</div>
+</div>
+<div class="text-center text-xs text-faded-ink tracking-widest uppercase">
+        © 1899 RDO RPG • Valentine, Territorium New Hanover • Alle Rechte vorbehalten
+      </div>
+</footer>
+</main>
+<!-- Interactive Logic for Tab Toggling and Password Visibility -->
+<script>
+    function switchTab(tab) {
+      const loginTab = document.getElementById('tab-login');
+      const registerTab = document.getElementById('tab-register');
+      const loginForm = document.getElementById('form-login');
+      const registerForm = document.getElementById('form-register');
+
+      if (tab === 'login') {
+        loginTab.className = "flex-1 py-3 px-4 text-center text-label-md font-label-md uppercase tracking-wider text-secondary border-b-2 border-primary-container bg-surface-card transition-all";
+        loginTab.setAttribute('aria-selected', 'true');
+        registerTab.className = "flex-1 py-3 px-4 text-center text-label-md font-label-md uppercase tracking-wider text-faded-ink hover:text-parchment-primary border-b-2 border-transparent transition-all";
+        registerTab.setAttribute('aria-selected', 'false');
+
+        loginForm.classList.remove('hidden');
+        registerForm.classList.add('hidden');
+      } else {
+        registerTab.className = "flex-1 py-3 px-4 text-center text-label-md font-label-md uppercase tracking-wider text-secondary border-b-2 border-primary-container bg-surface-card transition-all";
+        registerTab.setAttribute('aria-selected', 'true');
+        loginTab.className = "flex-1 py-3 px-4 text-center text-label-md font-label-md uppercase tracking-wider text-faded-ink hover:text-parchment-primary border-b-2 border-transparent transition-all";
+        loginTab.setAttribute('aria-selected', 'false');
+
+        registerForm.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+      }
+    }
+
+    function togglePassVisibility(inputId, buttonEl) {
+      const input = document.getElementById(inputId);
+      const icon = buttonEl.querySelector('.material-symbols-outlined');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    }
+  </script>
+</body></html>

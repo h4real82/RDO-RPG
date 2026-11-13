@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "classification": "authored-gameplay",
+  "sourceImage": "docs/TEMP/User-Intake/Render Grenze/RenderGrenze.jpg",
+  "sourceImageSha256": "e80ab7703e240cb8c85e3bb1ee5c25651c030bd3615deb32bd6ac627f2954aa8",
+  "note": "Visually reviewed outlined structures absent from current building registry/source meshes; map glyph is not proof of original identity, doors, floor height or accessibility. Approximate dimensions and playable interiors are authored.",
+  "buildings": [
+    {
+      "id": "main-street-map-house",
+      "label": "Haus an der Hauptstraße",
+      "position": {
+        "x": -295.57326488026706,
+        "z": -807.6582284001727
+      },
+      "yaw": 0.17453292519943295,
+      "width": 7.4,
+      "depth": 9.2,
+      "kind": "house",
+      "mapEvidence": {
+        "pixelCenter": [
+          677.5100401606425,
+          752.2873995983936
+        ],
+        "polygonPixels": [
+          [
+            685,
+            735
+          ],
+          [
+            665,
+            738
+          ],
+          [
+            671,
+            770
+          ],
+          [
+            691,
+            765
+          ]
+        ],
+        "registration": "data/reference/valentine/playable-boundary.json#registration",
+        "uncertaintyMetres": 3
+      },
+      "classification": "authored-gameplay",
+      "identity": "unknown; descriptive project label only",
+      "originalAccess": "unknown",
+      "floorY": 117.92
+    },
+    {
+      "id": "northwest-farm-map-shed",
+      "label": "Nebengebäude am Nordwesthof",
+      "position": {
+        "x": -402.51055628296433,
+        "z": -938.7506590582509
+      },
+      "yaw": 0.17453292519943295,
+      "width": 8,
+      "depth": 7,
+      "kind": "shed",
+      "mapEvidence": {
+        "pixelCenter": [
+          358.1078066914498,
+          358.3952912019826
+        ],
+        "polygonPixels": [
+          [
+            371,
+            348
+          ],
+          [
+            344,
+            350
+          ],
+          [
+            345,
+            369
+          ],
+          [
+            373,
+            367
+          ]
+        ],
+        "registration": "data/reference/valentine/playable-boundary.json#registration",
+        "uncertaintyMetres": 3
+      },
+      "classification": "authored-gameplay",
+      "identity": "unknown; descriptive project label only",
+      "originalAccess": "unknown",
+      "floorY": 117.18
+    },
+    {
+      "id": "doctor-yard-map-shed",
+      "label": "Nebengebäude im östlichen Hinterhof",
+      "position": {
+        "x": -297.4836377286913,
+        "z": -821.7294443144482
+      },
+      "yaw": 0.17453292519943295,
+      "width": 5.8,
+      "depth": 6.6,
+      "doorWidth": 3.2,
+      "kind": "shed",
+      "mapEvidence": {
+        "pixelCenter": [
+          671.7804681194511,
+          710.1686844229216
+        ],
+        "polygonPixels": [
+          [
+            681,
+            704
+          ],
+          [
+            662,
+            706
+          ],
+          [
+            662,
+            716
+          ],
+          [
+            682,
+            714
+          ]
+        ],
+        "registration": "data/reference/valentine/playable-boundary.json#registration",
+        "uncertaintyMetres": 3
+      },
+      "classification": "authored-gameplay",
+      "identity": "unknown; descriptive project label only",
+      "originalAccess": "unknown",
+      "floorY": 118.67
+    },
+    {
+      "id": "store-yard-map-shed",
+      "label": "Nebengebäude hinter dem General Store",
+      "position": {
+        "x": -329.0336009590625,
+        "z": -813.071289431686
+      },
+      "yaw": 3.3161255787892263,
+      "width": 4.5,
+      "depth": 4.8,
+      "kind": "shed",
+      "mapEvidence": {
+        "pixelCenter": [
+          577.641852770885,
+          735.5343258891645
+        ],
+        "polygonPixels": [
+          [
+            587,
+            729
+          ],
+          [
+            568,
+            732
+          ],
+          [
+            568,
+            741
+          ],
+          [
+            571,
+            743
+          ],
+          [
+            576,
+            740
+          ],
+          [
+            589,
+            739
+          ]
+        ],
+        "registration": "data/reference/valentine/playable-boundary.json#registration",
+        "uncertaintyMetres": 3
+      },
+      "classification": "authored-gameplay",
+      "identity": "unknown; descriptive project label only",
+      "originalAccess": "unknown",
+      "floorY": 116.47,
+      "accessDesign": "Authored rear entry faces the free yard; former front ramp intersected General Store rear wall."
+    }
+  ]
+}

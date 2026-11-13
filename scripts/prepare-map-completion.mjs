@@ -1,12 +1,12 @@
 /** Complete authored yards and street furniture, preserving source imports. */
-import{readFile,writeFile,mkdir,realpath}from'node:fs/promises';import{resolve,dirname}from'node:path';import{fileURLToPath}from'node:url';import{createRequire}from'node:module';
+import{access,copyFile,readFile,writeFile,mkdir,realpath}from'node:fs/promises';import{resolve,dirname}from'node:path';import{fileURLToPath}from'node:url';import{createRequire}from'node:module';
 import{loadGameplayHeight,loadNativeTerrainSurface}from'./prepare-authored-landscape.mjs';import{dressingPointAllowed}from'./prepare-authored-dressing.mjs';import{foliageSvg}from'./authored-foliage.mjs';
 import{sourceGateAssemblies}from'./source-gate-assemblies.mjs';import{gateClearSpans}from'./gate-access.mjs';
 import{sourcePropPlacement}from'./source-prop-placement.mjs';
 import{safeFenceSpans,connectedFenceSpans}from'./fence-clearance-spans.mjs';
-import{initDecorationMaterials,buildSteamTrain,buildStagecoach,buildFreightWagon,buildHitchedHorse,buildStreetDog,buildChicken,buildCemeteryStatue}from'./authored-world-decorations.mjs';
+import{initDecorationMaterials,buildSteamTrain,buildStagecoach,buildFreightWagon,buildStreetDog,buildChicken}from'./authored-world-decorations.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),live=resolve(root,'data/runtime/valentine/verified-scene'),require=createRequire(await realpath(resolve(root,'node_modules/@gltf-transform/cli/package.json'))),{Document,NodeIO}=require('@gltf-transform/core'),io=new NodeIO();
-const{BoxGeometry,CylinderGeometry,PlaneGeometry,SphereGeometry,Shape,ExtrudeGeometry,Vector3,Quaternion,Euler,Matrix4}=createRequire(new URL('../apps/client/package.json',import.meta.url))('three');
+const{BoxGeometry,CylinderGeometry,PlaneGeometry,SphereGeometry,TorusGeometry,Shape,ExtrudeGeometry,Vector3,Quaternion,Euler,Matrix4}=createRequire(new URL('../apps/client/package.json',import.meta.url))('three');
 const config=JSON.parse(await readFile(resolve(root,'data/reference/valentine/map-completion.json'))),dressing=JSON.parse(await readFile(resolve(root,'data/reference/valentine/environment-dressing.json'))),manifestFile=resolve(live,'rdo_world_manifest.json'),manifest=JSON.parse(await readFile(manifestFile)),polygon=JSON.parse(await readFile(resolve(root,'data/reference/valentine/playable-boundary.json'))).polygon,height=await loadGameplayHeight(io,manifest,live);
 const sourceProps=JSON.parse(await readFile(resolve(root,'data/reference/valentine/source-prop-adaptations.json')));
 if(config.yard.clearanceTails?.enabled){const p=config.yard.clearanceTails;if(p.classification!=='authored-gameplay'||!Number.isFinite(p.guardRadius)||p.guardRadius<.25||p.guardRadius>.5)throw new Error('Invalid fence clearance policy');}
@@ -23,6 +23,7 @@ materials.soil=doc.createMaterial('garden-earth').setBaseColorTexture(doc.create
 materials.crop=doc.createMaterial('vegetable-leaves').setBaseColorTexture(materials.hay.getBaseColorTexture()).setBaseColorFactor([.52,.82,.36,1]).setMetallicFactor(0).setRoughnessFactor(.9).setDoubleSided(true);
 materials.cloth=doc.createMaterial('weathered-cloth').setBaseColorTexture(doc.createTexture('source-canvas-albedo').setImage(await readFile(resolve(live,'interiors/cinema/canvas.png'))).setMimeType('image/png')).setMetallicFactor(0).setRoughnessFactor(1);
 materials.glow=doc.createMaterial('lantern-glass').setBaseColorFactor([.9,.65,.25,1]).setEmissiveFactor([.45,.22,.04]).setMetallicFactor(0).setRoughnessFactor(.5);
+materials.oilGlass=doc.createMaterial('oil-lantern-globe').setBaseColorFactor([.88,.67,.35,.33]).setAlphaMode('BLEND').setRoughnessFactor(.3);
 materials.leaf=doc.createMaterial('authored-shrubs').setBaseColorTexture(doc.createTexture('own-leaf-branch').setImage(await require('sharp')(Buffer.from(foliageSvg())).png().toBuffer()).setMimeType('image/png')).setAlphaMode('MASK').setAlphaCutoff(.35).setDoubleSided(true).setRoughnessFactor(1).setMetallicFactor(0);
 initDecorationMaterials(doc,materials,materials.wood);
 function add(key,geometry,x,y,z,yaw=0,collision=false){const g=geometry.index?geometry.toNonIndexed():geometry;g.applyMatrix4(new Matrix4().compose(new Vector3(x-origin.x,y,z-origin.z),new Quaternion().setFromEuler(new Euler(0,yaw,0)),new Vector3(1,1,1)));
@@ -91,16 +92,28 @@ if(church&&cemetery){const cx=church.x+cemetery.offset[0],cz=church.z+cemetery.o
 }
 for(const network of config.fenceNetworks??[]){const c={x:network.center[0],z:network.center[1],yaw:network.yaw??0};for(const path of network.paths)for(let i=1;i<path.length;i++)fence(world(c,c.x+path[i-1][0],c.z+path[i-1][1]),world(c,c.x+path[i][0],c.z+path[i][1]),network.id,network.style);}
 for(const item of config.districtProps??[])prop(item.kind,...item.position,item.yaw??0,item.owner);
+const cemeteryStatueId='authored:cemetery-statue-monument';
+let cemeteryStatuePlacement;
 if(config.decorativeWorldObjects){
  const decCtx={add,box,cylinder,beam,height,materials},dwo=config.decorativeWorldObjects;
  if(dwo.steamTrain){
   const ok=buildSteamTrain(decCtx,{x:dwo.steamTrain.position.x,z:dwo.steamTrain.position.z,yaw:dwo.steamTrain.yaw});
   if(ok)placed.push({kind:'steam-train',owner:dwo.steamTrain.id,...dwo.steamTrain.position});
  }
-  if(dwo.cemeteryStatue){
-   const ok=buildCemeteryStatue(decCtx,{x:dwo.cemeteryStatue.position.x,z:dwo.cemeteryStatue.position.z,yaw:dwo.cemeteryStatue.yaw,scale:dwo.cemeteryStatue.scale?.[0]??1.9});
-   if(ok)placed.push({kind:'cemetery-statue',owner:dwo.cemeteryStatue.id,...dwo.cemeteryStatue.position});
-  }
+ if(dwo.cemeteryStatue){
+  const statue=dwo.cemeteryStatue;
+  const {x,z}=statue.position;
+  const y=height(x,z);
+  const saloon=buildings.get(statue.facingBuildingId);
+  if(y===undefined || !pointAllowed(x,z,1) || !saloon)throw new Error('Cemetery statue requires a clear, supported site and registered doorway.');
+  await access(resolve(live,statue.model));
+  const doorway=world(saloon,saloon.doorX,saloon.front);
+  const yaw=Math.atan2(doorway.x-x,doorway.z-z);
+  const [scaleX,scaleY,scaleZ]=statue.scale;
+  cemeteryStatuePlacement={id:cemeteryStatueId,asset:statue.asset,position:{x,y,z},rotation:{x:0,y:yaw,z:0},
+   scale:{x:scaleX,y:scaleY,z:scaleZ},layer:'buildings',chunkId:`${Math.floor(x/250)}:${Math.floor(z/250)}`,lod:0,tags:['authored-gameplay','role:dressing','collision:none']};
+  placed.push({kind:'cemetery-statue',owner:statue.id,x,y,z,yaw,facing:doorway});
+ }
  for(const c of dwo.carriages??[]){
   let ok=false;
   if(c.kind==='stagecoach')ok=buildStagecoach(decCtx,{x:c.position.x,z:c.position.z,yaw:c.yaw});
@@ -108,10 +121,6 @@ if(config.decorativeWorldObjects){
   if(ok)placed.push({kind:c.kind,owner:c.id,...c.position});
  }
  if(dwo.animals){
-  for(const h of dwo.animals.hitchedHorses??[]){
-   const ok=buildHitchedHorse(decCtx,{x:h.position.x,z:h.position.z,yaw:h.yaw,coat:h.coat});
-   if(ok)placed.push({kind:'hitched-horse',owner:h.id,...h.position});
-  }
   for(const d of dwo.animals.streetDogs??[]){
    const ok=buildStreetDog(decCtx,{x:d.position.x,z:d.position.z,yaw:d.yaw,pose:d.pose});
    if(ok)placed.push({kind:'street-dog',owner:d.id,...d.position});
@@ -134,6 +143,29 @@ for(const item of sourceProps.objects){const {x,z}=item.position,owner=item.id;
   // Gate leaf swung aside: retain the original gate anchor, keep the crossing open.
   const dx=Math.cos(item.yaw),dz=-Math.sin(item.yaw),half=gateAccess.width/2;for(const side of[-1,1])box('fenceCorral',x+dx*side*half,y+.75,z+dz*side*half,.18,1.5,.18);
   for(const h of[.4,.9,1.3])box('fenceCorral',x-dx*half+dz,y+h,z-dz*half-dx,.12,.14,2,item.yaw+Math.PI/2);placed.push({kind:'source-open-gate',owner,componentIds:assembly.componentIds,x,y,z});
+ }else if(config.barrelTopLanterns?.[item.id]){
+   const adaptation=config.barrelTopLanterns[item.id];
+   const barrel=sourceProps.objects.find(candidate=>candidate.id===adaptation.barrel && candidate.kind==='barrel');
+   if(item.kind!=='lantern'||!barrel||adaptation.classification!=='authored-gameplay')throw new Error('Invalid barrel lantern: '+item.id);
+   const {x,z}=sourcePropPlacement(barrel,config.sourcePropPlacements?.[barrel.id]);
+   const groundY=height(x,z);
+   if(!Number.isFinite(groundY)||!sourceAllowed(x,z))throw new Error('Barrel lantern has no supported placement: '+item.id);
+   const y=groundY+.9;
+   cylinder('iron',x,y+.035,z,.118,.07);
+   const globe=new SphereGeometry(.087,12,8);globe.scale(1,1.28,1);
+   add('oilGlass',globe,x,y+.173,z);
+   const flame=new SphereGeometry(.024,8,6);flame.scale(.75,1.4,.75);
+   add('glow',flame,x,y+.145,z);
+   cylinder('iron',x,y+.292,z,.105,.043);
+   cylinder('iron',x,y+.327,z,.058,.045);
+   for(const side of [-1,1]){
+     const edge=x+side*.127;
+     beam([x+side*.082,y+.047,z],[edge,y+.142,z],.012,'iron');
+     beam([edge,y+.142,z],[x+side*.09,y+.29,z],.012,'iron');
+   }
+   const handle=new TorusGeometry(.072,.009,6,14,Math.PI);
+   add('iron',handle,x,y+.34,z,item.yaw);
+   placed.push({kind:item.kind,owner,x,y,z,adaptation:{...adaptation,sourcePosition:item.position}});
  }else{const override=config.sourcePropPlacements?.[item.id],p=sourcePropPlacement(item,override);if(override&&!pointAllowed(p.x,p.z,override.clearanceRadius))throw new Error('Authored prop access clearance changed: '+item.id);const added=prop(item.kind,p.x,p.z,item.yaw,owner,true,item.position.y);if(override){if(!added)throw new Error('Authored source-prop placement rejected: '+item.id);placed.at(-1).adaptation=p.adaptation;}}
 }
 for(const area of config.gardens??[]){const c={x:area.center[0],z:area.center[1],yaw:area.yaw??0},w=area.width/2,d=area.depth/2;
@@ -155,6 +187,7 @@ if(config.yard.clearanceTails?.enabled){const policy=config.yard.clearanceTails,
 if(process.argv.includes('--audit-only')){const out=resolve(root,'data/runtime/valentine/access-2026-10-29/fence-clearance');await mkdir(out,{recursive:true});await writeFile(resolve(out,'audit.json'),JSON.stringify({at:new Date().toISOString(),skipped,fenceProbes,fenceRecoveries,gateOpenings,gateCuts},null,2));console.log(JSON.stringify({auditOnly:true,skipped:skipped.length,fences:fenceProbes.length}));process.exit(0);}
 for(const[key,g]of groups){const base=materials[key.split('@')[0]],m=doc.createMaterial(key).setBaseColorTexture(base.getBaseColorTexture()).setBaseColorFactor(base.getBaseColorFactor()).setRoughnessFactor(base.getRoughnessFactor()).setMetallicFactor(base.getMetallicFactor()).setDoubleSided(true).setAlphaMode(base.getAlphaMode()).setAlphaCutoff(base.getAlphaCutoff()),p=doc.createPrimitive().setMaterial(m);for(const[name,type,a]of[['POSITION','VEC3',g.p],['NORMAL','VEC3',g.n],['TEXCOORD_0','VEC2',g.uv]])p.setAttribute(name,doc.createAccessor().setType(type).setArray(new Float32Array(a)).setBuffer(buffer));scene.addChild(doc.createNode(key).setMesh(doc.createMesh().addPrimitive(p)));}
 doc.getRoot().setExtras({classification:'authored-gameplay',config:'data/reference/valentine/map-completion.json',originalModelClaim:false});await doc.transform(require('@gltf-transform/functions').prune());const asset='models/authored/valentine-completion.glb';await mkdir(dirname(resolve(live,asset)),{recursive:true});await io.write(resolve(live,asset),doc);
+if(cemeteryStatuePlacement)await copyFile(resolve(live,config.decorativeWorldObjects.cemeteryStatue.model),resolve(live,cemeteryStatuePlacement.asset));
 const cd=new Document(),cb=cd.createBuffer(),cs=cd.createScene(),p=cd.createPrimitive().setMaterial(cd.createMaterial('single-collision-owner').setDoubleSided(true));for(const[name,a]of[['POSITION',physics.p],['NORMAL',physics.n]])p.setAttribute(name,cd.createAccessor().setType('VEC3').setArray(new Float32Array(a)).setBuffer(cb));cs.addChild(cd.createNode('yards-and-props-collision').setMesh(cd.createMesh().addPrimitive(p)));const collisionAsset='models/authored/valentine-completion-collision.glb';await io.write(resolve(live,collisionAsset),cd);
-const placement=(id,asset,tags)=>({id,asset,position:origin,rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},layer:'buildings',chunkId:'-2:-4',lod:0,tags:['authored-gameplay','role:dressing',...tags]}),visual=placement('authored:valentine-completion',asset,['collision:none']),collision=placement('authored:valentine-completion-collision',collisionAsset,['render:physics-only','occlusion:none']);await writeFile(manifestFile,JSON.stringify({...manifest,placements:[...manifest.placements.filter(p=>![visual.id,collision.id].includes(p.id)&&!(config.replaceLiveryYardFencesWithSource&&['models/authored/livery-yard-fences.glb','models/authored/livery-yard-collision.glb'].includes(p.asset))),visual,collision]},null,2));
+const placement=(id,asset,tags)=>({id,asset,position:origin,rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},layer:'buildings',chunkId:'-2:-4',lod:0,tags:['authored-gameplay','role:dressing',...tags]}),visual=placement('authored:valentine-completion',asset,['collision:none']),collision=placement('authored:valentine-completion-collision',collisionAsset,['render:physics-only','occlusion:none']);await writeFile(manifestFile,JSON.stringify({...manifest,placements:[...manifest.placements.filter(p=>![visual.id,collision.id,cemeteryStatueId].includes(p.id)&&!(config.replaceLiveryYardFencesWithSource&&['models/authored/livery-yard-fences.glb','models/authored/livery-yard-collision.glb'].includes(p.asset))),visual,collision,...(cemeteryStatuePlacement?[cemeteryStatuePlacement]:[])]},null,2));
 const report={at:new Date().toISOString(),classification:'authored-gameplay',counts:Object.fromEntries([...new Set(placed.map(p=>p.kind))].map(k=>[k,placed.filter(p=>p.kind===k).length])),visualTriangles:[...groups.values()].reduce((n,g)=>n+g.p.length/9,0),collisionTriangles:physics.p.length/9,placed,skipped,fenceProbes,fenceRecoveries,gateCuts,gateOpenings,gateAssemblies:gateAssemblies.map(g=>({owner:g.item.id,componentIds:g.componentIds,sourceModels:g.components.map(c=>c.model)}))};await writeFile(resolve(live,'map-completion-report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({counts:report.counts,visualTriangles:report.visualTriangles,collisionTriangles:report.collisionTriangles,skipped:skipped.length}));

@@ -84,3 +84,4 @@ Existiert in `public/assets/artworks/{buildingId}/{pictureId}.png` kein benutzer
    * Ein Dateipfad-Hinweis zeigt an, welche Datei für dieses Bild zuständig ist.
    * Über die Schaltfläche **„Eigenes Bild wählen“** kann direkt aus dem Dateisystem ein lokales Bild gewählt werden. Die Engine aktualisiert die WebGL-Textur im 3D-Saloon sofort in Echtzeit!
 4. Schließen über `[Esc]`, Klick auf das Schließen-Kreuz oder Klick außerhalb des Bildes.
+

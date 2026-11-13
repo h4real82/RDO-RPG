@@ -1,0 +1,1148 @@
+<!DOCTYPE html><html class="h-full bg-[#0a0807] overflow-hidden select-none" lang="de" style=""><head></head><body class="h-full w-full font-body text-parchment relative antialiased flex flex-col justify-between overflow-hidden"><svg aria-hidden="true" class="inline-defs-container" style="position:absolute;width:0;height:0;overflow:hidden"></svg>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>FRONTIER OUTLAW 1890 - Main Menu</title>
+<!-- Tailwind CSS CDN with Forms & Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Playfair Display, Rye, Crimson Text -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400&amp;family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,600&amp;family=Rye&amp;display=swap" rel="stylesheet">
+<!-- Tailwind Custom Configuration -->
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            wood: {
+              950: '#0d0b09',
+              900: '#141210',
+              800: '#211d18',
+              700: '#322b24',
+              600: '#463d33',
+            },
+            outlawRed: {
+              DEFAULT: '#A61C1C',
+              dark: '#731212',
+              glow: '#ff2a2a',
+            },
+            brass: {
+              DEFAULT: '#C69239',
+              light: '#e5b259',
+              dark: '#8e631d',
+            },
+            parchment: {
+              DEFAULT: '#E5DEC9',
+              dark: '#c8bea3',
+              card: '#d8cfb7',
+            }
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            western: ['"Rye"', 'serif'],
+            body: ['"Crimson Text"', 'serif'],
+          },
+          boxShadow: {
+            'brass-glow': '0 0 25px rgba(198, 146, 57, 0.35)',
+            'red-glow': '0 0 30px rgba(166, 28, 28, 0.45)',
+            'vignette-deep': 'inset 0 0 140px rgba(0, 0, 0, 0.95)',
+          }
+        }
+      }
+    }
+  </script>
+<!-- Custom Styles: Film Grain, Keyframes, Lantern Flicker, Western Details -->
+<style data-purpose="custom-animations">
+    @keyframes lanternFlicker {
+      0%, 100% { opacity: 0.92; filter: drop-shadow(0 0 35px rgba(230, 150, 40, 0.45)); }
+      25% { opacity: 0.85; filter: drop-shadow(0 0 25px rgba(230, 140, 30, 0.35)); }
+      45% { opacity: 0.98; filter: drop-shadow(0 0 45px rgba(255, 170, 50, 0.55)); }
+      70% { opacity: 0.88; filter: drop-shadow(0 0 30px rgba(220, 130, 30, 0.38)); }
+      85% { opacity: 0.95; filter: drop-shadow(0 0 40px rgba(255, 160, 45, 0.5)); }
+    }
+
+    @keyframes emberFloat {
+      0% { transform: translateY(100vh) translateX(0) scale(0.8); opacity: 0; }
+      20% { opacity: 0.8; }
+      80% { opacity: 0.6; }
+      100% { transform: translateY(-10vh) translateX(40px) scale(0.2); opacity: 0; }
+    }
+
+    @keyframes scanline {
+      0% { background-position: 0 0; }
+      100% { background-position: 0 100%; }
+    }
+
+    .flicker-ambient {
+      animation: lanternFlicker 6s infinite ease-in-out;
+    }
+
+    .film-grain {
+      background-image: radial-gradient(rgba(0,0,0,0) 1px, rgba(0,0,0,0.65) 1px);
+      background-size: 4px 4px;
+    }
+
+    /* Red Dead style custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #141210;
+      border: 1px solid #322b24;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C69239;
+      border-radius: 2px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A61C1C;
+    }
+  </style>
+<style data-purpose="ui-decorations">
+    .western-border {
+      border: 1px solid #C69239;
+      position: relative;
+    }
+    .western-border::before, .western-border::after {
+      content: "◆";
+      position: absolute;
+      color: #C69239;
+      font-size: 10px;
+      line-height: 1;
+    }
+    .western-border::before { top: -6px; left: -4px; }
+    .western-border::after { bottom: -6px; right: -4px; }
+
+    .news-rule {
+      background-image: linear-gradient(90deg, transparent, #211d18, transparent);
+      height: 2px;
+    }
+
+    .tab-active {
+      background: linear-gradient(90deg, rgba(166, 28, 28, 0.85) 0%, rgba(115, 18, 18, 0.4) 100%);
+      border-left: 4px solid #C69239;
+      color: #ffffff;
+      text-shadow: 0 0 10px rgba(255, 60, 60, 0.6);
+    }
+  </style>
+<!-- BEGIN: BackgroundLayer -->
+<div class="fixed inset-0 z-0 pointer-events-none overflow-hidden" data-purpose="cinematic-backdrop">
+<!-- Main Saloon Background Image -->
+<img alt="Dark cinematic moody 1890s wild west frontier saloon interior" class="w-full h-full object-cover object-center scale-105 transform duration-1000 transition-transform filter brightness-[0.72] contrast-125" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAXt77545TrUfm8IZ-ag3VoiYDbk5_HygapGqDDSjLLmufe6u9IHSYeK5Fw_A2wZov2RSeNsroO4DGn7fCMQj80kxiVVeTbYqhkvOrpVCNJ2OzbxMioj3IhbwkseZA9eGMCVs3aXohb2KgowiMLA-goVZEV8qgCm0UIx9N1r3T10Lk1uwci7SQGvvor4iDXQXyMAvQrb3CP3zQP2oglNLgco7wiUGCB7rQDQHnSI0vj">
+<!-- Deep Red Dead Style Heavy Vignette & Edge Shadow -->
+<div class="absolute inset-0 bg-gradient-to-t from-[#0d0b09] via-transparent to-[#0a0807]/90"></div>
+<div class="absolute inset-0 bg-gradient-to-r from-[#0d0b09]/95 via-transparent to-[#0d0b09]/90"></div>
+<div class="absolute inset-0 shadow-vignette-deep pointer-events-none"></div>
+<!-- Scanline / Grain Overlay -->
+<div class="absolute inset-0 film-grain opacity-40 mix-blend-overlay"></div>
+<!-- Ambient Crimson-Gold Light Leak -->
+<div class="absolute top-0 right-1/4 w-[600px] h-[600px] bg-outlawRed/15 rounded-full blur-[140px] pointer-events-none"></div>
+<div class="absolute bottom-10 left-1/3 w-[500px] h-[500px] bg-brass/10 rounded-full blur-[120px] pointer-events-none"></div>
+<!-- Floating Ashes & Embers Canvas -->
+<canvas class="absolute inset-0 pointer-events-none z-10 w-full h-full" height="1024" id="ember-canvas" width="1280"></canvas>
+</div>
+<!-- END: BackgroundLayer -->
+<!-- BEGIN: MasterHeader -->
+<header class="relative z-30 py-6 px-12 flex items-center justify-between border-b border-[#322b24]/80 bg-gradient-to-b from-[#0d0b09]/95 to-transparent backdrop-blur-[2px]">
+<div class="flex items-center space-x-6">
+<div class="relative group cursor-pointer flex items-center justify-center" onclick="switchTab('play')"><div class="absolute -inset-1 bg-brass/20 rounded-full blur-md opacity-40 group-hover:opacity-100 transition-opacity"></div><div class="relative z-10 w-28 h-28 rounded border border-brass/60 bg-black/40 hover:border-brass transition-all duration-300 p-1.5 flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.8),0_0_10px_rgba(198,146,57,0.25)] group-hover:shadow-[0_0_20px_rgba(198,146,57,0.45)]"><img alt="RDO RPG Outlaw Emblem" class="w-full h-full object-cover object-center rounded filter transition-transform duration-300 group-hover:scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAq13k3ywtYG9kRLc8jJs7dqQ2DDUbGrpNSAplRaaQ5kbeZcUyN9c1kQ4qR-32JVYu5ovtoteiZA3tosEmpGZszFpDCWmH_g4Hsv2pe1NwkWQkrHHhI3D3CI1n7MgJokvVjCBMQWZhUK_CXO2VMyobzkBPAhif1v5iILJIlDOZnfp2MYB3LbcYObQjcw1K8UCHU2iMLhw4YCEvYeGw-PiydrB00gXmY8ZtCwhp9L5XktYaraFtRcV3Kke37n0VRnQpQVsw" style="filter: drop-shadow(rgba(0, 0, 0, 0.85) 0px 4px 10px) contrast(1.05) brightness(0.95);"></div></div>
+<div class="space-y-1">
+<div class="flex items-center space-x-3">
+<span class="text-sm uppercase tracking-widest text-brass/90 font-serif font-semibold">The Valentine Chronicles</span>
+</div>
+<div class="flex items-center space-x-4">
+<h1 class="font-western text-4xl md:text-5xl text-parchment tracking-wider drop-shadow-md">RDO <span class="text-outlawRed">RPG</span></h1>
+<span class="px-2.5 py-1 text-xs bg-outlawRed/80 text-parchment rounded tracking-widest font-mono uppercase font-bold">Build v0.9.4a</span>
+</div>
+<p class="text-sm font-serif text-parchment/70 tracking-wider">Troublemakers OUTLAW Web-Based Experience</p>
+</div>
+</div>
+<div class="hidden lg:flex items-center space-x-8 text-sm">
+<div class="flex items-center space-x-3 border-r border-[#322b24] pr-6">
+<div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_#10b981]"></div>
+<div>
+<span class="block text-[11px] text-parchment/50 uppercase tracking-widest">Telegraph</span>
+<span class="text-xs font-mono text-brass">Valentine Node : 60 FPS / 24ms</span>
+</div>
+</div>
+<div class="text-right">
+<span class="block text-[11px] text-parchment/50 uppercase tracking-widest">Local Time</span>
+<span class="text-xs font-mono text-parchment" id="frontier-clock">22:08:09 CST • Dusk</span>
+</div>
+</div>
+</header>
+<!-- END: MasterHeader -->
+<!-- BEGIN: MainInterfaceLayout -->
+<main class="relative z-20 flex-1 flex flex-col lg:flex-row overflow-hidden px-6 lg:px-12 py-4 gap-8">
+<!-- LEFT: Persistent Western Navigation Menu -->
+<aside class="w-full lg:w-72 flex-shrink-0 flex flex-col justify-between py-2" data-purpose="primary-navigation">
+<nav class="space-y-2">
+<div class="pb-3 mb-2 border-b border-[#322b24]/60">
+<span class="text-[10px] tracking-[0.3em] uppercase text-parchment/40 font-mono">Main Directory</span>
+</div>
+<!-- Navigation Buttons -->
+<button class="nav-item w-full text-left px-5 py-3.5 flex items-center justify-between text-base font-serif uppercase tracking-[0.2em] transition-all duration-200 border border-transparent hover:border-brass/40 hover:bg-wood-800/80 group tab-active" id="nav-play" onclick="switchTab('play')"><span class="flex items-center space-x-3"><svg class="w-5 h-5 text-brass mr-1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><path d="M2 8h8l3-3h5v4l-4 4-2 7-3-1 1-5-3-2H4L2 8z"></path><path d="M22 8h-8l-3-3H6v4l4 4 2 7 3-1-1-5 3-2h3l2-4z"></path></svg><span class="font-bold">Play Game</span></span><span class="text-brass/60 text-xs font-mono opacity-0 group-hover:opacity-100 transform translate-x-1 transition-all">❯</span></button>
+<button class="nav-item w-full text-left px-5 py-3.5 flex items-center justify-between text-base font-serif uppercase tracking-[0.2em] transition-all duration-200 border border-transparent hover:border-brass/40 hover:bg-wood-800/80 group hover:text-parchment text-parchment/70" id="nav-customizer" onclick="switchTab('customizer')"><span class="flex items-center space-x-3"><svg class="w-5 h-5 text-brass mr-1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon><circle cx="12" cy="12" r="2.5"></circle></svg><span class="font-bold">Character</span></span><span class="text-brass/60 text-xs font-mono opacity-0 group-hover:opacity-100 transform translate-x-1 transition-all">❯</span></button>
+<button class="nav-item w-full text-left px-5 py-3.5 flex items-center justify-between text-base font-serif uppercase tracking-[0.2em] transition-all duration-200 border border-transparent hover:border-brass/40 hover:bg-wood-800/80 group hover:text-parchment text-parchment/70" id="nav-settings" onclick="switchTab('settings')">
+<span class="flex items-center space-x-3"><svg class="w-5 h-5 text-brass mr-1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span class="font-bold">Settings</span></span>
+<span class="text-brass/60 text-xs font-mono opacity-0 group-hover:opacity-100 transform translate-x-1 transition-all">❯</span>
+</button>
+<button class="nav-item w-full text-left px-5 py-3.5 flex items-center justify-between text-base font-serif uppercase tracking-[0.2em] transition-all duration-200 border border-transparent hover:border-brass/40 hover:bg-wood-800/80 group text-parchment/70 hover:text-parchment" id="nav-status" onclick="switchTab('status')">
+<span class="flex items-center space-x-3"><svg class="w-5 h-5 text-brass mr-1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line><line x1="10" x2="8" y1="9" y2="9"></line></svg><span class="font-bold">Project Status</span></span>
+<span class="text-brass/60 text-xs font-mono opacity-0 group-hover:opacity-100 transform translate-x-1 transition-all">❯</span>
+</button>
+<button class="nav-item w-full text-left px-5 py-3.5 flex items-center justify-between text-base font-serif uppercase tracking-[0.2em] transition-all duration-200 border border-transparent hover:border-brass/40 hover:bg-wood-800/80 group text-parchment/70 hover:text-parchment" id="nav-about" onclick="switchTab('about')">
+<span class="flex items-center space-x-3"><svg class="w-5 h-5 text-brass mr-1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path><path d="M18 14h-8"></path><path d="M15 18h-5"></path><path d="M10 6h8v4h-8V6Z"></path></svg><span class="font-bold">About</span></span>
+<span class="text-brass/60 text-xs font-mono opacity-0 group-hover:opacity-100 transform translate-x-1 transition-all">❯</span>
+</button>
+</nav>
+<!-- Saloon Quick Quote & Audio Ambience Switch -->
+<div class="mt-6 p-4 rounded bg-wood-950/70 border border-[#322b24] text-xs">
+<div class="flex items-center justify-between mb-2">
+<span class="text-[10px] tracking-wider uppercase text-brass font-serif">Valentine Law</span>
+<button class="text-[11px] text-parchment/60 hover:text-brass transition-colors flex items-center gap-1" id="audio-toggle-btn" onclick="toggleAudio()">
+<span class="" id="audio-icon">🔊</span> <span class="" id="audio-text">Audio: ON</span>
+</button>
+</div>
+<p class="italic text-parchment/60 font-serif leading-relaxed">
+          "Outlaws for life. May the frontier forgive what our revolvers cannot."
+        </p>
+</div>
+</aside>
+<!-- RIGHT: Dynamic Interactive Screen Content Container -->
+<section class="flex-1 h-full min-h-0 relative flex flex-col" data-purpose="screen-viewport">
+<!-- ========================================== -->
+<!-- SCREEN 1: PLAY GAME -->
+<!-- ========================================== -->
+<div class="screen-view h-full flex flex-col justify-between overflow-y-auto pr-2" id="screen-play">
+<div class="max-w-5xl mx-auto w-full my-auto py-2">
+<div class="mb-6 text-center flex flex-col items-center">
+<span class="text-xs font-mono text-brass uppercase tracking-[0.3em]">Game Session Selector</span>
+<h2 class="font-serif text-3xl font-bold tracking-wide text-parchment mt-1">CHOOSE YOUR PATH</h2>
+<div class="w-32 h-0.5 bg-gradient-to-r from-transparent via-outlawRed to-transparent mt-2"></div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6"><!-- Solo Session Card -->
+<div class="group relative rounded border-2 border-outlawRed bg-wood-900/95 p-6 flex flex-col justify-between transition-all duration-300 shadow-[0_0_20px_rgba(166,28,28,0.35)] shadow-red-glow cursor-pointer overflow-hidden"><div class="absolute -inset-1 bg-gradient-to-b from-outlawRed/20 via-transparent to-transparent pointer-events-none rounded"></div><div class="absolute top-0 right-0 px-3 py-1 bg-outlawRed text-[10px] font-mono text-white tracking-widest font-bold border-b border-l border-brass/50 z-10 flex items-center gap-1.5 shadow-md"><span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>INITIALIZING SESSION...</div><div class="flex flex-col items-center text-center pt-2 relative z-10"><div class="relative w-36 h-36 mx-auto mb-4 rounded-full border-2 border-outlawRed p-1 bg-wood-950/80 shadow-[0_0_20px_rgba(166,28,28,0.45)]"><div class="absolute inset-0 rounded-full bg-outlawRed/30 blur-md opacity-100 pointer-events-none animate-pulse"></div><img alt="Solo Outlaw Story Emblem" class="w-full h-full object-cover rounded-full filter contrast-125" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAwIwR028l9AThQVt0EHPUDl89c5Z9RhpKSn2vv3caBNVPtY-emEDseK-nyF-TwonrYMkwRr4XXLQYoO-DA3iUJnItY5PncQTR1RtaVxAU0je0yhIJP08vK9tx4WHi-d7M6agbUFCzUIeEct5Bf4yoTW5dNh96SsNB1eLF3vpLo8PqGUWyhkvVj3eFN_H08nTF_49MOljdjmJ6EiYt1E4YCM6dlb4EZk3wP8NTSaVSlGM_rElPKGyGBIMAB0qpkkZRi3Vk"></div><h3 class="font-serif text-xl font-bold text-parchment mb-2 tracking-wide text-outlawRed">SOLO SESSION</h3><p class="text-xs text-parchment/80 leading-relaxed font-serif">Connecting to local Valentine frontier node. Booting up offline heartbeat &amp; outlaw bounties.</p></div><div class="pt-4 border-t border-outlawRed/60 mt-4 relative z-10"><button class="w-full py-2.5 px-4 bg-outlawRed text-white text-xs font-serif font-bold tracking-[0.2em] uppercase border border-brass transition-all duration-300 shadow-md flex items-center justify-center gap-2" onclick="document.getElementById('session-launch-overlay').classList.remove('hidden')"><span class="w-2 h-2 rounded-full bg-white animate-ping"></span>START SOLO RUN • VALENTINE</button></div></div>
+<!-- Multiplayer Freeroam Card (Coming Soon) -->
+<div class="group relative rounded border border-brass/50 bg-wood-900/90 hover:border-brass hover:bg-wood-900 p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-brass-glow cursor-pointer overflow-hidden"><div class="absolute -inset-1 bg-gradient-to-b from-brass/10 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded"></div><div class="absolute top-0 right-0 px-3 py-1 bg-emerald-950 border-b border-l border-emerald-500 text-[10px] font-mono text-emerald-400 tracking-widest font-bold z-10 flex items-center gap-1.5 shadow-sm shadow-[0_0_8px_#10b981]" id="multiplayer-capacity-pill"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>6/32 PLAYERS • VALENTINE #1 [LOW LOAD]</div><div class="flex flex-col items-center text-center pt-2 relative z-10"><div class="relative w-36 h-36 mx-auto mb-4 rounded-full border-2 border-brass/60 p-1 bg-wood-950/80 shadow-[0_0_20px_rgba(198,146,57,0.25)] group-hover:scale-105 group-hover:border-brass transition-all duration-300"><div class="absolute inset-0 rounded-full bg-brass/10 blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div><img alt="Multiplayer Freeroam Posse Emblem" class="w-full h-full object-cover rounded-full filter contrast-125 transition-transform duration-300" src="https://lh3.googleusercontent.com/aida/AEtjO1X-LNNl4OzyiUHH67mQXVC9BDEAuQHDtKj6H1M5WyM5yMyLD65a-qWVfNmqdt7ofZFDvauf4a0KMjki_lLhCJiCFQkEe_za9yKPQjIxp8wSRK-O7i-4va-eSkFU1gIqUivS4PiJXgjEgHoNgZhTaqLTLr3y6icV455f58fNWExNB3lqBOalMH5ORXWEU6ACJHAUr9DzANCaijwL66SjGpTXnpq5hRkN-3Czw37iJlnEogzAgjWJ-HipSXM"></div><h3 class="font-serif text-xl font-bold text-parchment mb-1 tracking-wide group-hover:text-brass transition-colors">MULTIPLAYER FREEROAM</h3><div class="flex flex-wrap items-center justify-center gap-2 mb-2 text-[10px] font-mono"><span class="px-2 py-0.5 rounded bg-wood-950 border border-emerald-500 text-emerald-400 font-bold flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>6/32 SLOTS (AVAILABLE)</span><span class="px-2 py-0.5 rounded bg-wood-950 border border-[#322b24] text-parchment/70">TICKRATE: 60 Hz</span><span class="px-2 py-0.5 rounded bg-wood-950 border border-brass/40 text-brass font-bold">DIRECT JOIN ONLINE</span></div><p class="text-xs text-parchment/80 leading-relaxed font-serif">Assemble a posse. Posse &amp; Frontier PvP, high-stakes bank heists, and saloon showdowns in real-time instance.</p></div><div class="pt-4 border-t border-[#322b24] group-hover:border-brass/40 mt-4 relative z-10 transition-colors"><button class="w-full py-2.5 px-4 bg-wood-800 hover:bg-brass hover:text-wood-950 text-parchment text-xs font-serif font-bold tracking-[0.2em] uppercase border border-brass/60 transition-all duration-300 shadow-md flex items-center justify-center gap-2 group-hover:border-brass" id="posse-join-btn" onclick="document.getElementById('multiplayer-queue-modal').classList.remove('hidden')"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>JOIN POSSE INSTANCE (6/32)</button></div></div>
+<!-- Discord RP Realm Card -->
+<div class="group relative rounded border border-[#3a3227] bg-wood-900/85 hover:border-brass hover:bg-wood-900 p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-brass-glow cursor-pointer overflow-hidden">
+<div class="absolute -inset-1 bg-gradient-to-b from-[#5865F2]/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded"></div>
+<div class="absolute top-0 right-0 px-3 py-1 bg-[#5865F2]/30 text-[10px] font-mono text-parchment group-hover:text-white tracking-widest border-b border-l border-[#3a3227] group-hover:border-[#5865F2]/80 transition-colors z-10">ROLEPLAY LINKED</div>
+<div class="flex flex-col items-center text-center pt-2 relative z-10">
+<div class="relative w-36 h-36 mx-auto mb-4 rounded-full border-2 border-[#5865F2]/80 p-1 bg-wood-950/80 shadow-lg group-hover:scale-105 group-hover:border-brass group-hover:shadow-[0_0_20px_rgba(198,146,57,0.45)] transition-all duration-300">
+<div class="absolute inset-0 rounded-full bg-[#5865F2]/25 blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
+<img alt="Discord RP Outlaw Mascot" class="w-full h-full object-cover rounded-full filter contrast-125 transition-transform duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCA5Va0MYiz0AEBolbbzHmDZRcoqiB49JqCZXlp8AiBrxJnuj4cCAPoJWkfLcp-bjFUEmiP6-nOcXX-RtNiFf55G-htqwg_gz-9LjFkJAZvLB0lJEOzkiigydBm_K5ogIDk9foggMJgxVkY2-CGM4k-AuWLLrCN0mxHHyJs4dFz0M3iV6KF2xcqqRs-wemzhXi_cb4nXglkCWgVOcf1WE4NbqG_PvBtr7rnibJw4cfTbTJ6Hs0Ulgpob8o5o7afE670sSQ">
+</div>
+<h3 class="font-serif text-xl font-bold text-parchment mb-2 group-hover:text-brass transition-colors tracking-wide">DISCORD RP REALM</h3>
+<p class="text-xs text-parchment/70 group-hover:text-parchment/90 leading-relaxed font-serif transition-colors">Outlaw Roleplay Community. Hardcore proximity voice &amp; text roleplay, whitelisted trials, and player gangs.</p>
+</div>
+<div class="pt-4 border-t border-[#322b24] group-hover:border-brass/40 mt-4 relative z-10 transition-colors">
+<button class="w-full py-2.5 px-4 bg-wood-800 group-hover:bg-[#5865F2] hover:bg-[#5865F2] text-parchment group-hover:text-white text-xs font-serif font-bold tracking-[0.2em] uppercase border border-brass/40 group-hover:border-brass transition-all duration-300 shadow-md" onclick="launchSession('Discord Roleplay Realm')">JOIN SERVER</button>
+</div>
+</div></div>
+</div>
+<!-- Quick Access Bottom Actions Bar -->
+<div class="max-w-5xl mx-auto w-full mt-4 p-4 rounded bg-wood-950/80 border border-brass/40 shadow-lg relative flex flex-wrap items-center justify-between gap-4"><div class="flex flex-wrap items-center gap-3"><div class="flex items-center space-x-2"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span><span class="text-xs font-serif text-brass font-bold uppercase tracking-widest">Quick Deployment:</span></div><div class="flex items-center gap-2"><span class="text-xs text-parchment/90 font-mono">Last Known Camp: Valentine Horseshoe Overlook</span><span class="px-2.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500 text-[10px] font-mono text-emerald-400 uppercase font-bold tracking-wider shadow-[0_0_8px_#10b981]" id="quick-deploy-instance">REGION: EU-CENTRAL (VALENTINE) • TICK: 60Hz • PING: 22ms • INSTANCE: #01 (6/32 - OPEN)</span></div></div><div class="flex items-center space-x-3"><button class="px-4 py-2 bg-wood-900 hover:bg-wood-800 text-parchment/80 hover:text-brass text-xs font-serif uppercase tracking-widest border border-brass/50 transition-colors shadow-sm flex items-center gap-1.5" onclick="launchSession('Valentine Saloon (Instance #01)')" type="button"><span class="text-brass">★</span> Spawn at Saloon</button><button class="px-4 py-2 bg-outlawRed hover:bg-outlawRed-dark text-white font-bold text-xs font-serif uppercase tracking-widest border border-brass/60 shadow-md transition-colors flex items-center gap-1.5" onclick="launchSession('Custom Frontier Lobby')" type="button"><span class="text-brass">⚙</span> Custom Lobby</button></div></div>
+</div>
+<!-- ========================================== -->
+<!-- SCREEN 2: PLAYER CUSTOMIZER -->
+<!-- ========================================== -->
+<div class="screen-view h-full grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-0 hidden" id="screen-customizer"><!-- Left: Gear Customization, Outlaw Identity & Rig Slots (5 cols) -->
+<div class="lg:col-span-5 flex flex-col bg-wood-900/95 border border-[#3a3227] rounded overflow-hidden shadow-2xl">
+<!-- Customizer Sub-Header -->
+<div class="p-4 border-b border-[#3a3227] bg-wood-950/90 flex items-center justify-between">
+<div class="flex items-center space-x-3">
+<span class="w-2.5 h-2.5 rounded-full bg-brass animate-pulse shadow-[0_0_8px_#c69239]"></span>
+<div>
+<span class="text-[10px] font-mono uppercase tracking-[0.25em] text-brass/80 block">Outlaw Rigging Workshop</span>
+<h2 class="font-western text-lg text-parchment tracking-wide">LADY VALENTINE // 'CALAMITY'</h2>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-outlawRed/20 border border-outlawRed text-[10px] font-mono text-outlawRed font-bold tracking-widest">FRONTIER ELITE</span>
+</div>
+<!-- Customizer Tabs -->
+<div class="flex border-b border-[#3a3227] bg-wood-950/70 text-xs font-serif uppercase tracking-wider overflow-x-auto">
+<button class="flex-1 py-2.5 px-3 text-center border-b-2 border-brass text-parchment font-bold bg-wood-900/40">Pose &amp; Stance</button>
+<button class="flex-1 py-2.5 px-3 text-center border-b-2 border-transparent text-parchment/60 hover:text-parchment">Wardrobe</button>
+<button class="flex-1 py-2.5 px-3 text-center border-b-2 border-transparent text-parchment/60 hover:text-parchment">Arsenal</button>
+<button class="flex-1 py-2.5 px-3 text-center border-b-2 border-transparent text-parchment/60 hover:text-parchment">Perks</button>
+</div>
+<!-- Tab Dynamic Content -->
+<div class="p-5 overflow-y-auto flex-1 space-y-4">
+<!-- Dynamic Pose Selection Section -->
+<div>
+<div class="flex items-center justify-between mb-2">
+<label class="text-xs uppercase tracking-widest text-brass font-serif font-bold">Combat Pose &amp; Presentation</label>
+<span class="text-[10px] font-mono text-brass/70">ACTIVE: DUAL REVOLVER AIM</span>
+</div>
+<div class="grid grid-cols-2 gap-2 text-xs font-serif">
+<!-- Active Pose: Dual Revolver Aim -->
+<button class="p-2.5 rounded bg-wood-950 border-2 border-outlawRed text-left flex items-center justify-between shadow-[0_0_10px_rgba(166,28,28,0.35)]">
+<div>
+<span class="block text-parchment font-bold tracking-wide">Dual Revolver Aim</span>
+<span class="text-[10px] font-mono text-brass">Guns Drawn • Front Lock</span>
+</div>
+<span class="w-2 h-2 rounded-full bg-outlawRed animate-ping"></span>
+</button>
+<!-- Pose 2: Quick-Draw Stance -->
+<button class="p-2.5 rounded bg-wood-950/70 border border-[#3a3227] hover:border-brass text-left transition-colors">
+<span class="block text-parchment/80 font-bold tracking-wide">Quick-Draw Stance</span>
+<span class="text-[10px] font-mono text-parchment/40">Hand on Holster Rig</span>
+</button>
+<!-- Pose 3: Saloon Leaning -->
+<button class="p-2.5 rounded bg-wood-950/70 border border-[#3a3227] hover:border-brass text-left transition-colors">
+<span class="block text-parchment/80 font-bold tracking-wide">Saloon Counter Rest</span>
+<span class="text-[10px] font-mono text-parchment/40">Casual Lean • Relaxed</span>
+</button>
+<!-- Pose 4: Winchester Ready -->
+<button class="p-2.5 rounded bg-wood-950/70 border border-[#3a3227] hover:border-brass text-left transition-colors">
+<span class="block text-parchment/80 font-bold tracking-wide">Repeater High Ready</span>
+<span class="text-[10px] font-mono text-parchment/40">Shouldered Carbine</span>
+</button>
+</div>
+</div>
+<!-- Outfit & Gear Customization Slots -->
+<div class="space-y-3 pt-3 border-t border-[#3a3227]">
+<label class="block text-xs uppercase tracking-widest text-brass font-serif font-bold">Fitted Outlaw Attire Slots</label>
+<!-- Slot 1: Headwear -->
+<div class="flex items-center justify-between p-2 rounded bg-wood-950/80 border border-[#322b24] hover:border-brass/50 transition-colors">
+<div class="flex items-center gap-3">
+<span class="w-8 h-8 rounded border border-brass/40 bg-wood-900 flex items-center justify-center text-sm text-brass">🤠</span>
+<div>
+<span class="text-[10px] font-mono uppercase text-parchment/50 block">Headwear Slot</span>
+<span class="text-xs font-serif text-parchment font-bold">Turquoise Pin Cattleman Stetson</span>
+</div>
+</div>
+<span class="text-[10px] font-mono text-brass uppercase border border-brass/40 px-2 py-0.5 rounded">Tier IV</span>
+</div>
+<!-- Slot 2: Corset & Leather Top -->
+<div class="flex items-center justify-between p-2 rounded bg-wood-950/80 border border-[#322b24] hover:border-brass/50 transition-colors">
+<div class="flex items-center gap-3">
+<span class="w-8 h-8 rounded border border-brass/40 bg-wood-900 flex items-center justify-center text-sm text-brass">🛡</span>
+<div>
+<span class="text-[10px] font-mono uppercase text-parchment/50 block">Torso &amp; Vest</span>
+<span class="text-xs font-serif text-parchment font-bold">Hand-Tooled Leather Bustier Rig</span>
+</div>
+</div>
+<span class="text-[10px] font-mono text-brass uppercase border border-brass/40 px-2 py-0.5 rounded">Mastercraft</span>
+</div>
+<!-- Slot 3: Gunbelt & Holsters -->
+<div class="flex items-center justify-between p-2 rounded bg-wood-950/80 border border-[#322b24] hover:border-brass/50 transition-colors">
+<div class="flex items-center gap-3">
+<span class="w-8 h-8 rounded border border-outlawRed/60 bg-wood-900 flex items-center justify-center text-sm text-outlawRed">⚔</span>
+<div>
+<span class="text-[10px] font-mono uppercase text-parchment/50 block">Dual Weapon Belt</span>
+<span class="text-xs font-serif text-parchment font-bold">Fast-Draw Schofield Drop Holsters</span>
+</div>
+</div>
+<span class="text-[10px] font-mono text-outlawRed uppercase border border-outlawRed/60 px-2 py-0.5 rounded">Dual 1875</span>
+</div>
+<!-- Slot 4: Skirt & Boots -->
+<div class="flex items-center justify-between p-2 rounded bg-wood-950/80 border border-[#322b24] hover:border-brass/50 transition-colors">
+<div class="flex items-center gap-3">
+<span class="w-8 h-8 rounded border border-brass/40 bg-wood-900 flex items-center justify-center text-sm text-brass">👢</span>
+<div>
+<span class="text-[10px] font-mono uppercase text-parchment/50 block">Legs &amp; Footwear</span>
+<span class="text-xs font-serif text-parchment font-bold">Fringed Leather Skirt &amp; Embroidered Boots</span>
+</div>
+</div>
+<span class="text-[10px] font-mono text-brass uppercase border border-brass/40 px-2 py-0.5 rounded">Fringed</span>
+</div>
+</div>
+<!-- Quick Workshop Upload Action -->
+<div class="pt-2">
+<button class="w-full py-2.5 px-3 bg-wood-950 border border-dashed border-brass/50 hover:border-brass text-brass hover:text-white transition-colors text-xs font-serif uppercase tracking-widest flex items-center justify-center gap-2" onclick="openUploadModal()">
+<span class="">📁</span>
+<span class="font-bold">IMPORT CUSTOM SKIN / OBJ MESH</span>
+</button>
+</div>
+</div>
+<!-- Bottom Primary Action Buttons -->
+<div class="p-4 bg-wood-950 border-t border-[#3a3227] flex items-center justify-between gap-3">
+<button class="px-4 py-2 bg-wood-900 hover:bg-wood-800 text-parchment/80 hover:text-parchment text-xs font-serif uppercase tracking-widest border border-[#3a3227] transition-colors" onclick="switchTab('play')">
+      BACK TO MENU
+    </button>
+<div class="flex items-center gap-2">
+<button class="px-4 py-2 bg-wood-900 hover:bg-wood-800 text-brass text-xs font-serif font-bold uppercase tracking-widest border border-brass/60 transition-colors shadow-sm" onclick="alert('Rig configuration updated.')">
+        CUSTOMIZE RIG
+      </button>
+<button class="px-5 py-2 bg-outlawRed hover:bg-outlawRed-dark text-white text-xs font-serif font-bold uppercase tracking-widest rounded shadow-md border border-brass/40 transition-colors" onclick="alert('Dual Revolver Aim applied to active profile.')">
+        APPLY POSE
+      </button>
+</div>
+</div>
+</div>
+<!-- Right: 360 Character Turntable Inspection Stage (7 cols) -->
+<div class="lg:col-span-7 bg-wood-900/90 border border-[#3a3227] rounded flex flex-col justify-between p-6 relative overflow-hidden shadow-2xl">
+<!-- Stage Top Status Banner -->
+<div class="flex items-center justify-between pb-3 border-b border-[#3a3227] text-xs font-serif">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_#10b981]"></span>
+<span class="uppercase tracking-widest text-brass font-bold">360° Inspection Rig</span>
+<span class="px-2 py-0.5 rounded bg-wood-950 text-parchment/60 font-mono text-[10px]">LIVE RENDER</span>
+</div>
+<span class="font-mono text-parchment/70 text-[11px]" id="stage-azimuth-readout"><span class="text-brass font-bold flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>STATUS: AUTO-SPIN ACTIVE • 360° CONTINUOUS</span> • <span class="text-outlawRed font-bold">LIGHTING: CAMPFIRE EMBERS [1800K WARM GLOW]</span></span>
+</div>
+<!-- Turntable Stage Center with Cowgirl Outlaw Image -->
+<div class="relative flex-1 flex flex-col items-center justify-center min-h-[360px] overflow-hidden py-3">
+<!-- Atmospheric Ambient Backdrops & Stage Lights -->
+<div class="absolute inset-0 bg-gradient-to-t from-outlawRed/30 via-brass/25 to-transparent rounded-full blur-[90px] pointer-events-none animate-pulse" id="preview-stage-glow"></div>
+<div class="absolute -bottom-10 -left-10 w-72 h-72 bg-brass/25 rounded-full blur-[80px] pointer-events-none animate-pulse"></div>
+<div class="absolute -top-10 -right-10 w-72 h-72 bg-outlawRed/20 rounded-full blur-[80px] pointer-events-none"></div>
+<!-- Ambiance & Stance Stage Tag -->
+<div class="absolute top-3 left-3 px-2.5 py-1 bg-wood-950/90 border border-brass/50 rounded flex items-center gap-2 text-[10px] font-mono text-brass shadow-md z-20"><span class="w-1.5 h-1.5 rounded-full bg-outlawRed animate-ping"></span><span class="text-parchment font-bold">AMB: CAMPFIRE EMBERS [WARM AMBER / FLICKER 1800K]</span><span class="text-brass/70">| RIG: 360° CONTINUOUS SPIN</span></div>
+<!-- Sparkles and Floating Dust Embers -->
+<div class="absolute inset-0 pointer-events-none overflow-hidden z-10"><span class="absolute bottom-8 left-1/4 w-2 h-2 rounded-full bg-brass blur-[0.5px] animate-ping"></span><span class="absolute bottom-16 left-1/3 w-1.5 h-1.5 rounded-full bg-outlawRed animate-pulse"></span><span class="absolute top-1/3 right-1/4 w-2 h-2 rounded-full bg-amber-500/80 animate-ping"></span><span class="absolute bottom-20 right-1/3 w-1.5 h-1.5 rounded-full bg-brass/80 blur-[0.5px] animate-pulse"></span><span class="absolute top-1/2 left-1/4 w-1 h-1 rounded-full bg-outlawRed animate-ping"></span><span class="absolute bottom-10 right-1/4 w-1.5 h-1.5 rounded-full bg-amber-500/80 animate-pulse"></span></div>
+<!-- The Outlaw Character Visual Presentation Frame -->
+<div class="relative z-10 transition-transform duration-300 text-center select-none cursor-grab active:cursor-grabbing flex flex-col items-center justify-center turntable-spin-active" id="character-rotator" style="transform: perspective(1000px) rotateY(90deg);">
+<div class="relative w-64 h-80 md:w-72 md:h-96 mx-auto rounded-xl p-1.5 bg-gradient-to-b from-outlawRed/80 via-wood-950 to-brass/70 shadow-[0_12px_30px_rgba(0,0,0,0.9),0_0_25px_rgba(198,146,57,0.35)] shadow-red-glow group">
+<div class="w-full h-full rounded-lg overflow-hidden relative border border-brass/50 bg-wood-950 flex items-center justify-center">
+<img alt="Cowgirl Outlaw Dual Revolver Quick-Draw Pose" class="w-full h-full object-cover object-center filter contrast-125 brightness-95 transition-transform duration-500 hover:scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD1J1Qd7ufr_Oqsu7Je7pnzJD0aZ1v0FJlFLKRjiwdnUb_mGWbPIoaopRXPcomm0y7Fikuz-KOdKVBOooZuQh7uw6d9wqgH0CV4qhDXTjGOhYSu2y35vgmAGbaq5gKEg3UJtC54YsBNf-CUnl2WOfzAqdblvRxy8j3H6AprHh_dgrCB0pImVDBRyV_BQBvtTuYW2aFhvXiyyKz82yQ-cAiVnGTTOCN3EuWUWCUxwGox3TYLKHAGTw4QmOxtvOECh9Kmgsk">
+<!-- Vignette on image -->
+<div class="absolute inset-0 pointer-events-none bg-gradient-to-t from-wood-950/70 via-transparent to-black/30"></div>
+<div class="absolute bottom-2 left-2 right-2 px-2.5 py-1 bg-wood-950/85 border border-brass/40 rounded flex items-center justify-between text-[10px] font-mono">
+<span class="text-brass font-bold">CALAMITY JANE MODEL // 1890</span>
+<span class="text-emerald-400 font-bold">READY • DUAL-DRAW</span>
+</div>
+</div>
+</div>
+<span class="text-[11px] font-mono text-brass block mt-2 font-bold tracking-wider" id="rotator-degrees">RIG: 360° SPINNING • CAMPFIRE GLOW ACTIVE • 12s REVOLUTION</span>
+</div>
+<!-- Stage Rig Footer Status -->
+<div class="absolute bottom-2 left-2 text-[10px] font-mono text-parchment/60 flex items-center gap-2 z-20">
+<span class="text-brass/60">🧭</span>
+<span class="text-parchment/70">TURNTABLE RIG • 360° PRECISION ORBIT</span>
+</div>
+<div class="absolute bottom-2 right-2 text-[10px] font-mono text-brass font-bold z-20" id="spin-status-indicator"><span class="text-brass font-bold flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-outlawRed animate-ping"></span>CAMPFIRE EMBERS • AUTO-SPIN [ACTIVE]</span></div>
+</div>
+<!-- Interactive Turntable & Lighting Ambiance Controls -->
+<div class="space-y-3 pt-3 border-t border-[#3a3227] z-10">
+<!-- Rotation Slider -->
+<div>
+<div class="flex justify-between text-xs font-serif text-parchment/80 mb-1">
+<span class="flex items-center gap-1.5">
+<span class="">🔄</span> 360° Horizontal Turntable Orbit
+        </span>
+<span class="font-mono text-brass font-bold" id="rotation-slider-val">AUTO-SPIN: 360° CONTINUOUS</span>
+</div>
+<input class="w-full accent-brass cursor-pointer" id="char-rotation-slider" max="180" min="-180" oninput="updateCharRotation(this.value)" type="range" value="90">
+</div>
+<!-- Orbit Action Buttons -->
+<div class="grid grid-cols-3 gap-2">
+<button class="py-1.5 px-2 bg-wood-950 border border-[#3a3227] hover:border-brass text-parchment hover:text-brass text-xs font-serif uppercase tracking-wider transition-colors flex items-center justify-center gap-1" onclick="rotateStep(-45)">
+<span class="">⟲</span> -45° Orbit
+      </button>
+<button class="py-1.5 px-2 bg-wood-950 border border-[#3a3227] hover:border-brass text-parchment hover:text-brass text-xs font-serif uppercase tracking-wider transition-colors flex items-center justify-center gap-1" onclick="rotateStep(45)">
+<span class="">⟳</span> +45° Orbit
+      </button>
+<button class="py-1.5 px-2 bg-wood-950 border border-brass text-brass text-xs font-serif uppercase tracking-wider transition-colors flex items-center justify-center gap-1 font-semibold shadow-brass-glow" id="auto-spin-btn" onclick="toggleAutoSpin()"><span class="w-2 h-2 rounded-full bg-brass animate-ping"></span><span class="font-bold text-brass">AUTO-SPIN: ACTIVE • 360° SPINNING</span></button>
+</div>
+<!-- Stance Presets & Lighting Ambiance Toggles -->
+<div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#322b24]">
+<!-- Stance Quick Selector -->
+<div class="flex items-center gap-1.5"><span class="text-[11px] uppercase font-serif text-brass font-bold">Stance:</span><button class="px-2 py-0.5 text-[10px] font-serif border border-[#3a3227] text-parchment/70 hover:border-brass bg-wood-950">Dual Aim</button><button class="px-2 py-0.5 text-[10px] font-serif border border-outlawRed text-white font-bold bg-outlawRed shadow-sm">Quick-Draw (90°)</button><button class="px-2 py-0.5 text-[10px] font-serif border border-[#3a3227] text-parchment/70 hover:border-brass bg-wood-950">Leaning</button></div>
+<!-- Lighting Ambiance Toggles: Saloon, Campfire, Dusk -->
+<div class="flex items-center gap-1.5"><span class="text-[11px] uppercase font-serif text-brass font-bold">Light:</span><button class="px-2 py-0.5 text-[10px] font-serif border border-[#3a3227] text-parchment/70 hover:border-brass bg-wood-950 flex items-center gap-1" onclick="setLighting('saloon')"><span class="">🍺</span> Saloon</button><button class="px-2 py-0.5 text-[10px] font-serif border-2 border-outlawRed text-parchment font-bold bg-outlawRed/80 shadow-[0_0_10px_rgba(166,28,28,0.35)] shadow-red-glow flex items-center gap-1" onclick="setLighting('campfire')"><span class="animate-pulse">🔥</span> Campfire Embers</button><button class="px-2 py-0.5 text-[10px] font-serif border border-[#3a3227] text-parchment/70 hover:border-brass bg-wood-950 flex items-center gap-1" onclick="setLighting('dusk')"><span class="">🌆</span> Dusk</button></div>
+</div>
+</div>
+</div></div>
+<!-- ========================================== -->
+<!-- SCREEN 3: SETTINGS -->
+<!-- ========================================== -->
+<div class="screen-view h-full flex flex-col bg-wood-900/95 border border-[#3a3227] rounded overflow-hidden hidden" id="screen-settings"><!-- Settings Sub-Header Banner -->
+<div class="p-5 border-b border-[#3a3227] bg-wood-950/90 flex flex-wrap justify-between items-center gap-4 relative z-10">
+<div class="space-y-1">
+<div class="flex items-center space-x-3">
+<span class="w-2.5 h-2.5 rounded-full bg-outlawRed animate-pulse shadow-[0_0_8px_#a61c1c]"></span>
+<span class="text-[10px] font-mono uppercase tracking-[0.3em] text-brass font-bold">SYSTEM &amp; CONFIGURATION</span>
+<span class="px-2 py-0.5 rounded bg-outlawRed/20 border border-outlawRed text-[9px] font-mono text-outlawRed font-bold tracking-widest">VALENTINE SETTINGS DIRECTORY</span>
+</div>
+<h2 class="font-western text-2xl text-parchment tracking-wide drop-shadow-md">PREFERENCES &amp; DISPATCH RIG</h2>
+<p class="text-xs font-serif text-parchment/60 italic tracking-wider">Audio, Display, Controls, Immersion &amp; Telegraph Network Configuration</p>
+</div>
+<div class="flex items-center gap-4">
+<div class="text-right hidden sm:block">
+<span class="block text-[10px] font-mono text-parchment/40 uppercase tracking-widest">Frontier Node</span>
+<span class="text-xs font-mono text-emerald-400 font-bold">Valentine Central • 60 FPS</span>
+</div>
+<div class="px-3 py-1.5 bg-wood-950 border border-brass/50 rounded flex items-center gap-2 shadow-sm">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+<span class="text-xs font-mono text-brass font-bold">CONFIG SYNCHRONIZED</span>
+</div>
+</div>
+</div>
+<!-- Navigation Category Tabs -->
+<div class="flex border-b border-[#3a3227] bg-wood-950/70 text-xs font-serif uppercase tracking-wider overflow-x-auto px-4 gap-1">
+<button class="py-3 px-4 border-b-2 border-brass text-parchment font-bold bg-wood-900/60 flex items-center gap-2 transition-colors">
+<svg class="w-4 h-4 text-brass" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
+    AUDIO &amp; SOUND
+  </button>
+<button class="py-3 px-4 border-b-2 border-transparent text-parchment/70 hover:text-parchment flex items-center gap-2 transition-colors">
+<svg class="w-4 h-4 text-brass" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path></svg>
+    DISPLAY &amp; GRAPHICS
+  </button>
+<button class="py-3 px-4 border-b-2 border-transparent text-parchment/70 hover:text-parchment flex items-center gap-2 transition-colors">
+<svg class="w-4 h-4 text-brass" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><line x1="12" x2="12" y1="2" y2="6"></line><line x1="12" x2="12" y1="18" y2="22"></line><line x1="2" x2="6" y1="12" y2="12"></line><line x1="18" x2="22" y1="12" y2="12"></line></svg>
+    CONTROLS &amp; KEYBINDS
+  </button>
+<button class="py-3 px-4 border-b-2 border-transparent text-parchment/70 hover:text-parchment flex items-center gap-2 transition-colors">
+<svg class="w-4 h-4 text-brass" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+    GAMEPLAY &amp; IMMERSION
+  </button>
+<button class="py-3 px-4 border-b-2 border-transparent text-parchment/70 hover:text-parchment flex items-center gap-2 transition-colors" onclick="document.getElementById('radio-modal').classList.remove('hidden')">
+<svg class="w-4 h-4 text-brass" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+    RADIO TELEGRAPH LINK
+  </button>
+</div>
+<!-- Settings Grid Content -->
+<div class="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-2 gap-6"><!-- Card 1: EXTENDED AUDIO & SOUND CALIBRATION -->
+<div class="space-y-4 p-5 rounded bg-wood-950/85 border border-brass/60 shadow-2xl flex flex-col justify-between">
+<div>
+<div class="border-b border-[#322b24] pb-2 flex items-center justify-between">
+<h3 class="font-serif text-sm uppercase tracking-widest text-brass font-bold flex items-center gap-2">
+<svg class="w-4 h-4 text-brass" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
+        AUDIO &amp; SOUND CALIBRATION
+      </h3>
+<span class="px-2 py-0.5 rounded bg-brass/20 border border-brass text-[10px] font-mono text-brass font-bold tracking-wider">1899 HI-FI LEDGER</span>
+</div>
+<div class="space-y-3.5 pt-3">
+<!-- Master Volume with Fine-tuning Buttons -->
+<div>
+<div class="flex justify-between items-center text-xs font-serif mb-1">
+<span class="text-parchment font-semibold">Master Volume</span>
+<div class="flex items-center gap-2">
+<span class="font-mono text-brass font-bold text-xs">82% (-3.5 dB)</span>
+<div class="flex items-center gap-1">
+<button class="px-1.5 py-0.5 bg-wood-900 border border-[#3a3227] hover:border-brass text-brass text-[10px] font-mono rounded hover:bg-wood-800 transition-colors" title="-1 dB" type="button">-1dB</button>
+<button class="px-1.5 py-0.5 bg-wood-900 border border-[#3a3227] hover:border-brass text-brass text-[10px] font-mono rounded hover:bg-wood-800 transition-colors" title="+1 dB" type="button">+1dB</button>
+</div>
+</div>
+</div>
+<input class="w-full accent-brass cursor-pointer" max="100" min="0" type="range" value="82">
+</div>
+<!-- Saloon Atmosphere & Ambience EQ Preset -->
+<div class="pt-2 border-t border-[#322b24]/80">
+<div class="flex justify-between items-center text-xs font-serif mb-1">
+<div>
+<span class="block text-parchment font-semibold">Saloon Atmosphere &amp; Voices</span>
+<span class="text-[10px] text-parchment/50 font-mono">Piano, Crowds, Bartender &amp; Whispers</span>
+</div>
+<span class="font-mono text-brass font-bold text-xs">70%</span>
+</div>
+<input class="w-full accent-brass cursor-pointer mb-2" max="100" min="0" type="range" value="70">
+<div class="flex items-center justify-between gap-2">
+<span class="text-[10px] font-mono uppercase tracking-wider text-parchment/50">Ambience-EQ:</span>
+<div class="flex gap-1.5">
+<button class="px-2 py-0.5 text-[10px] font-serif border-2 border-outlawRed bg-outlawRed/20 text-white font-bold rounded shadow-sm" type="button">Warm Vintage Wood</button>
+<button class="px-2 py-0.5 text-[10px] font-serif border border-[#3a3227] text-parchment/60 hover:border-brass bg-wood-900 rounded" type="button">Flat Neutral</button>
+<button class="px-2 py-0.5 text-[10px] font-serif border border-[#3a3227] text-parchment/60 hover:border-brass bg-wood-900 rounded" type="button">Crisp Saloon</button>
+</div>
+</div>
+</div>
+<!-- SFX, Gunshot Echoes & Canyon Reverb -->
+<div class="pt-2 border-t border-[#322b24]/80">
+<div class="flex justify-between items-center text-xs font-serif mb-1">
+<div>
+<span class="block text-parchment font-semibold">Sound Effects &amp; Gunshots</span>
+<span class="text-[10px] text-brass/70 font-mono">Echo Reverb: Valentine Canyon Reverb</span>
+</div>
+<span class="font-mono text-outlawRed font-bold text-xs">95% (+0.8 dB)</span>
+</div>
+<input class="w-full accent-outlawRed cursor-pointer" max="100" min="0" type="range" value="95">
+</div>
+<!-- Dynamic Range Profile & Output Mode -->
+<div class="flex items-center justify-between pt-2 border-t border-[#322b24]/80">
+<div>
+<span class="block text-xs font-serif text-parchment font-semibold">Dynamic Range Profile</span>
+<span class="text-[10px] text-parchment/50 font-mono">Acoustic Compression Curve</span>
+</div>
+<select class="bg-wood-900 border border-brass/50 text-xs text-brass p-1.5 rounded font-serif">
+<option selected="">Saloon Night HiFi (Balanced)</option>
+<option>Full Theater Dynamics</option>
+<option>Night Mode Low-Punch</option>
+<option>Headphone 3D Spatial Rig</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Bottom Quick Test & Telegraph Radio Link -->
+<div class="pt-3 border-t border-[#322b24] flex items-center justify-between gap-2">
+<button class="px-3 py-2 bg-wood-900 hover:bg-wood-800 border border-[#3a3227] hover:border-brass text-parchment/80 hover:text-white transition-all text-xs font-serif uppercase tracking-wider flex items-center gap-1.5 rounded shadow-sm" onclick="alert('🔊 Playing Valentine Winchester &amp; Saloon Piano Test Tone...');" type="button">
+<span class="text-brass">🔊</span>
+<span class="">TEST AUDIO CHIME</span>
+</button>
+<button class="px-3 py-2 bg-wood-900 hover:bg-outlawRed border border-brass/60 text-brass hover:text-white transition-all text-xs font-serif uppercase tracking-wider flex items-center gap-2 rounded shadow-sm" onclick="document.getElementById('radio-modal').classList.remove('hidden')" type="button">
+<span class="">VALENTINE RADIO (1540 kHz)</span>
+<span class="font-mono text-xs">➔</span>
+</button>
+</div>
+</div>
+<!-- Card 2: EXTENDED DISPLAY & GRAPHICS FIDELITY -->
+<div class="space-y-4 p-5 rounded bg-wood-950/85 border border-brass/60 shadow-2xl flex flex-col justify-between">
+<div>
+<div class="border-b border-[#322b24] pb-2 flex items-center justify-between">
+<h3 class="font-serif text-sm uppercase tracking-widest text-brass font-bold flex items-center gap-2">
+<svg class="w-4 h-4 text-brass" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path></svg>
+        DISPLAY &amp; GRAPHICAL FIDELITY
+      </h3>
+<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500 text-[10px] font-mono text-emerald-400 font-bold tracking-wider">NATIVE 60 FPS</span>
+</div>
+<div class="space-y-3 pt-3">
+<!-- Resolution Scaling with Presets -->
+<div>
+<div class="flex items-center justify-between text-xs font-serif mb-1"><div class=""><span class="text-parchment font-semibold">Render Scale &amp; Resolution Preset</span><span class="text-[10px] text-brass font-mono block font-bold">TARGET RESOLUTION: 2560x1440 (125% WQHD SUPER-SAMPLING) • V-RAM LOAD: 4.8 GB / 8.0 GB • ESTIMATED FPS: 72 FPS</span></div><span class="font-mono text-brass font-bold text-xs bg-outlawRed/20 border border-brass/60 px-2 py-0.5 rounded shadow-sm">125% WQHD (ACTIVE)</span></div>
+<div class="flex items-center gap-1.5 pt-0.5"><button class="flex-1 py-1.5 text-[10px] font-mono border border-[#3a3227] text-parchment/50 hover:border-brass/50 bg-wood-900 rounded transition-colors" type="button">75% (1440x810)</button><button class="flex-1 py-1.5 text-[10px] font-mono border border-[#3a3227] text-parchment/60 hover:border-brass bg-wood-900 rounded transition-colors" type="button">100% NATIVE (FHD)</button><button class="flex-1 py-1.5 text-[10px] font-mono border-2 border-brass bg-gradient-to-r from-outlawRed/80 via-brass/40 to-outlawRed/80 text-white font-bold rounded shadow-[0_0_12px_#c69239] shadow-brass-glow flex items-center justify-center gap-1" type="button"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span><span class="">125% WQHD [ACTIVE]</span></button><button class="flex-1 py-1.5 text-[10px] font-mono border border-[#3a3227] text-parchment/50 hover:border-brass/50 bg-wood-900 rounded transition-colors" type="button">150% 4K UHD</button></div>
+</div>
+<!-- Daguerreotype Film Grain Slider & Indicator -->
+<div class="pt-2 border-t border-[#322b24]/80">
+<div class="flex justify-between items-center text-xs font-serif mb-1">
+<div>
+<span class="text-parchment font-semibold">Daguerreotype Film Grain</span>
+<span class="text-[10px] text-parchment/50 font-mono">1890 Silver Halide Photographic Plate</span>
+</div>
+<span class="font-mono text-brass font-bold text-xs">28% (Subtle Grit)</span>
+</div>
+<input class="w-full accent-brass cursor-pointer" max="100" min="0" type="range" value="28">
+</div>
+<!-- Fidelity FX Sharpening -->
+<div>
+<div class="flex justify-between items-center text-xs font-serif mb-1">
+<div>
+<span class="text-parchment font-semibold">Fidelity FX Edge Sharpening</span>
+<span class="text-[10px] text-parchment/50 font-mono">Enhances textures on leather, wood &amp; brass</span>
+</div>
+<span class="font-mono text-brass font-bold text-xs">45%</span>
+</div>
+<input class="w-full accent-brass cursor-pointer" max="100" min="0" type="range" value="45">
+</div>
+<!-- Lighting & Shadow Quality Dropdowns -->
+<div class="grid grid-cols-2 gap-2 pt-2 border-t border-[#322b24]/80">
+<div>
+<span class="block text-xs font-serif text-parchment font-semibold mb-1">Volumetric Lighting</span>
+<select class="w-full bg-wood-900 border border-brass/40 text-xs text-brass p-1 rounded font-serif">
+<option selected="">High (Sunbeams &amp; Lantern Dust)</option>
+<option>Ultra (Campfire Smoke Volumetrics)</option>
+<option>Medium (Prairie Ambient)</option>
+<option>Low (Performance Direct)</option>
+</select>
+</div>
+<div>
+<span class="block text-xs font-serif text-parchment font-semibold mb-1">Shadow Softness</span>
+<select class="w-full bg-wood-900 border border-brass/40 text-xs text-brass p-1 rounded font-serif">
+<option selected="">Soft Ambient (1890s Diffuse)</option>
+<option>Hard Western Sun</option>
+<option>Contact Hard Shadows</option>
+<option>Cinematic PCSS Shadows</option>
+</select>
+</div>
+</div>
+<!-- White Balance / Color Temperature Preset -->
+<div class="flex items-center justify-between pt-2 border-t border-[#322b24]/80">
+<div>
+<span class="block text-xs font-serif text-parchment font-semibold">Color Temperature (White Balance)</span>
+<span class="text-[10px] text-brass/70 font-mono">Warm Amber 3200K (Campfire &amp; Kerosene Tint)</span>
+</div>
+<select class="bg-wood-900 border border-brass/50 text-xs text-brass p-1.5 rounded font-serif">
+<option selected="">Warm Amber 3200K (Campfire Tint)</option>
+<option>Golden Sunset 2700K</option>
+<option>Neutral Daylight 5500K</option>
+<option>Cold Mountain Dusk 6500K</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Bottom Status Indicator -->
+<div class="p-2.5 rounded bg-wood-900/80 border border-[#322b24] flex items-center justify-between text-[11px] font-mono"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_#10b981]"></span><span class="text-parchment/70">POST-PROCESSING PIPELINE:</span></div><span class="text-brass font-bold flex items-center gap-1.5"><span class="px-1.5 py-0.2 bg-outlawRed/30 border border-outlawRed text-white text-[9px] rounded font-bold">WQHD 1440p</span><span class="">125% WQHD RESOLUTION SCALE • ULTRA CRISP TEXTURES ACTIVE</span></span></div>
+</div>
+<!-- Card 3: CONTROLS & KEYBINDS -->
+<div class="space-y-4 p-5 rounded bg-wood-950/80 border border-[#3a3227] shadow-lg flex flex-col justify-between">
+<div>
+<div class="border-b border-[#322b24] pb-2 flex items-center justify-between">
+<h3 class="font-serif text-sm uppercase tracking-widest text-brass font-bold flex items-center gap-2">
+<svg class="w-4 h-4 text-brass" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><line x1="12" x2="12" y1="2" y2="6"></line><line x1="12" x2="12" y1="18" y2="22"></line><line x1="2" x2="6" y1="12" y2="12"></line><line x1="18" x2="22" y1="12" y2="12"></line></svg>
+        CONTROLS &amp; KEYBINDS
+      </h3>
+<span class="px-2 py-0.5 rounded bg-wood-900 border border-brass/40 text-[10px] font-mono text-brass">CALIBRATED</span>
+</div>
+<div class="space-y-3 pt-3">
+<div class="flex items-center justify-between">
+<div>
+<span class="block text-xs font-serif text-parchment font-semibold">Controller / Mouse Aim Deadzone</span>
+<span class="text-[10px] text-parchment/50 font-mono">Input curve response</span>
+</div>
+<select class="bg-wood-900 border border-brass/40 text-xs text-brass p-1.5 rounded font-serif">
+<option selected="">Wide Western Deadzone</option>
+<option>Tight Quick-Draw Deadzone</option>
+<option>Linear Precision</option>
+</select>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-[#322b24]">
+<div>
+<span class="block text-xs font-serif text-parchment font-semibold">Aiming Protocol</span>
+<span class="text-[10px] text-parchment/50 font-mono">Target lock assistance</span>
+</div>
+<span class="px-2.5 py-1 text-[11px] font-mono bg-outlawRed/20 border border-outlawRed text-outlawRed rounded font-bold">Free Aim Active</span>
+</div>
+<div>
+<div class="flex justify-between text-xs font-serif mb-1">
+<span class="text-parchment font-semibold">Look Sensitivity</span>
+<span class="font-mono text-brass font-bold">55% (Medium)</span>
+</div>
+<input class="w-full accent-brass cursor-pointer" max="100" min="0" type="range" value="55">
+</div>
+</div>
+</div>
+<div class="p-2 rounded bg-wood-900/60 border border-[#322b24] flex items-center justify-between text-[11px] font-mono">
+<span class="text-parchment/60">SCHEME:</span>
+<span class="text-brass font-bold">DUAL PISTOLS QUICK-DRAW CONFIG</span>
+</div>
+</div>
+<!-- Card 4: GAMEPLAY & IMMERSION -->
+<div class="space-y-4 p-5 rounded bg-wood-950/80 border border-[#3a3227] shadow-lg flex flex-col justify-between">
+<div>
+<div class="border-b border-[#322b24] pb-2 flex items-center justify-between">
+<h3 class="font-serif text-sm uppercase tracking-widest text-brass font-bold flex items-center gap-2">
+<svg class="w-4 h-4 text-brass" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+        GAMEPLAY &amp; IMMERSION
+      </h3>
+<span class="text-[10px] font-mono text-emerald-400">STATUS: HARDCORE</span>
+</div>
+<div class="space-y-3 pt-3">
+<div class="flex items-center justify-between">
+<div>
+<span class="block text-xs font-serif text-parchment font-semibold">Immersion HUD</span>
+<span class="text-[10px] text-parchment/50 font-mono">On-screen display elements</span>
+</div>
+<select class="bg-wood-900 border border-brass/40 text-xs text-brass p-1.5 rounded font-serif">
+<option selected="">Compass Only</option>
+<option>Dynamic Minimap</option>
+<option>Full Expanded Radar</option>
+<option>No HUD (Cinematic Immersion)</option>
+</select>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-[#322b24]">
+<div>
+<span class="block text-xs font-serif text-parchment font-semibold">Dynamic Radar Behavior</span>
+<span class="text-[10px] text-parchment/50 font-mono">Fade out during horseback travel</span>
+</div>
+<label class="flex items-center cursor-pointer gap-2">
+<input checked="" class="rounded border-[#322b24] text-outlawRed focus:ring-brass accent-outlawRed w-4 h-4" type="checkbox">
+<span class="text-xs font-mono text-emerald-400 font-bold">ENABLED</span>
+</label>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-[#322b24]">
+<div>
+<span class="block text-xs font-serif text-parchment font-semibold">Subtitles &amp; Dialect</span>
+<span class="text-[10px] text-parchment/50 font-mono">Dialogue formatting</span>
+</div>
+<select class="bg-wood-900 border border-brass/40 text-xs text-brass p-1.5 rounded font-serif">
+<option selected="">English (Wild West Slang)</option>
+<option>English (Standard)</option>
+<option>Deutsch (Grenzland Dialekt)</option>
+</select>
+</div>
+</div>
+</div>
+<div class="p-2 rounded bg-wood-900/60 border border-[#322b24] flex items-center justify-between text-[11px] font-mono">
+<span class="text-parchment/60">REALISM PRESET:</span>
+<span class="text-brass font-bold">OUTLAW SIMULATION 1890</span>
+</div>
+</div></div>
+<!-- Bottom Action Bar for Settings -->
+<div class="p-4 bg-wood-950 border-t border-[#3a3227] flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-3 text-xs font-serif text-parchment/60">
+<span class="text-brass">★</span>
+<span class="">Changes saved to local ledger automatically.</span>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<button class="px-4 py-2 bg-wood-900 hover:bg-wood-800 text-parchment/70 hover:text-parchment text-xs font-serif uppercase tracking-widest border border-[#3a3227] transition-colors flex items-center gap-1.5" onclick="switchTab('play')">
+<span class="font-mono font-bold text-brass">[ESC]</span> BACK TO MAIN MENU
+    </button>
+<button class="px-4 py-2 bg-wood-900 hover:bg-wood-800 text-parchment/70 hover:text-brass text-xs font-serif uppercase tracking-widest border border-[#3a3227] transition-colors flex items-center gap-1.5" onclick="alert('Default Frontier settings restored.')">
+<span class="font-mono font-bold text-brass">[R]</span> RESET TO DEFAULTS
+    </button>
+<button class="px-6 py-2 bg-outlawRed hover:bg-outlawRed-dark text-white font-bold text-xs uppercase tracking-[0.2em] font-serif transition-all duration-200 border border-brass shadow-md hover:shadow-brass-glow flex items-center gap-2" onclick="alert('Configuration successfully applied and saved to frontier ledger.');">
+<span class="font-mono text-brass font-bold">[ENTER]</span> APPLY &amp; SAVE CONFIGURATION
+    </button>
+</div>
+</div></div>
+<!-- ========================================== -->
+<!-- SCREEN 4: PROJECT STATUS -->
+<!-- ========================================== -->
+<div class="screen-view h-full hidden flex flex-col bg-wood-900/95 border border-[#3a3227] rounded overflow-hidden" id="screen-status">
+<!-- Telegraph Bureau Header -->
+<div class="p-6 border-b border-[#3a3227] bg-wood-950/80 flex flex-wrap justify-between items-center gap-4">
+<div>
+<div class="flex items-center gap-3">
+<span class="text-xs font-mono text-brass uppercase tracking-[0.3em]">Frontier Telegraph Dispatch</span>
+<span class="px-2 py-0.5 text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-600 font-mono">TELEGRAPH LINE CONNECTED</span>
+</div>
+<h2 class="font-western text-2xl tracking-wide text-parchment mt-1">TELEGRAPH &amp; LEDGER STATUS</h2>
+</div>
+<div class="text-right font-mono text-xs text-brass">
+<div class="">Build: <span class="text-parchment">v0.9.4-alpha "Deadwood Gazette"</span></div>
+<div class="text-parchment/60">Server Tick: 60Hz • Loss: 0.0%</div>
+</div>
+</div>
+<!-- 3 Metric Status Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-6 border-b border-[#322b24] bg-wood-950/40">
+<div class="p-3 bg-wood-950 border border-[#322b24] rounded">
+<span class="text-[10px] text-parchment/50 font-mono uppercase tracking-widest block">Main Relay Node</span>
+<span class="text-sm font-bold text-parchment font-serif">Valentine Wire #1</span>
+<span class="text-[11px] text-emerald-400 block font-mono">● 99.98% Uptime</span>
+</div>
+<div class="p-3 bg-wood-950 border border-[#322b24] rounded">
+<span class="text-[10px] text-parchment/50 font-mono uppercase tracking-widest block">Posse Matchmaker</span>
+<span class="text-sm font-bold text-parchment font-serif">Active • Zero Queue</span>
+<span class="text-[11px] text-brass block font-mono">Avg Match: 3.2s</span>
+</div>
+<div class="p-3 bg-wood-950 border border-[#322b24] rounded">
+<span class="text-[10px] text-parchment/50 font-mono uppercase tracking-widest block">Ledger Sync</span>
+<span class="text-sm font-bold text-parchment font-serif">Frontier Cloud Vault</span>
+<span class="text-[11px] text-emerald-400 block font-mono">Synchronized</span>
+</div>
+</div>
+<!-- Scrollable Changelog Feed -->
+<div class="flex-1 overflow-y-auto p-6 space-y-6">
+<h3 class="font-serif text-lg text-brass border-b border-[#322b24] pb-2">CHRONOLOGICAL DISPATCH LOGS</h3>
+<!-- Log 1 -->
+<div class="border-l-2 border-brass pl-4 relative">
+<div class="text-xs font-mono text-brass mb-0.5">OCTOBER 28, 1890 • DISPATCH #142</div>
+<h4 class="font-serif font-bold text-base text-parchment">Alpha v0.9.4 - "The Deadwood Update"</h4>
+<ul class="text-xs text-parchment/70 font-serif list-disc list-inside mt-2 space-y-1">
+<li class="">Integrated 360-degree Outlaw character customizer with custom texture uploading.</li>
+<li class="">Atmospheric Kerosene lamp flicker shader and dusk prairie background vignette.</li>
+<li class="">New multi-channel audio ledger including Saloon piano and environmental wind.</li>
+</ul>
+</div>
+<!-- Log 2 -->
+<div class="border-l-2 border-[#322b24] pl-4 relative">
+<div class="text-xs font-mono text-parchment/50 mb-0.5">OCTOBER 15, 1890 • DISPATCH #139</div>
+<h4 class="font-serif font-bold text-base text-parchment">Alpha v0.9.3 - "Sheriff's Bounty Protocol"</h4>
+<ul class="text-xs text-parchment/70 font-serif list-disc list-inside mt-2 space-y-1">
+<li class="">Added Posse matchmaking and Discord community roleplay integration.</li>
+<li class="">Reduced WebGL draw calls for lower hardware overhead on modern browsers.</li>
+</ul>
+</div>
+<!-- Log 3 -->
+<div class="border-l-2 border-[#322b24] pl-4 relative">
+<div class="text-xs font-mono text-parchment/50 mb-0.5">SEPTEMBER 30, 1890 • DISPATCH #131</div>
+<h4 class="font-serif font-bold text-base text-parchment">Alpha v0.9.0 - "Foundations of the Frontier"</h4>
+<p class="text-xs text-parchment/70 font-serif mt-1">Initial release of the web-based frontier RPG runtime core engine.</p>
+</div>
+</div>
+<div class="p-3 bg-wood-950 border-t border-[#3a3227] text-center text-xs font-mono text-parchment/50">
+          ALL DISPATCHES CIPHER-ENCRYPTED BY WESTERN UNION TELEGRAPH CO.
+        </div>
+</div>
+<!-- ========================================== -->
+<!-- SCREEN 5: ABOUT (THE BLACKWATER LEDGER) -->
+<!-- ========================================== -->
+<div class="screen-view h-full hidden overflow-y-auto pr-2" id="screen-about">
+<!-- Newspaper Container Styled like 1890s Newsprint -->
+<div class="bg-parchment text-wood-950 p-8 rounded shadow-2xl border-4 border-[#2b2219] font-serif max-w-5xl mx-auto my-2">
+<!-- Newspaper Masthead -->
+<div class="text-center border-b-4 border-double border-wood-950 pb-4 mb-6">
+<div class="flex justify-between items-center text-[10px] md:text-xs font-mono uppercase tracking-[0.2em] border-b border-wood-900 pb-1 mb-2 text-wood-800">
+<span class="">Vol. XVIII • No. 4,210</span>
+<span class="">VALENTINE, THE HEARTLANDS • PRICE TWO CENTS</span>
+<span class="">FRONTIER DAILY EDITION</span>
+</div>
+<h2 class="font-western text-4xl md:text-5xl tracking-widest uppercase text-wood-950 my-1">THE VALENTINE CHRONICLE</h2>
+<p class="text-xs italic tracking-wider text-wood-800 font-serif">
+              "Truth, Liberty, and the Voice of the Great American Frontier"
+            </p>
+</div>
+<!-- Big Headline Banner -->
+<div class="border-b-2 border-wood-950 pb-3 mb-6 text-center">
+<h3 class="font-serif text-2xl md:text-3xl font-black uppercase tracking-tight text-wood-950">
+              NEW OUTLAW RPG ENCOUNTERS ARRIVE IN THE WEB DOMAIN
+            </h3>
+<p class="text-sm italic text-wood-800 mt-1">A Mastercrafted Experience Inspired by the Golden Era of Western Fiction</p>
+</div>
+<!-- Multi-column Gazette Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs leading-relaxed text-justify">
+<!-- Column 1: Project Idea -->
+<div class="space-y-3">
+<h4 class="font-bold text-sm uppercase border-b border-wood-900 pb-1 font-serif tracking-wide text-outlawRed">
+                THE ORIGINAL VISION
+              </h4>
+<p class="">
+<span class="text-2xl float-left font-serif font-black mr-2 leading-none">B</span>ORN out of a deep reverence for cinematic Western masterworks such as Red Dead Redemption, this initiative seeks to prove that high-immersion outlaws, dusty saloons, and moral conflict can thrive natively inside any modern desktop web browser.
+              </p>
+<p class="">
+                Players traverse harsh climates, engage in quick-draw duels, build posses, and shape frontier communities through interactive text, spatial audio, and visual elegance.
+              </p>
+</div>
+<!-- Column 2: Credits & Leading Roles -->
+<div class="space-y-3">
+<h4 class="font-bold text-sm uppercase border-b border-wood-900 pb-1 font-serif tracking-wide text-outlawRed">
+                EDITORIAL LEDGER &amp; LEAD
+              </h4>
+<p class="font-bold text-wood-900">
+                Project Lead &amp; Visionary: <span class="text-outlawRed font-western text-xs">H4real82</span>
+</p>
+<div class="p-3 bg-parchment-dark/40 border border-wood-800 text-[11px] italic my-2">
+                "Vibe coded via Codex and GPT-6-Alpha — crafting atmospheric digital experiences with bespoke craftsmanship."
+              </div>
+<p class="">
+                Engineered with semantic web standards, high-fidelity responsive CSS, and modular vanilla architecture designed for longevity and instant loading.
+              </p>
+</div>
+<!-- Column 3: Legal & Copyright Seal -->
+<div class="space-y-3">
+<h4 class="font-bold text-sm uppercase border-b border-wood-900 pb-1 font-serif tracking-wide text-outlawRed">
+                LEGAL NOTICES &amp; DISCLAIMERS
+              </h4>
+<!-- Highlighted Warning Box -->
+<div class="p-3 border-2 border-dashed border-outlawRed bg-outlawRed/10 text-wood-950 rounded">
+<div class="flex items-center gap-2 mb-1">
+<span class="text-outlawRed font-bold text-sm">⚠</span>
+<span class="font-bold uppercase tracking-wider text-[11px] text-outlawRed">Notice of Compliance</span>
+</div>
+<p class="text-[11px] font-sans font-semibold leading-tight text-wood-900">
+                  Copyright compliance adjustments in progress.
+                </p>
+<p class="text-[10px] text-wood-800 mt-1">
+                  All trademarks, fictional names, and aesthetic tributes belong to their respective creators. Frontier Outlaw is an artistic non-commercial web creation.
+                </p>
+</div>
+<p class="text-[10px] text-wood-700">Published &amp; Distributed by the Valentine Press Bureau. All Rights Reserved. 1890 Frontier Standard Edition.</p>
+</div>
+</div>
+<!-- Footer of Newspaper -->
+<div class="mt-8 pt-3 border-t-2 border-wood-950 flex flex-wrap justify-between items-center text-[10px] text-wood-800">
+<span class="">PRINTED ON LINOTYPE RAG PAPER</span>
+<span class="font-bold tracking-widest uppercase">VALENTINE, THE HEARTLANDS • PRICE TWO CENTS</span>
+<button class="text-outlawRed font-bold hover:underline" onclick="switchTab('play')">RETURN TO GAMEPLAY ➔</button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- END: MainInterfaceLayout -->
+<!-- BEGIN: MasterFooter -->
+<footer class="relative z-30 px-12 py-3 bg-wood-950/90 border-t border-[#322b24] flex flex-wrap items-center justify-between text-xs text-parchment/60 font-serif"><div class="flex items-center space-x-6"><span class="text-brass font-bold">⚔ RDO RPG</span><span class="hidden md:inline text-parchment/40">|</span><span class="hidden md:inline font-mono text-[11px] text-parchment/70">[ESC/TAB] NAVIGATE | [ENTER] SELECT MODE | RDO RPG</span></div><div class="flex items-center space-x-4"><span class="font-mono text-[11px] text-parchment/70">[ESC/TAB] NAVIGATE | [ENTER] SELECT MODE</span><span class="px-2 py-0.5 bg-outlawRed/30 border border-outlawRed text-parchment text-[10px] font-mono rounded font-bold">VALENTINE INSTANCE</span></div></footer><div class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 md:p-6 hidden" id="multiplayer-queue-modal"><div class="bg-wood-950 border-2 border-brass/80 w-full max-w-4xl rounded-sm shadow-[0_0_35px_rgba(0,0,0,0.95),0_0_30px_rgba(198,146,57,0.35)] overflow-hidden flex flex-col relative animate-in fade-in zoom-in duration-300"><div class="absolute -inset-1 bg-gradient-to-b from-outlawRed/20 via-transparent to-brass/10 pointer-events-none"></div><div class="relative z-10 bg-wood-950 px-6 py-4 border-b-2 border-brass/60 flex flex-wrap items-center justify-between gap-4"><div class="flex items-center gap-4"><div class="w-12 h-12 rounded-full border-2 border-brass bg-black p-0.5 flex items-center justify-center shadow-[0_0_10px_rgba(198,146,57,0.4)] flex-shrink-0 overflow-hidden relative" style="clip-path: circle(50% at 50% 50%);"><img alt="Posse Emblem" class="w-full h-full object-cover rounded-full scale-110 filter contrast-125" src="https://lh3.googleusercontent.com/aida/AEtjO1X-LNNl4OzyiUHH67mQXVC9BDEAuQHDtKj6H1M5WyM5yMyLD65a-qWVfNmqdt7ofZFDvauf4a0KMjki_lLhCJiCFQkEe_za9yKPQjIxp8wSRK-O7i-4va-eSkFU1gIqUivS4PiJXgjEgHoNgZhTaqLTLr3y6icV455f58fNWExNB3lqBOalMH5ORXWEU6ACJHAUr9DzANCaijwL66SjGpTXnpq5hRkN-3Czw37iJlnEogzAgjWJ-HipSXM" style="clip-path: circle(50% at 50% 50%);"></div><div><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shadow-[0_0_8px_#10b981]"></span><span class="text-[10px] font-mono uppercase tracking-[0.3em] text-brass font-bold">RED DEAD ONLINE // POSSE DEPLOYMENT</span><span class="px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500 text-[9px] font-mono text-emerald-400 font-bold tracking-widest shadow-[0_0_8px_#10b981]">6/32 POSSE SLOTS ACTIVE</span></div><h2 class="font-western text-2xl md:text-3xl text-parchment tracking-wider mt-0.5">ENTERING VALENTINE • 1899</h2><p class="text-xs font-serif text-parchment/70 italic">Multiplayer Freeroam Session // Posse Deployment [6/32 Connected]</p></div></div><div class="text-right font-mono text-xs text-brass"><span class="block text-[10px] text-parchment/50 uppercase tracking-widest">Frontier World Tick</span><span class="text-emerald-400 font-bold flex items-center gap-1.5 justify-end"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>ONLINE • 60 FPS / 22ms</span></div></div><div class="relative z-10 p-6 md:p-8 space-y-6 overflow-y-auto max-h-[75vh]"><div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-wood-900/80 border border-[#3a3227] rounded p-5 relative overflow-hidden"><div class="absolute -right-10 -bottom-10 w-48 h-48 bg-brass/10 rounded-full blur-[60px] pointer-events-none"></div><div class="md:col-span-4 flex flex-col items-center justify-center text-center"><div class="relative w-36 h-36 rounded-lg border-2 border-brass/80 p-1 bg-black/70 shadow-2xl overflow-hidden group"><div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent z-10"></div><img alt="Active Outlaw Rig" class="w-full h-full object-cover filter contrast-125 brightness-95" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD1J1Qd7ufr_Oqsu7Je7pnzJD0aZ1v0FJlFLKRjiwdnUb_mGWbPIoaopRXPcomm0y7Fikuz-KOdKVBOooZuQh7uw6d9wqgH0CV4qhDXTjGOhYSu2y35vgmAGbaq5gKEg3UJtC54YsBNf-CUnl2WOfzAqdblvRxy8j3H6AprHh_dgrCB0pImVDBRyV_BQBvtTuYW2aFhvXiyyKz82yQ-cAiVnGTTOCN3EuWUWCUxwGox3TYLKHAGTw4QmOxtvOECh9Kmgsk"><span class="absolute bottom-1.5 inset-x-1 text-center font-mono text-[9px] text-brass uppercase font-bold tracking-wider z-20">LADY VALENTINE // 'CALAMITY'</span></div><div class="flex flex-col items-center mt-2 space-y-1"><span class="text-xs font-serif font-bold text-parchment tracking-wide">LEVEL 48 OUTLAW • POSSE LEADER</span><span class="px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-400 text-[9px] font-mono font-bold tracking-widest border border-emerald-500 shadow-[0_0_8px_#10b981] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>[POSSE LEADER: 'VALENTINE DRIFTERS']</span></div></div><div class="md:col-span-8 space-y-3.5"><div class="flex justify-between items-center text-xs font-serif"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shadow-[0_0_8px_#10b981]"></span><span class="font-bold tracking-widest uppercase text-emerald-400 font-mono text-[11px]">POSSE INGRESS SYNCHRONIZED</span></div><span class="font-mono text-emerald-400 font-bold text-xs flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>[INGRESS READY] Instance #01 connected • 6 Outlaws in session • Joining Valentine Saloon Hub</span></div><div class="relative w-full h-3.5 bg-wood-950 border border-brass/60 rounded-full overflow-hidden p-0.5 shadow-inner"><div class="h-full bg-gradient-to-r from-outlawRed via-brass to-emerald-400 rounded-full animate-pulse shadow-[0_0_12px_#c69239] transition-all duration-500" style="width: 100%;"></div></div><div class="flex justify-between items-center text-[11px] font-mono text-parchment/70 pt-0.5"><span class="text-emerald-400 font-bold flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>[INGRESS READY] Instance #01 connected • 6 Outlaws in session • Joining Valentine Saloon Hub</span><span class="text-brass font-bold uppercase tracking-wider flex items-center gap-1">● LIVE POSSE LINK</span></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2"><div class="p-2.5 rounded bg-wood-950/90 border border-brass/60 shadow-[0_0_8px_#c69239]"><div class="flex items-center justify-between"><span class="text-[9px] font-mono text-brass uppercase tracking-widest block font-bold">Selected Spawn</span><span class="text-[8px] font-mono text-brass font-bold tracking-tight bg-brass/20 px-1 rounded border border-brass/50">[PRIMARY]</span></div><span class="text-xs font-serif font-bold text-brass block truncate">Wilderness Camp</span></div><div class="p-2.5 rounded bg-wood-950/90 border border-[#322b24]"><div class="flex items-center justify-between"><span class="text-[9px] font-mono text-brass uppercase tracking-widest block font-bold">Audio Ambiance</span><span class="text-brass font-mono font-bold text-[10px] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-brass animate-ping"></span>1899 STEREO</span></div><span class="text-xs font-serif font-bold text-parchment truncate block">Saloon Murmurs, Rain &amp; Gunfire</span></div><div class="p-2.5 rounded bg-wood-950/90 border border-[#322b24]"><span class="text-[9px] font-mono text-parchment/50 uppercase tracking-widest block">Posse Presence</span><span class="text-xs font-serif font-bold text-emerald-400">6/32 Outlaws Online</span></div></div><div class="pt-2 border-t border-[#322b24] space-y-1.5"><div class="flex items-center justify-between text-[10px] font-mono"><span class="text-brass uppercase tracking-widest font-bold flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-outlawRed animate-ping"></span>BOUNTY &amp; LAW STATUS:</span><span class="text-outlawRed font-mono font-bold text-[10px] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-outlawRed animate-ping"></span>ACTIVE FELONY WARRANT • WANTED DEAD OR ALIVE</span></div><div class="p-3 rounded bg-wood-950/90 border-2 border-outlawRed shadow-[0_0_10px_rgba(166,28,28,0.35)] flex items-center justify-between gap-3"><div class="flex items-center gap-2.5"><span class="text-outlawRed font-bold text-base">⚖</span><div><span class="text-xs font-serif font-bold text-outlawRed block">Bounty: $150.00 • WANTED DEAD OR ALIVE • VALENTINE COUNTY</span><span class="text-[10px] font-mono text-parchment/70">Posse Protection active. Valentine Sheriff Deputies alert in Heartland territory. Gunfire rules engaged.</span></div></div><div class="flex items-center gap-2 flex-shrink-0"><span class="px-2 py-0.5 rounded bg-outlawRed/20 border border-outlawRed text-outlawRed text-[10px] font-mono font-bold animate-pulse">WANTED LEVEL 4</span></div></div></div><div class="pt-2 border-t border-[#322b24] space-y-1.5"><div class="flex items-center justify-between text-[10px] font-mono"><span class="text-brass uppercase tracking-widest font-bold flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-brass animate-ping"></span>SELECT POSSE SPAWN POINT:</span><span class="text-parchment/50 font-serif italic">Valentine Frontier Sector</span></div><div class="flex flex-wrap items-center gap-2"><button class="px-3 py-1.5 text-[11px] font-serif uppercase tracking-wider rounded border border-[#322b24] hover:border-brass/60 bg-wood-950/90 text-parchment/70 hover:text-parchment flex items-center gap-1.5 transition-all" type="button"><span class="text-parchment/60">★</span><span class="">Smithfield's Saloon</span></button><button class="px-3 py-1.5 text-[11px] font-serif uppercase tracking-wider rounded border-2 border-brass bg-brass/20 text-parchment font-bold shadow-[0_0_10px_rgba(198,146,57,0.3)] flex items-center gap-1.5 transition-all" type="button"><span class="text-brass font-bold">★</span><span class="">WILDERNESS CAMP [DEFAULT / ACTIVE]</span></button><button class="px-3 py-1.5 text-[11px] font-serif uppercase tracking-wider rounded border border-[#322b24] hover:border-brass/60 bg-wood-950/90 text-parchment/70 hover:text-parchment flex items-center gap-1.5 transition-all" type="button"><span class="text-parchment/60">★</span><span class="">Valentine Sheriff Station</span></button></div></div></div></div><div class="p-4 rounded border-2 border-emerald-500/80 bg-gradient-to-r from-emerald-950/80 via-wood-950 to-brass/20 shadow-[0_0_20px_rgba(16,185,129,0.35)] flex flex-wrap items-center justify-between gap-3"><div class="flex items-center gap-3"><span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span><div><span class="font-western text-sm md:text-base text-parchment tracking-wider uppercase block">POSSE INGRESS READY – WILDERNESS CAMP (HEARTLANDS)</span><span class="text-[11px] font-mono text-emerald-400 font-bold flex items-center gap-1.5 mt-0.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>• 6 POSSE MEMBERS IN VICINITY • CAMPFIRE &amp; SUPPLY WAGON ACTIVE</span></div></div><div class="flex items-center gap-2"><span class="px-2.5 py-1 bg-emerald-950 text-emerald-400 text-[10px] font-mono font-bold tracking-widest rounded border border-emerald-500 shadow-md">HEARTBEAT 60Hz</span></div></div><div class="p-4 rounded bg-wood-950 border border-[#322b24] text-xs font-serif text-parchment/70 flex items-center justify-between gap-4"><div class="flex items-center gap-3"><span class="text-brass text-lg">⛺</span><p class="italic leading-relaxed"><span class="text-brass font-bold not-italic font-serif">CAMP DISPATCH:</span> Wilderness Camp • Heartlands Ridge — Sammle dich mit deiner Posse am Lagerfeuer. Zelte und Vorräte verfügbar. Waffen entsichert.</p></div><span class="text-[10px] font-mono text-brass/70 flex-shrink-0">POSSE LEDGER #01</span></div></div><div class="relative z-10 px-6 py-4 bg-wood-950 border-t-2 border-brass/60 flex flex-wrap items-center justify-between gap-4"><button class="px-4 py-2 text-xs font-serif uppercase tracking-widest text-parchment/70 hover:text-parchment border border-[#3a3227] hover:border-brass/40 transition-colors flex items-center gap-1.5" onclick="document.getElementById('multiplayer-queue-modal').classList.add('hidden')" type="button"><span class="font-mono font-bold text-brass">[ESC]</span> RETURN TO MAIN MENU</button><div class="flex items-center gap-3"><button class="px-6 py-2.5 bg-emerald-950 border-2 border-emerald-500 text-emerald-400 hover:bg-emerald-900 font-bold text-xs uppercase tracking-[0.2em] font-serif shadow-[0_0_20px_rgba(16,185,129,0.45)] transition-all flex items-center gap-2" onclick="alert('Deploying Posse to Smithfield\'s Saloon... Welcome to Valentine, Outlaws!'); document.getElementById('multiplayer-queue-modal').classList.add('hidden');" type="button"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span><span class="">[DEPLOY POSSE TO WILDERNESS CAMP] →</span></button></div></div></div></div>
+<!-- END: MasterFooter -->
+<!-- BEGIN: UploadModal (Custom Asset / 3D Model Uploader) -->
+<div class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 md:p-6 hidden" id="session-launch-overlay"><div class="bg-wood-950 border-2 border-brass/80 w-full max-w-4xl rounded-sm shadow-[0_0_35px_rgba(0,0,0,0.95),0_0_30px_rgba(166,28,28,0.35)] overflow-hidden flex flex-col relative animate-in fade-in zoom-in duration-300"><div class="absolute -inset-1 bg-gradient-to-b from-outlawRed/20 via-transparent to-brass/10 pointer-events-none"></div><div class="relative z-10 bg-wood-950 px-6 py-4 border-b-2 border-brass/60 flex flex-wrap items-center justify-between gap-4"><div class="flex items-center gap-4"><div class="w-12 h-12 rounded border border-brass/60 bg-black/60 p-1 flex items-center justify-center shadow-md flex-shrink-0"><img alt="Outlaw Emblem" class="w-full h-full object-cover rounded filter contrast-125" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCA45CxRInsI1eDtHfDaOplm91xyUYnha81GMmQRBi9v9s0OB1eQg6tqstVNLLEMl2c331ZNW87odUdD8-BliDak4X3R7HZqUyHoyW7K4evQw1VkbwfapDwdl90Dc_62baNurbiOme6NWzdCYOYNlkOX_7n-jPtOlTHsyK3WHIBRFtoiueM26fg-FsJj420zJFTeJT7zDHm9zgVCjcWBsMalIQyanJn75dV8J2tRob_9QxGLrauJ9dK4MBT6WgGtiO6krg"></div><div><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-outlawRed animate-pulse shadow-[0_0_8px_#a61c1c]"></span><span class="text-[10px] font-mono uppercase tracking-[0.3em] text-brass font-bold">RED DEAD ONLINE // SOLO DEPLOYMENT</span><span class="px-2 py-0.5 rounded bg-outlawRed/30 border border-outlawRed text-[9px] font-mono text-parchment font-bold tracking-widest">HEARTBEAT ACTIVE</span></div><h2 class="font-western text-2xl md:text-3xl text-parchment tracking-wider mt-0.5">ENTERING VALENTINE • 1899</h2><p class="text-xs font-serif text-parchment/70 italic">Solo Frontier Instance • Session Heartbeat: Active</p></div></div><div class="text-right font-mono text-xs text-brass"><span class="block text-[10px] text-parchment/50 uppercase tracking-widest">Frontier World Tick</span><span class="text-emerald-400 font-bold">ONLINE • 60 FPS / 18ms</span></div></div><div class="relative z-10 p-6 md:p-8 space-y-6 overflow-y-auto max-h-[75vh]"><div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-wood-900/80 border border-[#3a3227] rounded p-5 relative overflow-hidden"><div class="absolute -right-10 -bottom-10 w-48 h-48 bg-brass/10 rounded-full blur-[60px] pointer-events-none"></div><div class="md:col-span-4 flex flex-col items-center justify-center text-center"><div class="relative w-36 h-36 rounded-lg border-2 border-brass/80 p-1 bg-black/70 shadow-2xl overflow-hidden group"><div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent z-10"></div><img alt="Active Outlaw Rig" class="w-full h-full object-cover filter contrast-125 brightness-95" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCA45CxRInsI1eDtHfDaOplm91xyUYnha81GMmQRBi9v9s0OB1eQg6tqstVNLLEMl2c331ZNW87odUdD8-BliDak4X3R7HZqUyHoyW7K4evQw1VkbwfapDwdl90Dc_62baNurbiOme6NWzdCYOYNlkOX_7n-jPtOlTHsyK3WHIBRFtoiueM26fg-FsJj420zJFTeJT7zDHm9zgVCjcWBsMalIQyanJn75dV8J2tRob_9QxGLrauJ9dK4MBT6WgGtiO6krg"><span class="absolute bottom-1.5 inset-x-1 text-center font-mono text-[9px] text-brass uppercase font-bold tracking-wider z-20">CALAMITY JANE</span></div><div class="flex flex-col items-center mt-2 space-y-1"><span class="text-xs font-serif font-bold text-parchment tracking-wide">LEVEL 48 OUTLAW • NOTORIOUS BANDIT</span><span class="px-2 py-0.5 rounded bg-outlawRed/20 text-outlawRed text-[9px] font-mono font-bold tracking-widest border border-outlawRed shadow-[0_0_8px_#a61c1c] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-outlawRed animate-ping"></span>[MOST WANTED IN VALENTINE]</span></div></div><div class="md:col-span-8 space-y-3.5"><div class="flex justify-between items-center text-xs font-serif"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shadow-[0_0_8px_#10b981]"></span><span class="font-bold tracking-widest uppercase text-emerald-400 font-mono text-[11px]">SPAWN SYNCHRONIZED</span></div><span class="font-mono text-emerald-400 font-bold text-xs flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>100% • SPAWN DEPLOYED</span></div><div class="relative w-full h-3.5 bg-wood-950 border border-brass/60 rounded-full overflow-hidden p-0.5 shadow-inner"><div class="h-full bg-gradient-to-r from-outlawRed via-brass to-outlawRed rounded-full animate-pulse shadow-[0_0_12px_#c69239] transition-all duration-500" style="width: 100%;"></div></div><div class="flex justify-between items-center text-[11px] font-mono text-parchment/70 pt-0.5"><span class="text-emerald-400 font-bold flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>[SPAWN EXECUTED] Ingress complete • Entering Valentine Sheriff's Station • World Instance Connected • Welcome to Valentine, 1899</span><span class="text-brass font-bold uppercase tracking-wider flex items-center gap-1">● LIVE INGRESS</span></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2"><div class="p-2.5 rounded bg-wood-950/90 border border-brass/60 shadow-[0_0_8px_#c69239]"><div class="flex items-center justify-between"><span class="text-[9px] font-mono text-brass uppercase tracking-widest block font-bold">Active Spawn</span><span class="text-[8px] font-mono text-brass font-bold tracking-tight bg-brass/20 px-1 rounded border border-brass/50">[SELECTED]</span></div><span class="text-xs font-serif font-bold text-brass block truncate">Valentine Sheriff Station</span></div><div class="p-2.5 rounded bg-wood-950/90 border border-[#322b24]"><div class="flex items-center justify-between"><span class="text-[9px] font-mono text-brass uppercase tracking-widest block font-bold">Audio Ambiance</span><span class="text-outlawRed font-mono font-bold text-[10px] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-outlawRed animate-ping"></span>ACTIVE FELONY WARRANT • WANTED DEAD OR ALIVE</span></div><span class="text-xs font-serif font-bold text-parchment">Saloon Murmurs &amp; Rain FX: Active</span></div><div class="p-2.5 rounded bg-wood-950/90 border border-[#322b24]"><span class="text-[9px] font-mono text-parchment/50 uppercase tracking-widest block">Weather &amp; Time</span><span class="text-xs font-serif font-bold text-brass">Heavy Rain • Midnight Dusk</span></div></div><div class="pt-2 border-t border-[#322b24] space-y-1.5"><div class="flex items-center justify-between text-[10px] font-mono"><span class="text-brass uppercase tracking-widest font-bold flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-outlawRed animate-ping"></span>BOUNTY LEDGER STATUS:</span><span class="text-outlawRed font-mono font-bold text-[10px] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-outlawRed animate-ping"></span>ACTIVE FELONY WARRANT • WANTED DEAD OR ALIVE</span></div><div class="p-3 rounded bg-wood-950/90 border-2 border-outlawRed shadow-[0_0_10px_rgba(166,28,28,0.35)] flex items-center justify-between gap-3"><div class="flex items-center gap-2.5"><span class="text-outlawRed font-bold text-base">⚖</span><div><span class="text-xs font-serif font-bold text-outlawRed block">Current Bounty: $150.00 • MOST WANTED • DEAD OR ALIVE</span><span class="text-[10px] font-mono text-parchment/70">Valentine Sheriff &amp; Pinkerton Detective Agency warrant issued. Town law standing: Shoot on sight. Active bounty hunters dispatched in Heartlands sector.</span></div></div><div class="flex items-center gap-2 flex-shrink-0"><span class="px-2 py-0.5 rounded bg-outlawRed/20 border border-outlawRed text-outlawRed text-[10px] font-mono font-bold animate-pulse">WANTED DEAD OR ALIVE</span><button class="px-2.5 py-1 text-[10px] font-mono uppercase rounded border border-outlawRed/60 bg-wood-900 text-outlawRed hover:text-white transition-colors" onclick="alert('Bounty poster inspected: $150.00 reward on Calamity Jane.')" type="button">VIEW BOUNTY POSTER</button></div></div></div><div class="pt-2 border-t border-[#322b24] space-y-1.5"><div class="flex items-center justify-between text-[10px] font-mono"><span class="text-brass uppercase tracking-widest font-bold flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-brass animate-ping"></span>CHOOSE ENTRY SPAWN POINT:</span><span class="text-parchment/50 font-serif italic">Valentine Frontier Sector</span></div><div class="flex flex-wrap items-center gap-2"><button class="px-3 py-1.5 text-[11px] font-serif uppercase tracking-wider rounded border border-[#3a3227] hover:border-brass/60 bg-wood-950/90 text-parchment/70 hover:text-parchment flex items-center gap-1.5 transition-all" type="button"><span class="text-brass font-bold">★</span><span class="">Smithfield's Saloon</span></button><button class="px-3 py-1.5 text-[11px] font-serif uppercase tracking-wider rounded border border-[#3a3227] hover:border-brass/60 bg-wood-950/90 text-parchment/70 hover:text-parchment flex items-center gap-1.5 transition-all" type="button"><span class="text-parchment/60">★</span><span class="">Wilderness Camp</span></button><button class="px-3 py-1.5 text-[11px] font-serif uppercase tracking-wider rounded border-2 border-brass bg-brass/25 text-parchment font-bold shadow-[0_0_12px_#c69239] flex items-center gap-1.5 transition-all" type="button"><span class="text-brass font-bold">★</span><span class="">Valentine Sheriff Station [SELECTED / ACTIVE]</span></button></div></div></div></div><div class="p-4 rounded border-2 border-emerald-500/80 bg-gradient-to-r from-emerald-950/80 via-wood-950 to-outlawRed/30 shadow-[0_0_20px_rgba(16,185,129,0.35)] flex flex-wrap items-center justify-between gap-3 animate-pulse"><div class="flex items-center gap-3"><span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span><div><span class="font-western text-sm md:text-base text-parchment tracking-wider uppercase block">SPAWN COMPLETE — VALENTINE SHERIFF'S STATION</span><span class="text-[11px] font-mono text-outlawRed font-bold flex items-center gap-1.5 mt-0.5"><span class="w-1.5 h-1.5 rounded-full bg-outlawRed animate-ping"></span>WATCH YOUR BACK, OUTLAW! ($150 BOUNTY ACTIVE • LAW ENFORCEMENT ON HIGH ALERT)</span></div></div><div class="flex items-center gap-2"><span class="px-2.5 py-1 bg-outlawRed text-white text-[10px] font-mono font-bold tracking-widest rounded border border-brass shadow-md">HEARTBEAT IN-WORLD</span></div></div><div class="p-4 rounded bg-wood-950 border border-[#322b24] text-xs font-serif text-parchment/70 flex items-center justify-between gap-4"><div class="flex items-center gap-3"><span class="text-brass text-lg">⭐</span><p class="italic leading-relaxed"><span class="text-brass font-bold not-italic font-serif">SHERIFF DISPATCH:</span> Valentine Sheriff's Station • Main Street — Direkt vor der Arrestzelle und dem Büro des Sheriffs. Höchstes Risiko für Gesuchte! Schneller Zugriff auf Steckbriefe und Waffenkammer.</p></div><span class="text-[10px] font-mono text-brass/70 flex-shrink-0">FRONTIER GAZETTE #1899</span></div></div><div class="relative z-10 px-6 py-4 bg-wood-950 border-t-2 border-brass/60 flex flex-wrap items-center justify-between gap-4"><button class="px-4 py-2 text-xs font-serif uppercase tracking-widest text-parchment/70 hover:text-parchment border border-[#3a3227] hover:border-brass/40 transition-colors flex items-center gap-1.5" onclick="document.getElementById('session-launch-overlay').classList.add('hidden')" type="button"><span class="font-mono font-bold text-brass">[ESC]</span> RETURN TO FREE ROAM MENU</button><div class="flex items-center gap-3"><button class="px-6 py-2.5 bg-emerald-950 border-2 border-emerald-500 text-emerald-400 font-bold text-xs uppercase tracking-[0.2em] font-serif shadow-[0_0_20px_rgba(16,185,129,0.45)] transition-all flex items-center gap-2" onclick="alert('Entering Valentine Frontier World... Welcome back, Outlaw.'); document.getElementById('session-launch-overlay').classList.add('hidden');" type="button"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span><span class="">[ENTERING GAME WORLD...] • INGRESS COMPLETE ➔</span></button></div></div></div></div><div aria-hidden="true" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 hidden" id="upload-modal">
+<div class="bg-wood-900 border-2 border-brass w-full max-w-2xl rounded shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200 relative"><div class="bg-wood-950 p-4 border-b-2 border-brass/60 flex items-center justify-between relative"><div class="flex items-center gap-3"><span class="text-brass text-xl">⚙</span><div><div class="flex items-center gap-2"><span class="text-[10px] font-mono uppercase tracking-[0.3em] text-brass/80 font-bold">WESTERN WORKSHOP • INTAKE MANIFEST</span><span class="px-1.5 py-0.2 bg-outlawRed/30 border border-outlawRed text-[9px] font-mono text-parchment rounded">LEDGER V.1890</span></div><h3 class="font-western text-lg md:text-xl text-parchment tracking-wide">CUSTOM ASSET MANIFEST // LEDGER INTAKE</h3></div></div><div class="flex items-center gap-2"><span class="text-[10px] font-mono text-parchment/40 hidden sm:inline">[ESC to Close]</span><button class="text-parchment/70 hover:text-outlawRed hover:border-outlawRed border border-transparent w-8 h-8 flex items-center justify-center rounded font-serif text-lg font-bold transition-colors" onclick="closeUploadModal()">✕</button></div></div><div class="p-6 space-y-5 overflow-y-auto max-h-[75vh]"><div class="border-2 border-dashed border-brass/60 hover:border-brass rounded bg-wood-950/80 p-5 text-center cursor-pointer transition-colors group relative" id="drop-zone" onclick="document.getElementById('file-input').click()"><input accept=".png,.jpg,.jpeg,.obj,.glb,.gltf" class="hidden" id="file-input" onchange="handleFileSelect(event)" type="file"><div class="flex flex-col items-center justify-center space-y-2"><div class="w-12 h-12 rounded-full border border-brass/50 bg-wood-900 flex items-center justify-center text-xl text-brass group-hover:scale-110 group-hover:border-brass transition-transform shadow-md">⇪</div><span class="font-serif text-sm font-bold text-parchment tracking-wider uppercase block">DROP .OBJ / .PNG / .GLTF TEXTURE OR MESH PACKAGE HERE</span><p class="text-xs text-parchment/60 font-serif max-w-md">Dispatch textures, high-polygon garments, or custom frontier models directly to the workshop inspection turntable.</p><button class="mt-2 px-5 py-1.5 bg-wood-900 hover:bg-outlawRed border border-brass text-brass hover:text-white text-xs font-serif uppercase tracking-widest font-bold transition-colors shadow" type="button">BROWSE CARGO FILES</button></div></div><div class="border-2 border-outlawRed/80 bg-wood-950 rounded p-4 space-y-3 shadow-lg shadow-outlawRed/10"><div class="flex items-center justify-between border-b border-[#322b24] pb-2"><div class="flex items-center gap-2"><span class="text-outlawRed text-xs">⚠</span><span class="text-xs font-serif uppercase tracking-wider text-parchment font-bold">Intake Ledger Validation Failure</span></div><div class="px-2.5 py-0.5 text-[10px] font-mono font-bold rounded bg-outlawRed/20 border border-outlawRed text-outlawRed flex items-center gap-1.5 shadow-[0_0_8px_#a61c1c]"><span class="w-1.5 h-1.5 rounded-full bg-outlawRed animate-pulse"></span>● STATUS: UNSUPPORTED FORMAT / REJECTED</div></div><div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center"><div class="md:col-span-4 relative border-2 border-dashed border-outlawRed/70 rounded bg-wood-900/90 h-28 flex flex-col items-center justify-center overflow-hidden"><div class="absolute inset-0 bg-gradient-to-b from-outlawRed/10 to-black/85 pointer-events-none"></div><div class="w-16 h-20 border border-outlawRed/60 rounded flex flex-col items-center justify-center bg-wood-950/80 relative text-outlawRed"><span class="text-2xl font-bold font-mono">✕</span><span class="text-[9px] font-mono font-bold mt-1 text-parchment/80 tracking-tighter">.PSD FILE</span><div class="absolute -top-1 -right-1 w-2.5 h-2.5 border-t border-r border-outlawRed"></div><div class="absolute -bottom-1 -left-1 w-2.5 h-2.5 border-b border-l border-outlawRed"></div></div><div class="absolute bottom-1 w-full text-center text-[9px] font-mono text-outlawRed tracking-widest uppercase font-bold">REJECTED PAYLOAD</div></div><div class="md:col-span-8 space-y-1.5 text-xs font-serif"><div class="flex justify-between"><span class="text-parchment/50 font-mono text-[11px]">FILE:</span><span class="font-mono text-outlawRed font-bold text-[11px]">outlaw_badge_artwork.psd</span></div><div class="flex justify-between"><span class="text-parchment/50 font-mono text-[11px]">FORMAT &amp; SIZE:</span><span class="text-outlawRed font-mono text-[11px] font-semibold">Adobe Photoshop Document (.PSD) • 14.8 MB</span></div><div class="flex justify-between"><span class="text-parchment/50 font-mono text-[11px]">TARGET RIG SLOT:</span><span class="text-parchment font-bold text-[11px]">Accessories / Chest Badge (Unassigned)</span></div><div class="flex justify-between"><span class="text-parchment/50 font-mono text-[11px]">INTEGRITY CHECK:</span><span class="text-outlawRed font-mono text-[11px] font-bold">REJECTED • Header Signature Mismatch (Expected .PNG, .JPG, .OBJ, .GLTF)</span></div></div></div><div class="p-2.5 rounded bg-outlawRed/15 border border-outlawRed/80 flex items-start justify-between gap-3 text-[11px] font-mono"><div class="flex items-start gap-2 text-parchment"><span class="text-outlawRed font-bold text-sm leading-none">▲</span><div class="leading-tight"><span class="text-outlawRed font-bold uppercase tracking-wider">INVALID FILE TYPE:</span> <span class="text-parchment/90">.PSD documents cannot be ingested directly into WebGL turntable. Please convert texture to .PNG/.JPG or 3D mesh to .OBJ/.GLTF with .MTL descriptor.</span></div></div><span class="px-2 py-0.5 rounded bg-outlawRed text-white font-bold text-[9px] tracking-widest flex-shrink-0">BLOCKING ERROR</span></div></div><div class="flex items-center justify-between text-[11px] font-mono text-parchment/50 px-1"><span class="">Max Cargo Limit: 25 MB</span><span class="">Supported: .PNG, .JPG, .OBJ, .GLTF, .MTL</span></div></div><div class="p-4 bg-wood-950 border-t-2 border-brass/40 flex flex-wrap items-center justify-between gap-3"><button class="px-4 py-2 text-xs font-serif uppercase tracking-widest text-parchment/70 hover:text-parchment hover:border-brass/40 border border-transparent transition-colors" onclick="closeUploadModal()">Cancel / Discard</button><div class="flex flex-wrap items-center gap-3"><button class="px-4 py-2.5 text-xs font-serif uppercase tracking-widest font-bold bg-wood-900 hover:bg-wood-800 text-brass border border-brass/60 transition-colors flex items-center gap-2" onclick="document.getElementById('file-input').click()"><span class="text-sm">⇪</span>SELECT SUPPORTED FORMAT (.OBJ, .PNG, .GLTF)</button><button class="px-5 py-2.5 text-xs font-serif uppercase tracking-widest font-bold bg-wood-950 border border-outlawRed/60 text-outlawRed/70 opacity-80 cursor-pointer flex items-center gap-2" disabled=""><span class="font-mono font-bold">✕</span>INCOMPATIBLE FORMAT (CANNOT APPLY)</button></div></div></div>
+</div><div aria-hidden="true" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 hidden" id="radio-modal"><div class="bg-wood-900 border-2 border-brass w-full max-w-2xl rounded shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200 relative"><div class="bg-wood-950 p-4 border-b-2 border-brass/60 flex items-center justify-between relative"><div class="flex items-center gap-3"><span class="text-brass text-xl">🎛</span><div><div class="flex items-center gap-2"><span class="text-[10px] font-mono uppercase tracking-[0.3em] text-brass/80 font-bold">VALENTINE TELEGRAPH &amp; AUDIO RIG</span><span class="px-1.5 py-0.2 bg-outlawRed/30 border border-outlawRed text-[9px] font-mono text-parchment rounded">1899 VACUUM TUBE RIG</span></div><h3 class="font-western text-lg md:text-xl text-parchment tracking-wide">VALENTINE RADIO DISPATCH &amp; BROADCAST TUNER</h3><p class="text-[11px] font-serif text-parchment/60 italic">Telegraph Audio Node • 1899 Vacuum Tube Rig</p></div></div><div class="flex items-center gap-2"><span class="text-[10px] font-mono text-parchment/40 hidden sm:inline">[ESC to Close]</span><button class="text-parchment/70 hover:text-outlawRed hover:border-outlawRed border border-transparent w-8 h-8 flex items-center justify-center rounded font-serif text-lg font-bold transition-colors" onclick="document.getElementById('radio-modal').classList.add('hidden')">✕</button></div></div><div class="p-6 space-y-5 overflow-y-auto max-h-[75vh]"><div class="p-4 rounded bg-wood-950 border border-brass/50 shadow-inner space-y-3"><div class="flex items-center justify-between text-[11px] font-mono"><span class="text-brass font-bold uppercase tracking-wider flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-brass animate-ping"></span>SIGNAL LOCKED • SMITHFIELD'S RELAY</span><span class="text-brass font-bold bg-brass/20 px-2.5 py-0.5 rounded border border-brass/60">1540.0 kHz AM • LIVE SALOON PIANO &amp; FIDDLE</span></div><div class="relative bg-wood-900 border border-[#3a3227] rounded p-3 overflow-hidden"><div class="flex justify-between text-[9px] font-mono text-parchment/60 mb-1 px-1"><span class="">1400</span><span class="text-brass font-bold">1540.0 kHz</span><span class="">1680</span><span class="">1882.4</span><span class="">1899.4</span><span class="">1980</span><span class="">2100 kHz</span></div><div class="relative h-5 w-full bg-wood-950 border border-[#322b24] rounded-sm"><div class="absolute inset-y-0 left-0 right-0 flex justify-between px-2 pointer-events-none opacity-40"><span class="border-r border-parchment/50 h-full"></span><span class="border-r border-parchment/30 h-2"></span><span class="border-r border-brass h-full"></span><span class="border-r border-parchment/30 h-2"></span><span class="border-r border-parchment/50 h-full"></span><span class="border-r border-parchment/30 h-2"></span><span class="border-r border-parchment/50 h-full"></span><span class="border-r border-parchment/30 h-2"></span></div><div class="absolute top-0 bottom-0 left-[22%] w-1 bg-brass shadow-[0_0_8px_#c69239]"></div><div class="absolute top-0 bottom-0 left-[22%] -translate-x-1/2 w-3 h-full flex flex-col items-center justify-between pointer-events-none"><span class="w-2 h-1 bg-brass rounded-t-sm shadow-[0_0_6px_#c69239]"></span><span class="w-0.5 h-full bg-brass shadow-[0_0_8px_#c69239]"></span><span class="w-2 h-1 bg-brass rounded-b-sm shadow-[0_0_6px_#c69239]"></span></div></div><div class="mt-3 pt-2 border-t border-[#322b24] flex items-center justify-between text-xs"><div class="truncate pr-2"><span class="block font-serif text-brass font-bold text-xs">Saloon Honky-Tonk &amp; Ragtime</span><span class="text-[10px] font-mono text-parchment/70">Smithfield's Saloon House Band • Lively Piano &amp; Upbeat Fiddle Jam • 1899 Stereophonic Wax Feed</span></div><div class="flex items-center gap-1.5 flex-shrink-0"><button class="px-2.5 py-1 bg-wood-950 border border-brass/40 hover:border-brass text-brass text-[10px] font-mono rounded hover:bg-wood-800 transition-colors flex items-center gap-1" onclick="alert('Dial fine-tuned to 1540.0 kHz.')" type="button"><span class="animate-pulse">📻</span> AUTO-SEEK</button><span class="px-3 py-1 bg-brass hover:bg-brass-light text-wood-950 text-[10px] font-mono font-bold rounded border border-brass shadow flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-wood-950 animate-ping"></span> NOW PLAYING ♬</span></div></div></div></div><div><div class="flex items-center justify-between mb-2"><label class="block font-serif text-parchment font-semibold text-xs tracking-wider uppercase">Frontier Station &amp; Dispatch Channel</label><span class="text-[10px] font-mono text-brass">5 TRANSMISSIONS ON LINE • SPECIAL MODUS ACTIVE</span></div><div class="space-y-2"><div class="p-3 rounded bg-wood-950 border-2 border-brass bg-gradient-to-r from-brass/25 via-wood-950 to-outlawRed/20 flex flex-wrap items-center justify-between shadow-[0_0_20px_rgba(198,146,57,0.45)] gap-2 group transition-all duration-300"><div class="flex items-center gap-3"><div class="relative flex items-center justify-center"><span class="w-3 h-3 rounded-full bg-brass animate-ping absolute"></span><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 relative shadow-[0_0_8px_#10b981]"></span></div><div><div class="flex items-center gap-2"><span class="px-1.5 py-0.2 bg-brass text-wood-950 text-[9px] font-mono uppercase font-bold tracking-widest rounded shadow-sm">ACTIVE BROADCAST</span><span class="text-[9px] font-mono text-emerald-400 font-bold tracking-wider">1540.0 kHz HQ STEREO</span><span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500 text-emerald-400 font-mono text-[9px] font-bold">TUNED / BROADCASTING NOW</span></div><span class="font-western text-sm text-brass tracking-wide block mt-0.5">SALOON HONKY-TONK &amp; RAGTIME</span><span class="text-[10px] font-serif text-parchment/90 italic">Smithfield's Saloon House Band • Lively Upright Piano &amp; Fiddle Jam</span></div></div><div class="flex items-center gap-2 flex-shrink-0"><span class="px-2 py-1 rounded bg-brass/20 border border-brass text-brass font-mono text-[10px] font-bold tracking-wider hidden sm:inline">ACTIVE STREAM</span><button class="px-3.5 py-1.5 bg-brass text-wood-950 font-serif font-bold text-xs uppercase tracking-wider rounded border border-brass shadow-md hover:shadow-brass-glow transition-all flex items-center gap-1.5" type="button"><span class="w-1.5 h-1.5 rounded-full bg-wood-950 animate-ping"></span><span class="">[TUNED IN ♬]</span></button></div></div><div class="p-2.5 rounded bg-wood-950/70 border border-[#3a3227] hover:border-brass flex flex-wrap items-center justify-between transition-colors gap-2"><div class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-brass/40"></span><div><span class="font-serif text-xs font-bold text-parchment/80 block">H4REAL82 MODUS • Suno Outlaw Radio</span><span class="text-[10px] font-mono text-parchment/40">1882.4 kHz AM • Outlaw Ballads &amp; Prairie Folk</span></div></div><div class="flex items-center gap-2"><span class="text-[10px] font-mono text-brass/70 border border-[#3a3227] px-2 py-0.5 rounded">1882.4 kHz</span><a class="px-2.5 py-1 bg-wood-900 hover:bg-wood-800 border border-[#3a3227] hover:border-brass text-parchment/70 hover:text-brass text-[10px] font-mono rounded transition-colors flex items-center gap-1" href="https://suno.com/@h4real82" rel="noopener noreferrer" target="_blank"><span class="">OPEN STREAM</span><span class="text-[9px]">↗</span></a></div></div><div class="p-2.5 rounded bg-wood-950/70 border border-[#3a3227] hover:border-brass flex flex-wrap items-center justify-between transition-colors gap-2"><div class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-brass/40"></span><div><span class="font-serif text-xs font-bold text-parchment/80 block">Valentine Sheriff &amp; Law Dispatch</span><span class="text-[10px] font-mono text-parchment/40">1899.4 kHz AM • Law Chatter &amp; Bells • Standby Relay</span></div></div><div class="flex items-center gap-2"><span class="text-[10px] font-mono text-brass/70 border border-[#3a3227] px-2 py-0.5 rounded">1899.4 kHz</span><button class="px-2.5 py-1 bg-wood-900 hover:bg-wood-800 border border-[#3a3227] hover:border-brass text-parchment/70 hover:text-brass text-[10px] font-mono rounded transition-colors flex items-center gap-1" onclick="alert('Switching dial to Valentine Sheriff Dispatch (1899.4 kHz)...')" type="button"><span class="">TUNE IN</span><span class="text-[9px]">📻</span></button></div></div><div class="p-2.5 rounded bg-wood-950/70 border border-[#3a3227] hover:border-brass flex flex-wrap items-center justify-between transition-colors gap-2"><div class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-brass/40"></span><div><span class="font-serif text-xs font-bold text-parchment/80 block">Campfire Outlaw Acoustic</span><span class="text-[10px] font-mono text-parchment/40">1720.0 kHz AM • Guitar &amp; Harmonica Ballads</span></div></div><div class="flex items-center gap-2"><span class="text-[10px] font-mono text-brass/70 border border-[#3a3227] px-2 py-0.5 rounded">1720 kHz</span><a class="px-2.5 py-1 bg-wood-900 hover:bg-wood-800 border border-[#3a3227] hover:border-brass text-parchment/70 hover:text-brass text-[10px] font-mono rounded transition-colors flex items-center gap-1" href="https://suno.com/@h4real82" rel="noopener noreferrer" target="_blank"><span class="">OPEN STREAM</span><span class="text-[9px]">↗</span></a></div></div><div class="p-2.5 rounded bg-wood-950/70 border border-[#3a3227] hover:border-brass flex flex-wrap items-center justify-between transition-colors gap-2"><div class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-brass/40"></span><div><span class="font-serif text-xs font-bold text-parchment/80 block">Cumberland Telegraph Morse Wire</span><span class="text-[10px] font-mono text-parchment/40">2050.0 kHz AM • Telegraph Clicks &amp; Weather Ciphers</span></div></div><div class="flex items-center gap-2"><span class="text-[10px] font-mono text-brass/70 border border-[#3a3227] px-2 py-0.5 rounded">2050 kHz</span><a class="px-2.5 py-1 bg-wood-900 hover:bg-wood-800 border border-[#3a3227] hover:border-brass text-parchment/70 hover:text-brass text-[10px] font-mono rounded transition-colors flex items-center gap-1" href="https://suno.com/@h4real82" rel="noopener noreferrer" target="_blank"><span class="">OPEN STREAM</span><span class="text-[9px]">↗</span></a></div></div></div></div><div class="p-3.5 rounded bg-wood-950 border border-[#322b24] space-y-3"><div class="border-b border-[#322b24] pb-1.5 flex items-center justify-between"><span class="text-xs font-serif uppercase tracking-widest text-brass font-bold">Fine-Tuning &amp; Audio Character</span><span class="px-2 py-0.5 rounded bg-brass/20 border border-brass text-[10px] font-mono text-brass font-bold">PRESET: HONKY-TONK SALOON TUBE PROFILE ACTIVE</span></div><div class="space-y-3 pt-1"><div><div class="flex justify-between text-xs font-serif mb-1"><span class="text-parchment">Wax Cylinder Crackle &amp; Static</span><span class="font-mono text-brass font-bold">45% (Subtle Warm Vintage Grit)</span></div><input class="w-full accent-brass cursor-pointer" max="100" min="0" type="range" value="45"><div class="flex justify-between text-[10px] font-mono text-parchment/50 mt-0.5"><span class="">Clean Signal</span><span class="">Wax Cylinder (45%)</span><span class="">Storm Distort</span></div></div><div><div class="flex justify-between text-xs font-serif mb-1"><span class="text-parchment">Tube Saturation &amp; Warmth</span><span class="font-mono text-brass font-bold">92% (High Harmonic Richness)</span></div><input class="w-full accent-brass cursor-pointer" max="100" min="0" type="range" value="92"><div class="flex justify-between text-[10px] font-mono text-parchment/50 mt-0.5"><span class="">Cold Transistor</span><span class="">Warm Vacuum Tube</span><span class="">Saturated (92%)</span></div></div><div><div class="flex justify-between text-xs font-serif mb-1"><span class="text-parchment">Telegraph Wire Hum &amp; Ground Noise</span><span class="font-mono text-brass font-bold">15% (Low Interference Filter Applied)</span></div><input class="w-full accent-brass cursor-pointer" max="100" min="0" type="range" value="15"><div class="flex justify-between text-[10px] font-mono text-parchment/50 mt-0.5"><span class="">Filtered Ground (15%)</span><span class="">Frontier Wire Hum</span><span class="">Unfiltered Loop</span></div></div></div></div></div><div class="p-4 bg-wood-950 border-t-2 border-brass/40 flex flex-wrap items-center justify-between gap-3"><button class="px-4 py-2 text-xs font-serif uppercase tracking-widest text-parchment/70 hover:text-parchment border border-[#3a3227] hover:border-brass/40 transition-colors" onclick="document.getElementById('radio-modal').classList.add('hidden')" type="button">[ESC] CLOSE TUNER</button><div class="flex flex-wrap items-center gap-2"><button class="px-4 py-2 bg-wood-900 hover:bg-wood-800 text-brass border border-brass/60 font-serif text-xs uppercase tracking-wider transition-colors flex items-center gap-1.5" onclick="alert('Auto-seeking next station along dial: 1540 kHz Saloon Honky-Tonk locked.')" type="button"><span class="font-mono font-bold text-parchment">[T]</span> AUTO-SEEK NEXT STATION</button><button class="px-5 py-2 bg-outlawRed hover:bg-outlawRed-dark text-white font-bold text-xs uppercase tracking-[0.2em] font-serif border border-brass shadow-md hover:shadow-brass-glow transition-all flex items-center gap-2" onclick="alert('Frequency 1540.0 kHz AM (Saloon Honky-Tonk &amp; Ragtime) saved to local frontier ledger.'); document.getElementById('radio-modal').classList.add('hidden');" type="button"><span class="font-mono text-brass font-bold">[ENTER]</span> SAVE &amp; BROADCAST 1540.0 kHz</button></div></div></div></div>
+<!-- END: UploadModal -->
+<!-- BEGIN: InteractiveScripts -->
+<!-- Script 1: Canvas Ember Particle Engine -->
+<script data-purpose="ember-particles">
+    const canvas = document.getElementById('ember-canvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const particles = [];
+    const particleCount = 42;
+
+    for (let i = 0; i < particleCount; i++) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        size: Math.random() * 2.2 + 0.6,
+        speedY: Math.random() * 0.7 + 0.25,
+        speedX: (Math.random() - 0.5) * 0.5,
+        opacity: Math.random() * 0.7 + 0.2,
+        hue: Math.random() > 0.4 ? 'rgba(230, 140, 30,' : 'rgba(210, 45, 25,'
+      });
+    }
+
+    function animateEmbers() {
+      ctx.clearRect(0, 0, width, height);
+
+      particles.forEach(p => {
+        p.y -= p.speedY;
+        p.x += p.speedX;
+
+        if (p.y < 0) {
+          p.y = height + 10;
+          p.x = Math.random() * width;
+        }
+
+        ctx.fillStyle = `${p.hue} ${p.opacity})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      requestAnimationFrame(animateEmbers);
+    }
+    animateEmbers();
+  </script>
+<!-- Script 2: Screen Switching & Customizer Logic -->
+<script data-purpose="screen-management">
+    let currentTab = 'play';
+    let audioActive = true;
+
+    // Switch between Main Navigation Views
+    function switchTab(tabId) {
+      currentTab = tabId;
+
+      // Update Nav Buttons
+      const navButtons = document.querySelectorAll('.nav-item');
+      navButtons.forEach(btn => {
+        btn.classList.remove('tab-active', 'text-parchment');
+        btn.classList.add('text-parchment/70');
+      });
+
+      const activeBtn = document.getElementById(`nav-${tabId}`);
+      if (activeBtn) {
+        activeBtn.classList.add('tab-active');
+        activeBtn.classList.remove('text-parchment/70');
+      }
+
+      // Hide all screen views
+      const screens = document.querySelectorAll('.screen-view');
+      screens.forEach(s => s.classList.add('hidden'));
+
+      // Show selected screen view
+      const targetScreen = document.getElementById(`screen-${tabId}`);
+      if (targetScreen) {
+        targetScreen.classList.remove('hidden');
+      }
+    }
+
+    // Customizer Sub-tabs switcher
+    function setCustomTab(subtab) {
+      const tabs = document.querySelectorAll('.custom-tab-btn');
+      tabs.forEach(t => {
+        t.classList.remove('border-brass', 'text-parchment', 'font-bold');
+        t.classList.add('border-transparent', 'text-parchment/60');
+      });
+
+      const activeBtn = document.querySelector(`[data-tab="${subtab}"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('border-brass', 'text-parchment', 'font-bold');
+        activeBtn.classList.remove('border-transparent', 'text-parchment/60');
+      }
+
+      // Hide panels
+      document.querySelectorAll('.cust-panel').forEach(p => p.classList.add('hidden'));
+      const activePanel = document.getElementById(`cust-panel-${subtab}`);
+      if (activePanel) {
+        activePanel.classList.remove('hidden');
+      }
+    }
+
+    // 360 Character rotation via slider
+    function updateCharRotation(deg) {
+      const rotator = document.getElementById('character-rotator');
+      const degreesLabel = document.getElementById('rotator-degrees');
+      const sliderVal = document.getElementById('rotation-slider-val');
+      
+      rotator.style.transform = `rotateY(${deg}deg)`;
+      degreesLabel.textContent = `Yaw: ${deg}°`;
+      sliderVal.textContent = `${deg}°`;
+    }
+
+    // Lighting preset changer
+    function setLighting(preset) {
+      const stageGlow = document.getElementById('preview-stage-glow');
+      if (preset === 'saloon') {
+        stageGlow.className = 'absolute inset-0 bg-brass/20 rounded-full blur-[80px] pointer-events-none';
+      } else if (preset === 'dusk') {
+        stageGlow.className = 'absolute inset-0 bg-outlawRed/25 rounded-full blur-[80px] pointer-events-none';
+      } else if (preset === 'campfire') {
+        stageGlow.className = 'absolute inset-0 bg-amber-600/35 rounded-full blur-[90px] pointer-events-none';
+      }
+    }
+
+    // Audio switch
+    function toggleAudio() {
+      audioActive = !audioActive;
+      const icon = document.getElementById('audio-icon');
+      const text = document.getElementById('audio-text');
+      if (audioActive) {
+        icon.textContent = '🔊';
+        text.textContent = 'Audio: ON';
+      } else {
+        icon.textContent = '🔇';
+        text.textContent = 'Audio: OFF';
+      }
+    }
+
+    function launchSession(sessionType) {
+      alert(`[FRONTIER DISPATCH] Connecting to: ${sessionType}...\nWelcome back, Outlaw.`);
+    }
+
+    function saveCharacter() {
+      const name = document.getElementById('cust-name-input').value;
+      alert(`Outlaw profile for "${name}" has been recorded to frontier ledger.`);
+    }
+
+    // Frontier dynamic time clock
+    setInterval(() => {
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0] + ' CST • Dusk';
+      const clockEl = document.getElementById('frontier-clock');
+      if (clockEl) clockEl.textContent = timeStr;
+    }, 1000);
+  </script>
+<!-- Script 3: Asset Upload Modal Handling -->
+<script data-purpose="upload-modal-logic">
+    const uploadModal = document.getElementById('upload-modal');
+    const filePreviewCard = document.getElementById('file-preview-card');
+    const previewName = document.getElementById('preview-name');
+    const previewSize = document.getElementById('preview-size');
+    const confirmBtn = document.getElementById('confirm-upload-btn');
+    const validationBadge = document.getElementById('validation-badge');
+
+    function openUploadModal() {
+      uploadModal.classList.remove('hidden');
+    }
+
+    function closeUploadModal() {
+      uploadModal.classList.add('hidden');
+      // Reset input
+      document.getElementById('file-input').value = '';
+      filePreviewCard.classList.add('hidden');
+      confirmBtn.disabled = true;
+      confirmBtn.className = "px-5 py-2 text-xs font-serif uppercase tracking-widest font-bold bg-wood-800 text-parchment/40 border border-[#3a3227] cursor-not-allowed";
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      previewName.textContent = file.name;
+      previewSize.textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
+      filePreviewCard.classList.remove('hidden');
+
+      // Valid extensions
+      const allowed = ['png', 'jpg', 'jpeg', 'obj', 'glb'];
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      if (allowed.includes(ext) && file.size < 15 * 1024 * 1024) {
+        validationBadge.textContent = 'READY';
+        validationBadge.className = "px-2.5 py-1 text-[10px] font-mono font-bold rounded bg-emerald-950 border border-emerald-500 text-emerald-400";
+        confirmBtn.disabled = false;
+        confirmBtn.className = "px-5 py-2 text-xs font-serif uppercase tracking-widest font-bold bg-brass text-wood-950 hover:bg-brass-light cursor-pointer transition-colors";
+      } else {
+        validationBadge.textContent = 'INVALID FILE';
+        validationBadge.className = "px-2.5 py-1 text-[10px] font-mono font-bold rounded bg-outlawRed/20 border border-outlawRed text-outlawRed";
+        confirmBtn.disabled = true;
+        confirmBtn.className = "px-5 py-2 text-xs font-serif uppercase tracking-widest font-bold bg-wood-800 text-parchment/40 border border-[#3a3227] cursor-not-allowed";
+      }
+    }
+
+    function confirmAssetUpload() {
+      alert(`Asset "${previewName.textContent}" successfully loaded into Character Stage!`);
+      closeUploadModal();
+    }
+  </script>
+<!-- END: InteractiveScripts -->
+
+
+</body></html>

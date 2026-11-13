@@ -23,6 +23,7 @@ from .route_coverage import build_route_coverage
 from .placement_recovery import audit_landmark_sources
 from .metadata_batch import audit_ymap_batch
 from .terrain_coverage import read_source_terrain_bounds, audit_terrain_bounds
+from .source_scene import assemble_source_scene
 
 
 def approved_runtime_root(candidate: Path) -> Path:
@@ -135,7 +136,22 @@ def main() -> int:
     texture_coverage.add_argument('--model-root', type=Path, required=True)
     texture_coverage.add_argument('--texture-root', type=Path, required=True)
     texture_coverage.add_argument('--runtime-root', type=Path, required=True)
+    scene = commands.add_parser('assemble-source-scene')
+    scene.add_argument('--base-root', type=Path, required=True)
+    scene.add_argument('--source-audit', type=Path, required=True)
+    scene.add_argument('--raw-root', type=Path, required=True)
+    scene.add_argument('--runtime-root', type=Path, required=True)
+    scene.add_argument('--material-preview-root', type=Path)
+    scene.add_argument('--material-overlay-root', type=Path)
+    scene.add_argument('--terrain-preview-root', type=Path)
     args = parser.parse_args()
+    if args.command == 'assemble-source-scene':
+        report = assemble_source_scene(args.base_root, args.source_audit, args.raw_root,
+                                       approved_runtime_root(args.runtime_root), material_root=args.material_preview_root,
+                                         overlay_root=args.material_overlay_root, terrain_root=args.terrain_preview_root)
+        print(json.dumps({'placementCount': report['placementCount'], 'layerCounts': report['layerCounts'],
+                          'unresolvedCount': len(report['unresolved'])}, sort_keys=True))
+        return 0
     if args.command == 'audit-terrain-corridor':
         runtime_root = approved_runtime_root(args.runtime_root)
         trace_path = runtime_root / 'ground-truth-traces.json'

@@ -45,7 +45,7 @@ def audit_landmark_sources(raw_root: Path, models: list[str]) -> dict:
     if not root.is_dir():
         raise ValueError('raw root must exist')
     if not models or len(set(models)) != len(models) or any(
-        not re.fullmatch(r'[a-z0-9_]+', name) for name in models
+        not re.fullmatch(r'[a-z0-9_-]+', name) for name in models
     ):
         raise ValueError('unique lowercase model names required')
     inputs, maps, members = [], [], []

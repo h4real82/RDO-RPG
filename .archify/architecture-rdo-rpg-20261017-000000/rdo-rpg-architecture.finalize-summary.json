@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\Projects\\RDO-RPG\\.archify\\architecture-rdo-rpg-20261017-000000\\candidate.json",
+    "sha256": "e488417f5bdceeaab9afef3d3ac9dbb6635c209eee2ebf63ac910db66bb0e37b",
+    "bytes": 5509
+  },
+  "artifact": {
+    "path": "D:\\Projects\\RDO-RPG\\.archify\\architecture-rdo-rpg-20261017-000000\\rdo-rpg-architecture.html",
+    "sha256": "d886f5dd8ced882f6411b00374d9c1681d71d56d8eea9445ad6c83a3f65cbadd",
+    "bytes": 827475
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"de\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "architecture",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "de",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\Projects\\RDO-RPG\\.archify\\architecture-rdo-rpg-20261017-000000\\rdo-rpg-architecture.finalize.json",
+    "summaryReceipt": "D:\\Projects\\RDO-RPG\\.archify\\architecture-rdo-rpg-20261017-000000\\rdo-rpg-architecture.finalize-summary.json",
+    "browserCheckReceipt": "D:\\Projects\\RDO-RPG\\.archify\\architecture-rdo-rpg-20261017-000000\\rdo-rpg-architecture.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.1.0",
+    "availableVersion": "3.1.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-10-16T22:58:30.423Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4034,
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 3,
+      "routesOverSuggestedBends": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "client-shared",
+            "from": "client",
+            "to": "shared",
+            "label": "gemeinsame Typen",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "right": {
+            "id": "client-content",
+            "from": "client",
+            "to": "content",
+            "label": "POIs / Weltinhalte",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            351.5,
+            421.5
+          ],
+          "sharedNode": "client"
+        },
+        {
+          "left": {
+            "id": "client-shared",
+            "from": "client",
+            "to": "shared",
+            "label": "gemeinsame Typen",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "right": {
+            "id": "assets-boundary",
+            "from": "client",
+            "to": "asset-files",
+            "label": "lädt öffentliche Ressourcen",
+            "collectionIndex": 8,
+            "artifactIndex": 9
+          },
+          "point": [
+            337.5,
+            421.5
+          ],
+          "sharedNode": "client"
+        },
+        {
+          "left": {
+            "id": "room-shared",
+            "from": "world-room",
+            "to": "shared",
+            "label": "WorldState / Regeln",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "right": {
+            "id": "client-content",
+            "from": "client",
+            "to": "content",
+            "label": "POIs / Weltinhalte",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            864.5,
+            441
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "gateway-server",
+            "from": "gateway",
+            "to": "server",
+            "label": "Reverse Proxy",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "bends": 3,
+          "stretch": 1.264
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "client → shared and client → content cross next to client: move node shared or content so the two reach client from different sides (for example one level with it, one directly above or below it).",
+      "client → shared and client → asset-files cross next to client: move node shared or asset-files so the two reach client from different sides (for example one level with it, one directly above or below it).",
+      "world-room → shared crosses client → content: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "gateway → server needs 3 bends: move node gateway or server so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  },
+  "layoutReviewRecommendation": {
+    "action": "inspect-leading-space",
+    "evidence": {
+      "measured": true,
+      "emptyTopPx": 272,
+      "emptyTopRatio": 0.351,
+      "occupiedTop": 272,
+      "viewBoxTop": 0,
+      "canvasHeight": 776,
+      "typicalNodeHeight": 78,
+      "reviewSuggested": true
+    },
+    "reason": "Measured content, including routes and labels, leaves a large empty area above the diagram. This is a composition suggestion, not a failed gate.",
+    "repair": "Check whether that leading space is intentional. If not, reposition the connected scene nearer the canvas origin while retaining room for its actual boundaries, labels and return routes. Preserve all meaning and user-fixed geometry, then rerun finalize. No screenshot is required."
+  }
+}

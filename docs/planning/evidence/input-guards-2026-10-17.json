@@ -1,0 +1,340 @@
+{
+  "issue": "H4R-33",
+  "scope": "Active Restart main.ts imports including DEV inspector and app; Main legacy, complete map, networking and production visual acceptance excluded",
+  "guardBrowser": {
+    "timestamp": "2026-10-17T19:19:49.246Z",
+    "phase": "green",
+    "cases": [
+      {
+        "name": "browser shortcuts and composition do not open POIs",
+        "passed": true
+      },
+      {
+        "name": "editable targets retain E",
+        "passed": true
+      },
+      {
+        "name": "focused input stops held world movement",
+        "passed": true
+      },
+      {
+        "name": "detached world root rejects invisible interaction",
+        "passed": true
+      },
+      {
+        "name": "unknown POI category has keyboard exit",
+        "passed": true
+      },
+      {
+        "name": "POI close ignores consumed click",
+        "passed": true
+      },
+      {
+        "name": "one-shot HUD exception does not stop later frames",
+        "passed": true
+      },
+      {
+        "name": "consecutive HUD exceptions recover without flooding logs",
+        "passed": true
+      },
+      {
+        "name": "inspector ignores detached click target",
+        "passed": true
+      },
+      {
+        "name": "inspector ignores editable F2",
+        "passed": true
+      },
+      {
+        "name": "inspector wheel preserves shortcuts and editable focus",
+        "passed": true
+      },
+      {
+        "name": "app respects consumed click and keeps unknown route closeable",
+        "passed": true
+      }
+    ],
+    "errors": [],
+    "injected": [
+      "Could not update game frame. Error: guard-test-one-shot-hud\n    at HTMLElement.set (eval at evaluate (:311:30), <anonymous>:7:17)\n    at Hud.update (http://127.0.0.1:4178/src/game/presentation/Hud.ts:17:30)\n    at render (http://127.0.0.1:4178/src/game/ValentineRuntime.ts?t=1792264779609:419:11)",
+      "Could not update game frame. Error: guard-test-consecutive-hud\n    at HTMLElement.set (eval at evaluate (:311:30), <anonymous>:8:17)\n    at Hud.update (http://127.0.0.1:4178/src/game/presentation/Hud.ts:17:30)\n    at render (http://127.0.0.1:4178/src/game/ValentineRuntime.ts?t=1792264779609:419:11)"
+    ],
+    "passed": true
+  },
+  "wheelRed": {
+    "name": "inspector wheel preserves shortcuts and editable focus",
+    "passed": false,
+    "error": "AssertionError [ERR_ASSERTION]: Ctrl+wheel remains available to browser zoom\n\ntrue !== false\n"
+  },
+  "appLifecycle": {
+    "timestamp": "2026-10-17T19:12:44.162Z",
+    "passed": true,
+    "cycles": [
+      "initial start/leave",
+      "cancel pending old load, start new",
+      "failure/retry",
+      "repeat-1",
+      "repeat-2",
+      "repeat-3",
+      "repeat-4",
+      "repeat-5",
+      "repeat-6",
+      "repeat-7"
+    ],
+    "errors": [],
+    "expectedFailures": [
+      "503 http://127.0.0.1:4178/runtime/valentine/verified-scene/rdo_world_manifest.json",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ]
+  },
+  "importAudit": {
+    "timestamp": "2026-10-17T19:20:08.320Z",
+    "scope": "Reachable local TS modules from main.ts including DEV dynamic imports; external packages excluded; callback semantics require tests/manual review",
+    "files": [
+      "apps/client/src/app/AppSessionController.ts",
+      "apps/client/src/app/AppSettings.ts",
+      "apps/client/src/app/AppShell.ts",
+      "apps/client/src/game/ValentineRuntime.ts",
+      "apps/client/src/game/bootstrap.ts",
+      "apps/client/src/game/dev/MapData.ts",
+      "apps/client/src/game/dev/MapDiagnostics.ts",
+      "apps/client/src/game/dev/MapInspector.ts",
+      "apps/client/src/game/input/InputTarget.ts",
+      "apps/client/src/game/interaction/FallbackMenu.ts",
+      "apps/client/src/game/interaction/InteractionRuntime.ts",
+      "apps/client/src/game/player/OcclusionController.ts",
+      "apps/client/src/game/player/OrthographicFollowCamera.ts",
+      "apps/client/src/game/player/PlayerController.ts",
+      "apps/client/src/game/presentation/Hud.ts",
+      "apps/client/src/game/presentation/Minimap.ts",
+      "apps/client/src/game/world/DrawableLod.ts",
+      "apps/client/src/game/world/ManifestLoader.ts",
+      "apps/client/src/game/world/ModelAssetCache.ts",
+      "apps/client/src/game/world/PlacementRoles.ts",
+      "apps/client/src/game/world/ResourceDisposer.ts",
+      "apps/client/src/game/world/SceneSource.ts",
+      "apps/client/src/game/world/SourceMeshRoles.ts",
+      "apps/client/src/game/world/SourceTraversal.ts",
+      "apps/client/src/game/world/TerrainGround.ts",
+      "apps/client/src/game/world/VisibleMeshCollision.ts",
+      "apps/client/src/game/world/WorldChunkManager.ts",
+      "apps/client/src/main.ts"
+    ],
+    "listeners": [
+      {
+        "file": "apps/client/src/main.ts",
+        "line": 15,
+        "target": "closeButton",
+        "event": "'click'",
+        "callback": "() => {"
+      },
+      {
+        "file": "apps/client/src/game/ValentineRuntime.ts",
+        "line": 297,
+        "target": "options.signal",
+        "event": "'abort'",
+        "callback": "cancelStartup"
+      },
+      {
+        "file": "apps/client/src/game/ValentineRuntime.ts",
+        "line": 391,
+        "target": "window",
+        "event": "'keydown'",
+        "callback": "onKeyDown"
+      },
+      {
+        "file": "apps/client/src/game/ValentineRuntime.ts",
+        "line": 402,
+        "target": "root",
+        "event": "'wheel'",
+        "callback": "onWheel"
+      },
+      {
+        "file": "apps/client/src/game/ValentineRuntime.ts",
+        "line": 403,
+        "target": "window",
+        "event": "'keyup'",
+        "callback": "onKeyUp"
+      },
+      {
+        "file": "apps/client/src/game/ValentineRuntime.ts",
+        "line": 404,
+        "target": "window",
+        "event": "'blur'",
+        "callback": "clearMovement"
+      },
+      {
+        "file": "apps/client/src/game/ValentineRuntime.ts",
+        "line": 405,
+        "target": "document",
+        "event": "'visibilitychange'",
+        "callback": "onVisibilityChange"
+      },
+      {
+        "file": "apps/client/src/game/interaction/FallbackMenu.ts",
+        "line": 25,
+        "target": "panel.querySelector('button')",
+        "event": "'click'",
+        "callback": "(event) => {"
+      },
+      {
+        "file": "apps/client/src/game/interaction/FallbackMenu.ts",
+        "line": 35,
+        "target": "panel",
+        "event": "'keydown'",
+        "callback": "(event) => {"
+      },
+      {
+        "file": "apps/client/src/app/AppShell.ts",
+        "line": 101,
+        "target": "node",
+        "event": "type",
+        "callback": "guarded"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 119,
+        "target": "node",
+        "event": "type",
+        "callback": "guarded"
+      }
+    ],
+    "delegatedRegistrations": [
+      {
+        "file": "apps/client/src/app/AppShell.ts",
+        "line": 103,
+        "target": "app",
+        "event": "'click'"
+      },
+      {
+        "file": "apps/client/src/app/AppShell.ts",
+        "line": 117,
+        "target": "app",
+        "event": "'change'"
+      },
+      {
+        "file": "apps/client/src/app/AppShell.ts",
+        "line": 127,
+        "target": "window",
+        "event": "'keydown'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 122,
+        "target": "copySelection",
+        "event": "'click'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 133,
+        "target": "ui.querySelector('nav')",
+        "event": "'click'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 150,
+        "target": "debugControls",
+        "event": "'click'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 161,
+        "target": "window",
+        "event": "'keydown'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 170,
+        "target": "window",
+        "event": "'resize'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 201,
+        "target": "renderer.domElement",
+        "event": "'pointerdown'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 208,
+        "target": "renderer.domElement",
+        "event": "'pointermove'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 238,
+        "target": "renderer.domElement",
+        "event": "'pointerup'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 239,
+        "target": "renderer.domElement",
+        "event": "'pointercancel'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 240,
+        "target": "renderer.domElement",
+        "event": "'lostpointercapture'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 241,
+        "target": "window",
+        "event": "'blur'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 242,
+        "target": "renderer.domElement",
+        "event": "'wheel'"
+      },
+      {
+        "file": "apps/client/src/game/dev/MapInspector.ts",
+        "line": 278,
+        "target": "window",
+        "event": "'pagehide'"
+      }
+    ],
+    "external": [
+      "@rdo-rpg/world-contracts",
+      "three",
+      "three/examples/jsm/loaders/GLTFLoader.js"
+    ],
+    "legacyNotReachable": [
+      "apps/client/src/menu.ts",
+      "apps/client/src/world/ThreeWorld.ts",
+      "apps/client/src/world/MinimapSystem.ts"
+    ]
+  },
+  "clientTests": {
+    "files": 21,
+    "passed": 85
+  },
+  "build": {
+    "command": "npx pnpm -r build",
+    "restartExitCode": 0,
+    "mainExitCode": 0
+  },
+  "review": {
+    "findings": 1,
+    "priority": "P2",
+    "summary": "Inspector wheel modifier/editable focus guarded; RED then GREEN; no further findings within review scope",
+    "reviewerBuildExitCode": 0
+  },
+  "currentSourceSha256": {
+    "apps/client/src/app/AppShell.ts": "bae3fb8638f8332f0a42501f5fefd79d2340f7fea50d42779e2bbcda1f7e9f8f",
+    "apps/client/src/game/ValentineRuntime.ts": "498591580e5c6dfbeaa5bf8af38565ce58a0b266a59ceefe6837e55167d906e9",
+    "apps/client/src/game/dev/MapInspector.ts": "b9fc9831719d3f0c9ce9532b65adda3bbb04198a8be8ebf013301ba656f4797d",
+    "apps/client/src/game/interaction/FallbackMenu.ts": "bbec7ad17bfa5e5e5d28b69bd904b4cb5bf103c79a782303158e8479d801aa46",
+    "apps/client/src/game/interaction/InteractionRuntime.ts": "4c56511cecdfa4cfd019e85441a5cef90895c8de8e83b332904210c0b4114426",
+    "apps/client/src/main.ts": "71e6161265c7597e8cb3a0b938f8e1d50d0d324cc046ef7dd740583be6eb99d6",
+    "apps/client/src/game/input/InputTarget.ts": "684b88c33c31f0571f954c9defbafb5e88c00295c6aa9b8f4218e503f4cf3b23"
+  },
+  "linear": {
+    "status": "Done",
+    "url": "https://linear.app/h4real82/issue/H4R-33",
+    "auditDocument": "https://linear.app/h4real82/document/h4r-33-aktive-restart-eingaben-und-fehlererholung-abnahme-05ab84175418"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "project": "13198547175565752607",
+  "screen": "361503569235164707",
+  "source": "User-selected rescued Stitch HTML, embedded images extracted without modification",
+  "assets": [
+    {
+      "file": "saloon-backdrop.jpg",
+      "embeddedAsset": "__RESCUED_ASSET_03d3a7f8a577bb80794bb39b__",
+      "sha256": "46c0d787e2d9669d0868b6561e4680e839a839a145fd0c807e589b514c06bf0b"
+    },
+    {
+      "file": "outlaw-portrait.png",
+      "embeddedAsset": "__RESCUED_ASSET_25e3bef38501a2bf77615124__",
+      "sha256": "479ab5c73ac848b088d4eca20a062abd419557f0d63c0c7819a33083ac02e5b6"
+    }
+  ]
+}

@@ -5,6 +5,8 @@ import { Server } from 'colyseus';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { WorldRoom } from './rooms/WorldRoom';
 import { SourceBoundaryRoom } from './rooms/SourceBoundaryRoom';
+import { PrivateSessionRoom } from './rooms/PrivateSessionRoom';
+import { HorseRaceRoom } from './rooms/HorseRaceRoom';
 import { config } from './config';
 import { accountRuntime } from './accounts/AccountRuntime';
 
@@ -63,6 +65,8 @@ const gameServer = new Server({
 // Define Rooms
 gameServer.define('world_room', WorldRoom);
 gameServer.define('valentine_source', SourceBoundaryRoom);
+gameServer.define('private_session', PrivateSessionRoom);
+gameServer.define('horse_race', HorseRaceRoom);
 
 // Start server
 server.listen(config.port, () => {

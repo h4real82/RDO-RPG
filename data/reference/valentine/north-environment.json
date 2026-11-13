@@ -1,49 +1,207 @@
 {
   "classification": "authored-gameplay",
   "references": [
-    "User intake 24-10-26/Innen Pläne/camp photographs",
+    "User intake 24-10-26/Innen PlÃ¤ne/camp photographs",
     "rollout-source-measurements.json#val-07-magiclantern-ext",
     "rollout-source-measurements.json#val-03-stable-ext"
   ],
   "camp": {
     "center": [
-      -300,
-      -705
+      -369,
+      -736
     ],
     "tents": [
       [
-        -6,
-        -7,
-        3.5,
-        4,
-        2.3
-      ],
-      [
-        2,
-        -7,
-        4,
+        14.730200000000025,
+        10.653599999999983,
+        3.6,
         4.5,
-        2.5
+        2.4,
+        -1.9131458890178181
       ],
       [
-        8,
-        6,
+        7.868100000000027,
+        17.226499999999987,
+        3.6,
+        4.5,
+        2.4,
+        -2.575052609499809
+      ],
+      [
+        7.358499999999992,
+        -17.691900000000032,
+        3.6,
+        4.5,
+        2.4,
+        0.2037720383365356
+      ],
+      [
+        0.8294999999999959,
+        19.801600000000008,
         3.2,
-        3.8,
-        2.1
+        4.5,
+        2.4,
+        2.9452304112505256
       ]
     ],
     "wagons": [
       [
-        -8,
-        3
+        -14.220799999999997,
+        6.8332000000000335,
+        -1.5461043845051199
       ],
       [
-        7,
-        -2
+        -8.138100000000009,
+        15.68380000000002,
+        -2.408035767117606
+      ],
+      [
+        -2.451000000000022,
+        16.139099999999985,
+        -1.6139847335391369
       ]
     ],
-    "note": "Own recognizable adaptation opposite cinema across measured street; positions not original imports."
+    "note": "Tent and wagon anchors/orientation from val_07__long_0 CEntityDef records, model names JOAAT-matched against pinned femga catalog. Bodies/dimensions, ground contact and collision authored. Camp field west of road matches user marking.",
+    "keepout": {
+      "x": -369,
+      "z": -736,
+      "width": 46,
+      "depth": 52,
+      "yaw": 0
+    },
+    "fire": [
+      -360.5951,
+      -748.6196
+    ],
+    "table": [
+      -358.9219,
+      -731.2079
+    ],
+    "clearingRadius": [
+      21,
+      24
+    ],
+    "sourceAnchors": [
+      {
+        "model": "p_tentmountainmen02x",
+        "hash": "0xC2119FDA",
+        "position": {
+          "x": -354.2698,
+          "y": 116.0506,
+          "z": -725.3464
+        },
+        "quaternion": {
+          "x": -0.04373001,
+          "y": 0.005,
+          "z": 0.8169841,
+          "w": 0.5749781
+        },
+        "source": "data/raw/ymap/val_07__long_0_ymap.xml",
+        "entityIndex": 0
+      },
+      {
+        "model": "p_tentmountainmen02x",
+        "hash": "0xC2119FDA",
+        "position": {
+          "x": -361.1319,
+          "y": 115.4758,
+          "z": -718.7735
+        },
+        "quaternion": {
+          "x": 0.000921,
+          "y": -0.007032,
+          "z": 0.9601204,
+          "w": 0.2794971
+        },
+        "source": "data/raw/ymap/val_07__long_0_ymap.xml",
+        "entityIndex": 1
+      },
+      {
+        "model": "s_whorewagon01x",
+        "hash": "0x1CD17EDC",
+        "position": {
+          "x": -383.2208,
+          "y": 114.8674,
+          "z": -729.1668
+        },
+        "quaternion": {
+          "x": -0.003087,
+          "y": 0.01479999,
+          "z": 0.6981675,
+          "w": 0.7157746
+        },
+        "source": "data/raw/ymap/val_07__long_0_ymap.xml",
+        "entityIndex": 4
+      },
+      {
+        "model": "s_whorewagon01x",
+        "hash": "0x1CD17EDC",
+        "position": {
+          "x": -377.1381,
+          "y": 115.3457,
+          "z": -720.3162
+        },
+        "quaternion": {
+          "x": -0.01357299,
+          "y": 0.008377,
+          "z": 0.9334127,
+          "w": 0.3584499
+        },
+        "source": "data/raw/ymap/val_07__long_0_ymap.xml",
+        "entityIndex": 5
+      },
+      {
+        "model": "s_whorewagon01x",
+        "hash": "0x1CD17EDC",
+        "position": {
+          "x": -371.451,
+          "y": 115.4219,
+          "z": -719.8609
+        },
+        "quaternion": {
+          "x": 0.007677,
+          "y": 0.013416,
+          "z": 0.722079,
+          "w": 0.691638
+        },
+        "source": "data/raw/ymap/val_07__long_0_ymap.xml",
+        "entityIndex": 6
+      },
+      {
+        "model": "p_tentmountainmen01x",
+        "hash": "0xCDFEB694",
+        "position": {
+          "x": -361.6415,
+          "y": 115.3078,
+          "z": -753.6919
+        },
+        "quaternion": {
+          "x": 0.03525801,
+          "y": 0.03168401,
+          "z": -0.10053,
+          "w": 0.9938042
+        },
+        "source": "data/raw/ymap/val_07__long_0_ymap.xml",
+        "entityIndex": 8
+      },
+      {
+        "model": "p_ambtentplaid01b",
+        "hash": "0x6B667A4B",
+        "position": {
+          "x": -368.1705,
+          "y": 115.3848,
+          "z": -716.1984
+        },
+        "quaternion": {
+          "x": 0.004565,
+          "y": 0.016152,
+          "z": 0.9950487,
+          "w": -0.09796098
+        },
+        "source": "data/raw/ymap/val_07__long_0_ymap.xml",
+        "entityIndex": 10
+      }
+    ]
   },
   "stableYardFenceSegments": [
     [
@@ -128,6 +286,73 @@
       "source": "data/raw/terrain/l_09/textures/l_09_base/hea_grass_val_01_abte.png",
       "usage": "original ground albedo on own tent ground sheets",
       "url": "textures/terrain/hea_grass_val_01_abte.png"
+    },
+    "siding": {
+      "source": "data/raw/textures/val_wood_01_ab.png",
+      "usage": "Existing original timber albedo on authored livery wall panels; own UVs and geometry."
+    },
+    "earth": {
+      "source": "data/raw/terrain/l_09/textures/l_09_base/big_dirt_flat_01_abte.png",
+      "usage": "Existing earth albedo on own construction clearing; own geometry/UVs.",
+      "url": "textures/terrain/big_dirt_flat_01_abte.png"
+    }
+  },
+  "liveryInterior": {
+    "floorTexture": "textures/terrain/big_dirt_flat_01_abte.png",
+    "wallTexture": "textures/authored/livery-siding.png",
+    "stallWidth": 3.8,
+    "stallHeight": 1.05,
+    "stallOffset": 6.6,
+    "dealerOffset": [
+      -3,
+      3.2
+    ],
+    "counterOffset": [
+      -3,
+      4.3
+    ],
+    "interactionOffset": [
+      -3,
+      5.6
+    ]
+  },
+  "smithyAnnex": {
+    "parent": "val-03-stable-ext",
+    "side": 1,
+    "width": 8,
+    "depth": 11,
+    "doorWidth": 5.8,
+    "roofHigh": 4.2,
+    "roofLow": 3,
+    "references": [
+      "P4/RDR2_YQ9DIZ6CU0.jpg",
+      "P4/RDR2_b92i5O7KOV.jpg"
+    ],
+    "classification": "authored-gameplay",
+    "note": "Attached open-front lean-to workshop; user correction 27.10, not separate gabled house."
+  },
+  "constructionSite": {
+    "sourcePlacementId": "valentine:b1d077937781a8a6",
+    "width": 9,
+    "depth": 8,
+    "height": 4.2,
+    "classification": "authored-gameplay",
+    "note": "Own unfinished-house geometry placed from user direction and registered map footprint near General Store. Previous debris-based position rejected and superseded; not an original model import.",
+    "position": {
+      "x": -337.2986701358549,
+      "z": -801.1672299769554
+    },
+    "yaw": 0.17453292519943295,
+    "mapEvidence": {
+      "image": "docs/TEMP/User-Intake/Render Grenze/RenderGrenze.jpg",
+      "imageSha256": "e80ab7703e240cb8c85e3bb1ee5c25651c030bd3615deb32bd6ac627f2954aa8",
+      "pixelCenter": [
+        553,
+        771
+      ],
+      "registration": "data/reference/valentine/playable-boundary.json#registration",
+      "uncertaintyMetres": 3,
+      "interpretation": "Small outlined footprint immediately west of General Store; user explicitly corrected placement toward General Store. Map alone does not identify construction state."
     }
   }
 }
