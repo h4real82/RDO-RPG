@@ -101,9 +101,14 @@ export class CemeteryModal {
     }
   }
 
-  open(): VenueDialog {
+  open(mode: 'full' | 'epitaphs' = 'full'): VenueDialog {
     this.close();
-    const d = new VenueDialog(this.parent, 'Friedhof von Valentine & Grabsteininschriften');
+    const d = new VenueDialog(
+      this.parent,
+      'Friedhof von Valentine & Grabsteininschriften',
+      undefined,
+      mode === 'epitaphs' ? 'Friedhof verlassen' : undefined,
+    );
     d.panel.dataset.venue = 'cemetery';
     this.activeDialog = d;
 
@@ -111,24 +116,18 @@ export class CemeteryModal {
       d.content.innerHTML = '';
       text('p', 'Zwischen verwitterten Holzkreuzen und schlichten Sandstein-Grabmälern pfeift der kühle Bergwind der Grizzlies. Die Inschriften erzählen die bewegte Geschichte von Valentine:', d.content);
 
-      const nav = document.createElement('div');
-      nav.style.display = 'flex';
-      nav.style.gap = '8px';
-      nav.style.margin = '10px 0 14px 0';
+      if (mode === 'full') {
+        const nav = document.createElement('div');
+        nav.style.display = 'flex';
+        nav.style.gap = '8px';
+        nav.style.margin = '10px 0 14px 0';
+        d.content.appendChild(nav);
 
-      const btnGraves = document.createElement('button');
-      btnGraves.className = 'rdo-dialog-btn rdo-dialog-btn--primary';
-      btnGraves.textContent = '🪦 Grabsteininschriften lesen';
-      btnGraves.addEventListener('click', () => renderGraves());
-      nav.appendChild(btnGraves);
-
-      const btnSecrets = document.createElement('button');
-      btnSecrets.className = 'rdo-dialog-btn';
-      btnSecrets.textContent = '🗺️ Secret Spots & Geheimnisse';
-      btnSecrets.addEventListener('click', () => renderSecrets());
-      nav.appendChild(btnSecrets);
-
-      d.content.appendChild(nav);
+        const btnGraves = d.button('🪦 Grabsteininschriften lesen', renderGraves, nav);
+        btnGraves.className = 'rdo-dialog-btn rdo-dialog-btn--primary';
+        const btnSecrets = d.button('🗺️ Secret Spots & Geheimnisse', renderSecrets, nav);
+        btnSecrets.className = 'rdo-dialog-btn';
+      }
       renderGravesContainer();
     };
 
@@ -161,12 +160,11 @@ export class CemeteryModal {
 
       d.content.appendChild(container);
 
-      const closeBtn = document.createElement('button');
-      closeBtn.className = 'rdo-dialog-btn rdo-dialog-btn--secondary';
-      closeBtn.style.marginTop = '12px';
-      closeBtn.textContent = 'Friedhof verlassen';
-      closeBtn.addEventListener('click', () => this.close());
-      d.content.appendChild(closeBtn);
+      if (mode === 'full') {
+        const closeBtn = d.button('Friedhof verlassen', () => this.close());
+        closeBtn.className = 'rdo-dialog-btn rdo-dialog-btn--secondary';
+        closeBtn.style.marginTop = '12px';
+      }
     };
 
     const renderGraves = () => {

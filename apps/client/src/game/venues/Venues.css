@@ -1,5 +1,11 @@
 .rdo-venue[role="dialog"]{max-width:none;border:0;border-radius:0;margin:0;position:fixed;inset:0;z-index:10001;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;background:#0d1215f0;padding:clamp(12px,3vw,40px);box-sizing:border-box;color:#eae5d5;font:16px/1.5 Georgia,serif}
 .rdo-venue__paper{box-sizing:border-box;width:min(760px,100%);max-height:100%;min-height:0;overflow:auto;padding:clamp(18px,3vw,32px);background:linear-gradient(135deg,#23332d,#131c1b);border:1px solid #8c754c;box-shadow:0 14px 60px #0008}
+
+/* Mini-games run in the whole window: while a game is open the venue sheet grows
+   to the viewport instead of staying a 760px column. */
+.rdo-minigame-active .rdo-venue[role="dialog"]{padding:0}
+.rdo-minigame-active .rdo-venue__paper{width:100%;max-width:none;height:100%;max-height:none;display:flex;flex-direction:column;border:0}
+.rdo-minigame-active .rdo-race__stage{height:auto;flex:1 1 auto;min-height:min(70vh,760px)}
 .rdo-venue h2{font-size:clamp(24px,4vw,36px);margin:8px 0 18px}.rdo-venue small{color:#c6b78d;display:block}.rdo-venue button{font:inherit;color:#f3ebda;background:#452d26;border:1px solid #93754c;padding:10px 16px;margin:6px 8px 6px 0;cursor:pointer;min-height:44px}.rdo-venue button:hover{background:#663f30}.rdo-venue button:disabled{opacity:.5;cursor:wait}.rdo-venue :focus-visible{outline:2px solid #e4bd67;outline-offset:3px}
 .rdo-venue label{display:block;margin:12px 0}.rdo-venue input{box-sizing:border-box;display:block;width:100%;font:inherit;color:#eee5ce;background:#101716;border:1px solid #8c754c;padding:10px}.rdo-venue__inventory>div{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #766443;padding:8px 0}.rdo-poker__cards{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 20px}.rdo-poker__card{background:#f3ecdb;color:#172c30;display:grid;place-items:center;width:52px;height:76px;border-radius:5px;box-shadow:0 3px 6px #0006;font-size:25px;font-weight:bold}.rdo-poker__card[data-red=true]{color:#a1272a}
 
@@ -22,6 +28,286 @@
 .rdo-venue__drink-desc{font-size:13px;line-height:1.4;color:#d0c6ad;margin:2px 0}
 .rdo-venue__drink-effect{color:#9ec297;font-size:12px;font-style:italic;margin-bottom:4px}
 .rdo-venue__order-btn{margin-top:auto !important;width:100%;text-align:center}
+
+.rdo-venue[data-venue="drinks"] {
+  --saloon-ink: #382419;
+  --saloon-accent: #6d2a20;
+  --saloon-rule: #9e7650;
+  padding: clamp(8px, 3vw, 32px);
+  background: radial-gradient(ellipse at center, #37271ab0, #100906e8);
+}
+
+[data-venue="drinks"] .rdo-venue__paper {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 940px);
+  overflow: hidden;
+  padding: clamp(14px, 3vw, 32px);
+  color: var(--saloon-ink);
+  background:
+    repeating-linear-gradient(0deg, #7f481107 0 1px, transparent 1px 5px),
+    radial-gradient(ellipse at 50% 32%, #ffefd0 25%, #edd2a5 78%, #dab282);
+  border: 4px double #785131;
+  box-shadow: 0 18px 54px #000b, inset 0 0 40px #9d602b3b;
+}
+
+[data-venue="drinks"] .rdo-venue__paper[hidden] {
+  display: none;
+}
+
+[data-venue="drinks"] .rdo-venue__paper > small {
+  color: var(--saloon-accent);
+  font: bold 11px/1.3 Georgia, serif;
+  letter-spacing: .18em;
+  text-align: center;
+}
+
+[data-venue="drinks"] .rdo-venue__paper > h2 {
+  margin: 4px 0 12px;
+  color: var(--saloon-accent);
+  font-size: clamp(27px, 4vw, 49px);
+  line-height: 1.08;
+  text-align: center;
+}
+
+.rdo-saloon-bar__menu {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #9e7650 #edd2a5;
+  scrollbar-gutter: stable;
+  padding: 0 8px 5px 0;
+}
+
+.rdo-saloon-bar__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 9px 0;
+  border-block: 3px double var(--saloon-rule);
+}
+
+.rdo-saloon-bar__header p {
+  margin: 0;
+  font-size: .9rem;
+}
+
+.rdo-saloon-bar__header .rdo-saloon-bar__edition {
+  color: var(--saloon-accent);
+  font-weight: bold;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+
+.rdo-saloon-bar__header .rdo-venue__balance-pill {
+  color: #4a2d1b;
+  background: #b4804120;
+  border: 1px solid var(--saloon-rule);
+  padding: 5px 9px;
+  border-radius: 0;
+}
+
+.rdo-saloon-bar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 8px;
+}
+
+[data-venue="drinks"] .rdo-saloon-bar__filters > button,
+[data-venue="drinks"] .rdo-venue__paper > button {
+  margin: 0;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--saloon-ink);
+  border-color: var(--saloon-rule);
+  font-size: .9rem;
+}
+
+[data-venue="drinks"] .rdo-saloon-bar__filters > button:hover,
+[data-venue="drinks"] .rdo-venue__paper > button:hover {
+  background: #b480412e;
+}
+
+[data-venue="drinks"] .rdo-saloon-bar__filters > button[aria-pressed="true"] {
+  color: #fff5dc;
+  background: var(--saloon-accent);
+  border-color: var(--saloon-accent);
+}
+
+[data-venue="drinks"] .rdo-venue__paper :focus-visible {
+  outline: 2px solid var(--saloon-accent);
+  outline-offset: 2px;
+}
+
+[data-venue="drinks"] .rdo-venue__drinks-list {
+  display: block;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  margin: 0;
+}
+
+.rdo-saloon-bar__section h3 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 16px 0 2px;
+  color: var(--saloon-accent);
+  font-size: 1rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.rdo-saloon-bar__section h3::after {
+  content: '';
+  flex: 1;
+  border-block: 1px solid var(--saloon-rule);
+  height: 2px;
+}
+
+.rdo-saloon-bar__entries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+}
+
+[data-venue="drinks"] .rdo-venue__drink-card {
+  display: grid;
+  grid-template-columns: clamp(32px, 4vw, 48px) minmax(0, 1fr) minmax(0, 5.4rem);
+  align-items: start;
+  padding: 11px 0;
+  gap: 8px;
+  background: none;
+  border: 0;
+  border-bottom: 1px dotted var(--saloon-rule);
+  border-radius: 0;
+}
+
+.rdo-saloon-bar__bottle {
+  width: 100%;
+  height: 57px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px #482f2440);
+}
+
+[data-venue="drinks"] .rdo-venue__drink-title {
+  margin: 0 0 4px;
+  color: var(--saloon-ink);
+  font-size: 1.08rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+[data-venue="drinks"] .rdo-venue__drink-desc,
+[data-venue="drinks"] .rdo-venue__drink-effect {
+  margin: 0;
+  color: #50372a;
+  font-size: .84rem;
+  line-height: 1.4;
+}
+
+[data-venue="drinks"] .rdo-venue__drink-effect {
+  margin-top: 3px;
+  color: #674630;
+  font-size: .8rem;
+}
+
+.rdo-saloon-bar__order {
+  text-align: right;
+}
+
+[data-venue="drinks"] .rdo-venue__drink-price {
+  margin: 0 0 5px;
+  color: var(--saloon-accent);
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-venue="drinks"] .rdo-venue__order-btn {
+  background: var(--saloon-accent);
+  border-color: #542116;
+  color: #fff5dc;
+  margin: 0;
+  padding: 5px;
+  font-size: .82rem;
+  line-height: 1.15;
+}
+
+[data-venue="drinks"] .rdo-venue__order-btn:hover {
+  background: #853a29;
+}
+
+[data-venue="drinks"] .rdo-venue__order-btn:disabled {
+  opacity: 1;
+  background: #d0b38e;
+  border-color: var(--saloon-rule);
+  color: #563b2b;
+  cursor: default;
+}
+
+[data-venue="drinks"] [role="status"] {
+  margin: 9px 0 0;
+  color: var(--saloon-accent);
+  font-size: .9rem;
+  text-align: center;
+}
+
+[data-venue="drinks"] .rdo-venue__paper > button {
+  align-self: center;
+  margin-top: 8px;
+}
+
+.rdo-saloon-bar__scene {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: min(100%, 960px);
+  max-height: 100%;
+  padding: clamp(10px, 2vw, 20px);
+  background: #1d130d;
+  border: 4px double #ab8452;
+  box-shadow: 0 18px 54px #000b;
+  text-align: center;
+}
+
+.rdo-saloon-bar__scene h2 {
+  margin: 0;
+  color: #f4ddb0;
+  font-size: clamp(20px, 3vw, 32px);
+}
+
+.rdo-saloon-bar__video {
+  grid-area: 2 / 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  max-height: min(63vh, 530px);
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #100905;
+}
+
+.rdo-saloon-bar__loading {
+  grid-area: 2 / 1;
+  align-self: center;
+  margin: 0;
+  color: #f4ddb0;
+}
+
+.rdo-saloon-bar__scene > button {
+  margin: 0;
+}
+
+@media (max-width: 740px) {
+  .rdo-saloon-bar__entries {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 /* Cinema / Magic Lantern Theater Styles */
 .rdo-cinema__seats{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 16px}
@@ -97,13 +383,20 @@
 .rdo-guest-dialog__tonic-card {background:#15221f;border:1px solid #573a21;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:8px}
 
 /* Censorship Pixelated Overlay */
-.rdo-censorship-overlay {position:fixed;inset:0;z-index:10005;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;animation:rdo-fade-in .35s ease-out forwards}
-.rdo-censorship-mosaic {position:absolute;inset:0;backdrop-filter:blur(32px) contrast(1.6);background:repeating-linear-gradient(0deg,rgba(0,0,0,0.7) 0px,rgba(0,0,0,0.7) 12px,rgba(30,20,15,0.7) 12px,rgba(30,20,15,0.7) 24px);opacity:.95}
-.rdo-censorship-badge {position:relative;z-index:2;border:3px solid #d4af37;padding:18px 32px;background:rgba(18,12,10,0.92);color:#e8d4a2;font-family:Georgia,serif;font-size:20px;text-transform:uppercase;letter-spacing:2px;box-shadow:0 8px 32px rgba(0,0,0,0.9);text-align:center;border-radius:4px}
-.rdo-censorship-sub {font-size:13px;color:#c6b78d;margin-top:6px;display:block;letter-spacing:1px}
+.rdo-censorship-overlay {position:fixed;inset:0;z-index:10005;background:transparent;pointer-events:none;display:flex;align-items:center;justify-content:center;animation:rdo-fade-in .25s ease-out forwards}
+.rdo-censorship-mosaic {position:relative;width:360px;height:360px;border-radius:8px;backdrop-filter:blur(14px) contrast(200%) saturate(160%);background-color:rgba(200,160,110,0.12);background-image:repeating-linear-gradient(0deg,rgba(0,0,0,0.22) 0px 10px,transparent 10px 20px),repeating-linear-gradient(90deg,rgba(0,0,0,0.22) 0px 10px,transparent 10px 20px);box-shadow:0 8px 32px rgba(0,0,0,0.4),inset 0 0 20px rgba(0,0,0,0.25);border:2px dashed rgba(220,180,100,0.5);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:16px;animation:rdo-pixel-buzz .18s infinite linear}
+@keyframes rdo-pixel-buzz {
+  0% {background-position:0 0}
+  25% {background-position:4px 0}
+  50% {background-position:4px 4px}
+  75% {background-position:0 4px}
+  100% {background-position:0 0}
+}
+.rdo-censorship-badge {position:relative;z-index:2;border:1px solid rgba(212,175,55,0.7);padding:6px 14px;background:rgba(20,15,12,0.82);color:#e8d4a2;font-family:Georgia,serif;font-size:12px;text-transform:uppercase;letter-spacing:1.5px;box-shadow:0 4px 12px rgba(0,0,0,0.5);border-radius:3px}
+.rdo-censorship-sub {font-size:10px;color:#c6b78d;display:inline-block;margin-left:6px;opacity:.85}
 
 /* Ingame Screen Effects */
-.rdo-effect--drunk {filter:blur(2.2px) contrast(1.2) hue-rotate(18deg) !important;transition:filter .8s ease}
+.rdo-effect--drunk {filter:contrast(1.04) saturate(.92) !important;transition:filter .8s ease}
 .rdo-effect--psychedelic {animation:rdo-psychedelic-colors 4s infinite linear !important}
 @keyframes rdo-psychedelic-colors {
   0% {filter:saturate(2.5) hue-rotate(0deg);}
@@ -113,5 +406,206 @@
 .rdo-effect--invincible {box-shadow:inset 0 0 90px rgba(212,175,55,0.55) !important}
 .rdo-effect--slow {filter:sepia(0.3) saturate(0.85) !important}
 
+@keyframes rdo-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rdo-slide-in-left {
+  from { opacity: 0; transform: translateX(-30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes rdo-slide-in-right {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes rdo-wobble-drunk {
+  0% { transform: rotate(0deg) translate(0, 0); }
+  25% { transform: rotate(-2.5deg) translate(-4px, 2px); }
+  50% { transform: rotate(1.5deg) translate(3px, -2px); }
+  75% { transform: rotate(-1.5deg) translate(-2px, -1px); }
+  100% { transform: rotate(0deg) translate(0, 0); }
+}
 
 
+
+
+
+
+/* 3D Mazda Vehicle Driving HUD */
+.rdo-mazda-hud {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(18, 14, 12, 0.88);
+  border: 2px solid #b8860b;
+  border-radius: 6px;
+  padding: 10px 22px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  color: #f5ecd5;
+  font-family: Georgia, serif;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.7);
+  z-index: 1000;
+  pointer-events: none;
+}
+.rdo-mazda-hud__speed {
+  font-size: 26px;
+  font-weight: bold;
+  color: #e6c568;
+}
+.rdo-mazda-hud__speed small {
+  font-size: 11px;
+  color: #a89f81;
+}
+.rdo-mazda-hud__radio {
+  font-size: 13px;
+  color: #c4d8ba;
+  border-left: 1px solid rgba(255,255,255,0.2);
+  padding-left: 16px;
+  white-space: nowrap;
+}
+.rdo-mazda-hud__controls {
+  display: flex;
+  gap: 8px;
+  font-size: 11px;
+  color: #d1b88e;
+  border-left: 1px solid rgba(255,255,255,0.2);
+  padding-left: 16px;
+  white-space: nowrap;
+}
+.rdo-mazda-hud__controls span {
+  background: rgba(0,0,0,0.3);
+  padding: 3px 8px;
+  border-radius: 3px;
+}
+.rdo-mazda-hud__seats {
+  font-size: 12px;
+  color: #d8c9a6;
+  border-left: 1px solid rgba(255,255,255,0.2);
+  padding-left: 16px;
+  white-space: nowrap;
+}
+.rdo-mazda-hud__overload {
+  font-size: 12px;
+  font-weight: bold;
+  color: #ffb347;
+  border-left: 1px solid rgba(255,255,255,0.2);
+  padding-left: 16px;
+  white-space: nowrap;
+  text-shadow: 0 0 8px rgba(255, 140, 40, 0.6);
+}
+.rdo-mazda-escort-prompt {
+  position: fixed;
+  bottom: 132px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(18, 14, 11, 0.62);
+  border: 1px solid rgba(230, 197, 104, 0.35);
+  border-radius: 3px;
+  padding: 7px 16px;
+  color: #eadfc4;
+  font-family: Georgia, serif;
+  font-size: 13px;
+  letter-spacing: 0.2px;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+  z-index: 1001;
+  pointer-events: none;
+  animation: rdo-fade-in .35s ease-out;
+}
+.rdo-venue:is([data-venue="bartender-flirt"], [data-venue="sheriff-flirt"]) {
+  align-items: end;
+  background: transparent;
+  padding: 0 12px max(32px, env(safe-area-inset-bottom));
+}
+:has(> .rdo-venue:is([data-venue="bartender-flirt"], [data-venue="sheriff-flirt"])) > aside[data-interior] {
+  visibility: hidden;
+}
+.rdo-venue:is([data-venue="bartender-flirt"], [data-venue="sheriff-flirt"]) .rdo-venue__paper {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  gap: 5px 10px;
+  width: auto;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  text-align: center;
+}
+.rdo-venue:is([data-venue="bartender-flirt"], [data-venue="sheriff-flirt"]) .rdo-venue__paper > :is(small, h2) { display: none; }
+.rdo-venue:is([data-venue="bartender-flirt"], [data-venue="sheriff-flirt"]) [role="status"] {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin: 0 0 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: #140e0bdb;
+  color: #fff1d8;
+}
+
+.rdo-hotel-privacy {
+  position: absolute;
+  z-index: 32;
+  image-rendering: pixelated;
+  pointer-events: none;
+  filter: contrast(1.12) saturate(1.05);
+  transition: none;
+}
+
+.rdo-hotel-caption {
+  position: absolute;
+  z-index: 33;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(85vw, 42rem);
+  padding: .55rem .9rem;
+  color: #fff0d3;
+  background: #231b12;
+  text-align: center;
+  pointer-events: none;
+}
+
+.rdo-hotel-caption--shout {
+  font: 700 clamp(24px, 4.2vw, 38px)/1.15 Georgia, serif;
+  letter-spacing: .16em;
+  color: #ffe6a1;
+  background: #3a2312;
+  border: 1px solid #d4af37;
+  box-shadow: 0 6px 24px #000a;
+}
+
+.rdo-hotel-atm-notice {
+  position: absolute;
+  z-index: 5;
+  top: 4.25rem;
+  left: 50%;
+  max-width: calc(100% - 2rem);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: .55rem .9rem;
+  border: 1px solid #aa7b40;
+  border-radius: .25rem;
+  background: #25190fea;
+  color: #f4dfb1;
+  text-align: center;
+  pointer-events: none;
+}
+
+.rdo-dynamite-offer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+}
+
+.rdo-dynamite-offer img {
+  flex: none;
+  object-fit: contain;
+}

@@ -1,5 +1,6 @@
 import { VenueDialog, text } from './VenueDialog';
 import { WalletService, formatCoins } from '../economy/WalletService';
+import { BarAnimationController } from './BarAnimationController';
 
 export type DrinkCategory = 'Bier' | 'Wiskey' | 'Likör' | 'Schnaps' | 'Special';
 
@@ -226,101 +227,241 @@ export async function purchaseDrink(drinkId: string): Promise<{
   };
 }
 
+const DRINK_SECTIONS = [
+  ['Bier', 'Bier'],
+  ['Wiskey', 'Whiskey'],
+  ['Likör', 'Likör'],
+  ['Schnaps', 'Schnaps'],
+  ['Special', 'Spezialitäten']
+] as const;
+
 export class SaloonBar {
   private activeCategory: DrinkCategory | 'Alle' = 'Alle';
+  private dialog?: VenueDialog;
 
   constructor(private changed: () => void = () => {}) {}
 
-  open(parent: HTMLElement): VenueDialog {
-    const dialog = new VenueDialog(parent, 'Smithfield’s Bar');
+  open(parent: HTMLElement, location: 'smithfields' | 'keanes' = 'smithfields'): VenueDialog {
+    this.dialog?.close();
+    let stopServing: ((failed?: boolean) => void) | undefined;
+    let purchasing = false;
+    const dialog = new VenueDialog(parent, location === 'keanes' ? 'Getränkekarte · Keane’s Saloon' : 'Smithfield’s Bar', () => {
+      stopServing?.();
+      this.dialog = undefined;
+    });
+    this.dialog = dialog;
     dialog.panel.dataset.venue = 'drinks';
+    dialog.content.className = 'rdo-saloon-bar__menu';
+    const paper = dialog.content.parentElement;
+    if (!paper) return dialog;
+    const closeButton = dialog.status.nextElementSibling;
 
-    const render = () => {
-      dialog.content.replaceChildren();
+    const header = document.createElement('header');
+    header.className = 'rdo-saloon-bar__header';
+    dialog.content.append(header);
+    const introduction = document.createElement('div');
+    header.append(introduction);
+    const menuTitle = text('p', 'Getränkekarte', introduction);
+    menuTitle.className = 'rdo-saloon-bar__edition';
+    text('p', 'Vom kühlen Pils bis zur Spezialität des Hauses.', introduction);
+    const balance = text('p', '', header);
+    balance.className = 'rdo-venue__balance-pill';
 
-      const currentBalance = WalletService.getSyncBalance();
+    const filters = document.createElement('div');
+    filters.className = 'rdo-saloon-bar__filters';
+    filters.setAttribute('role', 'group');
+    filters.setAttribute('aria-label', 'Getränkekategorien');
+    dialog.content.append(filters);
+    const list = document.createElement('div');
+    list.className = 'rdo-venue__drinks-list';
+    dialog.content.append(list);
 
-      const headerBox = document.createElement('div');
-      headerBox.className = 'rdo-venue__bar-header';
-      dialog.content.append(headerBox);
-
-      const balPill = text('div', `💰 Dein Guthaben: ${formatCoins(currentBalance)} Coins`, headerBox);
-      balPill.className = 'rdo-venue__balance-pill';
-
-      text(
-        'p',
-        'Willkommen am Tresen von Smithfield’s Saloon! Hier gibt es echte Western-Klassiker und die Spezialitäten des Hauses.',
-        headerBox
-      );
-
-      const catRow = document.createElement('div');
-      catRow.className = 'rdo-venue__categories';
-      headerBox.append(catRow);
-
-      const categories: (DrinkCategory | 'Alle')[] = ['Alle', 'Bier', 'Wiskey', 'Likör', 'Schnaps', 'Special'];
-      for (const cat of categories) {
-        const count = cat === 'Alle' ? SALOON_DRINKS.length : SALOON_DRINKS.filter((d) => d.category === cat).length;
-        const btn = dialog.button(`${cat} (${count})`, () => {
-          this.activeCategory = cat;
-          render();
-        }, catRow);
-        if (this.activeCategory === cat) {
-          btn.classList.add('rdo-venue__category--active');
-        }
+    const sections = new Map<DrinkCategory, HTMLElement>();
+    const filterButtons = new Map<DrinkCategory | 'Alle', HTMLButtonElement>();
+    const orders: { drink: SaloonDrink; button: HTMLButtonElement }[] = [];
+    const applyFilter = () => {
+      for (const [category, section] of sections) {
+        section.hidden = this.activeCategory !== 'Alle' && this.activeCategory !== category;
       }
-
-      const list = document.createElement('div');
-      list.className = 'rdo-venue__drinks-list';
-      dialog.content.append(list);
-
-      const displayed = filterDrinks(this.activeCategory);
-      for (const drink of displayed) {
-        const card = document.createElement('div');
-        card.className = 'rdo-venue__drink-card';
-        list.append(card);
-
-        const cardHeader = document.createElement('div');
-        cardHeader.className = 'rdo-venue__drink-header';
-        card.append(cardHeader);
-
-        const title = text('strong', drink.name, cardHeader);
-        title.className = 'rdo-venue__drink-title';
-
-        const tag = text('span', drink.category, cardHeader);
-        tag.className = 'rdo-venue__drink-tag';
-
-        const price = text('span', `💰 ${drink.price} Coins`, cardHeader);
-        price.className = 'rdo-venue__drink-price';
-
-        const desc = text('p', drink.flavor, card);
-        desc.className = 'rdo-venue__drink-desc';
-
-        const effect = text('small', `⚡ Wirkung: ${drink.effect}`, card);
-        effect.className = 'rdo-venue__drink-effect';
-
-        const canAfford = currentBalance >= BigInt(drink.price);
-        const orderBtn = dialog.button(
-          canAfford ? `Bestellen (${drink.price} Coins)` : `Zu wenig Coins (${drink.price})`,
-          async () => {
-            const res = await purchaseDrink(drink.id);
-            if (res.success) {
-              this.changed();
-              dialog.status.textContent = `${res.message} [Wirkung: ${res.effect}]`;
-              render();
-            } else {
-              dialog.status.textContent = res.message;
-            }
-          },
-          card
-        );
-        orderBtn.disabled = !canAfford;
-        orderBtn.className = 'rdo-venue__order-btn';
+      for (const [category, button] of filterButtons) {
+        button.setAttribute('aria-pressed', String(this.activeCategory === category));
       }
     };
 
-    render();
+    for (const [category, label] of [['Alle', 'Alle'], ...DRINK_SECTIONS] as const) {
+      const button = dialog.button(label, () => {
+        this.activeCategory = category;
+        applyFilter();
+        refreshWallet();
+      }, filters);
+      filterButtons.set(category, button);
+    }
+
+    const refreshWallet = () => {
+      const currentBalance = WalletService.getSyncBalance();
+      balance.textContent = `Guthaben · ${formatCoins(currentBalance)} Coins`;
+      const serving = Boolean(stopServing);
+      if (closeButton instanceof HTMLButtonElement) closeButton.disabled = serving;
+      for (const button of filterButtons.values()) button.disabled = serving;
+      for (const { drink, button } of orders) {
+        const canAfford = currentBalance >= BigInt(drink.price);
+        button.disabled = purchasing || serving || !canAfford || Boolean(sections.get(drink.category)?.hidden);
+        button.textContent = canAfford ? 'Bestellen' : 'Zu wenig Coins';
+        button.setAttribute('aria-label', canAfford
+          ? `Bestellen · ${drink.name} für ${drink.price} Coins`
+          : `Zu wenig Coins · ${drink.name}`);
+      }
+    };
+
+    const serve = async (drink: SaloonDrink, orderButton: HTMLButtonElement) => {
+      if (purchasing || stopServing || !dialog.isOpen) return;
+      const scene = document.createElement('div');
+      scene.className = 'rdo-saloon-bar__scene';
+      text('h2', drink.name, scene);
+      const video = document.createElement('video');
+      video.className = 'rdo-saloon-bar__video';
+      video.setAttribute('aria-label', `${drink.name} wird serviert`);
+      video.muted = true;
+      video.playsInline = true;
+      scene.append(video);
+      const loading = text('p', 'Servierfilm wird geladen …', scene);
+      loading.className = 'rdo-saloon-bar__loading';
+      const skip = dialog.button('Bestellung abbrechen', () => finish(), scene);
+      const events = new AbortController();
+      let charged = false;
+      let playbackFailed = false;
+      let startupTimer: number | undefined;
+      const finish = (failed = false) => {
+        if (stopServing !== finish) return;
+        stopServing = undefined;
+        playbackFailed = failed;
+        window.clearTimeout(startupTimer);
+        events.abort();
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        scene.remove();
+        if (!dialog.isOpen) return;
+        paper.hidden = false;
+        if (failed) {
+          dialog.status.textContent = charged
+            ? 'Der Film wurde unterbrochen. Die Bestellung wurde bereits gebucht.'
+            : 'Der Servierfilm konnte nicht abgespielt werden. Es wurden keine Coins abgebucht.';
+        }
+        refreshWallet();
+        orderButton.focus();
+      };
+      const onPlaybackEvent = (event: Event) => {
+        try {
+          if (!event || !video.isConnected || stopServing !== finish) return;
+          finish(event.type === 'error');
+        } catch (error) {
+          console.error('Saloon video control failed.', error);
+        }
+      };
+      stopServing = finish;
+      video.addEventListener('ended', onPlaybackEvent, { signal: events.signal });
+      video.addEventListener('error', onPlaybackEvent, { signal: events.signal });
+      dialog.status.textContent = '';
+      refreshWallet();
+      paper.hidden = true;
+      dialog.panel.append(scene);
+      skip.focus();
+      video.src = BarAnimationController.getServingVideoUrl(drink.id);
+      startupTimer = window.setTimeout(() => finish(true), 10_000);
+      try {
+        await video.play();
+      } catch {
+        finish(true);
+        return;
+      }
+      if (stopServing !== finish || !dialog.isOpen) return;
+      window.clearTimeout(startupTimer);
+      loading.hidden = true;
+      purchasing = true;
+      try {
+        const result = await purchaseDrink(drink.id);
+        charged = result.success;
+        if (result.success) {
+          skip.textContent = 'Film überspringen';
+          if (dialog.isOpen) {
+            dialog.status.textContent = `${drink.name} bestellt · −${drink.price} Coins.${playbackFailed ? ' Der Film wurde unterbrochen.' : ''}`;
+          }
+          this.changed();
+        } else {
+          finish();
+          if (dialog.isOpen) dialog.status.textContent = result.message;
+        }
+      } finally {
+        purchasing = false;
+        if (dialog.isOpen) {
+          refreshWallet();
+          if (!stopServing) orderButton.focus();
+        }
+      }
+    };
+
+    for (const [category, label] of DRINK_SECTIONS) {
+      const section = document.createElement('section');
+      section.className = 'rdo-saloon-bar__section';
+      sections.set(category, section);
+      list.append(section);
+      text('h3', label, section);
+      const entries = document.createElement('div');
+      entries.className = 'rdo-saloon-bar__entries';
+      section.append(entries);
+
+      for (const drink of filterDrinks(category)) {
+        const card = document.createElement('article');
+        card.className = 'rdo-venue__drink-card';
+        card.dataset.drinkId = drink.id;
+        entries.append(card);
+        const bottle = document.createElement('img');
+        bottle.className = 'rdo-saloon-bar__bottle';
+        bottle.alt = '';
+        bottle.loading = 'lazy';
+        dialog.listen(bottle, 'error', () => { bottle.style.visibility = 'hidden'; });
+        bottle.src = BarAnimationController.getServingConfig(drink.id).bottleThumb;
+        card.append(bottle);
+        const info = document.createElement('div');
+        card.append(info);
+        text('h4', drink.name, info).className = 'rdo-venue__drink-title';
+        text('p', drink.flavor, info).className = 'rdo-venue__drink-desc';
+        text('p', drink.effect, info).className = 'rdo-venue__drink-effect';
+        const action = document.createElement('div');
+        action.className = 'rdo-saloon-bar__order';
+        card.append(action);
+        text('p', `${drink.price} Coins`, action).className = 'rdo-venue__drink-price';
+        const button = dialog.button('Bestellen', async () => {
+          if (location === 'smithfields') return serve(drink, button);
+          if (purchasing || !dialog.isOpen) return;
+          purchasing = true;
+          refreshWallet();
+          try {
+            const result = await purchaseDrink(drink.id);
+            if (result.success) this.changed();
+            if (dialog.isOpen) dialog.status.textContent = result.success
+              ? `Die Bedienung serviert dir ${drink.name} · −${drink.price} Coins.`
+              : result.message;
+          } finally {
+            purchasing = false;
+            if (dialog.isOpen) {
+              refreshWallet();
+              button.focus();
+            }
+          }
+        }, action);
+        button.className = 'rdo-venue__order-btn';
+        orders.push({ drink, button });
+      }
+    }
+
+    applyFilter();
+    refreshWallet();
     return dialog;
   }
 
-  dispose() {}
+  dispose() {
+    this.dialog?.close();
+  }
 }
