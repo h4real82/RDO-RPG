@@ -2,10 +2,13 @@ import type { AnimationClip } from 'three';
 
 const GAIT_NAMES = new Set(['walk', 'trot', 'canter', 'gallop']);
 
-/** Only select clips whose names identify an actual horse gait. */
-export function selectHorseGaitClip(clips: AnimationClip[]): AnimationClip | undefined {
-  return clips.find((clip) => {
-    const name = clip.name.toLowerCase().replace(/[^a-z]+/g, ' ').trim();
-    return name.split(' ').some((part) => GAIT_NAMES.has(part));
-  });
+/** Select a named gait, preferring the requested gait when several are present. */
+export function selectHorseGaitClip(clips: AnimationClip[], preferred: string = 'gallop'): AnimationClip | undefined {
+  const named = clips.map((clip) => ({ clip, gait: gaitName(clip.name) })).filter((entry) => entry.gait);
+  return named.find((entry) => entry.gait === preferred.toLowerCase())?.clip ?? named[0]?.clip;
+}
+
+function gaitName(name: string): string | undefined {
+  const parts = name.toLowerCase().replace(/[^a-z]+/g, ' ').trim().split(' ');
+  return parts.find((part) => GAIT_NAMES.has(part));
 }

@@ -12,6 +12,13 @@ describe('selectHorseGaitClip', () => {
     expect(selectHorseGaitClip([clip('Animation 0'), gallop])).toBe(gallop);
   });
 
+  it('prefers the requested gait when multiple named gaits exist', () => {
+    const walk = clip('Horse_Walk');
+    const gallop = clip('Horse_Gallop');
+    expect(selectHorseGaitClip([walk, gallop])).toBe(gallop);
+    expect(selectHorseGaitClip([gallop, walk], 'walk')).toBe(walk);
+  });
+
   it('does not treat generic or unrelated clips as horse gait animations', () => {
     expect(selectHorseGaitClip([clip('Animation 0'), clip('Idle'), clip('Run')])).toBeUndefined();
   });
