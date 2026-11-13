@@ -711,7 +711,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     const context=spatial.current;
     if(context.mode==='indoor'){const current=nearbyAction();return current?{id:'authored-'+current.building.id+'-'+current.action.id,name:lobbySeatLabel(current.action.kind,current.action.label)??current.action.id,
       category:'building-action',position:current.hint.position,radius:current.action.radius!}:undefined;}
-    const reading = mapCompletion.cemeteryReading;
+    const reading = (mapCompletion as { cemeteryReading?: RuntimePoi }).cemeteryReading;
+    if (!reading) return pois.filter(p=>isOutdoorPoi(p,indoorPlacements)).find((poi)=>Math.hypot(player.position.x-poi.position.x,player.position.z-poi.position.z)<=poi.radius);
     const atReading = Math.hypot(player.position.x - reading.position.x, player.position.z - reading.position.z) <= reading.radius
       && Math.abs(player.position.y - reading.position.y) <= 0.6;
     if (atReading && !collision.blocksTransition(player.position, reading.position)) return reading;
@@ -1162,9 +1163,11 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     if(rect.width<=0 || rect.height<=0)return {message:'Die Weltansicht ist noch nicht bereit.'};
     const ray=new Raycaster();cameraController.setScreenRay(ray,new Vector2((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2));
     let entryRoute:ReturnType<typeof planEntryRoute>;
-    const entrance=pickEntrance(ray,player.position,buildings.playable,point=>traversal.resolve(player.position,{...point}),layout=>{
-      entryRoute=planEntryRoute(layout,player.position,(x,z,y)=>ground.heightAt(x,z,y),(from,to)=>traversal.resolve(from,to));return Boolean(entryRoute);
-    });
+    const entrance=pickEntrance(ray,player.position,buildings.playable,point=>traversal.resolve(player.position,{...point}));
+    if (entrance) {
+      const floor = buildings.playable.flatMap(candidate => candidate.floors).find(candidate => candidate.layout.entries?.some(entry => entry.id === entrance.id));
+      if (floor) entryRoute=planEntryRoute(floor.layout,player.position,(x,z,y)=>ground.heightAt(x,z,y),(from,to)=>traversal.resolve(from,to));
+    }
     if(entrance){const context=spatial.current,route=context.mode==='indoor'&&context.floor?planExitRoute(context.floor.layout,player.position,(x,z,y)=>ground.heightAt(x,z,y),(from,to)=>traversal.resolve(from,to)):entryRoute;return {point:entrance,...(route?{route}:{}),message:route?'Der Weg führt über den Gebäudezugang.':'Der Eingang ist frei.'};}
     const segmentLength = 30;
     let message='Dort ist kein erreichbarer Boden sichtbar.';
