@@ -1862,3 +1862,8 @@ These decisions select the current active checkout as the destination; they do n
 | `??` | `tools/sync_textures_to_client.py` |
 | `??` | `tools/test_player_model_variants.py` |
 | `??` | `tools/validate_content_catalogs.py` |
+
+## Latest isolated checkpoint · 2026-11-13
+
+- Refresh point: HEAD `e05062d21beea552df9a3e5a7f184d44aa3cf135`; `git status --porcelain -uall` reports 702 paths. This is a fresh count only; each remaining path's origin and intended destination are still unverified.
+- No source changes were made. This entry only records the current checkout boundary; it does not resolve provenance or satisfy the remaining group decisions.
