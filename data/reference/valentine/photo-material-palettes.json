@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "provenance": "authored-gameplay",
+  "note": "Photo-guided PBR albedo multiplication on runtime copies. This is not reconstruction of RDR's two-layer/tint-palette equation. Original textures, UVs, geometry and material source status remain preserved. Barn palettes exclude roofs and decals; porch corrections target explicit slots.",
+  "references": ["docs/TEMP/User-Intake/Investigation/18-10-26/P3/RDR2_BG3GP1L6yP.jpg", "docs/TEMP/User-Intake/Investigation/18-10-26/P3/RDR2_BXN7KuLD87.jpg"],
+  "porchAdjustments": [
+    {"asset": "models/valentine/val_genstore_ext.glb", "material": "shader_12_0xa477380d", "texture": "val_be_wood06_ab", "linearGain": [5.2, 4.5, 3.4]},
+    {"asset": "models/valentine/val_genstore_dcl.glb", "material": "shader_4_0xe0b4c573", "texture": "val_dr_mud_floor_1_abal", "opacity": 0.3},
+    {"asset": "models/valentine/val_03_saloon_ext.glb", "material": "shader_13_0xa477380d", "texture": "val_be_wood01b_ab", "linearGain": [5.4, 3.9, 2.6]}
+  ],
+  "palettes": [
+    {"asset": "models/valentine/val_01_aucyard_barn.glb", "color": "#b65b46"},
+    {"asset": "models/valentine/val_01_aucbarns_barn2.glb", "color": "#b65b46"},
+    {"asset": "models/valentine/val_01_aucbarns_barn3.glb", "color": "#b65b46"}
+  ]
+}

@@ -16,6 +16,16 @@ export const PLAYER_SPRINT_SPEED = 270; // px/sec (full sprint with Shift)
 export const PLAYER_COLLISION_RADIUS = 7; // Small boot-level ground collision radius (px)
 export const PLAYER_FEET_OFFSET_Y = 18; // Offset from sprite center to ground boots level (px)
 
+export enum SessionRole {
+  HOST = 'host',
+  MODERATOR = 'moderator',
+  MEMBER = 'member'
+}
+
+export const MAX_CHAT_MESSAGE_LENGTH = 250;
+export const CHAT_RATE_LIMIT_WINDOW_MS = 5000;
+export const CHAT_RATE_LIMIT_MAX_MESSAGES = 5;
+
 export enum GaitMode {
   WALK = 'walk',
   JOG = 'jog',
@@ -54,7 +64,22 @@ export enum RoomMessage {
   PING = 'ping',
   PONG = 'pong',
   SET_TIME_OF_DAY = 'set_time_of_day',
-  SET_WEATHER = 'set_weather'
+  SET_WEATHER = 'set_weather',
+  PROMOTE_MODERATOR = 'promote_moderator',
+  DEMOTE_MODERATOR = 'demote_moderator',
+  TRANSFER_HOST = 'transfer_host',
+  KICK_PLAYER = 'kick_player',
+  MUTE_PLAYER = 'mute_player',
+  UNMUTE_PLAYER = 'unmute_player',
+  REPORT_PLAYER = 'report_player',
+  DELETE_CHAT_MESSAGE = 'delete_chat_message',
+  CHAT_ERROR = 'chat_error',
+  CHAT_DELETED = 'chat_deleted',
+  MODERATION_ACTION = 'moderation_action',
+  SESSION_ROLE_CHANGED = 'session_role_changed',
+  LOCK_SESSION = 'lock_session',
+  UNLOCK_SESSION = 'unlock_session',
+  SET_CAPACITY = 'set_capacity'
 }
 
 export enum ItemType {
