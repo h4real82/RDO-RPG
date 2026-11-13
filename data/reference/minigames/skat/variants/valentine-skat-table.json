@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "valentine-skat-table",
+  "gameId": "skat",
+  "name": "Valentine Skat v1 Stammtisch",
+  "playerCount": {
+    "min": 3,
+    "max": 3
+  },
+  "rulesVersion": "valentine-skat-v1"
+}
+

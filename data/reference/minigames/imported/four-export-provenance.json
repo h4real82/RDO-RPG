@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "sourceOwner": "User supplied Gemini HTML exports",
+  "originalFilesModified": false,
+  "generatedBy": "scripts/prepare-gemini-minigames.mjs",
+  "games": [
+    {
+      "id": "archery",
+      "sourcePath": "D:\\Projects\\RDO-RPG\\docs\\TEMP\\User-Intake\\Mini Game\\Valentine Archery\\red_dead_archery_outlaw_duel.html",
+      "sourceSha256": "8e8a5891607c6d691155ecbbe535befa3b982dd8a2c463e8b0720b0051e4fa57",
+      "sourceBytes": 99130,
+      "output": "apps/client/public/minigames/gemini/archery.html",
+      "runtimeSha256": "8df32e51d13992854020675dc8205e93c7c229f56dad6761f23205d0bdf52e2e",
+      "runtimeBytes": 100783,
+      "retained": "Original game content, procedural scenes, physics, rules, UI, menus and audio synthesis.",
+      "integrationChanges": [
+        "Local dependencies",
+        "Guarded event dispatch and null targets",
+        "Iframe Escape close protocol",
+        "Arrow orientation fix: original -Z cone tip aligned with flight velocity by reversing the +Z lookAt target"
+      ],
+      "economy": "Standalone export practice currency and progression; no project wallet or multiplayer authority."
+    },
+    {
+      "id": "blackjack",
+      "sourcePath": "D:\\Projects\\RDO-RPG\\docs\\TEMP\\User-Intake\\Mini Game\\Valentine Blackjack\\red_dead_blackjack_1899_valentine_saloon_edition.html",
+      "sourceSha256": "ce7637c0803632da206e1ce08374a104ade78ab20aa71c0127d5762d9d9ec4a1",
+      "sourceBytes": 112262,
+      "output": "apps/client/public/minigames/gemini/blackjack.html",
+      "runtimeSha256": "f2cd4ed7fbaf944143d44c37caa1c6216d87f36cef491607e53027e981389fec",
+      "runtimeBytes": 113998,
+      "retained": "Original game content, procedural scenes, physics, rules, UI, menus and audio synthesis.",
+      "integrationChanges": [
+        "Local dependencies",
+        "Guarded event dispatch and null targets",
+        "Iframe Escape close protocol"
+      ],
+      "economy": "Standalone export practice currency and progression; no project wallet or multiplayer authority."
+    },
+    {
+      "id": "boxing",
+      "sourcePath": "D:\\Projects\\RDO-RPG\\docs\\TEMP\\User-Intake\\Mini Game\\Valentine Boxing\\outlaw_brawlers_rdr2_edition.html",
+      "sourceSha256": "c47f21fcf2af98b6c1c9ca236118ade886cf8da450c27e212123d4bb880d818e",
+      "sourceBytes": 144491,
+      "output": "apps/client/public/minigames/gemini/boxing.html",
+      "runtimeSha256": "9906940f1aa24f411ddcdde0674a198e37c834c3b4c76518ebf0a2655573797c",
+      "runtimeBytes": 151643,
+      "retained": "Original game content, procedural scenes, physics, rules, UI, menus and audio synthesis.",
+      "integrationChanges": [
+        "Local dependencies",
+        "Guarded event dispatch and null targets",
+        "Iframe Escape close protocol"
+      ],
+      "economy": "Standalone export practice currency and progression; no project wallet or multiplayer authority."
+    },
+    {
+      "id": "duel",
+      "sourcePath": "D:\\Projects\\RDO-RPG\\docs\\TEMP\\User-Intake\\Mini Game\\Valentine Duell\\red_dead_duel_1899_artillery_outlaws.html",
+      "sourceSha256": "bef9a108f08845f84509595d2ba0b6362f41f8fe55f2330e4d0dc116eb270a3d",
+      "sourceBytes": 101150,
+      "output": "apps/client/public/minigames/gemini/duel.html",
+      "runtimeSha256": "9552de07935c36e970c9cfd7a4487f40d7bdc49101a0fa27aa5e6ac21ee84b57",
+      "runtimeBytes": 102676,
+      "retained": "Original game content, procedural scenes, physics, rules, UI, menus and audio synthesis.",
+      "integrationChanges": [
+        "Local dependencies",
+        "Guarded event dispatch and null targets",
+        "Iframe Escape close protocol"
+      ],
+      "economy": "Standalone export practice currency and progression; no project wallet or multiplayer authority."
+    }
+  ]
+}

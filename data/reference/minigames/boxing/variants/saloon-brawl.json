@@ -2,6 +2,9 @@
   "schemaVersion": 1,
   "id": "saloon-brawl",
   "gameId": "boxing",
-  "rulesVersion": "valentine-boxing-v1",
-  "status": "runtime-loaded"
+  "rulesVersion": "gemini-outlaw-brawlers-2026-10-28",
+  "status": "runtime-loaded",
+  "runtimeExport": "/minigames/gemini/boxing.html",
+  "practiceOnly": true,
+  "rulesSource": "Original HTML runtime; its character, league and upgrade rules stay in the export. Existing world action variant identity is preserved."
 }

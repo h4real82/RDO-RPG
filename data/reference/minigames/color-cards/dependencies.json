@@ -1,0 +1,24 @@
+{
+  "generatedAt": "2026-10-29",
+  "assets": [
+    {
+      "reusedFrom": "vendor/fonts-duel.css",
+      "sha256": "8776dfd11d7aa0516b403d8c2d662e3435f721627f2f9e1713c3848743aede37"
+    },
+    {
+      "reusedFrom": "vendor/fonts-blackjack.css",
+      "sha256": "953991b1ec764a87f15bf2e8ace5330f0849dbc5a07735ffb5fb606b493aeb72"
+    },
+    {
+      "output": "vendor/fonts-uno.css",
+      "sha256": "1ad9223e3cc98fe6d3ef3afd3198a19082b3dd73a906b828b1e0c41a587646d7",
+      "bytes": 551001
+    }
+  ],
+  "three": "Existing local vendor/three-r128.min.js; unchanged",
+  "tailwind": {
+    "version": "3.4.17",
+    "output": "vendor/tailwind-uno.css",
+    "command": "npx --yes tailwindcss@3.4.17 --input data/reference/minigames/imported/tailwind-input.css --content \"D:/Projects/RDO-RPG/docs/TEMP/User-Intake/Mini Game/Valentine UNO/*.html\" --output apps/client/public/minigames/gemini/vendor/tailwind-uno.css --minify"
+  }
+}

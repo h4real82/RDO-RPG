@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "sourceOwner": "User supplied Gemini HTML exports",
+  "originalFilesModified": false,
+  "generatedBy": "scripts/prepare-gemini-minigames.mjs",
+  "games": [
+    {
+      "id": "uno",
+      "sourcePath": "D:\\Projects\\RDO-RPG\\docs\\TEMP\\User-Intake\\Mini Game\\Valentine UNO\\outlaw_uno_3d_rdr2_western_edition.html",
+      "sourceSha256": "cfa90705acaad75be5aecd3d3075aee2e3566ffbedcdbb1fcc6596393052ef04",
+      "sourceBytes": 104777,
+      "output": "apps/client/public/minigames/gemini/uno.html",
+      "runtimeSha256": "8450534c5c14ff71e7fd3c348d54188a50ae1864aa5c6a9ac2adb2710d4307bf",
+      "runtimeBytes": 107244,
+      "retained": "Original game content, procedural scenes, physics, rules, UI, menus and audio synthesis.",
+      "integrationChanges": [
+        "Local dependencies",
+        "Guarded event dispatch and null targets",
+        "Iframe Escape close protocol"
+      ],
+      "economy": "Standalone export practice currency and progression; no project wallet or multiplayer authority."
+    }
+  ]
+}

@@ -1,0 +1,286 @@
+.skat-container {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at center, #1b382b 0%, #0d1e16 80%, #08120d 100%);
+  color: #f2e9dc;
+  font-family: 'Cinzel', 'Georgia', serif;
+  user-select: none;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.skat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  background: rgba(10, 20, 15, 0.85);
+  border-bottom: 2px solid #c8a35e;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  z-index: 10;
+}
+
+.skat-title-wrap h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: #c8a35e;
+  letter-spacing: 1px;
+}
+
+.skat-status-pill {
+  font-size: 0.85rem;
+  color: #9cb5a6;
+  margin-top: 4px;
+}
+
+.skat-header-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.skat-btn {
+  background: linear-gradient(180deg, #3a2a1a 0%, #20150b 100%);
+  color: #f2e9dc;
+  border: 1px solid #c8a35e;
+  padding: 8px 16px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.15s ease-in-out;
+}
+
+.skat-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #5a4228 0%, #301f11 100%);
+  border-color: #ffd875;
+  box-shadow: 0 0 8px rgba(200, 163, 94, 0.4);
+}
+
+.skat-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  border-color: #555;
+}
+
+.skat-btn-primary {
+  background: linear-gradient(180deg, #7c221a 0%, #4a130f 100%);
+  border-color: #ff9d85;
+}
+
+.skat-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #992c22 0%, #611813 100%);
+  border-color: #ffd2c8;
+}
+
+.skat-table-felt {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+}
+
+.skat-opponents-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 40px;
+}
+
+.skat-seat {
+  background: rgba(12, 28, 20, 0.7);
+  border: 1px solid #4a6354;
+  border-radius: 8px;
+  padding: 10px 16px;
+  min-width: 140px;
+  text-align: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+}
+
+.skat-seat.active {
+  border-color: #ffd875;
+  box-shadow: 0 0 12px rgba(255, 216, 117, 0.5);
+}
+
+.skat-seat-name {
+  font-weight: bold;
+  font-size: 1rem;
+  color: #f2e9dc;
+}
+
+.skat-seat-role {
+  font-size: 0.75rem;
+  color: #c8a35e;
+  margin-top: 2px;
+}
+
+.skat-seat-cards {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: #9cb5a6;
+}
+
+.skat-center-table {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 260px;
+}
+
+.skat-trick-area {
+  display: flex;
+  gap: 16px;
+  min-height: 110px;
+  align-items: center;
+  justify-content: center;
+}
+
+.skat-played-card-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.skat-card-owner-label {
+  font-size: 0.75rem;
+  color: #9cb5a6;
+}
+
+.skat-card {
+  width: 65px;
+  height: 95px;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px;
+  box-sizing: border-box;
+  font-weight: bold;
+  font-size: 1rem;
+  cursor: default;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.skat-card.red {
+  color: #b51a1a;
+}
+
+.skat-card.black {
+  color: #1a1a1a;
+}
+
+.skat-card.clickable {
+  cursor: pointer;
+}
+
+.skat-card.clickable:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 8px 16px rgba(255, 216, 117, 0.6);
+}
+
+.skat-card.disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  filter: grayscale(80%);
+}
+
+.skat-card.selected {
+  outline: 3px solid #ffd875;
+  transform: translateY(-10px);
+}
+
+.skat-card-corner {
+  line-height: 1;
+}
+
+.skat-card-suit-large {
+  font-size: 1.8rem;
+  align-self: center;
+  line-height: 1;
+}
+
+.skat-action-prompt {
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid #c8a35e;
+  border-radius: 6px;
+  padding: 10px 20px;
+  text-align: center;
+  max-width: 440px;
+}
+
+.skat-action-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.skat-human-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.skat-human-hand {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: nowrap;
+}
+
+.skat-modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.skat-modal-box {
+  background: #14211a;
+  border: 2px solid #c8a35e;
+  border-radius: 8px;
+  padding: 24px;
+  max-width: 600px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+  color: #f2e9dc;
+}
+
+.skat-modal-box h3 {
+  color: #ffd875;
+  margin-top: 0;
+}
+
+.skat-modal-box p, .skat-modal-box ul {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #d6e2db;
+}
+
+.skat-modal-box ul {
+  padding-left: 20px;
+}
+
+.skat-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+

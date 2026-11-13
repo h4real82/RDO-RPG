@@ -1,15 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "blackjack",
-  "name": "Blackjack",
-  "implementationStatus": "runtime-connected-with-coins",
-  "rulesVersion": "valentine-blackjack-v1",
+  "name": "Red Dead Blackjack 1899 · Valentine Saloon",
+  "implementationStatus": "runtime-connected-isolated-practice",
+  "rulesVersion": "gemini-valentine-blackjack-2026-10-28",
   "implementedModes": [
     "local-practice"
   ],
-  "plannedModes": [
-    "private-session"
-  ],
+  "plannedModes": [],
   "runtimeRegistryWired": true,
   "variants": [
     {
@@ -26,5 +24,8 @@
     "closed",
     "error"
   ],
-  "notes": "Classic Saloon Blackjack against Dealer Doc Holliday; wagers player Coins via WalletService with authentic Hit, Stand, Double Down, and 3:2 Blackjack payouts."
+  "runtimeModule": "apps/client/src/game/minigames/blackjack/definition.ts",
+  "sourceManifest": "../imported/four-export-provenance.json",
+  "economy": "Export-owned resettable practice bankroll only; no project wallet, reserved Coin wager or project payout.",
+  "notes": "Preserved user HTML 3D table with its original shoe, dealer rules, Hit, Stand, Double Down, Split, insurance and strategy display. Exact rules and practice payouts are owned by the HTML runtime; the former TypeScript Coin-wager adapter is not active."
 }

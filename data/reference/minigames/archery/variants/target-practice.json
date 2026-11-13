@@ -2,15 +2,9 @@
   "schemaVersion": 1,
   "id": "target-practice",
   "gameId": "archery",
-  "rulesVersion": "valentine-archery-v1",
+  "rulesVersion": "gemini-archery-outlaw-duel-2026-10-28",
   "status": "runtime-loaded",
-  "entryFee": 25,
-  "totalArrows": 10,
-  "targetDistance": 30,
-  "goldMinScore": 90,
-  "silverMinScore": 75,
-  "bronzeMinScore": 50,
-  "goldPayout": 120,
-  "silverPayout": 60,
-  "bronzePayout": 35
+  "runtimeExport": "/minigames/gemini/archery.html",
+  "practiceOnly": true,
+  "rulesSource": "Original HTML runtime. This stable variant ID keeps existing world action bindings; it no longer configures a target tournament or project Coin prizes."
 }

@@ -1,4 +1,6 @@
+// @vitest-environment happy-dom
 import { describe, it, expect, beforeEach } from 'vitest';
+import { create } from './definition';
 import {
   drinkRound,
   calculateInputDistortionLag,
@@ -149,3 +151,32 @@ describe('Wettsaufen Coin Wagering & Settlement (H4R-90 & H4R-88)', () => {
   });
 });
 
+describe('Wettsaufen UI & Authentic Assets Integration (H4R-134)', () => {
+  beforeEach(() => {
+    const profile = createDefaultGuestProfile();
+    profile.coins = '1000';
+    LocalAccountStore.saveProfile(profile);
+    WalletService.setActiveProfile(null, false);
+  });
+
+  it('opens the duel with a persistent stage and both standfestigkeit meters', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+
+    const minigame = create(root, DEFAULT_WETTSAUFEN_VARIANT, { id: 'saloon', name: 'Saloon' } as any);
+    minigame.open();
+    expect(minigame.isOpen).toBe(true);
+
+    const textContent = root.textContent || '';
+    expect(textContent).toContain('Duell fordern');
+    expect(textContent).toContain('Thekengedeck');
+
+    expect(root.querySelector('.rdo-wettsaufen__view')).toBeTruthy();
+    expect(root.querySelectorAll('progress')).toHaveLength(2);
+    expect(root.querySelectorAll('.rdo-wettsaufen__fighter-line span')[0]?.textContent).toBe('0.00 ‰');
+
+    minigame.dispose();
+    expect(minigame.isOpen).toBe(false);
+    root.remove();
+  });
+});

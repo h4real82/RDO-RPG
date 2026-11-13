@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+
 import {expect,it,vi} from 'vitest';
 import {MinigameHost} from './MinigameHost';
 const parent={isConnected:true} as HTMLElement;
@@ -21,3 +23,27 @@ it('reports unavailable games and lazy module failures through a safe host error
   const failed=new MinigameHost(parent,{resolve:()=>({variant:{},load:async()=>{throw new Error('Offline');}})},e=>errors.push(e));
   await failed.open('darts','v',venue);expect(failed.state).toBe('error');expect(errors).toContain('Offline');
 });
+it('expands the window layout while a game is open and restores it afterwards',async()=>{
+  const game={isOpen:false,open:vi.fn(function(){game.isOpen=true;}),dispose:vi.fn()};
+  const host=new MinigameHost(parent,{resolve:()=>({variant:{},load:async()=>({create:()=>game})})},()=>undefined);
+  expect(document.documentElement.classList.contains('rdo-minigame-active')).toBe(false);
+  await host.open('darts','v',venue);
+  expect(document.documentElement.classList.contains('rdo-minigame-active')).toBe(true);
+  host.close();
+  expect(document.documentElement.classList.contains('rdo-minigame-active')).toBe(false);
+});
+
+it('restores the viewport when the game closes itself from its own UI', async () => {
+  const game = { isOpen: true, open: vi.fn(), dispose: vi.fn() };
+  const host = new MinigameHost(parent, {
+    resolve: () => ({ variant: {}, load: async () => ({ create: () => game }) })
+  }, () => undefined);
+  try {
+    await host.open('blackjack', 'v', venue);
+    expect(document.documentElement.classList.contains('rdo-minigame-active')).toBe(true);
+    game.isOpen = false;
+    expect(host.isOpen).toBe(false);
+    expect(document.documentElement.classList.contains('rdo-minigame-active')).toBe(false);
+  } finally { host.dispose(); }
+});
+

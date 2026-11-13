@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mini-golf",
   "name": "Valentine Cross Golf",
-  "implementationStatus": "local-prototype",
+  "implementationStatus": "runtime-connected-local-practice",
   "rulesVersion": "valentine-mini-golf-v1",
   "implementedModes": [
     "local-practice"
@@ -26,6 +26,6 @@
     "closed",
     "error"
   ],
-  "notes": "Valentine cross country golf arcade with clubs and obstacle terrain.",
+  "notes": "User Gemini export shot/input/UI mechanics on the project Valentine map, 19 image-traced holes, independent practice. Par4 provisional.",
   "runtimeModule": "apps/client/src/game/minigames/mini-golf/definition.ts"
 }

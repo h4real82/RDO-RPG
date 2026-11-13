@@ -3,6 +3,7 @@
 .rdo-race__stage{position:relative;height:min(60vh,620px);min-height:260px;overflow:hidden;background:#9caeae;border:1px solid #796743}
 .rdo-race__viewport{position:absolute;inset:0}.rdo-race__viewport canvas{display:block;width:100%;height:100%}
 .rdo-race__hud,.rdo-race__notice{position:absolute;top:12px;left:12px;padding:7px 12px;background:#181b16df;border:1px solid #92764c;color:#f2e3bf;font-size:15px;pointer-events:none}.rdo-race__notice{top:54px;font-size:13px;border:0}
+.rdo-race__rank-change{position:absolute;top:13%;left:50%;transform:translateX(-50%);padding:8px 18px;color:#fff0c2;background:#26231cdd;border-bottom:2px solid #c7a566;font-weight:bold;letter-spacing:.04em;text-align:center;pointer-events:none}.rdo-race__rank-change[hidden]{display:none}
 .rdo-race__count{position:absolute;inset:25% 15%;display:grid;place-items:center;color:#fff0c2;font-size:clamp(52px,10vw,120px);text-shadow:0 4px 16px #000;pointer-events:none}
 .rdo-race__result{position:absolute;inset:25% 15%;padding:24px;align-content:center;background:#171b17ed;border:1px solid #b69b62;text-align:center;font-size:clamp(20px,3vw,36px);color:#f8e4af}.rdo-race__result[hidden]{display:none}
 .rdo-race__map{position:absolute;top:12px;right:12px;background:#171b17bb;border:1px solid #756542;width:120px;height:128px;pointer-events:none}

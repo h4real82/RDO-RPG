@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "valentine-maexchen-practice",
+  "gameId": "maexchen",
+  "name": "Valentine Mäxchen v1 Übungsrunde",
+  "playerCount": {
+    "min": 2,
+    "max": 6
+  },
+  "startingLives": 3,
+  "rulesVersion": "valentine-maexchen-v1",
+  "guide": {
+    "rulesVersion": "valentine-maexchen-v1",
+    "image": "/runtime/valentine/frontier-ui/guide-maexchen-table.jpg",
+    "spot": "Am Würfeltisch",
+    "rule": "Würfle verdeckt und sage einen höheren Wurf an. Du darfst bluffen. 21 schlägt jeden Pasch.",
+    "controls": "Wähle „Glauben & Würfeln“ oder „Anzweifeln“. Nach dem Würfeln wählst und bestätigst du deine Ansage."
+  }
+}

@@ -3,5 +3,12 @@
   "id": "western-uno",
   "gameId": "color-cards",
   "rulesVersion": "valentine-color-cards-v1",
-  "status": "runtime-loaded"
+  "status": "runtime-loaded",
+  "guide": {
+    "rulesVersion": "valentine-color-cards-v1",
+    "image": "/runtime/valentine/frontier-ui/guide-uno-table.jpg",
+    "spot": "Am Kartentisch",
+    "rule": "Lege passend nach Farbe, Zahl oder Symbol ab. Wer zuerst alle Karten loswird, gewinnt.",
+    "controls": "Klicke eine passende Karte oder „Karte ziehen“. Bei nur noch einer Karte drückst du „Letzte Karte!“."
+  }
 }

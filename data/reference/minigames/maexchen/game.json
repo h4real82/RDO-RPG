@@ -2,14 +2,21 @@
   "schemaVersion": 1,
   "id": "maexchen",
   "name": "Mäxchen",
-  "implementationStatus": "planned",
-  "rulesVersion": null,
-  "implementedModes": [],
+  "implementationStatus": "playable",
+  "rulesVersion": "valentine-maexchen-v1",
+  "implementedModes": [
+    "local-practice"
+  ],
   "plannedModes": [
     "private-session"
   ],
-  "runtimeRegistryWired": false,
-  "variants": [],
+  "runtimeRegistryWired": true,
+  "variants": [
+    {
+      "id": "valentine-maexchen-practice",
+      "file": "variants/valentine-maexchen-practice.json"
+    }
+  ],
   "worldPlacement": "bound through building/floor/action IDs; no embedded world coordinates",
   "lifecycleContract": [
     "available",
@@ -19,5 +26,5 @@
     "closed",
     "error"
   ],
-  "notes": "No playable implementation or authoritative rules claimed by this catalog."
+  "notes": "Valentine Mäxchen v1 with 2 dice, 21 as Mäxchen, pasche, normal rolls, claim raising, challenging, and practice bot."
 }

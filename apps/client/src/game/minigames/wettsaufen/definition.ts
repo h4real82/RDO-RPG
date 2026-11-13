@@ -1,302 +1,191 @@
 import { VenueDialog, text } from '../../venues/VenueDialog';
 import { WalletService, formatCoins } from '../../economy/WalletService';
-import {
-  CounterDuelGame,
-  DRINKS,
-  parseWettsaufenVariant,
-  type DrinkType
-} from './WettsaufenRules';
+import { BarAnimationController } from '../../venues/BarAnimationController';
+import { CounterDuelGame, DRINKS, parseWettsaufenVariant, type DrinkType, type DrunkardState } from './WettsaufenRules';
+import { WettsaufenStage } from './WettsaufenStage';
 import type { Venue } from '../types';
+import './Wettsaufen.css';
 
-export function create(parent: HTMLElement, variant: unknown, _venue: Venue) {
+const qualities = { perfect: 'Perfekt', good: 'Sicherer Schluck', miss: 'Verschluckt' };
+
+export function create(parent: HTMLElement, variant: unknown, venue: Venue) {
   const config = parseWettsaufenVariant(variant);
+  const bartender = venue.actionId === 'bartender-duel';
+  const game = new CounterDuelGame(config, bartender ? 'Barkeeperin' : 'Onkel Bill');
+  const bets = [15, 30, 75, 150].filter(bet => bet >= config.minBet && bet <= config.maxBet);
+  if (!bets.length) bets.push(config.minBet);
+  let selectedBet = bets.includes(30) ? 30 : bets[0];
   let dialog: VenueDialog | undefined;
-  let game = new CounterDuelGame(config, 'Onkel Bill');
-
-  let selectedBet = 30;
+  let stage: WettsaufenStage | undefined;
   let activeWager = 0;
-  let lastOutcomeMessage: string | undefined;
-  let lastRoundResult: {
-    playerQte: string;
-    oppQte: string;
-    drinkName: string;
-  } | undefined;
+  let reserving = false;
+  let playing = false;
+  let roundTimer: number | undefined;
+  let resultLabel = '';
+  let roundDrink: DrinkType = 'beer';
+  let balance: HTMLElement, round: HTMLElement, drink: HTMLElement, score: HTMLElement, controls: HTMLElement;
 
   const refundActiveWager = async () => {
-    if (activeWager > 0) {
-      const refund = activeWager;
-      activeWager = 0;
-      await WalletService.refund(refund, 'wettsaufen-disconnect-refund');
-    }
+    if (!activeWager) return;
+    const refund = activeWager;
+    activeWager = 0;
+    await WalletService.refund(refund, 'wettsaufen-disconnect-refund');
+  };
+
+  const fighter = (state: DrunkardState, player: boolean) => {
+    const card = document.createElement('div');
+    card.className = 'rdo-wettsaufen__fighter';
+    const condition = BarAnimationController.calculateDrunkClumsiness(state.intoxication);
+    card.dataset.condition = condition.actionModifier;
+    text('small', player ? 'Herausforderer' : bartender ? 'Smithfield’s' : 'Saloon-Trinkmeister', card);
+    const line = text('div', '', card);
+    line.className = 'rdo-wettsaufen__fighter-line';
+    text('strong', state.name, line);
+    text('span', condition.promille, line);
+    const meter = document.createElement('progress');
+    meter.max = config.initialEnergy;
+    meter.value = state.energy;
+    meter.setAttribute('aria-label', state.name + ' · Standfestigkeit');
+    card.append(meter);
+    text('small', state.energy <= 0 ? 'K. o.' : state.energy + ' Standfestigkeit', card);
+    return card;
   };
 
   const render = () => {
-    if (!dialog) return;
     const d = dialog;
-    d.content.replaceChildren();
-
-    const walletBalance = WalletService.getSyncBalance();
-
-    // Top Header: Wallet & Status
-    const headerBox = document.createElement('div');
-    headerBox.className = 'rdo-venue__bar-header';
-    d.content.append(headerBox);
-
-    const balPill = text('div', `💰 Dein Guthaben: ${formatCoins(walletBalance)} Coins`, headerBox);
-    balPill.className = 'rdo-venue__balance-pill';
-
-    if (activeWager > 0) {
-      const betPill = text('span', `🍺 Duell-Einsatz: 💰 ${activeWager} Coins`, headerBox);
-      betPill.className = 'rdo-venue__drink-tag';
-      betPill.style.marginLeft = '12px';
-      betPill.style.borderColor = '#e4bd67';
-      betPill.style.color = '#e4bd67';
+    if (!d?.isOpen) return;
+    const wallet = WalletService.getSyncBalance();
+    balance.textContent = formatCoins(wallet) + ' Coins';
+    round.textContent = game.roundActive ? 'Runde ' + (playing ? game.roundNumber - 1 : game.roundNumber) + ' · ' + activeWager + ' Coins Einsatz'
+      : playing || resultLabel ? 'Letzte Runde' : 'Duell am Tresen';
+    drink.textContent = 'Thekengedeck · ' + DRINKS[roundDrink].name;
+    score.replaceChildren(fighter(game.player, true), fighter(game.opponent, false));
+    stage?.setScores(game.player, game.opponent);
+    controls.replaceChildren();
+    if (playing) {
+      text('p', 'Die Gläser sind oben …', controls);
+      return;
     }
+    if (resultLabel) text('p', resultLabel, controls).className = 'rdo-wettsaufen__result';
 
-    // Saloon Bar Duel Tableau
-    const duelTable = document.createElement('div');
-    duelTable.style.background = 'radial-gradient(ellipse at center, #2b1a10 0%, #150c07 85%, #080402 100%)';
-    duelTable.style.border = '2px solid #8c684c';
-    duelTable.style.borderRadius = '8px';
-    duelTable.style.padding = '16px';
-    duelTable.style.margin = '14px 0';
-    duelTable.style.boxShadow = 'inset 0 0 30px #000, 0 8px 30px #0008';
-    d.content.append(duelTable);
-
-    // Contenders Area (Player vs Opponent)
-    const fightersGrid = document.createElement('div');
-    fightersGrid.style.display = 'grid';
-    fightersGrid.style.gridTemplateColumns = '1fr 1fr';
-    fightersGrid.style.gap = '16px';
-    fightersGrid.style.marginBottom = '14px';
-    duelTable.append(fightersGrid);
-
-    // Helper: Render Outlaw Status Card
-    const renderFighterCard = (name: string, role: string, energy: number, intox: number, isPlayer: boolean) => {
-      const card = document.createElement('div');
-      card.style.background = '#1a100a';
-      card.style.border = `1px solid ${isPlayer ? '#4ade80' : '#f87171'}`;
-      card.style.borderRadius = '6px';
-      card.style.padding = '12px';
-
-      const title = document.createElement('div');
-      title.style.display = 'flex';
-      title.style.justifyContent = 'space-between';
-      title.style.alignItems = 'center';
-      title.style.marginBottom = '8px';
-      card.append(title);
-
-      text('strong', `${isPlayer ? '🤠' : '🧔'} ${name}`, title);
-      const tag = text('small', role, title);
-      tag.style.color = '#a89474';
-
-      // Energy Progress Bar
-      text('small', `Energie (Standfestigkeit): ${energy}/100`, card);
-      const energyOuter = document.createElement('div');
-      energyOuter.style.background = '#331a1a';
-      energyOuter.style.height = '12px';
-      energyOuter.style.borderRadius = '6px';
-      energyOuter.style.overflow = 'hidden';
-      energyOuter.style.margin = '4px 0 8px';
-
-      const energyInner = document.createElement('div');
-      energyInner.style.width = `${Math.max(0, energy)}%`;
-      energyInner.style.height = '100%';
-      energyInner.style.background = energy > 50 ? '#22c55e' : energy > 25 ? '#eab308' : '#ef4444';
-      energyInner.style.transition = 'width 0.3s ease';
-      energyOuter.append(energyInner);
-      card.append(energyOuter);
-
-      // Intoxication Gauge
-      text('small', `Rauschpegel: ${intox}% ${intox >= 50 ? '🥴 (Taumelt!)' : intox >= 25 ? '🍺 (Angeschlagen)' : '🙂 (Nüchtern)'}`, card);
-      const intoxOuter = document.createElement('div');
-      intoxOuter.style.background = '#1e293b';
-      intoxOuter.style.height = '8px';
-      intoxOuter.style.borderRadius = '4px';
-      intoxOuter.style.overflow = 'hidden';
-      intoxOuter.style.margin = '4px 0 0';
-
-      const intoxInner = document.createElement('div');
-      intoxInner.style.width = `${Math.min(100, intox)}%`;
-      intoxInner.style.height = '100%';
-      intoxInner.style.background = '#a855f7';
-      intoxInner.style.transition = 'width 0.3s ease';
-      intoxOuter.append(intoxInner);
-      card.append(intoxOuter);
-
-      return card;
-    };
-
-    fightersGrid.append(
-      renderFighterCard('Du (Herausforderer)', 'Outlaw', game.player.energy, game.player.intoxication, true),
-      renderFighterCard(game.opponent.name, 'Saloon-Trinkmeister', game.opponent.energy, game.opponent.intoxication, false)
-    );
-
-    // Last Round Action & Feedback
-    if (lastRoundResult) {
-      const roundFeed = document.createElement('div');
-      roundFeed.style.padding = '8px 12px';
-      roundFeed.style.margin = '8px 0';
-      roundFeed.style.borderRadius = '4px';
-      roundFeed.style.background = '#24140b';
-      roundFeed.style.border = '1px dashed #785233';
-      roundFeed.style.fontSize = '14px';
-      roundFeed.textContent = `Getränk: ${lastRoundResult.drinkName} · Dein Schluck: ${lastRoundResult.playerQte} | ${game.opponent.name}: ${lastRoundResult.oppQte}`;
-      duelTable.append(roundFeed);
-    }
-
-    // Outcome Banner
-    if (lastOutcomeMessage) {
-      const outcomeBanner = document.createElement('div');
-      outcomeBanner.style.padding = '12px 16px';
-      outcomeBanner.style.margin = '10px 0';
-      outcomeBanner.style.borderRadius = '6px';
-      outcomeBanner.style.fontWeight = 'bold';
-      outcomeBanner.style.fontSize = '15px';
-      if (lastOutcomeMessage.includes('SIEG')) {
-        outcomeBanner.style.background = '#1a3d24';
-        outcomeBanner.style.border = '2px solid #4ade80';
-        outcomeBanner.style.color = '#86efac';
-      } else if (lastOutcomeMessage.includes('Unentschieden')) {
-        outcomeBanner.style.background = '#2e2616';
-        outcomeBanner.style.border = '2px solid #eab308';
-        outcomeBanner.style.color = '#fde047';
-      } else {
-        outcomeBanner.style.background = '#3d1a1d';
-        outcomeBanner.style.border = '2px solid #f87171';
-        outcomeBanner.style.color = '#fca5a5';
-      }
-      outcomeBanner.textContent = lastOutcomeMessage;
-      duelTable.append(outcomeBanner);
-    }
-
-    // Controls Section
-    const controls = document.createElement('div');
-    controls.style.margin = '14px 0';
-    d.content.append(controls);
-
+    const choices = text('div', '', controls);
+    choices.className = 'rdo-wettsaufen__choices';
     if (!game.roundActive) {
-      // Betting & Challenge Phase
-      text('strong', '💰 Wähle deinen Wetteinsatz für das Tresen-Duell:', controls);
-      const betRow = document.createElement('div');
-      betRow.className = 'rdo-venue__categories';
-      betRow.style.margin = '8px 0 14px';
-      controls.append(betRow);
-
-      const bets = [15, 30, 75, 150];
+      text('small', 'Wetteinsatz', choices);
       for (const bet of bets) {
-        const chipBtn = d.button(`${bet} Coins`, () => {
-          selectedBet = bet;
-          render();
-        }, betRow);
-        chipBtn.className = 'rdo-cinema__seat-btn';
-        if (selectedBet === bet) chipBtn.classList.add('rdo-cinema__seat-btn--active');
+        const button = d.button(bet + ' Coins', () => { selectedBet = bet; render(); }, choices);
+        button.setAttribute('aria-pressed', String(selectedBet === bet));
+        button.disabled = reserving;
       }
-
-      const canAfford = walletBalance >= BigInt(selectedBet);
-      const startBtn = d.button(
-        canAfford ? `🍺 Duell fordern (${selectedBet} Coins)` : `Zu wenig Coins (${selectedBet})`,
-        async () => {
-          if (walletBalance < BigInt(selectedBet)) {
-            d.status.textContent = 'Nicht genügend Coins.';
-            return;
-          }
-
-          const reserved = await WalletService.reserveBet(selectedBet, 'wettsaufen-duel');
+      const affordable = wallet >= BigInt(selectedBet);
+      const start = d.button('Duell fordern (' + selectedBet + ' Coins)', async () => {
+        if (reserving || game.roundActive || WalletService.getSyncBalance() < BigInt(selectedBet)) return;
+        const wager = selectedBet;
+        reserving = true;
+        render();
+        try {
+          const reserved = await WalletService.reserveBet(wager, 'wettsaufen-duel');
           if (!reserved) {
-            d.status.textContent = 'Einsatz-Buchung fehlgeschlagen.';
+            if (d.isOpen) d.status.textContent = 'Einsatz konnte nicht gebucht werden.';
             return;
           }
-
-          activeWager = selectedBet;
-          lastOutcomeMessage = undefined;
-          lastRoundResult = undefined;
-          game.startDuel(selectedBet);
-          d.status.textContent = `${game.opponent.name} knallt seinen Maßkrug auf den Tresen! Wähle deinen nächsten Schluck.`;
+          if (dialog !== d || !d.isOpen) {
+            await WalletService.refund(wager, 'wettsaufen-disconnect-refund');
+            return;
+          }
+          activeWager = wager;
+          resultLabel = '';
+          roundDrink = 'beer';
+          game.startDuel(wager);
+          d.status.textContent = '';
+        } finally {
+          reserving = false;
           render();
-        },
-        controls
-      );
-      startBtn.disabled = !canAfford;
-      startBtn.style.fontWeight = 'bold';
-      startBtn.style.fontSize = '16px';
-    } else {
-      // Active Duel Round Controls
-      text('strong', `Runde ${game.roundNumber}: Wähle das Getränk für diese Runde:`, controls);
-      const drinkGrid = document.createElement('div');
-      drinkGrid.style.display = 'grid';
-      drinkGrid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(140px, 1fr))';
-      drinkGrid.style.gap = '10px';
-      drinkGrid.style.margin = '10px 0';
-      controls.append(drinkGrid);
-
-      const drinks: DrinkType[] = ['beer', 'whiskey', 'moonshine', 'mezcal'];
-      for (const drinkKey of drinks) {
-        const drinkCfg = DRINKS[drinkKey];
-        const drinkBtn = d.button(
-          `${drinkCfg.name} (-${drinkCfg.energyCost} E / +${drinkCfg.alcoholPct}%)`,
-          async () => {
-            // Determine player QTE quality (timing roll influenced by current intoxication)
-            const intox = game.player.intoxication;
-            const roll = Math.random() * 100;
-            const failChance = 10 + intox * 0.45;
-            const playerQte: 'perfect' | 'good' | 'miss' =
-              roll < failChance ? 'miss' : roll < failChance + 50 ? 'good' : 'perfect';
-
-            const result = game.executeRound(drinkKey, playerQte);
-
-            lastRoundResult = {
-              drinkName: drinkCfg.name,
-              playerQte: playerQte === 'perfect' ? '⭐ Perfekter Zug!' : playerQte === 'good' ? '👍 Guter Schluck' : '💥 Verschluckt & gehustet!',
-              oppQte: result.opponentResult.qte === 'perfect' ? '⭐ Perfekt' : result.opponentResult.qte === 'good' ? '👍 Sauber' : '💥 Gehustet'
-            };
-
-            if (result.winner) {
-              lastOutcomeMessage = result.message;
-              activeWager = 0;
-              if (result.payout > 0) {
-                await WalletService.settlePot(result.payout, 'wettsaufen-win');
-              }
-              d.status.textContent = result.message;
-            } else {
-              d.status.textContent = result.message;
-            }
-
-            render();
-          },
-          drinkGrid
-        );
-        drinkBtn.title = drinkCfg.flavour;
-      }
+        }
+      }, choices);
+      start.className = 'rdo-wettsaufen__primary';
+      start.disabled = !affordable || reserving;
+      return;
     }
 
-    // Leave Counter Footer
-    const footer = document.createElement('div');
-    footer.style.marginTop = '20px';
-    footer.style.borderTop = '1px solid #766443';
-    footer.style.paddingTop = '12px';
-    d.content.append(footer);
-
-    d.button('Tresen verlassen', async () => {
-      await refundActiveWager();
-      d.close();
-    }, footer);
+    choices.classList.add('rdo-wettsaufen__choices--drinks');
+    for (const key of Object.keys(DRINKS) as DrinkType[]) {
+      const config = DRINKS[key];
+      const button = d.button('', async () => {
+        if (playing || !game.roundActive || !d.isOpen) return;
+        const failChance = 10 + game.player.intoxication * .45;
+        const roll = Math.random() * 100;
+        const quality = roll < failChance ? 'miss' : roll < failChance + 50 ? 'good' : 'perfect';
+        const result = game.executeRound(key, quality);
+        playing = true;
+        roundDrink = key;
+        resultLabel = result.winner ? result.message : 'Du · ' + qualities[quality] + '   /   ' + game.opponent.name + ' · ' + qualities[result.opponentResult.qte];
+        stage?.playRound(key, quality, result.opponentResult.qte);
+        d.status.textContent = result.message;
+        if (result.winner) activeWager = 0;
+        render();
+        roundTimer = window.setTimeout(() => {
+          if (dialog !== d || !d.isOpen) return;
+          playing = false;
+          render();
+        }, 2200);
+        if (result.payout > 0) {
+          await WalletService.settlePot(result.payout, 'wettsaufen-win');
+          render();
+        }
+      }, choices);
+      button.title = config.flavour;
+      const image = document.createElement('img');
+      image.src = BarAnimationController.getWettsaufenDrinkAssets(key).thumb;
+      image.alt = '';
+      button.append(image);
+      const label = text('span', '', button);
+      text('strong', config.name, label);
+      text('small', '−' + config.energyCost + ' Standfestigkeit · +' + config.alcoholPct + ' % Rausch', label);
+    }
   };
 
   return {
-    get isOpen() {
-      return Boolean(dialog?.isOpen);
-    },
+    get isOpen() { return Boolean(dialog?.isOpen); },
     open() {
-      dialog = new VenueDialog(parent, 'Wettsaufen am Tresen · Saloon-Duell', () => {
+      if (dialog?.isOpen) return;
+      const d = new VenueDialog(parent, 'Wettsaufen am Tresen · Saloon-Duell', () => {
+        window.clearTimeout(roundTimer);
+        playing = false;
+        stage?.dispose();
+        stage = undefined;
         void refundActiveWager();
-      });
+        game.roundActive = false;
+        game.player = { ...game.player, energy: config.initialEnergy, intoxication: 0, drinksConsumed: 0 };
+        game.opponent = { ...game.opponent, energy: config.initialEnergy, intoxication: 0, drinksConsumed: 0 };
+        resultLabel = '';
+        roundDrink = 'beer';
+        dialog = undefined;
+      }, 'Tresen verlassen');
+      dialog = d;
+      d.panel.classList.add('rdo-wettsaufen');
+      d.content.classList.add('rdo-wettsaufen__content');
+      const header = text('header', '', d.content);
+      text('h2', 'Wettsaufen am Tresen', header);
+      balance = text('span', '', header);
+      const tableau = text('div', '', d.content);
+      tableau.className = 'rdo-wettsaufen__stage';
+      const view = text('div', '', tableau);
+      view.className = 'rdo-wettsaufen__view';
+      const slate = text('div', '', tableau);
+      slate.className = 'rdo-wettsaufen__slate';
+      round = text('span', '', slate);
+      drink = text('span', '', slate);
+      score = text('div', '', tableau);
+      score.className = 'rdo-wettsaufen__score';
+      controls = text('div', '', d.content);
+      controls.className = 'rdo-wettsaufen__controls';
+      if (typeof WebGLRenderingContext !== 'undefined') {
+        try { stage = new WettsaufenStage(view, bartender); }
+        catch { d.status.textContent = 'Die 3D-Szene konnte nicht geladen werden.'; }
+      }
       render();
     },
-    dispose() {
-      void refundActiveWager();
-      dialog?.close();
-      dialog = undefined;
-    }
+    dispose() { dialog?.close(); }
   };
 }

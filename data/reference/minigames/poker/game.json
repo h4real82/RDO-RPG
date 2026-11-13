@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "poker",
   "name": "Poker",
-  "implementationStatus": "runtime-connected-with-coins",
+  "implementationStatus": "runtime-connected-local-practice",
   "rulesVersion": "valentine-holdem-practice-v1",
   "implementedModes": [
     "local-practice"
@@ -26,5 +26,5 @@
     "closed",
     "error"
   ],
-  "notes": "No-Limit Texas Hold’em at Smithfield's Saloon against Doc Holliday; wagers player Coins via WalletService with authentic buy-ins, street betting, and cashout settlement."
+  "notes": "Local heads-up practice against a passive check/call bot with 1000 isolated practice chips and blinds 5/10. Authored fixed-camera saloon plate plus live Three.js cards/chips. No wallet transfers. 2–6 players, private sessions and server-authoritative human-only Coin tables remain planned."
 }

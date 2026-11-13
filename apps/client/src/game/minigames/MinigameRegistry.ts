@@ -16,14 +16,18 @@ export function createMinigameRegistry(all:MinigameDefinition[]){
 const LOADERS: Record<string, () => Promise<unknown>> = {
   darts: () => import('./darts/definition'),
   poker: () => import('./poker/definition'),
+  'valentine-kart': () => import('./valentine-kart/definition'),
   blackjack: () => import('./blackjack/definition'),
   archery: () => import('./archery/definition'),
   boxing: () => import('./boxing/definition'),
+  duel: () => import('./duel/definition'),
   'color-cards': () => import('./color-cards/definition'),
   'horse-race': () => import('./horse-race/definition'),
-  'mini-golf': () => import('./golf/definition'),
+  'mini-golf': () => import('./mini-golf/definition'),
   schwimmen: () => import('./schwimmen/definition'),
   wettsaufen: () => import('./wettsaufen/definition'),
+  maexchen: () => import('./maexchen/definition'),
+  skat: () => import('./skat/definition'),
 };
 export const MINIGAMES=createMinigameRegistry(index.games.map(ref=>{
   const raw=files[base+ref.file] as {id:string;implementationStatus:string;implementedModes:string[];variants:{id:string;file:string}[]};

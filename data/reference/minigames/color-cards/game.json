@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "color-cards",
   "name": "Western UNO",
-  "implementationStatus": "local-prototype",
+  "implementationStatus": "imported-local-practice",
   "rulesVersion": "valentine-color-cards-v1",
   "implementedModes": [
     "local-practice"
@@ -26,6 +26,6 @@
     "closed",
     "error"
   ],
-  "notes": "Western card shedding game with action cards and draw duels.",
+  "notes": "User-supplied Valentine UNO 3D export: one human against three local bots. Rules, visuals and controls retained from the export; see import-provenance.json. No project wallet or multiplayer authority. Existing rulesVersion identifies the project contract, not full parity with imported rules.",
   "runtimeModule": "apps/client/src/game/minigames/color-cards/definition.ts"
 }

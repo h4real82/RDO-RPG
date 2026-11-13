@@ -4,7 +4,7 @@
   "gameId": "poker",
   "rulesVersion": "valentine-holdem-practice-v1",
   "status": "runtime-loaded",
-  "startingChips": 100,
-  "smallBlind": 2,
-  "bigBlind": 4
+  "startingChips": 1000,
+  "smallBlind": 5,
+  "bigBlind": 10
 }

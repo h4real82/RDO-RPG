@@ -161,10 +161,10 @@ export class PokerPractice {
       return;
     }
     if (action === 'check' && this.toCall !== 0) throw new Error('Bitte den Blind mitgehen oder passen.');
-    const target = action === 'raise' ? total! : this.bets[1];
+    const target = action === 'raise' ? total! : Math.min(this.bets[1], this.stacks[0] + this.bets[0]);
     if (
       !Number.isSafeInteger(target) ||
-      target < this.bets[1] ||
+      (target < this.bets[1] && action === 'raise') ||
       target > this.stacks[0] + this.bets[0] ||
       (action === 'raise' && target < this.bets[1] + this.config.bigBlind && target !== this.stacks[0] + this.bets[0])
     ) {
@@ -174,11 +174,21 @@ export class PokerPractice {
     this.stacks[0] -= pay;
     this.pot += pay;
     this.bets[0] = target;
-    const call = Math.min(target - this.bets[1], this.stacks[1]);
+    const call = Math.min(Math.max(0, target - this.bets[1]), this.stacks[1]);
     this.stacks[1] -= call;
     this.pot += call;
     this.bets[1] += call;
-    if (this.stacks[0] === 0 || this.stacks[1] === 0) this.street = 4;
+    // Heads-up: any unmatched overbet is returned before the runout.
+    const matched = Math.min(...this.bets);
+    const allIn = this.stacks[0] === 0 || this.stacks[1] === 0;
+    if (allIn) {
+      for (let i = 0; i < 2; i++) {
+        const refund = this.bets[i] - matched;
+        this.stacks[i] += refund;
+        this.pot -= refund;
+      }
+    }
+    if (allIn) this.street = 4;
     else this.street++;
     this.bets = [0, 0];
     if (this.street >= 4) {

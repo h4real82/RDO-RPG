@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "boxing",
-  "name": "Saloon-Faustkampf",
-  "implementationStatus": "local-prototype",
-  "rulesVersion": "valentine-boxing-v1",
+  "name": "Outlaw Brawlers · RDR2 Edition",
+  "implementationStatus": "runtime-connected-isolated-practice",
+  "rulesVersion": "gemini-outlaw-brawlers-2026-10-28",
   "implementedModes": [
     "local-practice"
   ],
@@ -24,6 +24,8 @@
     "closed",
     "error"
   ],
-  "notes": "Arcade brawl against saloon champion with jabs, hooks, and guarding.",
+  "sourceManifest": "../imported/four-export-provenance.json",
+  "economy": "Export-owned practice currency, league progress and upgrades only; no project wallet or Coin payout.",
+  "notes": "Preserved user HTML with character selection, punch/guard/dodge controls, Dead Eye, leagues, trophies, upgrades and original audio. Session state resets on reopening; existing saloon-brawl world action binding is preserved.",
   "runtimeModule": "apps/client/src/game/minigames/boxing/definition.ts"
 }

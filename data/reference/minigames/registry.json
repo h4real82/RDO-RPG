@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "runtime-connected-darts-only",
+  "status": "runtime-connected-local-and-planned-modes",
   "games": [
     {
       "id": "darts",
@@ -59,8 +59,16 @@
       "file": "boxing/game.json"
     },
     {
+      "id": "duel",
+      "file": "duel/game.json"
+    },
+    {
       "id": "wettsaufen",
       "file": "wettsaufen/game.json"
+    },
+    {
+      "id": "valentine-kart",
+      "file": "valentine-kart/game.json"
     }
   ]
 }
