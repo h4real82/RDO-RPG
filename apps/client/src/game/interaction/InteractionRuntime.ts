@@ -1,3 +1,5 @@
+import { FOOT_KEYS } from '../input/FootControls';
+
 export interface ActivePoi {
   id: string;
   category: string;
@@ -21,8 +23,8 @@ export class InteractionRuntime {
     try {
       if (!event || typeof event.key!=='string' || event.defaultPrevented || event.isComposing
         || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.repeat && event.key.toLowerCase()==='f') return;
-      if (event.key === 'Escape') {
+      if (event.repeat && event.key.toLowerCase()===FOOT_KEYS.interact) return;
+      if (event.key === FOOT_KEYS.menu) {
         event.preventDefault?.();
         this.options.menu?.close();
         return;
@@ -30,7 +32,7 @@ export class InteractionRuntime {
       if (event.key === 'Tab') {
         return;
       }
-      if (event.key.toLowerCase() !== 'f') return;
+      if (event.key.toLowerCase() !== FOOT_KEYS.interact) return;
       event.preventDefault?.();
       const poi = this.options.getActivePoi();
       if (!poi) return;

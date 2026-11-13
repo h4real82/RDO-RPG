@@ -56,5 +56,5 @@ it('keeps the debug map readout compact and does not rewrite stationary announce
  hud.update({x:1,y:2,z:3},undefined,{x:4,y:5},1595);
  expect(text).toContain('X 1.0');expect(text).not.toContain('Quellinventur');expect(text.length).toBeLessThan(100);
  const count=writes;hud.update({x:1,y:2,z:3},undefined,{x:4,y:5},1595);expect(writes).toBe(count);
- expect(attributes.title).toContain('1595');expect(attributes.title).toContain('WASD');hud.dispose();
+ expect(attributes.title).toContain('1595');expect(attributes.title).toContain('W A S D');hud.dispose();
 });

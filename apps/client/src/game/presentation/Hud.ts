@@ -1,3 +1,4 @@
+import { FOOT_KEYS, footControlGuide, keyLabel } from '../input/FootControls';
 import type { PlayerPosition } from '../player/PlayerController';
 import type { MinimapPoint } from './Minimap';
 import { WalletService, formatCoins } from '../economy/WalletService';
@@ -6,6 +7,7 @@ export class Hud {
   private readonly element: HTMLElement | undefined;
   private readonly walletElement: HTMLElement | undefined;
   private readonly unsubscribeWallet?: () => void;
+  private readonly footHelp = footControlGuide().map(row => `${row.keys}: ${row.description}`).join(' · ');
   private currentBalance = 5000n;
 
   constructor(root: HTMLElement, private readonly debug = import.meta.env.DEV) {
@@ -74,16 +76,17 @@ export class Hud {
   ): void {
     if (!this.element) return;
     this.element.setAttribute('data-interior', String(Boolean(contextLabel)));
+    const interactionKey = keyLabel(FOOT_KEYS.interact);
+    const menuKey = keyLabel(FOOT_KEYS.menu);
     const detail = contextLabel
-      ? `Valentine · ${contextLabel}${nearbyPoiName ? ` · ${nearbyPoiName} · F: Interagieren` : ''}`
+      ? `Valentine · ${contextLabel}${nearbyPoiName ? ` · ${nearbyPoiName} · ${interactionKey}: Interagieren` : ''}`
       : nearbyPoiName
-        ? `Valentine · ${nearbyPoiName} · F: Interagieren`
+        ? `Valentine · ${nearbyPoiName} · ${interactionKey}: Interagieren`
         : this.debug
           ? `Valentine · X ${position.x.toFixed(1)} · Z ${position.z.toFixed(1)}`
           : 'Valentine · Allein unterwegs';
-    const help='WASD / Linksklick: Laufen · Shift: draußen rennen · Q/E / Rechtsziehen: Drehen · F: Aktion · Esc: Menü';
-    this.element.setAttribute('title',help+(this.debug?` · Karte ${minimap?.x.toFixed(1)??'?'} / ${minimap?.y.toFixed(1)??'?'} · Quellinventur: ${missingModelCount} offene Referenzen`:''));
-    const controls=nearbyPoiName?' · Esc: Menü':' · F: Aktion · Esc: Menü';
+    this.element.setAttribute('title',this.footHelp+(this.debug?` · Karte ${minimap?.x.toFixed(1)??'?'} / ${minimap?.y.toFixed(1)??'?'} · Quellinventur: ${missingModelCount} offene Referenzen`:''));
+    const controls=nearbyPoiName ? ` · ${menuKey}: Menü` : ` · ${interactionKey}: Aktion · ${menuKey}: Menü`;
     const message =
       detail +
       (blockedReason === 'terrain'
