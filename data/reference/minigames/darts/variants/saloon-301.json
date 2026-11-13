@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "saloon-301",
+  "gameId": "darts",
+  "rulesVersion": "saloon-301-v1",
+  "status": "local-prototype",
+  "mode": "301-straight-out",
+  "economy": "none",
+  "persistence": "none",
+  "sourceFiles": [
+    "apps/client/src/game/minigames/darts/StandardRules.ts",
+    "apps/client/src/game/minigames/darts/Darts301.ts"
+  ],
+  "guide": {
+    "rulesVersion": "saloon-301-v1",
+    "image": "/runtime/valentine/frontier-ui/guide-darts.jpg",
+    "spot": "An der Dartscheibe",
+    "rule": "Starte bei 301 Punkten. Ziehe deine Treffer ab und erreiche genau null.",
+    "controls": "Mit Maus oder Pfeiltasten zielen. Klicken oder Leertaste drücken, um auszuholen. Beim zweiten Druck wirfst du."
+  }
+}

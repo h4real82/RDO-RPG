@@ -1,0 +1,5 @@
+import {expect,it} from 'vitest';
+import {ThrowGesture,chargePower} from './ThrowGesture';
+it('locks the first target and releases only on the second action',()=>{const g=new ThrowGesture();expect(g.click({x:.2,y:.6})).toBeNull();g.step(.5);const power=g.power;expect(g.click({x:-1,y:-1})).toEqual({x:.2,y:.6,power});expect(g.charging).toBe(false);});
+it('accelerates upward and slows down while falling',()=>{expect(chargePower(0)).toBe(10);expect(chargePower(1.1)).toBe(100);expect(chargePower(2.5)).toBeCloseTo(10);expect(chargePower(.8)-chargePower(.6)).toBeGreaterThan(chargePower(.4)-chargePower(.2));expect(chargePower(1.3)-chargePower(1.5)).toBeGreaterThan(chargePower(2.1)-chargePower(2.3));});
+it('repeats the cycle without leaving its bounds and cancels cleanly',()=>{const g=new ThrowGesture();g.click({x:0,y:0});for(let i=0;i<1000;i++){g.step(.02);expect(g.power).toBeGreaterThanOrEqual(10);expect(g.power).toBeLessThanOrEqual(100);}g.reset();expect(g.charging).toBe(false);expect(g.power).toBe(10);});

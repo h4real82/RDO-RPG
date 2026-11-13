@@ -3,13 +3,14 @@
   "id": "darts",
   "name": "Saloon-Darts",
   "implementationStatus": "local-prototype",
-  "rulesVersion": "valentine-target-practice-v1",
+  "rulesVersion": "saloon-301-v1",
   "implementedModes": [
     "local-practice"
   ],
   "plannedModes": [],
   "runtimeRegistryWired": true,
   "variants": [
+    {"id":"saloon-301","file":"variants/saloon-301.json"},
     {
       "id": "valentine-saloon-practice",
       "file": "variants/valentine-saloon-practice.json"
@@ -24,6 +25,6 @@
     "closed",
     "error"
   ],
-  "notes": "Local target practice through MinigameRegistry/MinigameHost. Configurable validated variants. No coins, persistence, 501 or multiplayer.",
+  "notes": "Local 3D 301 straight-out for solo and shared-device players/bots. Legacy ring practice retained. No coins, persistence or network multiplayer.",
   "runtimeModule": "apps/client/src/game/minigames/darts/definition.ts"
 }

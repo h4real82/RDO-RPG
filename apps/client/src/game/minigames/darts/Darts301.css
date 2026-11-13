@@ -1,0 +1,27 @@
+.darts301{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#110c08;color:#f2e2bf;font-family:Georgia,serif}.darts301 *{box-sizing:border-box}.darts301__paper{position:relative;width:min(1440px,100%);max-height:100dvh;overflow:auto;background:#20150e;box-shadow:0 20px 80px #000}.darts301 header{height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 24px;background:linear-gradient(#38271b,#1d150f);border-bottom:1px solid #907045}.darts301 h2{margin:3px 0 0;font-size:24px;font-weight:normal}.darts301 small{letter-spacing:.18em;color:#bda578;font-size:10px}.darts301 button{border:1px solid #927044;background:linear-gradient(#513a24,#322113);color:#f8e7c4;padding:9px 16px;margin:3px;border-radius:4px;cursor:pointer;font:inherit;box-shadow:inset 0 1px #ffffff18,0 2px 5px #0004}.darts301 button:disabled{opacity:.35;cursor:default}.darts301 button:focus-visible,.darts301__stage:focus-visible{outline:2px solid #f6cf83;outline-offset:-2px}.darts301__stage{height:calc(100dvh - 205px);min-height:300px;position:relative;touch-action:none;overflow:hidden;background:#483021 url('/runtime/minigames/darts/room-v2.png') center/cover no-repeat}.darts301__stage canvas{display:block;width:100%;height:100%}.darts301__hand{position:absolute;pointer-events:none;width:clamp(250px,37vw,520px);height:auto;right:8%;bottom:-8%;filter:drop-shadow(9px 12px 12px #0006);transform-origin:75% 90%}.darts301__scores{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:9px 20px;background:#20150e;min-height:49px}.darts301__scores div{padding:5px 22px;border:1px solid #735433;border-radius:3px;font-size:22px;background:#302116;box-shadow:inset 0 0 14px #0004}.darts301__scores .active{background:linear-gradient(#694827,#3a2818);border-color:#dfb66e;color:#fff3d8;box-shadow:0 0 12px #c38b2830}.darts301__message{min-height:26px;text-align:center;margin:6px 12px;color:#edcf98;font-size:15px}.darts301 footer{text-align:center;padding:0 8px 6px}.darts301 details{margin:0 18px 8px;color:#baab96;font-size:12px}.darts301__setup{padding:10px 20px;text-align:center;background:#2c2016}.darts301__setup p{margin:0 0 6px}.darts301__menu{position:absolute;z-index:3;inset:20% 20%;background:#241910f5;border:1px solid #c5a168;padding:28px;box-shadow:0 0 0 200vmax #0008}.darts301 [hidden]{display:none!important}@media(max-width:600px){.darts301 header{padding:8px 12px;height:60px}.darts301 h2{font-size:20px}.darts301__stage{height:calc(100dvh - 225px);min-height:270px;background-size:auto 100%}.darts301__hand{width:62vw;right:-8%;bottom:-9%}.darts301 button{font-size:12px;padding:8px}.darts301__scores div{font-size:18px;padding:6px 12px}.darts301__scores{gap:5px;padding:6px}.darts301__menu{inset:20% 5%;padding:18px}.darts301__message{font-size:13px}}
+
+.darts301__power{display:inline-flex;align-items:center;gap:8px;margin:3px 12px;font:14px Georgia,serif;color:#edcf98}.darts301__power input{width:130px;accent-color:#cf9d50}.darts301__power output{min-width:42px;font-variant-numeric:tabular-nums}.darts301__hand{transform-origin:50% 6%}@media(max-width:600px){.darts301__power{display:flex;justify-content:center}.darts301__stage{height:calc(100dvh - 260px)}}
+
+.darts301__force{position:absolute;width:68px;height:180px;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff1c6;font:12px Georgia,serif;text-shadow:0 1px 3px #000;filter:drop-shadow(0 2px 4px #0009)}.darts301__force-track{position:relative;width:22px;height:120px;border:2px solid #e7d095;border-radius:4px;background:#1a130fd9;overflow:hidden}.darts301__force-track i{position:absolute;bottom:0;left:0;right:0;height:var(--force,0%);background:linear-gradient(to top,#83a465,#e5ca67,#c75a38);border-top:2px solid #fff4ca}.darts301__force output{font:bold 16px Georgia,serif}
+
+.darts301[role="dialog"] {
+  inset: 0;
+  z-index: 10000;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #110c08;
+}
+.darts301__paper {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+.darts301__paper > :not(.darts301__stage) { flex-shrink: 0; }
+.darts301 .darts301__stage {
+  flex: 1 0 0;
+  height: auto;
+  min-height: min(220px, 36dvh);
+}
