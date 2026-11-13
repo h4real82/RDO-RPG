@@ -25,4 +25,26 @@ describe('prepareDrawableMaterialPreview', () => {
     expect(roofMat.userData.rdo_charred_wood_repaired).toBe(true);
     expect(roofMat.color.r).toBeGreaterThan(1.5);
   });
+
+  it('also lifts the boardwalk and beam plank families that share the charred look', () => {
+    const group = new Group();
+    const names = ['str_fl_woodplank03_ab', 'val_ew_woodplank03_ab', 'nbx_wall_woodplankoverlap_01_ab', 'nbx_ann_gen_woodbeam03_ab'];
+    const materials = names.map((name) => {
+      const texture = new Texture();
+      texture.name = name;
+      const material = new MeshStandardMaterial({ map: texture, color: 0xffffff });
+      group.add(new Mesh(undefined, material));
+      return material;
+    });
+
+    prepareDrawableMaterialPreview(group);
+
+    for (const material of materials) {
+      expect(material.userData.rdo_charred_wood_repaired).toBe(true);
+      expect(material.color.r).toBeGreaterThan(2.0);
+      expect(material.color.b).toBeGreaterThan(1.5);
+      expect(material.roughness).toBeGreaterThanOrEqual(0.85);
+    }
+  });
 });
+

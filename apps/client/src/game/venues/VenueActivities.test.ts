@@ -33,7 +33,8 @@ describe('VenueActivities Lifecycle & Encapsulation (H4R-64)', () => {
     it('supports registered indoor and venue interaction kinds', () => {
       const supportedKinds = [
         'music', 'drinks', 'bank', 'cinema', 'theater', 'memorial', 'trophy',
-        'station', 'station_master', 'station_info', 'sit', 'talk', 'hotel_guest', 'hotel_lady', 'inspect', 'read'
+        'station', 'station_master', 'station_info', 'sit', 'talk', 'hotel_guest', 'hotel_lady', 'jail_prisoner_left', 'jail_prisoner_right', 'inspect', 'read',
+        'doctor_shed_garage_door', 'mazda_drive', 'mazda_passenger'
       ];
       for (const kind of supportedKinds) {
         expect(activities.supports(kind)).toBe(true);
@@ -157,11 +158,53 @@ describe('VenueActivities Lifecycle & Encapsulation (H4R-64)', () => {
       expect(dialog?.textContent).toContain('Postkutsche');
       expect(dialog?.textContent).toContain('Valentine');
 
+      // jail_prisoner_left / right (H4R-135)
+      activities.open('jail_prisoner_left');
+      expect(activities.isOpen).toBe(true);
+      dialog = parent.querySelector<HTMLElement>('[role="dialog"]');
+      expect(dialog?.textContent).toContain('Ruby Mae');
+      expect(dialog?.textContent).toContain('Kätzchen');
+
+      activities.open('jail_prisoner_right');
+      expect(activities.isOpen).toBe(true);
+      dialog = parent.querySelector<HTMLElement>('[role="dialog"]');
+      expect(dialog?.textContent).toContain('Belle Starling');
+      expect(dialog?.textContent).toContain('Scarlet');
+
       // Close button restores world control
       const closeBtn = Array.from(dialog?.querySelectorAll<HTMLButtonElement>('button') ?? []).find(b =>
         b.textContent?.includes('Zurück zum Raum')
       );
       expect(closeBtn).toBeDefined();
+      closeBtn?.click();
+      expect(activities.isOpen).toBe(false);
+    });
+
+    it('enters the 3D cockpit instead of showing a cockpit card (H4R-136)', () => {
+      const onDriveVehicle = vi.fn(() => true);
+      activities.onDriveVehicle = onDriveVehicle;
+
+      activities.open('mazda_drive');
+      expect(onDriveVehicle).toHaveBeenCalledWith('driver');
+      // No modal must steal the screen: driving happens in the world.
+      expect(activities.isOpen).toBe(false);
+      expect(parent.querySelector('[role="dialog"]')).toBeNull();
+
+      activities.open('mazda_passenger');
+      expect(onDriveVehicle).toHaveBeenLastCalledWith('passenger');
+      expect(parent.querySelector('[role="dialog"]')).toBeNull();
+    });
+
+    it('falls back to a closeable notice when the vehicle runtime is missing', () => {
+      activities.open('mazda_drive');
+      const dialog = parent.querySelector<HTMLElement>('[role="dialog"]');
+      expect(dialog).not.toBeNull();
+      expect(dialog?.dataset.venue).toBe('mazda');
+      expect(dialog?.textContent).toContain('nur im laufenden Spiel verfügbar');
+
+      const closeBtn = Array.from(dialog?.querySelectorAll<HTMLButtonElement>('button') ?? []).find(b =>
+        b.textContent?.includes('Zurück')
+      );
       closeBtn?.click();
       expect(activities.isOpen).toBe(false);
     });

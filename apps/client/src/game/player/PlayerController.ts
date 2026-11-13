@@ -9,6 +9,9 @@ export interface PlayerMovement {
   right: number;
 }
 
+/** Avoid a large movement burst after a slow rendering frame or tab stall. */
+export function movementFrameDelta(seconds:number):number{return Number.isFinite(seconds)?Math.max(0,Math.min(seconds,.05)):0;}
+
 export class PlayerController {
   readonly position: PlayerPosition;
   readonly facing: PlayerPosition = { x: 0, y: 0, z: -1 };

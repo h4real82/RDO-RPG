@@ -1,5 +1,6 @@
-import { BoxGeometry, CircleGeometry, BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial,Path,Shape,ShapeGeometry } from 'three';
+import { BoxGeometry, CircleGeometry, BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial,Path,type Material,Shape,ShapeGeometry } from 'three';
 import {createSaloonFurniture,makeWoodTexture} from '../interiors/SaloonFurniture';
+import { createHotelWindow } from '../interiors/HotelWallDecor';
 import {createDartboardCabinet} from '../interiors/DartboardCabinet';
 import {getBuildingFloorMaterial} from '../interiors/BuildingFloors';
 import { BUILDINGS } from '../buildings/BuildingRegistry';
@@ -17,6 +18,7 @@ export function createAuthoredRoom(c:AuthoredRoomConfig): { support: Group; wall
   const accessMargin=levelDesign.access.supportMargin;
   const support = new Group(), walls = new Group(),interior=new Group();interior.visible=false;
   interior.userData.exteriorVisible=Boolean(c.openPerimeter);
+  interior.userData.exteriorInterior=c.exteriorInterior===true;
   for (const group of [support, walls,interior]) {
     group.userData.provenance = 'authored-gameplay';
     group.userData.sourceAsset = `authored-gameplay/${c.key}`;
@@ -74,12 +76,20 @@ export function createAuthoredRoom(c:AuthoredRoomConfig): { support: Group; wall
   if(c.porch){
     const porch=c.porch;box(support,'veranda-support',porch.x,c.floorY-.08,porch.z,porch.width+2*accessMargin,.16,porch.depth+2*accessMargin,supportMaterial);
     const deck=support.children.at(-1)!;deck.userData.exteriorAccess=true;deck.userData.physicsOnly=true;deck.userData.supportPriority=1;
+    if (porch.solidDeck) box(walls,'veranda-foundation',porch.x,c.floorY-1.03,porch.z,porch.width,2,porch.depth,wallMaterial);
     const deckVisual=new Group();deckVisual.name='visible-access-deck';deckVisual.userData.exteriorAccess=true;deckVisual.visible=false;support.add(deckVisual);box(deckVisual,'deck-planks',porch.x,c.floorY+.015,porch.z,porch.width,.04,porch.depth,accessMaterial);
+    for (const extension of porch.extensions ?? []) {
+      const { id, x, y, z, width, depth } = extension;
+      box(support, `veranda-support-${id}`, x, y - .08, z, width, .16, depth, supportMaterial);
+      Object.assign(support.children.at(-1)!.userData, { exteriorAccess: true, physicsOnly: true, supportPriority: 2 });
+      box(walls, `veranda-foundation-${id}`, x, y - .72, z, width, 1.2, depth, wallMaterial);
+    }
     for(const stair of porch.stairs){
       const dx=stair.to.x-stair.from.x,dz=stair.to.z-stair.from.z,length=Math.hypot(dx,dz),sx=-dz/length*(stair.width/2+accessMargin),sz=dx/length*(stair.width/2+accessMargin);
       const geometry=new BufferGeometry();geometry.setAttribute('position',new Float32BufferAttribute([stair.from.x+sx,stair.from.y,stair.from.z+sz,stair.from.x-sx,stair.from.y,stair.from.z-sz,stair.to.x-sx,stair.to.y,stair.to.z-sz,stair.to.x+sx,stair.to.y,stair.to.z+sz],3));geometry.setIndex([0,2,1,0,3,2]);geometry.computeVertexNormals();
       const ramp=new Mesh(geometry,supportMaterial);ramp.name=`stair-${stair.id}`;ramp.userData.exteriorAccess=true;ramp.userData.physicsOnly=true;ramp.userData.supportPriority=2;support.add(ramp);
       addVisibleStair(stair.id,stair.from,stair.to,stair.width);
+      if (stair.role === 'threshold') support.children.at(-1)!.visible = true;
     }
     // No invisible 2.5m walls around an open deck. They blocked diagonal stair
     // landings even where the source boardwalk visibly had no railing. Building
@@ -96,16 +106,28 @@ export function createAuthoredRoom(c:AuthoredRoomConfig): { support: Group; wall
     const ramp=new Mesh(geometry,floorMaterial);ramp.name=`interior-stair-${stair.id}`;ramp.userData.interiorSurface=true;ramp.userData.stairConnector=true;ramp.userData.supportPriority=3;support.add(ramp);
     const visuals=new Group();visuals.name=`stair-visuals-${stair.id}`;visuals.userData.stairConnector=true;visuals.userData.interiorSurface=true;support.add(visuals);
     const stairMaterial=visibleWallMaterial.clone();stairMaterial.userData.rdo_draw_bucket=2;
+    if (c.key === 'hotel-ground') stairMaterial.userData.interiorRole = 'furnitureWood';
+    const trim = c.key === 'hotel-ground' ? new MeshStandardMaterial({
+      color: '#9b754b', metalness: .47, roughness: .43,
+    }) : undefined;
     // Decorative treads sit above the collision ramp; the ramp remains the sole walking support.
     const count=Math.max(3,Math.ceil(Math.abs(stair.to.y-stair.from.y)/.22));
     for(let index=0;index<count;index++){
       const t=(index+.5)/count;box(visuals,'stair-tread',stair.from.x+dx*t,stair.from.y+(stair.to.y-stair.from.y)*(index+1)/count,stair.from.z+dz*t,stair.width,.06,length/count+.03,stairMaterial);
       visuals.children.at(-1)!.rotation.y=Math.atan2(dx,dz);
+      if (trim) {
+        const lip = t + .39 / count;
+        box(visuals,'stair-tread-inlay',stair.from.x+dx*lip,stair.from.y+(stair.to.y-stair.from.y)*(index+1)/count+.034,
+          stair.from.z+dz*lip,stair.width-.12,.014,.036,trim);
+        visuals.children.at(-1)!.rotation.y=Math.atan2(dx,dz);
+      }
     }
     for(const side of [-1,1]){
       const ax=stair.from.x+side*sx,az=stair.from.z+side*sz,bx=stair.to.x+side*sx,bz=stair.to.z+side*sz;
       const panel=new BufferGeometry();panel.setAttribute('position',new Float32BufferAttribute([ax,stair.from.y+.05,az,bx,stair.to.y+.05,bz,bx,stair.to.y+1.25,bz,ax,stair.from.y+1.25,az],3));panel.setIndex([0,1,2,0,2,3]);panel.computeVertexNormals();
       const guard=new Mesh(panel,wallMaterial);guard.name=`stair-side-${side}`;walls.add(guard);
+      const skirtGeometry=new BufferGeometry();skirtGeometry.setAttribute('position',new Float32BufferAttribute([ax,c.floorY,az,bx,c.floorY,bz,bx,stair.to.y+.08,bz,ax,stair.from.y+.08,az],3));skirtGeometry.setAttribute('uv',new Float32BufferAttribute([0,0,1,0,1,1,0,1],2));skirtGeometry.setIndex([0,1,2,0,2,3]);skirtGeometry.computeVertexNormals();
+      const skirt=new Mesh(skirtGeometry,stairMaterial);skirt.name=`stair-side-skirt-${side}`;visuals.add(skirt);
       for(let index=0;index<=count;index+=2){const t=index/count;box(visuals,'stair-baluster',ax+(bx-ax)*t,stair.from.y+(stair.to.y-stair.from.y)*t+.6,az+(bz-az)*t,.075,1.2,.075,stairMaterial);}
       for(let index=0;index<count;index++){const t=(index+.5)/count;box(visuals,'stair-handrail',ax+(bx-ax)*t,stair.from.y+(stair.to.y-stair.from.y)*t+1.22,az+(bz-az)*t,.11,.11,length/count+.04,stairMaterial);visuals.children.at(-1)!.rotation.y=Math.atan2(dx,dz);}
     }
@@ -117,10 +139,38 @@ export function createAuthoredRoom(c:AuthoredRoomConfig): { support: Group; wall
     box(walls,name,x,c.floorY+height/2,z,w,height,d,wallMaterial);
     box(interior,`${name}-cutaway`,x,c.floorY+.43,z,w,.86,d,visibleWallMaterial);
     interior.children.at(-1)!.userData.interiorOnly=true;
-    const upperMaterial=new MeshStandardMaterial({color:'#e2d8c3',roughness:1,transparent:true,opacity:.55,depthWrite:false});
-    upperMaterial.userData.interiorRole='wallpaper';
-    box(interior,`${name}-upper`,x,c.floorY+1.85,z,w,2,d,upperMaterial);
-    const upper=interior.children.at(-1)!;upper.userData.interiorOnly=true;upper.userData.wallNormal={x:name==='east-wall'?1:name==='west-wall'?-1:0,z:name==='east-wall' || name==='west-wall'?0:name==='rear-wall'?-c.frontDirection:c.frontDirection};
+    const vertical = name === 'east-wall' || name === 'west-wall';
+    const normal = { x: name === 'east-wall' ? 1 : name === 'west-wall' ? -1 : 0,
+      z: vertical ? 0 : name === 'rear-wall' ? -c.frontDirection : c.frontDirection };
+    const center = vertical ? z : x, length = vertical ? d : w;
+    const section = (from: number, to: number, bottom: number, top: number) => {
+      if (to - from < .001 || top - bottom < .001) return;
+      const material = new MeshStandardMaterial({color:'#e2d8c3',roughness:1,transparent:true,opacity:.55,depthWrite:false});
+      material.userData.interiorRole = 'wallpaper';
+      const middle = (from + to) / 2;
+      box(interior,`${name}-upper`,vertical ? x : middle,c.floorY+(top+bottom)/2,vertical ? middle : z,
+        vertical ? w : to-from,top-bottom,vertical ? to-from : d,material);
+      const upper = interior.children.at(-1)!;
+      upper.userData.interiorOnly = true;
+      upper.userData.wallNormal = normal;
+    };
+    let edge = center - length / 2;
+    const windows = (c.windows ?? []).filter(window => window.wall === name).sort((a, b) => a.center - b.center);
+    for (const opening of windows) {
+      const left = opening.center - opening.width / 2, right = opening.center + opening.width / 2;
+      section(edge, left, .85, 2.85);
+      section(left, right, .85, opening.sill);
+      section(left, right, opening.sill + opening.height, 2.85);
+      const window = createHotelWindow(opening.width, opening.height);
+      window.name = opening.id;
+      window.position.set(vertical ? x : opening.center, c.floorY + opening.sill + opening.height / 2,
+        vertical ? opening.center : z);
+      window.rotation.y = Math.atan2(-normal.x, -normal.z);
+      window.userData.interiorOnly = true;
+      interior.add(window);
+      edge = right;
+    }
+    section(edge, center + length / 2, .85, 2.85);
   };
   if(c.footprint && !c.openPerimeter){
     c.footprint.forEach((a,index)=>{
@@ -146,6 +196,23 @@ export function createAuthoredRoom(c:AuthoredRoomConfig): { support: Group; wall
     const p=fixture.position,size=fixture.size;
     if(fixture.kind){const furniture=createSaloonFurniture(fixture.kind,size.x,size.z,size.y);furniture.name=fixture.id;furniture.position.set(p.x,p.y,p.z);furniture.rotation.y=fixture.yaw??0;interior.add(furniture);}
     else box(interior,fixture.id,p.x,p.y,p.z,size.x,size.y,size.z,material);
+    const fixtureObject = interior.children.at(-1)!;
+    if(fixture.keepOpaque || fixture.kind?.startsWith('npc-')) fixtureObject.userData.keepOpaque = true;
+    if (fixture.wallMounted) {
+      const yaw = fixture.yaw ?? 0;
+      fixtureObject.userData.wallDecorNormal = { x: -Math.sin(yaw), z: -Math.cos(yaw) };
+    }
+    if (fixture.wallFade) {
+      const normal = size.x > size.z ? { x: 0, z: Math.sign(p.z - c.z) || 1 }
+        : { x: Math.sign(p.x - c.x) || 1, z: 0 };
+      fixtureObject.traverse(part => {
+        if (!(part instanceof Mesh) || !(part.material instanceof MeshStandardMaterial)) return;
+        part.userData.wallNormal = normal;
+        part.material.transparent = true;
+        part.material.opacity = .55;
+        part.material.depthWrite = false;
+      });
+    }
     if(fixture.collision){const yaw=fixture.yaw??0;box(walls,fixture.id,p.x,p.y+(fixture.kind?size.y/2:0),p.z,Math.abs(size.x*Math.cos(yaw))+Math.abs(size.z*Math.sin(yaw)),size.y,Math.abs(size.x*Math.sin(yaw))+Math.abs(size.z*Math.cos(yaw)),wallMaterial);}
   }
   for(const target of c.wallTargets??[]){
@@ -160,9 +227,13 @@ export function createAuthoredRoom(c:AuthoredRoomConfig): { support: Group; wall
   return {support,walls,interior,dispose():void {
     accessBatch.dispose();
     for (const group of [support,walls,interior]) group.traverse(object=> {if(object instanceof Mesh)object.geometry.dispose();});
-    const materials=new Set<MeshStandardMaterial>([floorMaterial,seamMaterial,markerMaterial,wallMaterial,visibleWallMaterial,...furnishingMaterials]);
-    for(const group of [support,interior])group.traverse(object=>{if(object instanceof Mesh){const items=Array.isArray(object.material)?object.material:[object.material];for(const m of items)if(m instanceof MeshStandardMaterial)materials.add(m);}});
-    materials.forEach(m=>m.dispose());floorTexture?.dispose();
+    const materials=new Set<Material>([floorMaterial,seamMaterial,markerMaterial,wallMaterial,visibleWallMaterial,...furnishingMaterials]);
+    for(const group of [support,interior])group.traverse(object=>{if(object instanceof Mesh){const items=Array.isArray(object.material)?object.material:[object.material];for(const m of items)materials.add(m);}});
+    for (const material of materials) {
+      if (material instanceof MeshStandardMaterial && material.userData.ownedColorMap) material.map?.dispose();
+      material.dispose();
+    }
+    floorTexture?.dispose();
   }};
 }
 

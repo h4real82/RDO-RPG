@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { PlayerController } from './PlayerController';
+import { PlayerController,movementFrameDelta } from './PlayerController';
+
+it('does not turn a rendering stall into a metre-long walking burst',()=>{
+ const player=new PlayerController({x:0,y:0,z:0},3);player.setMovement({forward:1,right:0});player.update(movementFrameDelta(.8));expect(Math.abs(player.position.z)).toBeCloseTo(.15,8);
+ expect(movementFrameDelta(1/60)).toBe(1/60);expect(movementFrameDelta(NaN)).toBe(0);
+});
 
 describe('PlayerController', () => {
   it('follows a collision-cleared diagonal corridor rather than hitting its axis-split corners',()=>{

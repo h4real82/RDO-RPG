@@ -1,0 +1,216 @@
+{
+  "classification": "authored-gameplay",
+  "purpose": "Readable, forgiving 2.5D Valentine; original imports and source coordinates remain intact.",
+  "access": {
+    "desiredDoorWidth": 2.4,
+    "minimumDoorWidth": 2.2,
+    "exteriorStairWidth": 2.4,
+    "interiorStairWidth": 2.0,
+    "maximumExteriorGrade": 0.65,
+    "wallMargin": 0.1,
+    "floorHoleMargin": 0.2,
+    "restrictedSpeedScale": 0.5,
+    "alternativeStairs": [
+      {
+        "buildingId": "smithfields-saloon",
+        "stairId": "west",
+        "outwardDirection": [
+          0,
+          1
+        ],
+        "run": 3.2,
+        "reason": "Angle the timber access toward the street; a longer straight flight intersects the General Store."
+      }
+    ],
+    "boardwalkEndStairs": [
+      "station"
+    ],
+    "supportMargin": 0.3
+  },
+  "daylight": {
+    "sky": "#b3cbd9",
+    "fog": "#b6c6cc",
+    "fogDensity": 0.0012,
+    "hemisphereSky": "#c0d9ed",
+    "hemisphereGround": "#75836a",
+    "hemisphereIntensity": 1.8,
+    "sun": "#fffaf0",
+    "sunIntensity": 2.6,
+    "fill": "#a9bdd2",
+    "fillIntensity": 0.9,
+    "exposure": 1.25
+  },
+  "grassAppearance": {
+    "classification": "authored-gameplay material adaptation, not recovered RAGE lighting",
+    "linearGain": [
+      0.94,
+      1.48,
+      1.02
+    ],
+    "linearLift": [
+      0.01,
+      0.025,
+      0.008
+    ],
+    "minimumTerrainLinear": [
+      0.028,
+      0.03,
+      0.019
+    ],
+    "sourceTextures": [
+      "cum_grass_weeds_br_bf_01_abte.png",
+      "hea_grass_je_02_abte.png",
+      "hea_grass_je_04_abte.png",
+      "hea_grass_lush_je_02_abte.png",
+      "hea_grass_lush_je_03_abte.png",
+      "hea_grass_val_01_abte.png",
+      "hea_val_dirt_grassy_02_abte.png",
+      "hea_val_grass_trodden_abte.png"
+    ]
+  },
+  "terrainGrading": [
+    {
+      "id": "southwest-road-step",
+      "classification": "authored-gameplay",
+      "traceId": "valentine:road:0036:clip:0",
+      "points": [
+        {
+          "x": -383.1347,
+          "z": -582.8166
+        },
+        {
+          "x": -366.523,
+          "z": -586.3402
+        },
+        {
+          "x": -349.9114,
+          "z": -583.3199
+        }
+      ],
+      "halfWidth": 3.2,
+      "shoulder": 4.8,
+      "maxGrade": 0.5,
+      "reason": "Measured source/interpolation height step above3m/m on existing road; own traversable cut/fill profile."
+    },
+    {
+      "id": "north-church-road-step",
+      "classification": "authored-gameplay",
+      "traceId": "valentine:road:0063:clip:0",
+      "points": [
+        {
+          "x": -230.111,
+          "z": -856.1494
+        },
+        {
+          "x": -221.0491,
+          "z": -882.331
+        }
+      ],
+      "halfWidth": 3.2,
+      "shoulder": 4.8,
+      "maxGrade": 0.5,
+      "reason": "Measured2m/m height step on source-aligned northern lane; own continuous road grade."
+    }
+  ],
+  "groundZones": [
+    {
+      "id": "auction-earth-yard",
+      "center": [
+        -248,
+        -661
+      ],
+      "radius": [
+        53,
+        38
+      ],
+      "dirtStrength": 0.85,
+      "reference": "P2/P3 livestock-yard ground character",
+      "classification": "authored-gameplay material mask"
+    },
+    {
+      "id": "livery-working-yard",
+      "center": [
+        -370,
+        -789
+      ],
+      "radius": [
+        22,
+        27
+      ],
+      "dirtStrength": 0.8,
+      "reference": "P4 livery/smithy working yard",
+      "classification": "authored-gameplay material mask"
+    },
+    {
+      "id": "station-frontage",
+      "center": [
+        -178,
+        -634
+      ],
+      "radius": [
+        22,
+        16
+      ],
+      "dirtStrength": 0.7,
+      "reference": "P1 station frontage",
+      "classification": "authored-gameplay material mask"
+    },
+    {
+      "id": "main-street-frontages",
+      "center": [
+        -305,
+        -790
+      ],
+      "radius": [
+        54,
+        16
+      ],
+      "yaw": 0.17453292519943295,
+      "dirtStrength": 0.65,
+      "reference": "P5/P6 town frontage ground; own soft blend",
+      "classification": "authored-gameplay material mask"
+    },
+    {
+      "id": "cinema-camp-working-ground",
+      "center": [
+        -363,
+        -741
+      ],
+      "radius": [
+        13,
+        12
+      ],
+      "dirtStrength": 0.7,
+      "classification": "authored-gameplay",
+      "reference": "User camp photographs, relocated camp footprint"
+    }
+  ],
+  "terrainSmoothing": [
+    {
+      "id": "north-residential-terrain-seams",
+      "bounds": [
+        -317,
+        -223,
+        -925,
+        -830
+      ],
+      "grid": 2,
+      "shoulder": 7,
+      "classification": "authored-gameplay Gaussian district surface; source elevations preserved at building/entry anchors",
+      "evidence": "Measured>0.7m/m seams near(-295,-906) and(-246,-885), current authored terrain mesh28Oct"
+    },
+    {
+      "id": "church-northeast-terrain-seams",
+      "bounds": [
+        -235,
+        -137,
+        -950,
+        -818
+      ],
+      "grid": 2,
+      "shoulder": 8,
+      "classification": "authored-gameplay smoothing of source/gap height transitions",
+      "evidence": "Measured irregular steep region northeast of church; broad hill heights retained, no original terrain reconstruction claimed"
+    }
+  ]
+}
