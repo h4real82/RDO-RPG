@@ -18,8 +18,149 @@
     "yaw": 0.17453292519943295,
     "fixtures": [
       {
+        "id": "upper-room-divide-north",
+        "kind": "hotel-partition",
+        "position": {
+          "x": -327.0,
+          "y": 120.6,
+          "z": -767.7
+        },
+        "size": {
+          "x": 5.45,
+          "y": 2.65,
+          "z": 0.14
+        },
+        "yaw": 0,
+        "color": "#735239",
+        "collision": true,
+        "wallFade": true
+      },
+      {
+        "id": "upper-room-divide-south",
+        "kind": "hotel-partition",
+        "position": {
+          "x": -327.0,
+          "y": 120.6,
+          "z": -772.35
+        },
+        "size": {
+          "x": 5.45,
+          "y": 2.65,
+          "z": 0.14
+        },
+        "yaw": 0,
+        "color": "#735239",
+        "collision": true,
+        "wallFade": true
+      },
+      {
+        "id": "upper-hall-north",
+        "kind": "hotel-partition",
+        "position": {
+          "x": -324.25,
+          "y": 120.6,
+          "z": -766.75
+        },
+        "size": {
+          "x": 0.14,
+          "y": 2.65,
+          "z": 1.9
+        },
+        "yaw": 0,
+        "color": "#735239",
+        "collision": true,
+        "wallFade": true
+      },
+      {
+        "id": "upper-hall-center",
+        "kind": "hotel-partition",
+        "position": {
+          "x": -324.25,
+          "y": 120.6,
+          "z": -771.6
+        },
+        "size": {
+          "x": 0.14,
+          "y": 2.65,
+          "z": 1.5
+        },
+        "yaw": 0,
+        "color": "#735239",
+        "collision": true,
+        "wallFade": true
+      },
+      {
+        "id": "deluxe-room-carpet",
+        "kind": "rug",
+        "position": {
+          "x": -325.5,
+          "y": 120.6,
+          "z": -765
+        },
+        "size": {
+          "x": 3.15,
+          "y": 0.02,
+          "z": 3.3
+        },
+        "yaw": 0,
+        "color": "#846749",
+        "collision": false
+      },
+      {
+        "id": "deluxe-nightstand",
+        "kind": "dresser",
+        "position": {
+          "x": -326.95,
+          "y": 120.6,
+          "z": -766.53
+        },
+        "size": {
+          "x": 0.65,
+          "y": 0.72,
+          "z": 0.54
+        },
+        "yaw": 0,
+        "color": "#735239",
+        "collision": true
+      },
+      {
+        "id": "deluxe-bedside-lamp",
+        "kind": "hotel-lamp",
+        "position": {
+          "x": -326.95,
+          "y": 121.33,
+          "z": -766.53
+        },
+        "size": {
+          "x": 0.22,
+          "y": 0.52,
+          "z": 0.22
+        },
+        "yaw": 0,
+        "color": "#735239",
+        "collision": false
+      },
+      {
+        "id": "upper-hall-lamp",
+        "kind": "hotel-lamp",
+        "position": {
+          "x": -323.7,
+          "y": 121.75,
+          "z": -774.5
+        },
+        "size": {
+          "x": 0.2,
+          "y": 0.42,
+          "z": 0.2
+        },
+        "yaw": 0,
+        "color": "#735239",
+        "collision": false
+      },
+      {
         "id": "deluxe-bed",
         "kind": "bed",
+        "keepOpaque": true,
         "position": {
           "x": -325.5,
           "y": 120.6,
@@ -38,35 +179,18 @@
         "id": "deluxe-wardrobe",
         "kind": "wardrobe",
         "position": {
-          "x": -328,
+          "x": -329.37,
           "y": 120.6,
-          "z": -765
+          "z": -763.43
         },
         "size": {
           "x": 1.8,
           "y": 2.4,
           "z": 0.65
         },
-        "color": "#4a3320",
-        "collision": true,
-        "yaw": 1.5707963267948966
-      },
-      {
-        "id": "bathtub",
-        "kind": "bathtub",
-        "position": {
-          "x": -320,
-          "y": 120.6,
-          "z": -764
-        },
-        "size": {
-          "x": 1.2,
-          "y": 0.7,
-          "z": 2
-        },
-        "color": "#808a8e",
-        "collision": true,
-        "yaw": 0
+        "yaw": 1.5707963267948966,
+        "color": "#846749",
+        "collision": true
       },
       {
         "id": "upper-hall-rug",
@@ -89,58 +213,324 @@
         "id": "room-dresser",
         "kind": "dresser",
         "position": {
-          "x": -326.9087,
+          "x": -326.89,
           "y": 120.6,
-          "z": -773.4313999999999
+          "z": -776.43
         },
         "size": {
-          "x": 1.25,
-          "y": 1,
-          "z": 0.65
+          "x": 2.28,
+          "y": 0.86,
+          "z": 0.67
         },
         "yaw": 0,
-        "color": "#826d51",
+        "color": "#846749",
         "collision": true
       },
       {
         "id": "room-washstand",
         "kind": "washstand",
         "position": {
-          "x": -328.2087,
+          "x": -329.33,
           "y": 120.6,
-          "z": -771.4313999999999
+          "z": -768.65
         },
         "size": {
           "x": 0.9,
-          "y": 0.9,
+          "y": 0.92,
           "z": 0.65
         },
-        "yaw": 0,
-        "color": "#826d51",
+        "yaw": 1.5707963267948966,
+        "color": "#846749",
         "collision": true
       },
       {
         "id": "room-armchair",
         "kind": "armchair",
         "position": {
-          "x": -324.50870000000003,
+          "x": -325.18,
           "y": 120.6,
-          "z": -773.1314
+          "z": -775.08
         },
         "size": {
-          "x": 0.9,
-          "y": 1.05,
+          "x": 0.87,
+          "y": 0.98,
+          "z": 0.87
+        },
+        "yaw": -2.12,
+        "color": "#846749",
+        "collision": true,
+        "keepOpaque": true
+      },
+      {
+        "id": "upper-bedroom-front-wall",
+        "kind": "hotel-partition",
+        "position": {
+          "x": -324.25,
+          "y": 120.6,
+          "z": -759.53
+        },
+        "size": {
+          "x": 0.14,
+          "y": 2.65,
+          "z": 2.38
+        },
+        "yaw": 0,
+        "color": "#846749",
+        "collision": true,
+        "wallFade": true
+      },
+      {
+        "id": "upper-bath-return",
+        "kind": "hotel-partition",
+        "position": {
+          "x": -324.25,
+          "y": 120.6,
+          "z": -768.15
+        },
+        "size": {
+          "x": 0.14,
+          "y": 2.65,
           "z": 0.9
         },
-        "yaw": 0.4,
-        "color": "#826d51",
+        "yaw": 0,
+        "color": "#846749",
+        "collision": true,
+        "wallFade": true
+      },
+      {
+        "id": "upper-lounge-door-north",
+        "kind": "hotel-partition",
+        "position": {
+          "x": -324.25,
+          "y": 120.6,
+          "z": -776.04
+        },
+        "size": {
+          "x": 0.14,
+          "y": 2.65,
+          "z": 1.66
+        },
+        "yaw": 0,
+        "color": "#846749",
+        "collision": true,
+        "wallFade": true
+      },
+      {
+        "id": "upper-lounge-door-south",
+        "kind": "hotel-partition",
+        "position": {
+          "x": -324.25,
+          "y": 120.6,
+          "z": -772.97
+        },
+        "size": {
+          "x": 0.14,
+          "y": 2.65,
+          "z": 1.22
+        },
+        "yaw": 0,
+        "color": "#846749",
+        "collision": true,
+        "wallFade": true
+      },
+      {
+        "id": "bathroom-tiles",
+        "kind": "hotel-bath-tiles",
+        "position": {
+          "x": -327.03,
+          "y": 120.6,
+          "z": -770.025
+        },
+        "size": {
+          "x": 5.39,
+          "y": 0.037,
+          "z": 4.51
+        },
+        "yaw": 0,
+        "color": "#846749",
+        "collision": false
+      },
+      {
+        "id": "room-mirror",
+        "kind": "hotel-mirror",
+        "position": {
+          "x": -329.68,
+          "y": 122.1,
+          "z": -768.65
+        },
+        "size": {
+          "x": 0.82,
+          "y": 0.89,
+          "z": 0.13
+        },
+        "yaw": 1.5707963267948966,
+        "color": "#846749",
+        "collision": false
+      },
+      {
+        "id": "hotel-whirlpool",
+        "kind": "hotel-whirlpool",
+        "position": {
+          "x": -328.32,
+          "y": 120.6,
+          "z": -771.06
+        },
+        "size": {
+          "x": 2.57,
+          "y": 0.68,
+          "z": 2.08
+        },
+        "yaw": 0,
+        "color": "#846749",
+        "collision": true,
+        "keepOpaque": true
+      },
+      {
+        "id": "hotel-toilet",
+        "kind": "hotel-toilet",
+        "position": {
+          "x": -325.24,
+          "y": 120.6,
+          "z": -771.61
+        },
+        "size": {
+          "x": 0.57,
+          "y": 0.92,
+          "z": 0.68
+        },
+        "yaw": 0,
+        "color": "#846749",
+        "collision": true,
+        "keepOpaque": true
+      },
+      {
+        "id": "upper-bedroom-table",
+        "kind": "plain-table",
+        "position": {
+          "x": -327.71,
+          "y": 120.6,
+          "z": -760.38
+        },
+        "size": {
+          "x": 1.03,
+          "y": 0.76,
+          "z": 0.76
+        },
+        "yaw": 0,
+        "color": "#846749",
         "collision": true
+      },
+      {
+        "id": "upper-bedroom-chair-west",
+        "kind": "chair",
+        "position": {
+          "x": -328.59,
+          "y": 120.6,
+          "z": -760.38
+        },
+        "size": {
+          "x": 0.48,
+          "y": 0.92,
+          "z": 0.51
+        },
+        "yaw": 1.5707963267948966,
+        "color": "#846749",
+        "collision": true
+      },
+      {
+        "id": "upper-bedroom-chair-east",
+        "kind": "chair",
+        "position": {
+          "x": -326.83,
+          "y": 120.6,
+          "z": -760.38
+        },
+        "size": {
+          "x": 0.48,
+          "y": 0.92,
+          "z": 0.51
+        },
+        "yaw": -1.5707963267948966,
+        "color": "#846749",
+        "collision": true
+      },
+      {
+        "id": "hotel-upper-picture",
+        "kind": "picture",
+        "wallMounted": true,
+        "position": {
+          "x": -327.4,
+          "y": 122.17,
+          "z": -767.55
+        },
+        "size": {
+          "x": 1.45,
+          "y": 0.12,
+          "z": 1.02
+        },
+        "yaw": 0,
+        "color": "#846749",
+        "collision": false
+      },
+      {
+        "id": "hotel-lounge-tv",
+        "kind": "hotel-tv",
+        "position": {
+          "x": -326.89,
+          "y": 121.46,
+          "z": -776.39
+        },
+        "size": {
+          "x": 2.18,
+          "y": 1.38,
+          "z": 0.25
+        },
+        "yaw": 0,
+        "color": "#846749",
+        "collision": false,
+        "keepOpaque": true
+      },
+      {
+        "id": "hotel-upper-sofa",
+        "kind": "hotel-six-sofa",
+        "position": {
+          "x": -327.16,
+          "y": 120.6,
+          "z": -773.04
+        },
+        "size": {
+          "x": 3.55,
+          "y": 1.09,
+          "z": 0.91
+        },
+        "yaw": 3.141592653589793,
+        "color": "#846749",
+        "collision": true,
+        "keepOpaque": true
+      },
+      {
+        "id": "hotel-upper-lounge-picture",
+        "kind": "picture",
+        "wallMounted": true,
+        "position": {
+          "x": -328.89,
+          "y": 122.5,
+          "z": -772.48
+        },
+        "size": {
+          "x": 1.5,
+          "y": 0.12,
+          "z": 1.03
+        },
+        "yaw": 3.141592653589793,
+        "color": "#846749",
+        "collision": false
       }
     ],
     "appearance": {
       "textures": {
         "floor": {
-          "url": "interiors/hotel/textures/val_hotel_floor01_ab.png",
+          "url": "interiors/warm-palette/textures/val_warm_pine_floor_albedo.jpg",
           "repeat": [
             4,
             5
@@ -152,7 +542,7 @@
           "gain": 1.05
         },
         "wallpaper": {
-          "url": "interiors/hotel/textures/val_cs_hotelwallpaper_03_ab.png",
+          "url": "interiors/warm-palette/textures/val_victorian_damask_wallpaper.jpg",
           "gain": 1.04
         },
         "rug": {
@@ -162,11 +552,23 @@
         "furnitureWood": {
           "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
           "gain": 1.05
+        },
+        "art": {
+          "url": "interiors/smithfields-saloon/textures/val_cs_salpaintings08_ab.png",
+          "repeat": [
+            0.5,
+            0.5
+          ],
+          "offset": [
+            0.5,
+            0
+          ]
         }
       },
       "models": [
         {
           "url": "interiors/hotel/bed-v1.glb",
+          "keepOpaque": true,
           "replaces": [
             "deluxe-bed"
           ],
@@ -204,6 +606,32 @@
           "z": -763.75
         }
       ]
+    ],
+    "windows": [
+      {
+        "id": "upper-bedroom-glassfront",
+        "wall": "west-wall",
+        "center": -765.68,
+        "width": 2.8,
+        "sill": 0.96,
+        "height": 1.62
+      },
+      {
+        "id": "upper-bath-window",
+        "wall": "west-wall",
+        "center": -770.03,
+        "width": 1.78,
+        "sill": 1.1,
+        "height": 1.45
+      },
+      {
+        "id": "upper-lounge-window",
+        "wall": "west-wall",
+        "center": -774.54,
+        "width": 1.94,
+        "sill": 1.03,
+        "height": 1.48
+      }
     ]
   },
   "alignmentEvidence": {
@@ -212,7 +640,7 @@
     "yawDegrees": 10,
     "note": "Upper floor level aligned to verified 120.6m plane in val_hotel_ext.glb."
   },
-  "designStatus": "Authored hotel upper rooms, hallway runner, deluxe bed and bath tub.",
+  "designStatus": "Authored hotel upper floor with a bedroom, tiled bath and separate TV lounge. The fitted bed retains its original action anchor.",
   "connectionNotes": "authored-gameplay: simplified connected stair and loft/upper landing; dimensions and internal route are authored, not an original MLO claim",
   "furnitureEvidence": "data/reference/valentine/buildings/hotel/interior-photo-evidence-2026-10-24.json",
   "accessDesign": {

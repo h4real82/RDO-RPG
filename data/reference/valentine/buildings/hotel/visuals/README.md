@@ -56,3 +56,15 @@ Originalbett separat als drehbare 3D-Geometrie gesichtet, in der Runtime geladen
 und auf Desktop/430px geprüft. Hotel-Auf-/Abstieg und Rückweg mit aktiver
 Kollision bestanden. Das belegt den Pilotumfang, keine vollständige originale
 Hotelraumorganisation oder gesamte Innenausstattung.
+
+## Ausbaustand H4R-142
+
+Die gelieferten Saints-Hotel-Bilder im User-Intake zeigen den Empfang mit
+Schlüsselfächern und das Gästezimmer mit Kamin, gemustertem Teppich und
+Holzvertäfelung. Die Übersichtskarten zeigen einen Flur mit abgeteilten Zimmern.
+Daraus leiten sich die Schlüsselwand im Erdgeschoss und die Zimmerteilung im
+Obergeschoss ab. Die genauen Maße, Durchgänge, Lampen und Wege bleiben
+`authored-gameplay`. Die vorhandene begehbare Treppe und das lokale Bett aus dem
+Quellenmanifest geben die Anschlüsse für die Laufwege und Szenen vor. Der
+Empfangsmitarbeiter ist ein lokal modellierter, aus starren Teilen und
+Gelenken aufgebauter Western-NPC.

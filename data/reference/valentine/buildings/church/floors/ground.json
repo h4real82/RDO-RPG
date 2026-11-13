@@ -11,9 +11,9 @@
     "floorY": 123.7,
     "front": -814.1149571123651,
     "doorX": -229.05784904894685,
-    "doorWidth": 2.2,
-    "rampStart": -817.3149571123652,
-    "rampLow": 121.31855809210369,
+    "doorWidth": 2.4,
+    "rampStart": -820.8149571123652,
+    "rampLow": 120.39364594659888,
     "frontDirection": -1,
     "yaw": 2.111848394913139,
     "porch": {
@@ -26,22 +26,22 @@
           "id": "front",
           "from": {
             "x": -229.05784904894685,
-            "y": 121.31855809210369,
-            "z": -817.3149571123652
+            "y": 120.39364594659888,
+            "z": -820.8149571123652
           },
           "to": {
             "x": -229.05784904894685,
             "y": 123.7,
             "z": -815.1149571123651
           },
-          "width": 2.2
+          "width": 2.4
         }
       ]
     },
     "fixtures": [
       {
         "id": "altar",
-        "kind": "table",
+        "kind": "church-altar",
         "position": {
           "x": -225.30784904894685,
           "y": 123.70000000000003,
@@ -58,7 +58,7 @@
       },
       {
         "id": "pulpit",
-        "kind": "table",
+        "kind": "church-pulpit",
         "position": {
           "x": -227.71424904894684,
           "y": 123.70000000000003,
@@ -75,7 +75,7 @@
       },
       {
         "id": "pew-left-1",
-        "kind": "table",
+        "kind": "church-pew",
         "position": {
           "x": -227.51424904894685,
           "y": 123.70000000000003,
@@ -92,7 +92,7 @@
       },
       {
         "id": "pew-left-2",
-        "kind": "table",
+        "kind": "church-pew",
         "position": {
           "x": -227.51424904894685,
           "y": 123.70000000000003,
@@ -109,7 +109,7 @@
       },
       {
         "id": "pew-left-3",
-        "kind": "table",
+        "kind": "church-pew",
         "position": {
           "x": -227.51424904894685,
           "y": 123.70000000000003,
@@ -126,7 +126,7 @@
       },
       {
         "id": "pew-right-1",
-        "kind": "table",
+        "kind": "church-pew",
         "position": {
           "x": -223.11424904894685,
           "y": 123.70000000000003,
@@ -143,7 +143,7 @@
       },
       {
         "id": "pew-right-2",
-        "kind": "table",
+        "kind": "church-pew",
         "position": {
           "x": -223.11424904894685,
           "y": 123.70000000000003,
@@ -160,7 +160,7 @@
       },
       {
         "id": "pew-right-3",
-        "kind": "table",
+        "kind": "church-pew",
         "position": {
           "x": -223.11424904894685,
           "y": 123.70000000000003,
@@ -177,7 +177,7 @@
       },
       {
         "id": "church-cross",
-        "kind": "table",
+        "kind": "church-cross",
         "position": {
           "x": -225.30784904894685,
           "y": 123.70000000000003,
@@ -191,39 +191,41 @@
         "color": "#2e2118",
         "collision": true,
         "yaw": 0
-      },
-      {
-        "id": "graveyard-headstone-cluster",
-        "kind": "table",
-        "position": {
-          "x": -232.71424904894684,
-          "y": 116.60000000000001,
-          "z": -818.6092267419948
-        },
-        "size": {
-          "x": 4.5,
-          "y": 0.9,
-          "z": 3
-        },
-        "color": "#5c5750",
-        "collision": true,
-        "yaw": 0.15
       }
     ],
     "appearance": {
       "textures": {
         "floor": {
-          "url": "interiors/smithfields-saloon/textures/val_fl_salwood01_ab.png",
+          "url": "interiors/material-reference/textures/val_doc_floor01_ab.png",
           "repeat": [
-            3,
-            5
-          ]
-        },
-        "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+            3.6,
+            15.566666666666666
+          ],
+          "gain": 1.02
         },
         "wallpaper": {
-          "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
+          "url": "interiors/material-reference/textures/val_doc_wall_plank03_ab.png",
+          "gain": 1.04
+        },
+        "rug": {
+          "url": "interiors/warm-palette/textures/val_ornate_saloon_carpet.jpg",
+          "gain": 1.02
+        },
+        "wood": {
+          "url": "textures/dressing/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            1,
+            1
+          ],
+          "gain": 1.4
+        },
+        "furnitureWood": {
+          "url": "textures/dressing/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            1,
+            1
+          ],
+          "gain": 1.4
         }
       }
     }
@@ -240,5 +242,21 @@
     },
     "supersedes": "Earlier pivot/roof-height layout was not a verified ground-floor plane."
   },
-  "designStatus": "Authored chapel nave with wooden altar, preacher pulpit, congregational pews, church cross and grounded hillside entrance stairs connecting to graveyard slope."
+  "designStatus": "Authored chapel nave with wooden altar, preacher pulpit, congregational pews, church cross and grounded hillside entrance stairs connecting to graveyard slope.",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  },
+  "furnitureRepair": {
+    "classification": "authored-gameplay",
+    "sourceRegister": "data/reference/valentine/buildings/church-furnishings-source.json",
+    "note": "Nine own chapel furniture interpretations replace dining tables and chairs within unchanged hulls. White painted boards and planks are borrowed Doctor/Keane albedo on own UVs, not original chapel furnishings. The out-of-room, below-ground dining-table placeholder is preserved here for review, not relocated or claimed as graves. Native cemetery assets and all exterior placements are unchanged. No original MLO/UV/archive/accessibility claim; archive paths remain [FLAG: Data Missing]."
+  }
 }

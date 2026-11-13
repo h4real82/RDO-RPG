@@ -11,30 +11,30 @@
     "floorY": 117,
     "front": -765.0985184427528,
     "doorX": -244.57217879140046,
-    "doorWidth": 2,
-    "rampStart": -761.8985184427528,
-    "rampLow": 116.29977108764649,
+    "doorWidth": 2.4,
+    "rampStart": -762.6985184427528,
+    "rampLow": 116.18,
     "frontDirection": 1,
     "yaw": 0.3490658503988659,
     "porch": {
-      "x": -244.57217879140046,
-      "z": -763.9985184427528,
-      "width": 2.8,
-      "depth": 2.2,
+      "x": -245.57217879140047,
+      "z": -765.5485184427528,
+      "width": 5.9,
+      "depth": 2.8,
       "stairs": [
         {
           "id": "front",
           "from": {
-            "x": -244.57217879140046,
-            "y": 116.29977108764649,
-            "z": -761.8985184427528
+            "x": -247.27217879140048,
+            "y": 116.18,
+            "z": -762.6985184427528
           },
           "to": {
-            "x": -244.57217879140046,
+            "x": -247.27217879140048,
             "y": 117,
-            "z": -762.8985184427528
+            "z": -764.3485184427528
           },
-          "width": 2.2
+          "width": 2.4
         }
       ]
     },
@@ -60,7 +60,7 @@
         "id": "bottle-shelf",
         "kind": "backbar",
         "position": {
-          "x": -246.77217879140048,
+          "x": -247.32217879140047,
           "y": 117,
           "z": -770.5985184427528
         },
@@ -77,7 +77,7 @@
         "id": "bartender-npc",
         "kind": "npc-clerk",
         "position": {
-          "x": -246.27217879140048,
+          "x": -246.69217879140047,
           "y": 117,
           "z": -770.5985184427528
         },
@@ -125,8 +125,8 @@
         "yaw": 0
       },
       {
-        "id": "piano",
-        "kind": "crate-stack",
+        "id": "saloon-supply-cask",
+        "kind": "feed-barrel",
         "position": {
           "x": -238.57217879140046,
           "y": 117,
@@ -140,25 +140,84 @@
         "color": "#1a1410",
         "collision": true,
         "yaw": 0
+      },
+      {
+        "id": "counter-serving-cask",
+        "kind": "serving-cask",
+        "position": {
+          "x": -245.47217879140047,
+          "y": 118.25,
+          "z": -772.2985184427529
+        },
+        "size": {
+          "x": 1,
+          "y": 0.85,
+          "z": 0.85
+        },
+        "color": "#927955",
+        "collision": false,
+        "yaw": 0
       }
     ],
     "appearance": {
+      "models": [
+        {
+          "id": "fashion-npc",
+          "url": "interiors/npcs/valentine-fashion-npc.glb",
+          "replaces": ["bartender-npc"],
+          "position": { "x": -4.22, "y": 0, "z": -1.1 },
+          "size": { "x": 0.65, "y": 1.7, "z": 0.55 },
+          "yaw": 1.5707963267948966,
+          "uniformScale": true,
+          "animation": "Idle",
+          "patrol": {
+            "end": { "x": -4.22, "z": 1.1 },
+            "speed": 0.86,
+            "clipSpeed": 1.25,
+            "serviceActionId": "keanes-drinks"
+          }
+        }
+      ],
       "textures": {
         "floor": {
-          "url": "interiors/smithfields-saloon/textures/val_fl_salwood01_ab.png",
+          "url": "interiors/warm-palette/textures/val_warm_pine_floor_albedo.jpg",
           "repeat": [
             3,
             4
-          ]
+          ],
+          "gain": 1.02
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ],
+          "gain": 1.05
         },
         "wallpaper": {
-          "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
+          "url": "interiors/warm-palette/textures/val_victorian_damask_wallpaper.jpg",
+          "repeat": [
+            4,
+            2
+          ],
+          "gain": 1.04
+        },
+        "rug": {
+          "url": "interiors/warm-palette/textures/val_ornate_saloon_carpet.jpg",
+          "gain": 1.02
         },
         "furnitureWood": {
-          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ],
+          "gain": 1.05
+        },
+        "barrel": {
+          "url": "textures/dressing/p_barrela_1_ab.png",
+          "gain": 1.0
         }
       }
     }
@@ -175,6 +234,28 @@
     },
     "supersedes": "Earlier pivot/roof-height layout was not a verified ground-floor plane."
   },
-  "designStatus": "Authored second saloon interior with whiskey bar, bottle backbar, two poker tables, piano and saloon tender.",
-  "furnitureEvidence": "data/reference/valentine/buildings/second-saloon/interior-photo-evidence-2026-10-24.json"
+  "designStatus": "Authored rustic second saloon with plank walls, wood tables, bottle shelf, barrel supplies and counter serving cask. Existing game-table actions are project gameplay, not evidence of original poker equipment.",
+  "furnitureEvidence": "data/reference/valentine/buildings/second-saloon/interior-photo-evidence-2026-10-24.json",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-11-08",
+    "source": "Authored support aligned to the loaded source porch and stairs measured at the live-test location."
+  },
+  "photoAdaptation": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-second-saloon-photo.mjs",
+    "reference": "docs/TEMP/User-Intake/Investigation/24-10-26/Innen Pläne/Keanes Saloon/RDR2_4HX4vWwCeh.jpg",
+    "observations": [
+      "weathered plank walls and plain timber counter",
+      "horizontal serving cask on counter",
+      "barrel supplies near service area"
+    ],
+    "limits": "Photos do not verify a piano or poker equipment. Former piano crate placeholder replaced by own barrel; positions and game tables remain authored. No original source-model or measured footprint claim."
+  }
 }

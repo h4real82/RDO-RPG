@@ -11,9 +11,9 @@
     "floorY": 127.2,
     "front": -913.8683037832338,
     "doorX": -283.4409210203573,
-    "doorWidth": 1.8,
+    "doorWidth": 2.4,
     "rampStart": -908.3683037832338,
-    "rampLow": 126.88008215008078,
+    "rampLow": 126.87241439427382,
     "frontDirection": 1,
     "yaw": 0.6283185307179586,
     "porch": {
@@ -26,7 +26,7 @@
           "id": "front",
           "from": {
             "x": -283.4409210203573,
-            "y": 126.88008215008078,
+            "y": 126.87241439427382,
             "z": -908.3683037832338
           },
           "to": {
@@ -34,14 +34,14 @@
             "y": 127.2,
             "z": -911.6683037832338
           },
-          "width": 2.2
+          "width": 2.4
         }
       ]
     },
     "fixtures": [
       {
         "id": "settler-stove",
-        "kind": "bar",
+        "kind": "stove",
         "position": {
           "x": -284.6583699999491,
           "y": 127.19999999999997,
@@ -54,28 +54,28 @@
         },
         "color": "#292929",
         "collision": true,
-        "yaw": 0
+        "yaw": 1.5707963267948966
       },
       {
         "id": "pantry-shelves",
-        "kind": "backbar",
+        "kind": "goods-shelf",
         "position": {
           "x": -285.90530877545933,
           "y": 127.19999999999997,
           "z": -917.4295565105066
         },
         "size": {
-          "x": 0.5,
+          "x": 3,
           "y": 2.2,
-          "z": 3
+          "z": 0.5
         },
         "color": "#473322",
         "collision": true,
-        "yaw": 0
+        "yaw": 1.5707963267948966
       },
       {
         "id": "settler-bed",
-        "kind": "table",
+        "kind": "bed",
         "position": {
           "x": -279.3828597958675,
           "y": 127.19999999999997,
@@ -106,7 +106,26 @@
         "wallpaper": {
           "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
         }
-      }
+      },
+      "models": [
+        {
+          "url": "interiors/hotel/bed-v1.glb",
+          "replaces": [
+            "settler-bed"
+          ],
+          "position": {
+            "x": 2.7480612244897884,
+            "y": 0,
+            "z": 1.447838181818156
+          },
+          "size": {
+            "x": 1.6,
+            "y": 1.25,
+            "z": 2
+          },
+          "yaw": 0
+        }
+      ]
     }
   },
   "alignmentEvidence": {
@@ -121,5 +140,21 @@
     },
     "supersedes": "Earlier pivot/roof-height layout was not a verified ground-floor plane."
   },
-  "designStatus": "Authored settler homestead with heating stove, food pantry shelves and timber bed."
+  "designStatus": "Authored settler homestead with heating stove, food pantry shelves and timber bed.",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  },
+  "visualAdaptation": {
+    "classification": "authored-gameplay",
+    "reference": "Supplied house/yard character; existing floor organization retained. Bed donor provenance in hotel/visuals/source-manifest.json; no original furnishing/layout claim for these houses.",
+    "sourceRegister": "data/reference/valentine/buildings/residential-visuals-source.json"
+  }
 }

@@ -1,0 +1,236 @@
+{
+  "classification": "source-texture-reuse-on-authored-geometry",
+  "scope": "Photo-guided material character; own UV bindings/repeats and simplifications, no original MLO layout/UV or archive path claim. Store floor borrows doctor boards; store wall borrows counter wood. Doctor counter uses the left wood portion of its supplied atlas, avoiding the marble area.",
+  "rooms": [
+    {
+      "id": "doctor",
+      "file": "data/reference/valentine/buildings/doctor/floors/ground.json",
+      "photos": [
+        {
+          "path": "docs/TEMP/User-Intake/Investigation/24-10-26/Innen Pläne/Doctor/RDR2_Np0qJ5FiFL.jpg",
+          "sha256": "18124c719f32ec7b7a1136782aa6f9f8de15365399478f566ce16fb6086a041c"
+        },
+        {
+          "path": "docs/TEMP/User-Intake/Investigation/24-10-26/Innen Pläne/Doctor/RDR2_W9pjj5fn95.jpg",
+          "sha256": "208a6ab55d41b0e2414894e98d5062c538b7b102f79da72b68164db42aafb1e2"
+        }
+      ],
+      "geometryUnchanged": true,
+      "bindings": {
+        "floor": {
+          "url": "interiors/material-reference/textures/val_doc_floor01_ab.png",
+          "repeat": [
+            2.466666666666667,
+            10
+          ]
+        },
+        "wallpaper": {
+          "url": "interiors/material-reference/textures/val_doc_wall_plank03_ab.png"
+        },
+        "wood": {
+          "url": "interiors/material-reference/textures/val_doc_floor02_ab.png",
+          "repeat": [
+            1,
+            1
+          ],
+          "gain": 1.6
+        },
+        "furnitureWood": {
+          "url": "interiors/material-reference/textures/val_doc_floor02_ab.png",
+          "repeat": [
+            1,
+            1
+          ],
+          "gain": 1.6
+        },
+        "counterWood": {
+          "url": "interiors/material-reference/textures/val_doc_counter01_ab.png",
+          "repeat": [
+            0.5,
+            1
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "gain": 2.2
+        },
+        "counterTop": {
+          "url": "interiors/material-reference/textures/val_doc_counter01_ab.png",
+          "repeat": [
+            0.5,
+            1
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "gain": 2.2
+        }
+      }
+    },
+    {
+      "id": "general-store",
+      "file": "data/reference/valentine/buildings/general-store/floors/ground.json",
+      "photos": [
+        {
+          "path": "docs/TEMP/User-Intake/Investigation/24-10-26/Innen Pläne/Worths General Store/RDR2_JrKzTHBfrM.jpg",
+          "sha256": "1c5c18491db2d771e4f415fd2214321c7e73d32969bffe4bb1e84f20fc4f2c0e"
+        },
+        {
+          "path": "docs/TEMP/User-Intake/Investigation/24-10-26/Innen Pläne/Worths General Store/RDR2_klMfta6jNU.jpg",
+          "sha256": "c401a98387c95ab3ea7ff5dddff6a99a00bab8ccf729566ad83a4332502e36e2"
+        }
+      ],
+      "geometryUnchanged": true,
+      "bindings": {
+        "floor": {
+          "url": "interiors/material-reference/textures/val_doc_floor02_ab.png",
+          "repeat": [
+            4.166666666666667,
+            12.5
+          ],
+          "gain": 1.3
+        },
+        "wallpaper": {
+          "url": "interiors/material-reference/textures/val_genstore_counter_01_ab.png",
+          "gain": 2
+        },
+        "wood": {
+          "url": "interiors/material-reference/textures/val_genstore_counter_01_ab.png",
+          "gain": 2
+        },
+        "furnitureWood": {
+          "url": "interiors/material-reference/textures/val_genstore_counter_01_ab.png",
+          "gain": 2
+        },
+        "counterWood": {
+          "url": "interiors/material-reference/textures/val_genstore_counter_02_ab.png",
+          "gain": 2.5
+        },
+        "counterTop": {
+          "url": "interiors/material-reference/textures/val_genstore_counter_top01_ab.png",
+          "gain": 3
+        }
+      }
+    },
+    {
+      "id": "station",
+      "file": "data/reference/valentine/buildings/station/floors/ground.json",
+      "photos": [
+        {
+          "path": "docs/TEMP/User-Intake/Investigation/24-10-26/Innen Pläne/Bahnhof/RDR2_2cm2XYfPxt.jpg",
+          "sha256": "3bcbb9e6fd6946112b72d28e1d22892da86223a6148c1e9e2bfdaf3a59d73b18"
+        },
+        {
+          "path": "docs/TEMP/User-Intake/Investigation/24-10-26/Innen Pläne/Bahnhof/RDR2_60RcHCzt9f.jpg",
+          "sha256": "870303b56f976d1760ffb50a688b5826b32b9010fa248464c1529dd7429fa0d4"
+        }
+      ],
+      "geometryUnchanged": true,
+      "bindings": {
+        "floor": {
+          "url": "interiors/material-reference/textures/val_depot_fl_lino02_ab.png",
+          "repeat": [
+            7.533333333333334,
+            2.8666666666666667
+          ]
+        },
+        "wallpaper": {
+          "url": "interiors/material-reference/textures/val_depot_iw_panel05_ab.png",
+          "gain": 1.4
+        },
+        "wood": {
+          "url": "interiors/material-reference/textures/val_depot_iw_planks01_ab.png",
+          "gain": 1.4
+        },
+        "furnitureWood": {
+          "url": "interiors/material-reference/textures/val_depot_iw_planks01_ab.png",
+          "gain": 1.4
+        },
+        "counterWood": {
+          "url": "interiors/material-reference/textures/val_depot_cs_counter03_ab.png",
+          "gain": 3
+        },
+        "counterTop": {
+          "url": "interiors/material-reference/textures/val_depot_cs_counter04_ab.png",
+          "gain": 2
+        }
+      }
+    }
+  ],
+  "donors": [
+    {
+      "sourcePath": "D:\\Projects\\RDO-RPG\\data\\raw\\textures\\val_doc_floor01_ab.png",
+      "runtimeUrl": "interiors/material-reference/textures/val_doc_floor01_ab.png",
+      "bytes": 569769,
+      "sha256": "d411aceb9ac53bdd097effece49858c3bffc1984b29b20d0a1ef7f54314b1db8"
+    },
+    {
+      "sourcePath": "D:\\Projects\\RDO-RPG\\data\\raw\\textures\\val_doc_wall_plank03_ab.png",
+      "runtimeUrl": "interiors/material-reference/textures/val_doc_wall_plank03_ab.png",
+      "bytes": 797568,
+      "sha256": "cc7bcaf4a6f57a70adc35ffd32d5e304857e283d73362e3c5596f95c51c90ad3"
+    },
+    {
+      "sourcePath": "D:\\Projects\\RDO-RPG\\data\\raw\\textures\\val_doc_floor02_ab.png",
+      "runtimeUrl": "interiors/material-reference/textures/val_doc_floor02_ab.png",
+      "bytes": 479735,
+      "sha256": "06c702564e34fe7d25c499a1a8c08a6d1afcaa17f2f6fc10b0bc3fbdb1b29a85"
+    },
+    {
+      "sourcePath": "D:\\Projects\\RDO-RPG\\data\\raw\\textures\\val_doc_counter01_ab.png",
+      "runtimeUrl": "interiors/material-reference/textures/val_doc_counter01_ab.png",
+      "bytes": 956937,
+      "sha256": "774c138932aedcc931a17a8ede99c16c8c1a0200c0be4743745124f0fea8afd9"
+    },
+    {
+      "sourcePath": "D:\\Projects\\RDO-RPG\\data\\raw\\textures\\val_genstore_counter_01_ab.png",
+      "runtimeUrl": "interiors/material-reference/textures/val_genstore_counter_01_ab.png",
+      "bytes": 1192599,
+      "sha256": "0e9191c22b9270c46cec94272be625e2e22bc416e0829e263536501e315f4643"
+    },
+    {
+      "sourcePath": "D:\\Projects\\RDO-RPG\\data\\raw\\textures\\val_genstore_counter_02_ab.png",
+      "runtimeUrl": "interiors/material-reference/textures/val_genstore_counter_02_ab.png",
+      "bytes": 254933,
+      "sha256": "7317c400d217dd511c837eb2ebc2314e540cbff9a6620f49a1be72d96c0fbdf2"
+    },
+    {
+      "sourcePath": "D:\\Projects\\RDO-RPG\\data\\raw\\textures\\val_genstore_counter_top01_ab.png",
+      "runtimeUrl": "interiors/material-reference/textures/val_genstore_counter_top01_ab.png",
+      "bytes": 197113,
+      "sha256": "8666fb3aee9054d93419839a40aaca19102239dca86e21e6581eb6b8f7eb097e"
+    },
+    {
+      "sourcePath": "D:\\Projects\\RDO-RPG\\data\\raw\\textures\\val_depot_fl_lino02_ab.png",
+      "runtimeUrl": "interiors/material-reference/textures/val_depot_fl_lino02_ab.png",
+      "bytes": 264077,
+      "sha256": "38259f8447fc40e2885997ac5284da0e5f2a550c610b36f2ea006f721c288d78"
+    },
+    {
+      "sourcePath": "D:\\Projects\\RDO-RPG\\data\\raw\\textures\\val_depot_iw_panel05_ab.png",
+      "runtimeUrl": "interiors/material-reference/textures/val_depot_iw_panel05_ab.png",
+      "bytes": 65115,
+      "sha256": "1e07e2940166d04c9a7b78692b26275c243b429f619afad044ec083fcbf243f3"
+    },
+    {
+      "sourcePath": "D:\\Projects\\RDO-RPG\\data\\raw\\textures\\val_depot_iw_planks01_ab.png",
+      "runtimeUrl": "interiors/material-reference/textures/val_depot_iw_planks01_ab.png",
+      "bytes": 67393,
+      "sha256": "4bce68c99e115a68e6c9df807c857372719879afa65e9f9d3283d2997962597d"
+    },
+    {
+      "sourcePath": "D:\\Projects\\RDO-RPG\\data\\raw\\textures\\val_depot_cs_counter03_ab.png",
+      "runtimeUrl": "interiors/material-reference/textures/val_depot_cs_counter03_ab.png",
+      "bytes": 53714,
+      "sha256": "831d73bec24e7eecc58771ffee8844344c39111b040f94e24a219b52861bc8b3"
+    },
+    {
+      "sourcePath": "D:\\Projects\\RDO-RPG\\data\\raw\\textures\\val_depot_cs_counter04_ab.png",
+      "runtimeUrl": "interiors/material-reference/textures/val_depot_cs_counter04_ab.png",
+      "bytes": 95901,
+      "sha256": "247684807c22c8d555f9677250aa0978b3ddb5d130f6f6d7c60bd750785b01e0"
+    }
+  ]
+}

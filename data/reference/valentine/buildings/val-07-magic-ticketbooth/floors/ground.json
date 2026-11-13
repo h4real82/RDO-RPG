@@ -9,12 +9,12 @@
     "width": 2.4,
     "depth": 2.6,
     "floorY": 116.05,
-    "front": -704.0833202591758,
+    "front": -706.6833202591757,
     "doorX": -355.511540195965,
-    "doorWidth": 1.4,
-    "rampStart": -701.4833202591758,
-    "rampLow": 115.93132515346268,
-    "frontDirection": 1,
+    "doorWidth": 2.1999999999999997,
+    "rampStart": -709.8833202591758,
+    "rampLow": 115.71661292457657,
+    "frontDirection": -1,
     "yaw": 1.0821041362364843,
     "wallHeight": 2.7,
     "fixtures": [
@@ -24,7 +24,7 @@
         "position": {
           "x": -354.91154019596496,
           "y": 116.05,
-          "z": -706.0333202591758
+          "z": -704.7333202591758
         },
         "size": {
           "x": 0.85,
@@ -41,7 +41,7 @@
         "position": {
           "x": -355.961540195965,
           "y": 116.05,
-          "z": -706.0833202591758
+          "z": -704.7333202591758
         },
         "size": {
           "x": 0.45,
@@ -69,11 +69,26 @@
           "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
         }
       }
+    },
+    "accessNotes": {
+      "classification": "authored-gameplay staff entrance",
+      "reason": "Kiosk entry moved to free west side; former approach crossed corrected cinema room."
     }
   },
   "alignmentEvidence": {
     "kind": "authored-gameplay",
     "source": "interior-completion.json + preserved source bounds",
     "note": "Source GLB/placement retained; own simplified room, floor and entry; native ramp-foot height sampled."
+  },
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
   }
 }

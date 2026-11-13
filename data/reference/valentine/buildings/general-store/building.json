@@ -38,5 +38,42 @@
       }
     ]
   },
-  "actions": []
+  "actions": [
+    {
+      "id": "storekeeper-consult",
+      "kind": "talk",
+      "label": "Krämer ansprechen",
+      "floorId": "ground",
+      "position": {
+        "x": -325.90,
+        "y": 116.90,
+        "z": -801.00
+      },
+      "interactionPosition": {
+        "x": -324.70,
+        "y": 116.90,
+        "z": -801.00
+      },
+      "radius": 2.0,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "store-catalog-inspect",
+      "kind": "inspect",
+      "label": "Handelskatalog & Waren prüfen",
+      "floorId": "ground",
+      "position": {
+        "x": -320.50,
+        "y": 116.90,
+        "z": -798.50
+      },
+      "interactionPosition": {
+        "x": -320.50,
+        "y": 116.90,
+        "z": -799.60
+      },
+      "radius": 2.0,
+      "anchorStatus": "authored-gameplay"
+    }
+  ]
 }

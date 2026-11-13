@@ -45,14 +45,14 @@
       "label": "Büchsenmacher Arthur ansprechen",
       "floorId": "ground",
       "position": {
-        "x": -278.2,
+        "x": -278.8,
         "y": 118.5,
-        "z": -784.0
+        "z": -782.05
       },
       "interactionPosition": {
         "x": -279.0,
         "y": 118.5,
-        "z": -784.0
+        "z": -782.05
       },
       "radius": 2.0,
       "anchorStatus": "authored-gameplay"

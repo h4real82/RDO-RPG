@@ -5,47 +5,62 @@
   "status": "built-pilot",
   "layout": {
     "x": -279.6426,
-    "z": -782.0623,
+    "z": -780.12615,
     "width": 9.8,
-    "depth": 12.6,
+    "depth": 8.727699999999913,
     "floorY": 118.5,
-    "front": -788.3623,
-    "doorX": -279.6426,
-    "doorWidth": 2.0,
-    "rampStart": -792.5623,
-    "rampLow": 117.8,
+    "front": -784.49,
+    "doorX": -283.15,
+    "doorWidth": 2.4,
+    "rampStart": -789.3,
+    "rampLow": 117.65,
     "frontDirection": -1,
-    "yaw": 0.0,
+    "yaw": 0,
     "porch": {
-      "x": -279.6426,
-      "z": -789.7123,
-      "width": 10.6,
-      "depth": 2.7,
+      "x": -279.7,
+      "z": -786.04,
+      "width": 10.22,
+      "depth": 3.1,
+      "solidDeck": true,
       "stairs": [
         {
-          "id": "front",
+          "id": "front-west",
           "from": {
-            "x": -279.6426,
-            "y": 117.8,
-            "z": -792.5623
+            "x": -284.1,
+            "y": 117.65,
+            "z": -789.05
           },
           "to": {
-            "x": -279.6426,
+            "x": -284.1,
             "y": 118.5,
-            "z": -791.0623
+            "z": -787.47
           },
-          "width": 2.0
+          "width": 1.75
+        },
+        {
+          "id": "side-west",
+          "from": {
+            "x": -286.65,
+            "y": 117.59,
+            "z": -786.33
+          },
+          "to": {
+            "x": -284.7,
+            "y": 118.5,
+            "z": -786.33
+          },
+          "width": 2.1
         }
       ]
     },
     "fixtures": [
       {
         "id": "gun-counter",
-        "kind": "bar",
+        "kind": "gunsmith-counter",
         "position": {
-          "x": -278.0,
+          "x": -278,
           "y": 118.5,
-          "z": -783.5
+          "z": -782.05
         },
         "size": {
           "x": 1.2,
@@ -54,6 +69,7 @@
         },
         "color": "#4a3320",
         "collision": true,
+        "keepOpaque": true,
         "yaw": 0
       },
       {
@@ -62,7 +78,7 @@
         "position": {
           "x": -275.3426,
           "y": 118.5,
-          "z": -783.4623
+          "z": -781.95
         },
         "size": {
           "x": 4.3,
@@ -77,9 +93,9 @@
         "id": "gunsmith-npc",
         "kind": "npc-clerk",
         "position": {
-          "x": -277.4,
+          "x": -276.85,
           "y": 118.5,
-          "z": -783.5
+          "z": -782.05
         },
         "size": {
           "x": 0.6,
@@ -88,11 +104,11 @@
         },
         "color": "#ead8ba",
         "collision": false,
-        "yaw": 1.5707963267948966
+        "yaw": -1.5707963267948966
       },
       {
         "id": "workbench",
-        "kind": "plain-table",
+        "kind": "workbench",
         "position": {
           "x": -282.49260000000004,
           "y": 118.5,
@@ -106,6 +122,22 @@
         "color": "#543924",
         "collision": true,
         "yaw": 0
+      },
+      {
+        "id": "gunsmith-service-runner",
+        "kind": "rug",
+        "position": { "x": -279.66, "y": 118.5, "z": -782.05 },
+        "size": { "x": 1.48, "y": 0.02, "z": 3.64 },
+        "color": "#643a32",
+        "collision": false
+      },
+      {
+        "id": "gunsmith-counter-lamp",
+        "kind": "hotel-lamp",
+        "position": { "x": -278.03, "y": 119.65, "z": -780.45 },
+        "size": { "x": 0.26, "y": 0.37, "z": 0.26 },
+        "color": "#b08a4e",
+        "collision": false
       },
       {
         "id": "gunshop-chair",
@@ -145,20 +177,32 @@
     "appearance": {
       "textures": {
         "floor": {
-          "url": "interiors/smithfields-saloon/textures/val_fl_salwood01_ab.png",
+          "url": "interiors/warm-palette/textures/val_warm_pine_floor_albedo.jpg",
           "repeat": [
             3,
             3
-          ]
+          ],
+          "gain": 1.02
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png",
+          "gain": 1.05
         },
         "wallpaper": {
-          "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
+          "url": "interiors/warm-palette/textures/val_victorian_damask_wallpaper.jpg",
+          "repeat": [
+            3,
+            2
+          ],
+          "gain": 1.04
+        },
+        "rug": {
+          "url": "interiors/warm-palette/textures/val_ornate_saloon_carpet.jpg",
+          "gain": 1.02
         },
         "furnitureWood": {
-          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "gain": 1.05
         }
       }
     }
@@ -167,8 +211,20 @@
     "kind": "source-triangle-planes plus authored simplification",
     "source": "tools/measure_pilot_geometry.py",
     "yawDegrees": 0,
-    "note": "Gunsmith aligned to val_gunsmith_ext.glb at [-279.6426, 121.7859, -782.0623] with verified floor plane at 118.5m."
+    "note": "Gunsmith aligned to val_gunsmith_ext.glb at [-279.6426, 121.7859, -782.0623] with verified floor plane at 118.5m.",
+    "access": "Authored deck and west steps aligned to val_gunsmith_ext.glb."
   },
-  "designStatus": "Authored gunsmith workshop with weapons display counter, rifle wall rack, work bench and gunsmith NPC.",
-  "furnitureEvidence": "data/reference/valentine/buildings/gunsmith/interior-photo-evidence-2026-10-24.json"
+  "designStatus": "Authored gunsmith workshop with walnut service counter, sample ammunition and dynamite crate, rifle wall rack, workbench and vendor. Based on the linked layout references.",
+  "furnitureEvidence": "data/reference/valentine/buildings/gunsmith/interior-photo-evidence-2026-10-24.json",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  }
 }

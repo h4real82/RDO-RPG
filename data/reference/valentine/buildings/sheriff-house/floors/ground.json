@@ -12,23 +12,41 @@
     "floorY": 117.1,
     "front": -735.7691136740503,
     "doorX": -260.54759207859695,
-    "doorWidth": 1.7,
+    "doorWidth": 2.4,
     "rampStart": -731.9691136740504,
-    "rampLow": 116.0939715574111,
+    "rampLow": 116.06998644377055,
     "frontDirection": 1,
     "yaw": 1.9198621771937625,
     "fixtures": [],
     "appearance": {
       "textures": {
         "floor": {
-          "url": "interiors/smithfields-saloon/textures/val_fl_salwood01_ab.png",
+          "url": "interiors/warm-palette/textures/val_warm_pine_floor_albedo.jpg",
           "repeat": [
             3,
             4
-          ]
+          ],
+          "gain": 1.02
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png",
+          "gain": 1.05
+        },
+        "wallpaper": {
+          "url": "interiors/warm-palette/textures/val_victorian_damask_wallpaper.jpg",
+          "repeat": [
+            4,
+            2
+          ],
+          "gain": 1.04
+        },
+        "rug": {
+          "url": "interiors/warm-palette/textures/val_ornate_saloon_carpet.jpg",
+          "gain": 1.02
+        },
+        "furnitureWood": {
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "gain": 1.05
         }
       }
     }
@@ -49,5 +67,16 @@
     "source": "browser TerrainGround.sampleGround without structural floors",
     "notes": "Ramp foot 0.035m under sampled terrain for a continuous approach. Texture selection, UV tiling and room outline authored; original access unknown."
   },
-  "acceptance": "Configured pilot awaiting dedicated real-input entrance/exit and visual checks. No original interior or upper-floor coverage claimed."
+  "acceptance": "Configured pilot awaiting dedicated real-input entrance/exit and visual checks. No original interior or upper-floor coverage claimed.",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  }
 }

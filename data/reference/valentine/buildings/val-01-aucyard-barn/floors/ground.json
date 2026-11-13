@@ -13,7 +13,7 @@
     "doorX": -275.45549899224784,
     "doorWidth": 2.4,
     "rampStart": -673.1972607754743,
-    "rampLow": 112.2554260647126,
+    "rampLow": 112.23359764570338,
     "frontDirection": 1,
     "yaw": 0.8726646259971648,
     "openPerimeter": true,
@@ -27,7 +27,7 @@
           "id": "front",
           "from": {
             "x": -275.45549899224784,
-            "y": 112.2554260647126,
+            "y": 112.23359764570338,
             "z": -673.1972607754743
           },
           "to": {
@@ -35,27 +35,27 @@
             "y": 112.4,
             "z": -676.4972607754743
           },
-          "width": 2.2
+          "width": 2.4
         }
       ]
     },
     "fixtures": [
       {
         "id": "auction-gate",
-        "kind": "bar",
+        "kind": "stall-divider",
         "position": {
           "x": -282.869745146094,
           "y": 112.4,
           "z": -685.9086207754743
         },
         "size": {
-          "x": 1.2,
+          "x": 5,
           "y": 1.4,
-          "z": 5
+          "z": 0.16
         },
         "color": "#4a321d",
         "collision": true,
-        "yaw": 0
+        "yaw": 1.5707963267948966
       },
       {
         "id": "weigh-scale",
@@ -77,10 +77,10 @@
     "appearance": {
       "textures": {
         "floor": {
-          "url": "interiors/smithfields-saloon/textures/val_fl_salwood01_ab.png",
+          "url": "textures/terrain/hea_val_dirt_straw_01_abte.png",
           "repeat": [
-            3,
-            4
+            8.8,
+            5.2
           ]
         },
         "wood": {
@@ -88,6 +88,13 @@
         },
         "wallpaper": {
           "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
+        },
+        "furnitureWood": {
+          "url": "textures/dressing/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
         }
       }
     }
@@ -104,5 +111,25 @@
     },
     "supersedes": "Earlier pivot/roof-height layout was not a verified ground-floor plane."
   },
-  "designStatus": "Authored auction yard barn with cattle sorting pen and heavy iron weighing platform."
+  "designStatus": "Authored auction yard barn with cattle sorting pen and heavy iron weighing platform.",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  },
+  "furnitureRepair": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-auction-interior-furniture.mjs",
+    "references": [
+      "docs/TEMP/User-Intake/Investigation/18-10-26/P3/RDR2_BG3GP1L6yP.jpg",
+      "docs/TEMP/User-Intake/Investigation/18-10-26/P3/RDR2_BXN7KuLD87.jpg"
+    ],
+    "note": "Own mangers, rails, bales and feed barrel using existing source wood/straw/barrel albedo. Photo-guided material and object vocabulary, not original MLO furniture or surveyed placement. Existing centres and room geometry retained; pen collision narrowed to visible solid rails."
+  }
 }

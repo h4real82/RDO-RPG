@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "northwest-farm-map-shed",
+  "name": "Nebengebäude am Nordwesthof",
+  "sourcePlacementIds": [
+    "authored:map-building:northwest-farm-map-shed"
+  ],
+  "sourceAssets": [
+    "models/authored/map-northwest-farm-map-shed.glb"
+  ],
+  "classification": "authored-gameplay",
+  "originalAccess": {
+    "status": "unknown",
+    "edition": "unspecified",
+    "evidenceRefs": [
+      {
+        "path": "docs/TEMP/User-Intake/Render Grenze/RenderGrenze.jpg",
+        "kind": "map-outline",
+        "pixelCenter": [
+          358.1078066914498,
+          358.3952912019826
+        ],
+        "polygonPixels": [
+          [
+            371,
+            348
+          ],
+          [
+            344,
+            350
+          ],
+          [
+            345,
+            369
+          ],
+          [
+            373,
+            367
+          ]
+        ],
+        "registration": "data/reference/valentine/playable-boundary.json#registration",
+        "uncertaintyMetres": 3
+      }
+    ],
+    "notes": "Map symbol does not establish original name, interior or access."
+  },
+  "interior": {
+    "policy": "provisional-wood",
+    "minimum": "walkable-empty-wood-floor-with-safe-exit",
+    "recognitionFeatures": [
+      "textured timber exterior",
+      "registered map outline"
+    ],
+    "coverage": "ground-floor-pilot",
+    "floorDefinitions": [
+      {
+        "id": "ground",
+        "file": "floors/ground.json"
+      }
+    ]
+  },
+  "actions": []
+}

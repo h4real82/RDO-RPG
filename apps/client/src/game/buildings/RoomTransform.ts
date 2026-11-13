@@ -18,6 +18,10 @@ export function exteriorAccessHeight(c:RoomLayout,position:Position):number|unde
    if(t<-.08||t>1.05||Math.hypot(p.x-stair.from.x-dx*t,p.z-stair.from.z-dz*t)>stair.width/2+.15)continue;
    return stair.from.y+(stair.to.y-stair.from.y)*Math.max(0,Math.min(1,t));
   }
+  for (const extension of c.porch.extensions ?? []) {
+    if (Math.abs(p.x - extension.x) <= extension.width / 2 + .15
+      && Math.abs(p.z - extension.z) <= extension.depth / 2 + .15) return extension.y;
+  }
   if(Math.abs(p.x-c.porch.x)<=c.porch.width/2+.15&&Math.abs(p.z-c.porch.z)<=c.porch.depth/2+.15)return c.floorY;
   return;
  }

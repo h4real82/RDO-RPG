@@ -53,6 +53,26 @@
       },
       "radius": 2.3,
       "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "valentine-kart",
+      "kind": "game",
+      "label": "Valentine Kart",
+      "gameId": "valentine-kart",
+      "variantId": "valentine-routes",
+      "floorId": "ground",
+      "position": {
+        "x": -372.1,
+        "z": -783.8,
+        "y": 116.6
+      },
+      "interactionPosition": {
+        "x": -372.1,
+        "z": -783.8,
+        "y": 115.6
+      },
+      "radius": 2.3,
+      "anchorStatus": "authored-gameplay"
     }
   ]
 }

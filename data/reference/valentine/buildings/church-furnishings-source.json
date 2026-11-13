@@ -1,0 +1,90 @@
+{
+  "classification": "source-texture-reuse-on-authored-geometry",
+  "generator": "scripts/repair-chapel-fixtures.mjs",
+  "fixtures": [
+    {
+      "id": "altar",
+      "kind": "church-altar",
+      "collisionUnchanged": true
+    },
+    {
+      "id": "pulpit",
+      "kind": "church-pulpit",
+      "collisionUnchanged": true
+    },
+    {
+      "id": "pew-left-1",
+      "kind": "church-pew",
+      "collisionUnchanged": true
+    },
+    {
+      "id": "pew-left-2",
+      "kind": "church-pew",
+      "collisionUnchanged": true
+    },
+    {
+      "id": "pew-left-3",
+      "kind": "church-pew",
+      "collisionUnchanged": true
+    },
+    {
+      "id": "pew-right-1",
+      "kind": "church-pew",
+      "collisionUnchanged": true
+    },
+    {
+      "id": "pew-right-2",
+      "kind": "church-pew",
+      "collisionUnchanged": true
+    },
+    {
+      "id": "pew-right-3",
+      "kind": "church-pew",
+      "collisionUnchanged": true
+    },
+    {
+      "id": "church-cross",
+      "kind": "church-cross",
+      "collisionUnchanged": true
+    }
+  ],
+  "textures": [
+    {
+      "url": "interiors/material-reference/textures/val_doc_floor01_ab.png",
+      "sourcePath": "D:/Projects/RDO-RPG/data/raw/textures/val_doc_floor01_ab.png",
+      "sha256": "d411aceb9ac53bdd097effece49858c3bffc1984b29b20d0a1ef7f54314b1db8",
+      "bytes": 569769
+    },
+    {
+      "url": "interiors/material-reference/textures/val_doc_wall_plank03_ab.png",
+      "sourcePath": "D:/Projects/RDO-RPG/data/raw/textures/val_doc_wall_plank03_ab.png",
+      "sha256": "cc7bcaf4a6f57a70adc35ffd32d5e304857e283d73362e3c5596f95c51c90ad3",
+      "bytes": 797568
+    },
+    {
+      "url": "textures/dressing/val_sal2_woodplank03_ab.png",
+      "sourcePath": "D:/Projects/RDO-RPG/data/raw/textures/val_sal2_woodplank03_ab.png",
+      "sha256": "93cf57c2e9b7e054b304b51356c2dd5f380570fd6fe5f4932bf304b0219f7826",
+      "bytes": 1057196
+    }
+  ],
+  "deferredExteriorPlaceholder": {
+    "id": "graveyard-headstone-cluster",
+    "kind": "table",
+    "position": {
+      "x": -232.71424904894684,
+      "y": 116.60000000000001,
+      "z": -818.6092267419948
+    },
+    "size": {
+      "x": 4.5,
+      "y": 0.9,
+      "z": 3
+    },
+    "color": "#5c5750",
+    "collision": true,
+    "yaw": 0.15
+  },
+  "note": "Nine own chapel furniture interpretations replace dining tables and chairs within unchanged hulls. White painted boards and planks are borrowed Doctor/Keane albedo on own UVs, not original chapel furnishings. The out-of-room, below-ground dining-table placeholder is preserved here for review, not relocated or claimed as graves. Native cemetery assets and all exterior placements are unchanged. No original MLO/UV/archive/accessibility claim; archive paths remain [FLAG: Data Missing].",
+  "referenceScope": "Supplied P7 photos show church exterior/cemetery/stairs only, no interior. See docs/planning/Investigation-P1-P8-2026-10-18.md."
+}

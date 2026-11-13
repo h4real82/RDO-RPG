@@ -53,6 +53,7 @@
         "z": -819.3670702727412
       },
       "radius": 1.8,
+      "camera": { "visibleHeight": 4.7, "yaw": 0, "pitch": 0.62 },
       "interactionPosition": {
         "x": -305.5968838354087,
         "y": 117.99,
@@ -77,6 +78,7 @@
         "z": -803.3920702727412
       },
       "radius": 2.3,
+      "camera": { "visibleHeight": 4.9, "yaw": 1.5707963268, "pitch": 0.66 },
       "anchorStatus": "authored-gameplay"
     },
     {
@@ -95,6 +97,8 @@
         "z": -812.8420702727412
       },
       "radius": 2.45,
+      "camera": { "visibleHeight": 4.8 },
+      "interactionFixture": "table-rear",
       "anchorStatus": "authored-gameplay",
       "gameId": "poker",
       "variantId": "valentine-holdem-practice"
@@ -115,6 +119,7 @@
         "z": -810.6920702727411
       },
       "radius": 2.25,
+      "camera": { "visibleHeight": 5, "yaw": 1.5707963268, "pitch": 0.45 },
       "anchorStatus": "authored-gameplay"
     },
     {
@@ -123,16 +128,18 @@
       "label": "Blackjack spielen",
       "floorId": "ground",
       "position": {
-        "x": -305.8,
-        "y": 119.14,
-        "z": -808.5
+        "x": -308.4968838354087,
+        "y": 118.9,
+        "z": -807.2920702727412
       },
       "interactionPosition": {
-        "x": -305.8,
+        "x": -307.25,
         "y": 117.99,
-        "z": -807.0
+        "z": -806.25
       },
       "radius": 2.4,
+      "camera": { "visibleHeight": 4.8 },
+      "interactionFixture": "table-center",
       "anchorStatus": "authored-gameplay",
       "gameId": "blackjack",
       "variantId": "valentine-blackjack-table"
@@ -153,6 +160,7 @@
         "z": -812.50
       },
       "radius": 2.2,
+      "camera": { "visibleHeight": 5, "yaw": 1.5707963268, "pitch": 0.45 },
       "anchorStatus": "authored-gameplay",
       "gameId": "wettsaufen",
       "variantId": "counter-duel"
@@ -163,23 +171,40 @@
       "label": "Mäxchen · Würfeltisch",
       "floorId": "ground",
       "position": {
-        "x": -308.2,
-        "y": 119.14,
-        "z": -805.5
+        "x": -305.2,
+        "y": 118.9,
+        "z": -811.1
       },
       "interactionPosition": {
-        "x": -308.2,
+        "x": -306.65,
         "y": 117.99,
-        "z": -804.2
+        "z": -810.5
       },
       "radius": 2.2,
       "anchorStatus": "authored-gameplay",
       "gameId": "maexchen",
+      "interactionFixture": "table-maexchen",
+      "camera": { "visibleHeight": 4.8 },
       "variantId": "valentine-maexchen-practice"
+    },
+    {
+      "id": "uno-table",
+      "kind": "game",
+      "label": "UNO spielen",
+      "floorId": "ground",
+      "position": { "x": -307.79688383540866, "y": 118.9, "z": -803.9 },
+      "interactionPosition": { "x": -309, "y": 117.99, "z": -802.75 },
+      "radius": 2.2,
+      "camera": { "visibleHeight": 4.6 },
+      "interactionFixture": "table-uno",
+      "anchorStatus": "authored-gameplay",
+      "gameId": "color-cards",
+      "variantId": "western-uno"
     },
     {
       "id": "saloon-art-inspection",
       "kind": "artwork",
+      "artworkSlot": "smithfields-saloon-wall-a",
       "label": "Gemälde betrachten",
       "floorId": "ground",
       "position": {
@@ -193,6 +218,19 @@
         "z": -818.1
       },
       "radius": 2.2,
+      "camera": { "visibleHeight": 3.8, "yaw": 0, "pitch": 0.48 },
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "saloon-piano-art-inspection",
+      "kind": "artwork",
+      "artworkSlot": "smithfields-saloon-wall-b",
+      "label": "Gemälde am Klavier betrachten",
+      "floorId": "ground",
+      "position": { "x": -315.04688383540866, "y": 120.24, "z": -803.3920702727412 },
+      "interactionPosition": { "x": -314.75, "y": 117.99, "z": -801.95 },
+      "radius": 2.5,
+      "camera": { "visibleHeight": 4.6, "yaw": 1.5707963268, "pitch": 0.51 },
       "anchorStatus": "authored-gameplay"
     }
   ]

@@ -11,9 +11,9 @@
     "floorY": 118.42,
     "front": -803.6235497746374,
     "doorX": -285.4180635990829,
-    "doorWidth": 1.8,
+    "doorWidth": 2.4,
     "rampStart": -798.1235497746374,
-    "rampLow": 117.89740281750339,
+    "rampLow": 117.87205775915582,
     "frontDirection": 1,
     "yaw": 0.17453292519943295,
     "porch": {
@@ -26,7 +26,7 @@
           "id": "front",
           "from": {
             "x": -285.4180635990829,
-            "y": 117.89740281750339,
+            "y": 117.87205775915582,
             "z": -798.1235497746374
           },
           "to": {
@@ -34,7 +34,7 @@
             "y": 118.42,
             "z": -801.4235497746373
           },
-          "width": 2.2
+          "width": 2.4
         }
       ]
     },
@@ -145,20 +145,60 @@
     "appearance": {
       "textures": {
         "floor": {
-          "url": "interiors/smithfields-saloon/textures/val_fl_salwood01_ab.png",
+          "url": "interiors/material-reference/textures/val_doc_floor01_ab.png",
           "repeat": [
-            3,
-            3
-          ]
+            2.466666666666667,
+            10
+          ],
+          "gain": 1.02
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/material-reference/textures/val_doc_floor02_ab.png",
+          "repeat": [
+            1,
+            1
+          ],
+          "gain": 1.05
         },
         "wallpaper": {
-          "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
+          "url": "interiors/material-reference/textures/val_doc_wall_plank03_ab.png",
+          "gain": 1.04
+        },
+        "rug": {
+          "url": "interiors/warm-palette/textures/val_ornate_saloon_carpet.jpg",
+          "gain": 1.02
         },
         "furnitureWood": {
-          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png"
+          "url": "interiors/material-reference/textures/val_doc_floor02_ab.png",
+          "repeat": [
+            1,
+            1
+          ],
+          "gain": 1.6
+        },
+        "counterWood": {
+          "url": "interiors/material-reference/textures/val_doc_counter01_ab.png",
+          "repeat": [
+            0.5,
+            1
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "gain": 2.2
+        },
+        "counterTop": {
+          "url": "interiors/material-reference/textures/val_doc_counter01_ab.png",
+          "repeat": [
+            0.5,
+            1
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "gain": 2.2
         }
       }
     }
@@ -177,5 +217,22 @@
   },
   "designStatus": "Authored doctor clinic with apothecary counter, medicine cabinet, examination couch, waiting bench and doctor NPC.",
   "accessNotes": "authored-gameplay: ramp foot adjusted to browser-sampled terrain at registered entrance on 2026-10-23; avoids stepping below raised ramp",
-  "furnitureEvidence": "data/reference/valentine/buildings/doctor/interior-photo-evidence-2026-10-24.json"
+  "furnitureEvidence": "data/reference/valentine/buildings/doctor/interior-photo-evidence-2026-10-24.json",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  },
+  "materialAdaptation": {
+    "classification": "source-texture-reuse-on-authored-geometry",
+    "generator": "scripts/repair-interior-materials.mjs",
+    "sourceRegister": "data/reference/valentine/buildings/interior-materials-source.json",
+    "note": "Supplied PNG albedos on own simplified room/furniture UVs with explicit authored linear diffuse gain for readable dark donors. Material character follows supplied photos; geometry and collision unchanged. Texture file basenames are local evidence, not claimed OpenIV archive paths."
+  }
 }

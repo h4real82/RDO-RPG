@@ -9,32 +9,32 @@
     "width": 9.4,
     "depth": 9.4,
     "floorY": 118.4,
-    "front": -811.9632000315663,
+    "front": -802.5632000315662,
     "doorX": -276.5429970523868,
-    "doorWidth": 1.8,
-    "rampStart": -817.4632000315663,
-    "rampLow": 118.12513755275583,
-    "frontDirection": -1,
+    "doorWidth": 2.4,
+    "rampStart": -795.9632000315662,
+    "rampLow": 117.72715688418457,
+    "frontDirection": 1,
     "yaw": 0.17453292519943295,
     "porch": {
       "x": -276.5429970523868,
-      "z": -813.0632000315663,
-      "width": 2.8,
-      "depth": 2.2,
+      "z": -800.3632000315662,
+      "width": 8.8,
+      "depth": 4.4,
       "stairs": [
         {
           "id": "front",
           "from": {
             "x": -276.5429970523868,
-            "y": 118.12513755275583,
-            "z": -817.4632000315663
+            "y": 117.72715688418457,
+            "z": -795.9632000315662
           },
           "to": {
             "x": -276.5429970523868,
             "y": 118.4,
-            "z": -814.1632000315664
+            "z": -798.1632000315662
           },
-          "width": 2.2
+          "width": 2.4
         }
       ]
     },
@@ -91,15 +91,32 @@
         "yaw": 1.5707963268
       },
       {
-        "id": "jail-cell-bars",
+        "id": "jail-cell-divider",
         "kind": "cell-bars",
         "position": {
-          "x": -273.15299705238675,
+          "x": -272.25,
           "y": 118.4,
-          "z": -807.0632000315662
+          "z": -807.0632
         },
         "size": {
-          "x": 4.5,
+          "x": 2.2,
+          "y": 2.6,
+          "z": 0.16
+        },
+        "color": "#262626",
+        "collision": true,
+        "yaw": 0
+      },
+      {
+        "id": "jail-cell-bars-left",
+        "kind": "cell-bars",
+        "position": {
+          "x": -273.35,
+          "y": 118.4,
+          "z": -808.8
+        },
+        "size": {
+          "x": 2.4,
           "y": 2.6,
           "z": 0.16
         },
@@ -108,21 +125,89 @@
         "yaw": 1.5707963268
       },
       {
-        "id": "jail-cot",
+        "id": "jail-cot-left",
         "kind": "exam-cot",
         "position": {
-          "x": -272.2529970523868,
+          "x": -272.05,
           "y": 118.4,
-          "z": -807.7632000315663
+          "z": -809.2
         },
         "size": {
-          "x": 0.9,
+          "x": 0.85,
           "y": 0.7,
-          "z": 2.1
+          "z": 1.8
         },
         "color": "#6e5a47",
         "collision": true,
         "yaw": 0
+      },
+      {
+        "id": "prisoner-left-dummy",
+        "kind": "folding-chair",
+        "position": {
+          "x": -272.2,
+          "y": 118.4,
+          "z": -808.5
+        },
+        "size": {
+          "x": 0.6,
+          "y": 1.6,
+          "z": 0.6
+        },
+        "color": "#edd7be",
+        "collision": false,
+        "yaw": -1.5707963268
+      },
+      {
+        "id": "jail-cell-bars-right",
+        "kind": "cell-bars",
+        "position": {
+          "x": -273.35,
+          "y": 118.4,
+          "z": -805.3
+        },
+        "size": {
+          "x": 2.4,
+          "y": 2.6,
+          "z": 0.16
+        },
+        "color": "#262626",
+        "collision": true,
+        "yaw": 1.5707963268
+      },
+      {
+        "id": "jail-cot-right",
+        "kind": "exam-cot",
+        "position": {
+          "x": -272.05,
+          "y": 118.4,
+          "z": -804.9
+        },
+        "size": {
+          "x": 0.85,
+          "y": 0.7,
+          "z": 1.8
+        },
+        "color": "#6e5a47",
+        "collision": true,
+        "yaw": 0
+      },
+      {
+        "id": "prisoner-right-dummy",
+        "kind": "folding-chair",
+        "position": {
+          "x": -272.2,
+          "y": 118.4,
+          "z": -805.3
+        },
+        "size": {
+          "x": 0.6,
+          "y": 1.6,
+          "z": 0.6
+        },
+        "color": "#edd7be",
+        "collision": false,
+        "yaw": -1.5707963268
       },
       {
         "id": "office-stove",
@@ -150,9 +235,9 @@
           "z": 0.65
         },
         "position": {
-          "x": -277.95299705238676,
+          "x": -278.0929970523868,
           "y": 118.4,
-          "z": -805.2632000315663
+          "z": -807.6232000315663
         },
         "yaw": 0,
         "color": "#826d51",
@@ -177,21 +262,90 @@
         "furnitureWood": {
           "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png"
         }
-      }
+      },
+      "models": [
+        {
+          "url": "interiors/npcs/smart-mesh-sheriff.glb",
+          "keepOpaque": true,
+          "replaces": [
+            "sheriff-npc"
+          ],
+          "position": {
+            "x": -1.84,
+            "y": 0,
+            "z": -0.36
+          },
+          "size": {
+            "x": 0.8,
+            "y": 1.86,
+            "z": 0.8
+          },
+          "yaw": 0,
+          "uniformScale": true
+        },
+        {
+          "url": "interiors/npcs/meshy-prisoner-ruby.glb",
+          "replaces": [
+            "prisoner-left-dummy"
+          ],
+          "position": {
+            "x": 4.15,
+            "y": 0,
+            "z": -1.45
+          },
+          "size": {
+            "x": 0.75,
+            "y": 1.7,
+            "z": 0.75
+          },
+          "yaw": -1.5707963268,
+          "uniformScale": true,
+          "animation": "Idle"
+        },
+        {
+          "url": "interiors/npcs/meshy-prisoner-belle.glb",
+          "replaces": [
+            "prisoner-right-dummy"
+          ],
+          "position": {
+            "x": 3.46,
+            "y": 0,
+            "z": 1.72
+          },
+          "size": {
+            "x": 0.75,
+            "y": 1.68,
+            "z": 0.75
+          },
+          "yaw": -1.5707963268,
+          "uniformScale": true,
+          "animation": "Idle",
+          "patrol": {
+            "end": { "x": 3.46, "z": 2.87 },
+            "speed": 0.58,
+            "clipSpeed": 0.58,
+            "serviceActionId": "prisoner-cell-right"
+          }
+        }
+      ]
     }
   },
   "alignmentEvidence": {
-    "kind": "source-door-plane plus authored-gameplay adaptation",
-    "source": "data/reference/valentine/buildings/entrance-repair.json",
-    "yawDegrees": 10,
-    "note": "Source GLB door-sized vertical planes and floor triangles; gameplay dimensions simplified. Not original portal or accessibility proof.",
-    "terrainFoot": {
-      "x": -278.30980271296306,
-      "z": -817.2578811407674,
-      "y": 118.12513755275583
-    },
-    "supersedes": "Earlier pivot/roof-height layout was not a verified ground-floor plane."
+    "kind": "authored-gameplay, corrected visible entrance",
+    "source": "val_03_jail_ext.glb front facade and boardwalk; browser facade/ray measurements28Oct",
+    "note": "Entry belongs to positive-local-Z street facade, previous negative-Z entrance was at rear."
   },
   "designStatus": "Authored sheriff office with lawman desk, wanted board area, rifle locker, iron bar cell, cot and sheriff NPC.",
-  "furnitureEvidence": "data/reference/valentine/buildings/val-03-jail-ext/interior-photo-evidence-2026-10-24.json"
+  "furnitureEvidence": "data/reference/valentine/buildings/val-03-jail-ext/interior-photo-evidence-2026-10-24.json",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  }
 }

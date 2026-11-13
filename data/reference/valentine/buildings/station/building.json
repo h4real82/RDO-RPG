@@ -39,5 +39,42 @@
       }
     ]
   },
-  "actions": []
+  "actions": [
+    {
+      "id": "station-master",
+      "kind": "station_master",
+      "label": "Schaffner ansprechen",
+      "floorId": "ground",
+      "position": {
+        "x": -182.95479865816344,
+        "y": 112.95,
+        "z": -632.5309881160159
+      },
+      "interactionPosition": {
+        "x": -180.85,
+        "y": 112.95,
+        "z": -632.53
+      },
+      "radius": 2.2,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "station-info",
+      "kind": "station_info",
+      "label": "Infostand & Ortsführer",
+      "floorId": "ground",
+      "position": {
+        "x": -173.84532831333587,
+        "y": 112.95,
+        "z": -635.0185626614705
+      },
+      "interactionPosition": {
+        "x": -173.84532831333587,
+        "y": 112.95,
+        "z": -633.8185626614705
+      },
+      "radius": 2.2,
+      "anchorStatus": "authored-gameplay"
+    }
+  ]
 }

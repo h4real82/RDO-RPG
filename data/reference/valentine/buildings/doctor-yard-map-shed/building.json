@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "doctor-yard-map-shed",
+  "name": "Nebengebäude im östlichen Hinterhof",
+  "sourcePlacementIds": [
+    "authored:map-building:doctor-yard-map-shed"
+  ],
+  "sourceAssets": [
+    "models/authored/map-doctor-yard-map-shed.glb"
+  ],
+  "classification": "authored-gameplay",
+  "originalAccess": {
+    "status": "unknown",
+    "edition": "unspecified",
+    "evidenceRefs": [
+      {
+        "path": "docs/TEMP/User-Intake/Render Grenze/RenderGrenze.jpg",
+        "kind": "map-outline",
+        "pixelCenter": [
+          671.7804681194511,
+          710.1686844229216
+        ],
+        "polygonPixels": [
+          [
+            681,
+            704
+          ],
+          [
+            662,
+            706
+          ],
+          [
+            662,
+            716
+          ],
+          [
+            682,
+            714
+          ]
+        ],
+        "registration": "data/reference/valentine/playable-boundary.json#registration",
+        "uncertaintyMetres": 3
+      }
+    ],
+    "notes": "Map symbol does not establish original name, interior or access."
+  },
+  "interior": {
+    "policy": "provisional-wood",
+    "minimum": "walkable-empty-wood-floor-with-safe-exit",
+    "recognitionFeatures": [
+      "textured timber exterior",
+      "registered map outline"
+    ],
+    "coverage": "ground-floor-pilot",
+    "floorDefinitions": [
+      {
+        "id": "ground",
+        "file": "floors/ground.json"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "doctor-shed-garage-door",
+      "kind": "doctor_shed_garage_door",
+      "label": "Rolltor öffnen",
+      "floorId": "ground",
+      "position": {
+        "x": -297.48,
+        "y": 118.67,
+        "z": -818.58
+      },
+      "interactionPosition": {
+        "x": -297.48,
+        "y": 118.2,
+        "z": -817.4
+      },
+      "radius": 2.6
+    },
+    {
+      "id": "mazda-drive",
+      "kind": "mazda_drive",
+      "label": "Mazda fahren",
+      "floorId": "ground",
+      "position": {
+        "x": -298.43,
+        "y": 118.67,
+        "z": -820.18
+      },
+      "interactionPosition": {
+        "x": -298.93,
+        "y": 118.67,
+        "z": -819.48
+      },
+      "radius": 2.4
+    },
+    {
+      "id": "mazda-enter",
+      "kind": "mazda_drive",
+      "label": "In Mazda einsteigen",
+      "floorId": "ground",
+      "position": {
+        "x": -296.53,
+        "y": 118.67,
+        "z": -820.18
+      },
+      "interactionPosition": {
+        "x": -296.03,
+        "y": 118.67,
+        "z": -819.48
+      },
+      "radius": 2.4
+    }
+  ]
+}

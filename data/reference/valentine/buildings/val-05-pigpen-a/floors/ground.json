@@ -13,7 +13,7 @@
     "doorX": -297.82660000000004,
     "doorWidth": 2.4,
     "rampStart": -833.3905000000001,
-    "rampLow": 119.0695271681075,
+    "rampLow": 119.0235296218872,
     "frontDirection": 1,
     "yaw": 0,
     "wallHeight": 2.7,
@@ -92,5 +92,16 @@
     "kind": "authored-gameplay",
     "source": "interior-completion.json + preserved source bounds",
     "note": "Source GLB/placement retained; own simplified room, floor and entry; native ramp-foot height sampled."
+  },
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
   }
 }

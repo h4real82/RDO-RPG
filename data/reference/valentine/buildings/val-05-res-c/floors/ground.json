@@ -11,9 +11,9 @@
     "floorY": 122.45,
     "front": -850.582925880093,
     "doorX": -259.4574567607472,
-    "doorWidth": 1.8,
+    "doorWidth": 2.4,
     "rampStart": -856.082925880093,
-    "rampLow": 121.3985157132388,
+    "rampLow": 121.35854760050357,
     "frontDirection": -1,
     "yaw": 0.2617993877991494,
     "porch": {
@@ -26,7 +26,7 @@
           "id": "front",
           "from": {
             "x": -259.4574567607472,
-            "y": 121.3985157132388,
+            "y": 121.35854760050357,
             "z": -856.082925880093
           },
           "to": {
@@ -34,14 +34,14 @@
             "y": 122.45,
             "z": -852.782925880093
           },
-          "width": 2.2
+          "width": 2.4
         }
       ]
     },
     "fixtures": [
       {
         "id": "cast-iron-stove",
-        "kind": "bar",
+        "kind": "stove",
         "position": {
           "x": -262.5124865479812,
           "y": 122.45000000000003,
@@ -54,7 +54,7 @@
         },
         "color": "#212121",
         "collision": true,
-        "yaw": 0
+        "yaw": 1.5707963267948966
       },
       {
         "id": "dining-table",
@@ -75,7 +75,7 @@
       },
       {
         "id": "cot-bed",
-        "kind": "table",
+        "kind": "bed",
         "position": {
           "x": -256.7678056969174,
           "y": 122.45000000000003,
@@ -106,7 +106,26 @@
         "wallpaper": {
           "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
         }
-      }
+      },
+      "models": [
+        {
+          "url": "interiors/hotel/bed-v1.glb",
+          "replaces": [
+            "cot-bed"
+          ],
+          "position": {
+            "x": 2.709651063829824,
+            "y": 0,
+            "z": 2.6372754716981035
+          },
+          "size": {
+            "x": 1.2,
+            "y": 1.25,
+            "z": 2
+          },
+          "yaw": 0
+        }
+      ]
     }
   },
   "alignmentEvidence": {
@@ -121,5 +140,21 @@
     },
     "supersedes": "Earlier pivot/roof-height layout was not a verified ground-floor plane."
   },
-  "designStatus": "Authored residence cottage with iron stove, dining table and sleeping cot."
+  "designStatus": "Authored residence cottage with iron stove, dining table and sleeping cot.",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  },
+  "visualAdaptation": {
+    "classification": "authored-gameplay",
+    "reference": "Supplied house/yard character; existing floor organization retained. Bed donor provenance in hotel/visuals/source-manifest.json; no original furnishing/layout claim for these houses.",
+    "sourceRegister": "data/reference/valentine/buildings/residential-visuals-source.json"
+  }
 }

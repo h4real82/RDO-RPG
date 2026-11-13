@@ -1,0 +1,138 @@
+{
+  "classification": "authored-gameplay",
+  "bedDonor": {
+    "url": "interiors/hotel/bed-v1.glb",
+    "sha256": "bbf8f2863208f1d0293098a6591a3879978598aaff900767fb6eba2848e5a0dd",
+    "source": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\interior-originals\\hotel-source-2026-10-23\\val_hotel_room1a_furni.glb",
+    "sourceSha256": "8c6d554588a1033d1e8181ab8208db60088dbd7c3135244e0b97d6d2a85b2d91",
+    "triangles": 19096
+  },
+  "masonryDonor": {
+    "asset": "models/valentine/val_bank.glb",
+    "sha256": "9dd32b7d6910e38d1d6a5f70a373e652466656ffaef1b4fbb643cec919b6720b",
+    "image": "val_ew_rbrick01_ab",
+    "imageSha256": "a4134bd6143b78cf836b1bf97c3565d9f33c20bc77706b93d880a2883dbfe2ef"
+  },
+  "fixtures": [
+    {
+      "building": "val-05-res-a",
+      "id": "hearth-fireplace",
+      "kind": "fireplace",
+      "collisionFootprint": {
+        "x": 1.8,
+        "z": 1.4
+      },
+      "collisionHeight": 1.5,
+      "collisionChange": "Existing collision footprint retained",
+      "sourceClaim": "authored textured interpretation"
+    },
+    {
+      "building": "val-05-res-a",
+      "id": "wooden-bed",
+      "kind": "bed",
+      "collisionFootprint": {
+        "x": 2,
+        "z": 1.6000000000000003
+      },
+      "collisionHeight": 0.75,
+      "collisionChange": "Existing collision footprint retained",
+      "sourceClaim": "borrowed verified hotel donor; own selection/scale/placement, not native furnishing of this house"
+    },
+    {
+      "building": "val-05-res-c",
+      "id": "cast-iron-stove",
+      "kind": "stove",
+      "collisionFootprint": {
+        "x": 1.2,
+        "z": 1.2
+      },
+      "collisionHeight": 1.2,
+      "collisionChange": "Existing collision footprint retained",
+      "sourceClaim": "authored textured interpretation"
+    },
+    {
+      "building": "val-05-res-c",
+      "id": "cot-bed",
+      "kind": "bed",
+      "collisionFootprint": {
+        "x": 1.2,
+        "z": 2
+      },
+      "collisionHeight": 0.7,
+      "collisionChange": "Existing collision footprint retained",
+      "sourceClaim": "borrowed verified hotel donor; own selection/scale/placement, not native furnishing of this house"
+    },
+    {
+      "building": "val-05-res-d",
+      "id": "stone-fireplace",
+      "kind": "fireplace",
+      "collisionFootprint": {
+        "x": 1.8,
+        "z": 1.4
+      },
+      "collisionHeight": 1.5,
+      "collisionChange": "Existing collision footprint retained",
+      "sourceClaim": "authored textured interpretation"
+    },
+    {
+      "building": "val-05-res-d",
+      "id": "writing-desk",
+      "kind": "desk",
+      "collisionFootprint": {
+        "x": 1.2,
+        "z": 1.8
+      },
+      "collisionHeight": 0.85,
+      "collisionChange": "Own desk moved to left wall to clear previously obstructed entrance-to-room route",
+      "sourceClaim": "authored textured interpretation"
+    },
+    {
+      "building": "val-05-res-d",
+      "id": "double-bed",
+      "kind": "bed",
+      "collisionFootprint": {
+        "x": 2.2,
+        "z": 2
+      },
+      "collisionHeight": 0.8,
+      "collisionChange": "Existing collision footprint retained",
+      "sourceClaim": "borrowed verified hotel donor; own selection/scale/placement, not native furnishing of this house"
+    },
+    {
+      "building": "val-05-res-e",
+      "id": "settler-stove",
+      "kind": "stove",
+      "collisionFootprint": {
+        "x": 1.4,
+        "z": 1.4
+      },
+      "collisionHeight": 1.2,
+      "collisionChange": "Existing collision footprint retained",
+      "sourceClaim": "authored textured interpretation"
+    },
+    {
+      "building": "val-05-res-e",
+      "id": "pantry-shelves",
+      "kind": "goods-shelf",
+      "collisionFootprint": {
+        "x": 0.5000000000000002,
+        "z": 3
+      },
+      "collisionHeight": 2.2,
+      "collisionChange": "Existing collision footprint retained",
+      "sourceClaim": "authored textured interpretation"
+    },
+    {
+      "building": "val-05-res-e",
+      "id": "settler-bed",
+      "kind": "bed",
+      "collisionFootprint": {
+        "x": 1.6,
+        "z": 2
+      },
+      "collisionHeight": 0.75,
+      "collisionChange": "Existing collision footprint retained",
+      "sourceClaim": "borrowed verified hotel donor; own selection/scale/placement, not native furnishing of this house"
+    }
+  ]
+}

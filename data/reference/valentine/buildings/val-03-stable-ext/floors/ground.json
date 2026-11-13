@@ -16,20 +16,20 @@
     "frontDirection": 1,
     "yaw": 1.6406094968746698,
     "wallHeight": 4.5,
-    "rampLow": 115.25625958786802,
+    "rampLow": 115.20044965025417,
     "fixtures": [
       {
         "id": "dealer-counter",
-        "kind": "desk",
+        "kind": "plain-table",
         "position": {
-          "x": -374.1,
+          "x": -372.1,
           "y": 115.6,
-          "z": -785.4
+          "z": -785.1
         },
         "size": {
-          "x": 3,
-          "y": 0.95,
-          "z": 1.2
+          "x": 2.2,
+          "y": 0.8,
+          "z": 1
         },
         "yaw": 0,
         "color": "#9a8060",
@@ -39,9 +39,9 @@
         "id": "horse-dealer",
         "kind": "npc-clerk",
         "position": {
-          "x": -374.1,
+          "x": -372.1,
           "y": 115.6,
-          "z": -786.5
+          "z": -786.1999999999999
         },
         "size": {
           "x": 0.65,
@@ -90,14 +90,14 @@
         "id": "stall--1-0",
         "kind": "stall-divider",
         "position": {
-          "x": -375.1,
+          "x": -375.70000000000005,
           "y": 115.6,
           "z": -793.4
         },
         "size": {
-          "x": 5,
-          "y": 1.6,
-          "z": 0.16
+          "x": 3.8,
+          "y": 1.05,
+          "z": 0.14
         },
         "yaw": 0,
         "color": "#9a8060",
@@ -124,14 +124,14 @@
         "id": "stall--1-1",
         "kind": "stall-divider",
         "position": {
-          "x": -375.1,
+          "x": -375.70000000000005,
           "y": 115.6,
           "z": -789.9
         },
         "size": {
-          "x": 5,
-          "y": 1.6,
-          "z": 0.16
+          "x": 3.8,
+          "y": 1.05,
+          "z": 0.14
         },
         "yaw": 0,
         "color": "#9a8060",
@@ -158,14 +158,14 @@
         "id": "stall--1-2",
         "kind": "stall-divider",
         "position": {
-          "x": -375.1,
+          "x": -375.70000000000005,
           "y": 115.6,
           "z": -786.4
         },
         "size": {
-          "x": 5,
-          "y": 1.6,
-          "z": 0.16
+          "x": 3.8,
+          "y": 1.05,
+          "z": 0.14
         },
         "yaw": 0,
         "color": "#9a8060",
@@ -192,14 +192,14 @@
         "id": "stall-1-0",
         "kind": "stall-divider",
         "position": {
-          "x": -363.1,
+          "x": -362.5,
           "y": 115.6,
           "z": -793.4
         },
         "size": {
-          "x": 5,
-          "y": 1.6,
-          "z": 0.16
+          "x": 3.8,
+          "y": 1.05,
+          "z": 0.14
         },
         "yaw": 0,
         "color": "#9a8060",
@@ -226,14 +226,14 @@
         "id": "stall-1-1",
         "kind": "stall-divider",
         "position": {
-          "x": -363.1,
+          "x": -362.5,
           "y": 115.6,
           "z": -789.9
         },
         "size": {
-          "x": 5,
-          "y": 1.6,
-          "z": 0.16
+          "x": 3.8,
+          "y": 1.05,
+          "z": 0.14
         },
         "yaw": 0,
         "color": "#9a8060",
@@ -260,14 +260,14 @@
         "id": "stall-1-2",
         "kind": "stall-divider",
         "position": {
-          "x": -363.1,
+          "x": -362.5,
           "y": 115.6,
           "z": -786.4
         },
         "size": {
-          "x": 5,
-          "y": 1.6,
-          "z": 0.16
+          "x": 3.8,
+          "y": 1.05,
+          "z": 0.14
         },
         "yaw": 0,
         "color": "#9a8060",
@@ -294,20 +294,20 @@
     "appearance": {
       "textures": {
         "floor": {
-          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "url": "textures/terrain/big_dirt_flat_01_abte.png",
           "repeat": [
-            14,
-            12
+            7,
+            6
           ]
         },
         "wood": {
-          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png"
+          "url": "textures/authored/livery-siding.png"
         },
         "wallpaper": {
-          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png"
+          "url": "textures/authored/livery-siding.png"
         },
         "furnitureWood": {
-          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png"
+          "url": "textures/authored/livery-siding.png"
         }
       }
     }
@@ -321,5 +321,11 @@
       "z": -790.2719559218016
     }
   },
-  "designStatus": "Textured barn, six stall divisions, troughs, tack and feed storage, dealer; central entrance/aisle clear."
+  "designStatus": "Textured barn, six stall divisions, troughs, tack and feed storage, dealer; central entrance/aisle clear.",
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  }
 }

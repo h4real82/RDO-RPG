@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "ground",
+  "label": "Begehbares Erdgeschoss",
+  "status": "built-pilot",
+  "layout": {
+    "x": -402.51055628296433,
+    "z": -938.7506590582509,
+    "width": 8,
+    "depth": 7,
+    "floorY": 117.18,
+    "front": -935.2506590582509,
+    "doorX": -402.51055628296433,
+    "doorWidth": 2.4,
+    "rampStart": -932.2506590582509,
+    "rampLow": 116.72959459182138,
+    "frontDirection": 1,
+    "yaw": 0.17453292519943295,
+    "wallHeight": 3,
+    "fixtures": [],
+    "appearance": {
+      "textures": {
+        "floor": {
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            4.444444444444445,
+            3.888888888888889
+          ]
+        },
+        "wood": {
+          "url": "textures/authored/livery-siding.png"
+        },
+        "wallpaper": {
+          "url": "textures/authored/livery-siding.png"
+        }
+      }
+    }
+  },
+  "alignmentEvidence": {
+    "classification": "authored-gameplay",
+    "source": "data/reference/valentine/map-geometry-repairs.json#northwest-farm-map-shed",
+    "pixelCenter": [
+      358.1078066914498,
+      358.3952912019826
+    ],
+    "polygonPixels": [
+      [
+        371,
+        348
+      ],
+      [
+        344,
+        350
+      ],
+      [
+        345,
+        369
+      ],
+      [
+        373,
+        367
+      ]
+    ],
+    "registration": "data/reference/valentine/playable-boundary.json#registration",
+    "uncertaintyMetres": 3
+  },
+  "designStatus": "Map-evidenced outer location; own doorway, collision, wood floor and simple room. Original access/identity unknown.",
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  }
+}
