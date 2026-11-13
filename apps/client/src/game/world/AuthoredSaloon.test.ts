@@ -28,7 +28,29 @@ it('provides a sparse counter, tables and a wall target while leaving the entran
 });
 
 it('has a raised veranda with three source-aligned accesses rather than a street-to-door carpet',()=>{
- const c=SALOON_GAMEPLAY,room=createAuthoredSaloon();expect(c.floorY).toBeGreaterThan(117.9);expect(c.porch?.stairs).toHaveLength(3);
- expect(room.support.children.filter(o=>o.userData.exteriorAccess && o.name.includes('stair'))).toHaveLength(3);
+ const c=SALOON_GAMEPLAY,room=createAuthoredSaloon();expect(c.floorY).toBeGreaterThan(117.9);const entrances = c.porch!.stairs.filter(stair => !stair.role);
+ expect(entrances).toHaveLength(3);
+ for (const stair of entrances) expect(room.support.getObjectByName(`stair-${stair.id}`)?.userData.exteriorAccess).toBe(true);
  expect(room.interior.getObjectByName('piano-keys')).toBeDefined();expect(room.interior.getObjectByName('chair-back')).toBeDefined();room.dispose();
+});
+
+it('carries the player both ways on the lower boardwalk and keeps the saloon wall solid', () => {
+  const layout = SALOON_GAMEPLAY;
+  const boardwalk = layout.porch!.stairs.find(stair => stair.id === 'general-store-boardwalk')!;
+  const room = createAuthoredSaloon();
+  const ground = new TerrainGround();
+  const collision = new VisibleMeshCollision();
+  ground.add(room.support, 'structure');
+  collision.add(room.walls);
+  const traversal = new SourceTraversal(ground, collision);
+  const south = toWorld(layout, { ...boardwalk.from, z: boardwalk.from.z - 0.3 });
+  const north = toWorld(layout, { ...boardwalk.to, z: boardwalk.to.z + 0.3 });
+  expect(traversal.resolve(south, north)).toBe(true);
+  expect(north.y).toBeCloseTo(boardwalk.to.y, 2);
+  expect(traversal.resolve(north, south)).toBe(true);
+  expect(south.y).toBeCloseTo(boardwalk.from.y, 2);
+  expect(ground.heightAt(north.x, north.z, layout.floorY)).toBeCloseTo(north.y);
+  const wall = toWorld(layout, { x: layout.x - layout.width / 2 + 0.25, y: north.y, z: boardwalk.to.z });
+  expect(collision.blocksTransition(north, wall)).toBe(true);
+  room.dispose();
 });
