@@ -34,4 +34,10 @@ Dieser Bestand ist nicht als freigabefähiges Alpha-Paket zu behandeln. Keine de
 - Gebautes Paket und vollständigen Browser-Netzwerkverkehr gegeneinander prüfen; Rohdaten-, Referenz- und historische Runtime-Ausweichpfade ausschließen.
 - Sichtprüfung und externe Freigabe für den tatsächlich ausgelieferten Build dokumentieren.
 
-**Status dieses Schritts:** Umfang der statischen Public-Fläche belegt; Rechte- und Request-Abgleich offen. H4R-146 bleibt In Progress.
+### Build-Asset-Audit (2026-11-13)
+
+`node scripts/verify-h4r-146-release-assets.mjs` prüft jede Datei in `apps/client/dist` gegen das SHA-256-Manifest und lässt ausschließlich Einträge mit `decision: include` passieren. Der Prüfer erzeugt `H4R-146-build-asset-audit-2026-11-13.json` und liefert bei Abweichungen Exit-Code 1.
+
+Der aktuelle Produktionsbuild enthält 6.067 Dateien. Der Audit meldet 6.036 Dateien als nicht freigegeben und 31 Build-Dateien ohne Manifest-Eintrag; `releaseReady` ist `false`. Das belegt, dass der aktuelle Build kein freigabefähiges Alpha-Paket ist. Der Audit ist ein nachgelagerter Prüfschritt, keine Runtime-Allowlist und keine Begrenzung der HTTP-Auslieferung.
+
+**Status dieses Schritts:** Public-Bestand, Datei-Hashes und tatsächlicher Build-Abgleich sind dokumentiert; Herkunfts-/Rechtenachweise, Allowlist-Implementierung, Request-Abgleich und Sichtprüfung bleiben offen. H4R-146 bleibt In Progress.
