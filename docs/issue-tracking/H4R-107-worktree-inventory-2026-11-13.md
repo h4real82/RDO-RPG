@@ -1138,3 +1138,10 @@ These decisions select the current active checkout as the destination; they do n
 - Backup for the latest group: `D:\Projects\RDO-RPG-Backups\2026-11-13-h4r107-venue-interior-dependency-group`.
 - A detached clean validation worktree at `D:\Projects\RDO-RPG-Backups\2026-11-13-h4r107-clean-validation` was advanced to `ba76084e`. `npx pnpm -r build` still fails in the clean client build. Remaining diagnostics include missing Hotel animation/audio helpers, vehicle/ground/start-point modules, Dynamite support, CameraGoal weight typing, runtime callback/API mismatches, and test loader signature mismatches. This is evidence that selective integration is incomplete; do not mark H4R-107 done.
 - The source worktree has substantial unrelated/unverified mixed changes remaining. No broad staging, asset cleanup, or destructive worktree reset was performed.
+
+### Fresh repeat after `ba76084e`
+
+- Re-ran `npx pnpm -r build` in `D:\Projects\RDO-RPG-Backups\2026-11-13-h4r107-clean-validation` on 2026-11-13. Workspace packages and server build pass; client TypeScript fails before Vite.
+- Missing imported modules are grouped in economy (`Dynamite`, `LocalGameDay`), interiors (`SaloonService`, `SmartMeshPose`, `DynamiteModel`, and hotel scene helpers), venues (`MazdaVehicleController`, `ShedRollerDoor`, `VehicleEscortService`, `HotelBedTimeline`, `HotelMoneyThrow`, `HotelNudityTint`, `HotelSceneAudio`, `HotelUndressProps`, `MazdaVehicleAudio`), world (`GroundedModel`), and player (`ValentineStartPoints`).
+- Remaining contract errors include the older `CameraGoal` shape lacking `weight`, `ValentineRuntime` callback/API mismatches, `VenueActivities` arity mismatches, a missing `cemeteryReading` manifest property, and `ModelAssetCache.test.ts` mocks that return `Group` instead of the current `ModelAsset` shape.
+- This clean-checkout failure is separate from the active mixed source checkout, where the same workspace build passed. The missing-module list is a dependency map, not permission to create placeholders or infer provenance; integrate complete source groups with their contracts and tests, preserving existing local files.
