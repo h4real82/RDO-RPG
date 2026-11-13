@@ -11,6 +11,7 @@ import{poseMountedRider}from'./MountedPose';
 import{tintRivalHorse}from'./RivalAppearance';
 import{OcclusionController}from'../../player/OcclusionController';
 import{prepareSourceRaycasts}from'../../world/SourceRaycasts';
+import{selectHorseGaitClip}from'./HorseGait';
 
 // horse-01 faces negative X in its preserved source rig; the race forward axis is positive Z.
 export const HORSE_MODEL_YAW=Math.PI/2;
@@ -62,7 +63,7 @@ export class RaceView{
   horseTemplate.rotation.y=HORSE_MODEL_YAW;poseMountedRider(riderTemplate);
   for(let i=0;i<this.sim.riders.length;i++){
    const actor=new Group(),h=clone(horseTemplate) as Group,r=clone(riderTemplate) as Group;r.position.set(0,.55,0);actor.add(h,r);this.scene.add(actor);this.actors.push(actor);
-   const mixer=new AnimationMixer(h);if(horse.animations[0])mixer.clipAction(horse.animations[0]).play();this.mixers.push(mixer);
+   const mixer=new AnimationMixer(h),gait=selectHorseGaitClip(horse.animations);if(gait)mixer.clipAction(gait).play();this.mixers.push(mixer);
    if(i)tintRivalHorse(h,new Color(i===1?'#b0a497':i===2?'#aab0b5':'#b5a286'));
   }
   this.models.push(horseTemplate,riderTemplate);onStatus('Strecke bereit');
