@@ -57,6 +57,17 @@ This grouping is checkout-local. It does not establish author, source branch or 
 
 This refresh only adds the grouping above. The latest repository-wide build and client/world-contract test results are recorded in the Linear comment from 2026-11-13 05:01 UTC. No new implementation, source movement, or test expectation change is included here.
 
+## Selective integration decisions · 2026-11-13
+
+Current working-tree refresh after the inventory snapshot: branch `codex/valentine-livefeedback-access`, HEAD `27db436d`; 222 tracked modified paths and 823 untracked paths remain. The initial inventory snapshot is preserved above as a point-in-time record.
+
+| Group | Decision | Evidence |
+| --- | --- | --- |
+| Account and character directory | Keep in the active checkout. The account controller and character view are used by the current app; the model roster and its catalog are direct view dependencies. | Local commit `673ca686`; pre-commit file backup at `D:/Projects/RDO-RPG-Backups/2026-11-13-h4r107-account-model-catalog`. Full client suite 758/758 and workspace build pass. |
+| Shared input bindings, interaction and HUD | Keep in the active checkout. The shared key definitions supply the same interaction and menu bindings to the runtime and player-facing control guide. | Local commit `27db436d`; pre-commit backup at `D:/Projects/RDO-RPG-Backups/2026-11-13-h4r107-input-controls-group`. Targeted tests 10/10, full client suite 758/758 and workspace build pass. |
+
+These decisions select the current active checkout as the destination; they do not establish who authored the prior worktree contents or where those contents originated. All other groups remain pending review. No wholesale commit, deletion, or asset relocation was performed. The modified AppShell still depends on additional unversioned modules and remains outside these commits.
+
 ## Complete path list
 
 `M`/`D`/`A` are the worktree status columns; `??` means untracked. Status is evidence of presence only, not provenance.
