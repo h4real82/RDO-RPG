@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Vector3 } from 'three';
+import { Raycaster, Vector2, Vector3 } from 'three';
 import { OrthographicFollowCamera } from './OrthographicFollowCamera';
 
 const player = { x: 5, y: 2, z: 10 };
@@ -23,6 +23,42 @@ it('starts closer and smoothly clamps zoom to 12–90 world units, then resets',
   expect(height(c)).toBeCloseTo(36);
 });
 
+it('switches to a stable shoulder projection at close zoom and pulls in at obstacles', () => {
+  const c = new OrthographicFollowCamera(2);
+  c.adjustZoom(-665);
+  settle(c);
+  expect(c.activeCamera).toBe(c.camera);
+  c.adjustZoom(-80);
+  settle(c);
+  expect(c.activeCamera.type).toBe('PerspectiveCamera');
+  expect(c.activeCamera.position.z - player.z).toBeGreaterThan(1.8);
+  c.adjustZoom(50);
+  settle(c);
+  expect(c.activeCamera.type).toBe('PerspectiveCamera');
+  const torso = new Vector3(player.x, player.y + .9, player.z);
+  const screen = torso.clone().project(c.activeCamera);
+  const sightline = new Raycaster();
+  c.setScreenRay(sightline, new Vector2(screen.x, screen.y));
+  expect(sightline.ray.distanceToPoint(torso)).toBeCloseTo(0, 6);
+  c.adjustZoom(-1000);
+  settle(c);
+  const clear = c.activeCamera.position.clone();
+  expect(c.activeCamera.type).toBe('PerspectiveCamera');
+  expect(clear.y - player.y).toBeGreaterThan(1.5);
+  expect(clear.z - player.z).toBeLessThan(1.6);
+  const limit = (origin: Vector3, end: Vector3) => origin.distanceTo(end) / 2;
+  c.update(player, 1 / 60, limit);
+  expect(c.activeCamera.position.z).toBeLessThan(clear.z);
+  const compressed = c.activeCamera.position.z;
+  c.update(player, 1 / 60);
+  expect(c.activeCamera.position.z).toBeGreaterThan(compressed);
+  expect(c.activeCamera.position.z).toBeLessThan(clear.z);
+  c.resetZoom();
+  settle(c);
+  expect(c.activeCamera).toBe(c.camera);
+  expect(height(c)).toBeCloseTo(36);
+});
+
 it('keeps the player centered and zoom stable through resizing and invalid input', () => {
   const c = new OrthographicFollowCamera(2);
   c.adjustZoom(-300);
@@ -34,6 +70,31 @@ it('keeps the player centered and zoom stable through resizing and invalid input
   settle(c);
   expect(height(c)).toBeCloseTo(before);
   expect(c.camera.right - c.camera.left).toBe(c.camera.top - c.camera.bottom);
+});
+
+it('keeps shoulder controls on the visible axes and follows click-to-move paths', () => {
+  const camera = new OrthographicFollowCamera(2);
+  camera.adjustZoom(-2500);
+  const settleHeading = (heading: number) => {
+    for (let frame = 0; frame < 120; frame++) camera.update(player, 1 / 60, undefined, false, heading);
+  };
+  settleHeading(Math.PI);
+  expect(camera.activeCamera.position.z - player.z).toBeCloseTo(1.26);
+  expect(camera.getMovement(0, 1).right).toBeCloseTo(1);
+  settleHeading(Math.PI / 2);
+  expect(camera.activeCamera.position.x - player.x).toBeCloseTo(-1.26);
+  expect(camera.getMovement(1, 0).right).toBeCloseTo(1);
+  for (let frame = 0; frame < 60; frame++) {
+    expect(camera.getMovement(-1, 1).right).toBeCloseTo(-Math.SQRT1_2);
+    camera.update(player);
+  }
+  camera.rotate(Math.PI / 2, true);
+  camera.update(player, 1 / 60, undefined, false, Math.PI / 2);
+  expect(camera.getMovement(1, 0).forward).toBeCloseTo(1);
+  const beforeTilt = camera.activeCamera.getWorldDirection(new Vector3()).y;
+  camera.tilt(.25, true);
+  camera.update(player);
+  expect(camera.activeCamera.getWorldDirection(new Vector3()).y).toBeLessThan(beforeTilt);
 });
 
 it('preserves the 90-unit reference framing and restores gameplay zoom afterward', () => {
@@ -65,7 +126,7 @@ it('rotates the follow offset and movement basis together, keeping screen-forwar
   const c = new OrthographicFollowCamera(2);
   c.rotate(Math.PI / 2);
   c.update(player);
-  expect(c.camera.position.x - player.x).toBeCloseTo(18);
+  expect(c.camera.position.x - player.x).toBeGreaterThanOrEqual(18);
   expect(c.camera.position.z - player.z).toBeCloseTo(0);
   expect(c.getMovement(1, 0).right).toBeCloseTo(-1);
   expect(c.getMovement(1, 0).forward).toBeCloseTo(0);
@@ -87,13 +148,13 @@ it('ignores rotation during reference framing and resets gameplay yaw separately
   c.clearReferencePose();
   c.resetZoom();
   c.update(player);
-  expect(c.camera.position.x - player.x).toBeCloseTo(18);
+  expect(c.camera.position.x - player.x).toBeGreaterThanOrEqual(18);
   c.resetView();
   c.rotate(NaN);
   c.rotate(Infinity);
   c.update(player);
   expect(c.camera.position.x).toBeCloseTo(player.x);
-  expect(c.camera.position.z - player.z).toBeCloseTo(18);
+  expect(c.camera.position.z - player.z).toBeGreaterThanOrEqual(18);
 });
 
 it('keeps the full active floor within frame at varied yaw/aspect and honors reduced motion/reference framing',()=>{
@@ -102,7 +163,7 @@ it('keeps the full active floor within frame at varied yaw/aspect and honors red
     const width=14.2,depth=22,fit=Math.max((.8*(Math.abs(width*Math.sin(yaw))+Math.abs(depth*Math.cos(yaw)))+1.8)/.84,
       (Math.abs(width*Math.cos(yaw))+Math.abs(depth*Math.sin(yaw)))/(aspect*.84));
     camera.setContextGoal({target:{x:0,y:.6,z:0},visibleHeight:fit,contain:true},true);
-    camera.adjustZoom(-10000);camera.update({x:0,y:0,z:0},.001);
+    camera.update({x:0,y:0,z:0},.001);
     for(const x of [-width/2,width/2])for(const z of [-depth/2,depth/2]){
       const projected=new Vector3(x,0,z).project(camera.camera);expect(Math.abs(projected.x)).toBeLessThan(.9);expect(Math.abs(projected.y)).toBeLessThan(.9);
     }

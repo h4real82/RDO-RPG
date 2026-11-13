@@ -17,3 +17,18 @@ it('frames a small ticket booth at a useful size instead of leaving a tiny floor
  const building=BUILDINGS.byId.get('val-07-magic-ticketbooth')!,floor=building.floors[0],p={x:floor.layout.x,y:floor.layout.floorY,z:floor.layout.z};
  const goal=resolveContextCamera({mode:'indoor',building,floor,approach:1},p,1.5,0);expect(goal.visibleHeight).toBeGreaterThanOrEqual(5);expect(goal.visibleHeight).toBeLessThanOrEqual(8);
 });
+
+it('frames a reachable authored action together with the player and restores the room view on departure', () => {
+  const context = { mode: 'indoor', building, floor, approach: 1 } as const;
+  const anchor = { x: player.x - 2, y: player.y + 1.8, z: player.z - 1 };
+  const overview = resolveContextCamera(context, player, 1.6, 0);
+  const close = resolveContextCamera(context, player, 1.6, 0, {
+    position: anchor,
+    visibleHeight: 5,
+  });
+  expect(close.visibleHeight).toBeLessThan(overview.visibleHeight);
+  expect(close.target.x).toBeCloseTo(player.x - 1);
+  expect(close.target.z).toBeCloseTo(player.z - 0.5);
+  expect(close.lockZoom).toBe(true);
+  expect(resolveContextCamera(context, player, 1.6, 0)).toEqual(overview);
+});

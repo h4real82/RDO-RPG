@@ -35,12 +35,13 @@ export class InteriorPresentation {
   private updateRoom(key:string,room:RoomView):void {
     const isGround = key.split('/')[1] === 'ground';
     const sameBuilding=this.active?.split('/')[0]===key.split('/')[0];
-    const showFloor=this.active?key===this.active:isGround;
+    const bounds=this.roomBounds.get(key),viewer=this.viewer;
+    const near=!viewer||!bounds||viewer.x>=bounds.min.x-20&&viewer.x<=bounds.max.x+20&&viewer.z>=bounds.min.z-20&&viewer.z<=bounds.max.z+20;
+    const showFloor=Boolean(this.active ? key === this.active
+      : isGround && (room.interior.userData.exteriorVisible || near && room.interior.userData.exteriorInterior));
     room.support.visible=showFloor || Boolean(sameBuilding && room.support.children.some(child=>child.userData.stairConnector));
     // Mask the group, not ordinary fixture children. Appearance loading may
     // deliberately hide a placeholder when its original model becomes ready.
-    const bounds=this.roomBounds.get(key),viewer=this.viewer;
-    const near=!viewer||!bounds||viewer.x>=bounds.min.x-20&&viewer.x<=bounds.max.x+20&&viewer.z>=bounds.min.z-20&&viewer.z<=bounds.max.z+20;
     room.interior.visible=showFloor&&Boolean(this.active||near);
     for(const child of room.interior.children)if(this.interiorOnly.has(child))child.visible=key===this.active && this.interiorOnly.get(child)!;
     for(const child of room.support.children){
