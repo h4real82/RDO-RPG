@@ -2,3 +2,38 @@
 @media(max-width:1100px){.app-concept .app-account-layout{grid-template-columns:1fr}.app-concept .app-account-layout>aside{display:none}}
 @media(max-width:650px){.app-concept .app-profile-grid{grid-template-columns:1fr}.app-concept .app-ledger-connection{text-align:left;margin-left:0;max-width:none}.app-concept .app-account-card{padding:1rem}.app-concept .app-account-actions{display:grid;grid-template-columns:1fr}.app-concept .app-coin-balance{font-size:2.2em}}
 @media(max-width:650px){.app-concept .app-ledger-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}.app-concept .app-ledger-nav>.app-eyebrow{grid-column:1/-1}.app-concept .app-ledger-nav button{min-height:44px;padding:.6em;font-size:.85em}.app-concept .app-ledger-connection{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .8rem}.app-concept .app-ledger-connection br{display:none}.app-concept .app-ledger-connection button{margin:0}.app-concept .app-ledger-connection>.app-eyebrow{flex-basis:100%}}
+.app-concept .app-character-directory{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:1rem;margin:1.5rem 0}
+.app-concept .app-character-directory h3{font-size:.82em;text-transform:uppercase;letter-spacing:.12em;color:var(--brass);margin:.3rem 0 .6rem}
+.app-concept .app-character-badge{display:inline-block;border:1px solid var(--brass);padding:.2rem .6rem;color:var(--brass);font-size:.7em;text-transform:uppercase}
+.app-concept .app-customizer-section{padding:1rem .75rem;margin-top:.8rem;border:1px solid var(--line);background:#0d0b09b0}
+.app-concept .app-customizer-section p{font-size:.8em;margin:.35rem 0 .7rem}
+.app-concept .app-model-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
+.app-concept .app-model-slot{border:1px solid #51412d88;background:#211b1670;text-align:center;padding:.45rem .1rem;color:var(--muted)}
+.app-concept .app-model-slot span{display:block;font-size:1.7em;opacity:.5}
+.app-concept .app-model-slot small{font-size:.55em;white-space:nowrap}
+.app-concept .app-character-tabs{border-bottom:1px solid var(--brass);padding-bottom:1rem;margin-bottom:1.5rem}
+.app-concept .app-character-tabs h2{margin:0;font-size:1.15em}
+.app-concept .app-character-tabs>span{font-size:.7em;color:var(--muted)}
+.app-concept .app-character-identity{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:1rem;align-items:start}
+.app-concept .app-character-identity figure{margin:0;min-width:0}
+.app-concept .app-character-identity img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border:2px solid var(--brass);background:#0d0b09}
+.app-concept .app-character-identity figcaption{display:block;font-size:.6em;text-align:center;margin-top:.5rem;color:var(--muted)}
+.app-concept .app-character-identity p{font-size:.8em}
+.app-concept .app-character-stats{border-top:1px solid var(--line);margin-top:1.5rem;padding-top:1rem}
+@media(max-width:1100px){.app-concept .app-character-directory{grid-template-columns:1fr}.app-concept .app-character-summary{grid-row:1}}
+@media(max-width:450px){.app-concept .app-character-identity{grid-template-columns:1fr}.app-concept .app-character-identity figure{width:min(180px,100%);margin:auto}}
+.app-concept .app-model-slots{position:relative}
+.app-concept button.app-model-slot{padding:.3rem;min-width:0;min-height:145px;background:#211b1650;text-align:center;border:2px solid var(--line);transition:border-color .15s}
+.app-concept button.app-model-slot:disabled{opacity:.6}
+.app-concept button.app-model-slot[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 12px #a61c1c66;background:#a61c1c18}
+.app-concept .app-model-slot .app-model-preview{display:block;height:90px;font-size:1em;opacity:1}
+.app-concept .app-model-slot small{display:block;white-space:normal;overflow-wrap:anywhere}
+.app-concept .app-model-slot [data-model-status]{font-size:.5em;color:var(--muted);margin-top:.3rem}
+.app-concept .app-model-canvas{position:absolute;inset:0;pointer-events:none;z-index:1}
+@media(max-width:500px){.app-concept .app-model-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.app-concept .app-model-slot .app-model-preview{float:none;width:100%;margin:0}
+.app-concept .app-model-credits{font-size:.62em!important;line-height:1.5;color:var(--muted);margin-top:.7rem!important}
+.app-concept .app-model-credits a{color:var(--brass)}
+.app-concept .app-model-motion{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.75rem 0}
+.app-concept .app-model-motion button{padding:.5rem .7rem;min-height:40px;font-size:.7em}
+.app-concept .app-model-motion small{font-size:.65em;color:var(--muted)}
