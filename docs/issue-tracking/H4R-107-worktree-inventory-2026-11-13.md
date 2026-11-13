@@ -32,6 +32,31 @@ Snapshot: 2026-11-13; checkout `D:\Projects\RDO-RPG`; branch `codex/valentine-li
 
 Total status entries: **1057** (including untracked files and directory contents via -uall).
 
+## Functional grouping of tracked client changes (2026-11-13 refresh)
+
+Current `git diff --name-only -- apps/client/src` groups the tracked client changes into these areas. Counts include source and test files and are a navigation aid, not provenance evidence:
+
+| Functional area | Changed paths |
+| --- | ---: |
+| App shell and account views | 6 |
+| Building registry and shared types | 4 |
+| Economy and account storage | 3 |
+| HUD and presentation | 2 |
+| Input gestures | 2 |
+| Interiors, access, furniture and collision | 21 |
+| Minigames and race simulation | 19 |
+| NPCs | 2 |
+| Other client files | 4 |
+| Other game runtime systems | 22 |
+| Player camera and movement | 8 |
+| Venues | 16 |
+
+This grouping is checkout-local. It does not establish author, source branch or intended destination for any path. Those remain open decisions for each functional group. `git diff --check` reports trailing blank lines at EOF in 11 already-dirty files across client, docs and scripts; no whitespace cleanup was applied because it would alter unrelated mixed-worktree files.
+
+## Current verification boundary
+
+This refresh only adds the grouping above. The latest repository-wide build and client/world-contract test results are recorded in the Linear comment from 2026-11-13 05:01 UTC. No new implementation, source movement, or test expectation change is included here.
+
 ## Complete path list
 
 `M`/`D`/`A` are the worktree status columns; `??` means untracked. Status is evidence of presence only, not provenance.
