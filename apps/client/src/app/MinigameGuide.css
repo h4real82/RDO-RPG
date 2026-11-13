@@ -1,0 +1,15 @@
+.app-concept .app-minigame-guide {
+  min-width: 0;
+}
+
+.app-minigame-guide img:not([hidden]) {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 1rem;
+  border: 1px solid var(--line);
+}
+
+.app-minigame-guide .app-minigame-location {
+  color: var(--gold);
+}

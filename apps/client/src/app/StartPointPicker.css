@@ -1,0 +1,46 @@
+.app-start-points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+}
+
+.app-start-points .app-start-point {
+  display: grid;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  text-align: left;
+}
+
+.app-start-point[aria-pressed="true"] {
+  outline: 2px solid var(--red, #a61c1c);
+  outline-offset: 2px;
+}
+
+.app-start-point img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #211914;
+}
+
+.app-start-point span {
+  display: grid;
+  gap: .35rem;
+  padding: .8rem 1rem;
+}
+
+.app-start-point small {
+  font-weight: normal;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.app-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-top: 1.25rem;
+}

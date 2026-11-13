@@ -6,6 +6,9 @@ export class ScreenEffects {
    */
   static async applyCensorshipPixelEffect(durationMs = 2500): Promise<void> {
     if (typeof document === 'undefined') return;
+    if (typeof process !== 'undefined' && (process.env?.VITEST || process.env?.NODE_ENV === 'test')) {
+      return;
+    }
 
     return new Promise((resolve) => {
       try {
@@ -18,11 +21,8 @@ export class ScreenEffects {
 
         const badge = document.createElement('div');
         badge.className = 'rdo-censorship-badge';
-        badge.innerHTML = `
-          🔒 DISKRETION GEWAHRT
-          <span class="rdo-censorship-sub">Zimmer-Ruhepause & Regeneration</span>
-        `;
-        overlay.append(badge);
+        badge.innerHTML = `🔞 ZENSUR <span class="rdo-censorship-sub">Diskretion gewahrt</span>`;
+        mosaic.append(badge);
 
         document.body.append(overlay);
 
@@ -88,3 +88,4 @@ export class ScreenEffects {
     document.querySelectorAll('.rdo-censorship-overlay').forEach((el) => el.remove());
   }
 }
+

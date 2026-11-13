@@ -12,7 +12,7 @@ export function batchAuthoredFurniture(interior:Group):{drawsBefore:number;draws
   inverse.copy(fixture.matrixWorld).invert();
   const groups=new Map<Material,Mesh[]>();
   fixture.traverseVisible(object=>{
-   if(!(object instanceof Mesh) || Array.isArray(object.material) || object.material.transparent || object instanceof SkinnedMesh)return;
+   if(!(object instanceof Mesh) || object.userData.animatedProp || Array.isArray(object.material) || object.material.transparent || object instanceof SkinnedMesh)return;
    if(!object.material.visible)return;
    const items=groups.get(object.material)??[];items.push(object);groups.set(object.material,items);
   });

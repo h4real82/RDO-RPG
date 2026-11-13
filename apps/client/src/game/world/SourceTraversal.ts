@@ -24,7 +24,7 @@ export class SourceTraversal {
     let previous = { ...from };
     for (let index = 1; index <= count; index++) {
       const next = { x: from.x + dx * index / count, y: previous.y, z: from.z + dz * index / count };
-      const height = this.ground.heightAt(next.x, next.z, previous.y);
+      const height = this.ground.heightAlong(previous,next);
       if (height === undefined) { this.blockedReason = 'terrain'; return false; }
       next.y = height;
       if (this.collision.blocksTransition(previous, next)) { this.blockedReason = 'obstacle'; return false; }

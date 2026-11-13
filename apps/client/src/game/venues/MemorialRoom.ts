@@ -84,9 +84,12 @@ export class MemorialRoom {
       }
     };
 
-    window.addEventListener(MEMORIAL_CHANGED_EVENT, () => {
-      if (this.dialog?.isOpen) {
+    window.addEventListener(MEMORIAL_CHANGED_EVENT, (event) => {
+      try {
+        if (!event || !this.dialog?.isOpen) return;
         render();
+      } catch (error) {
+        console.error('[MemorialRoom] Error processing memorial changed event:', error);
       }
     }, { signal: abort.signal });
 

@@ -1,34 +1,82 @@
+import { FOOT_KEYS, footControlGuide, keyLabel } from '../game/input/FootControls';
+import { version as clientVersion } from '../../package.json';
 import { bootstrapGame } from '../game/bootstrap';
+import { BUILDINGS } from '../game/buildings/BuildingRegistry';
+import { MINIGAMES } from '../game/minigames/MinigameRegistry';
+import { readMinigameGuide, type MinigameGuide } from '../game/minigames/MinigameGuide';
+import './MinigameGuide.css';
 import { AppSessionController } from './AppSessionController';
+import {
+  DEFAULT_VALENTINE_START_POINT, findValentineStartPoint, VALENTINE_START_POINTS, type ValentineStartPointId,
+} from '../game/player/ValentineStartPoints';
+import './StartPointPicker.css';
 import { isDetachedTarget } from '../game/input/InputTarget';
 import { loadAppSettings, normalizeAppSettings, saveAppSettings, type AppSettings } from './AppSettings';
 import './AppShell.css';
 import { AccountController } from './AccountController';
-import { accountView, accountHeader, escapeAccount } from './AccountViews';
+import { accountView, accountHeader, escapeAccount, modelCredits } from './AccountViews';
 import './AccountViews.css';
 
 type Screen='directory'|'modes'|'game'|'system'|'loading'|'settings'|'activities'|'manual'|'status'|'error'|string;
-const activities=[
-  ['Bahnhof','Ankommen und orientieren','Schaffner mit echten Sessiondaten und Empfehlungen; zweiter Infostand für Spielmechaniken.','H4R-66 / 67'],
-  ['Saloons','Treffen, reden, verweilen','Anwesenheit, eigene Getränkekarte und freiwillige Musikstreams mit lokalen Lautstärken.','H4R-68–71'],
-  ['Spieltische','Eine Runde unter Freunden','Poker zuerst, danach Mäxchen und Skat; private Blätter und servergeführte Regeln.','H4R-72–75'],
-  ['Kinozelt','Gemeinsam zuschauen','Sitzgruppe und Host-Zeitleiste; YouTube und direkte Medien je Plattform zunächst prüfen.','H4R-76 / 77'],
-  ['Stallungen','Ein Rennen durch Valentine','Zeitfahren und private Rennen erst auf einer vollständig belegten, begehbaren Route.','H4R-78 / 79'],
-  ['Erinnerungsraum','Ich war hier','Ein einfaches begehbares Haus, kuratierte Objekte und dauerhafte Widmungen mit Eigentum.','H4R-80 / 81'],
-];
+function minigameLocations(): string {
+  const guides = new Map<string, { title: string; guide: MinigameGuide; locations: string[] }>();
+  const cards = BUILDINGS.playable.flatMap(building => {
+    const games = building.actions.flatMap(action => {
+      if (!action.gameId || !action.variantId || !action.label) return [];
+      const floor = building.floors.find(candidate => candidate.id === action.floorId);
+      if (!floor) return [];
+      let variant: unknown;
+      try {
+        ({ variant } = MINIGAMES.resolve(action.gameId, action.variantId));
+      } catch {
+        return [];
+      }
+      const guide = readMinigameGuide(variant);
+      if (guide) {
+        const key = `${action.gameId}/${action.variantId}`;
+        const location = `${building.name} · ${floor.label} · ${guide.spot}`;
+        const entry = guides.get(key);
+        if (entry) {
+          if (!entry.locations.includes(location)) entry.locations.push(location);
+        } else {
+          guides.set(key, { title: action.label, guide, locations: [location] });
+        }
+        return [];
+      }
+      return [`<li><strong>${escapeAccount(action.label)}</strong> · ${escapeAccount(floor.label)}</li>`];
+    });
+    return games.length ? [`<article><h2>${escapeAccount(building.name)}</h2><ul>${games.join('')}</ul></article>`] : [];
+  });
+  const guideCards = Array.from(guides.values(), ({ title, guide, locations }) => `
+    <article class="app-minigame-guide">
+      <img src="${escapeAccount(guide.image)}" alt="" loading="lazy" width="900" height="600">
+      <h2>${escapeAccount(title)}</h2>
+      ${locations.map(location => `<p class="app-minigame-location">${escapeAccount(location)}</p>`).join('')}
+      <p>${escapeAccount(guide.rule)}</p>
+      <p>${escapeAccount(guide.controls)}</p>
+    </article>`);
+  if (!guideCards.length && !cards.length) return '<p>Zurzeit sind keine Minigames in Gebäuden verfügbar.</p>';
+  const illustrated = guideCards.length ? `<div class="app-activity-grid">${guideCards.join('')}</div>` : '';
+  const locations = cards.length ? `<div class="app-activity-grid">${cards.join('')}</div>` : '';
+  return illustrated + locations;
+}
 
 /** Shared browser shell; unavailable online/activity states stay explicit. */
 export function startAppShell(root: HTMLElement): ()=>void {
   if(!root) throw new Error('App root is required');
   let storage: Storage | undefined;
   try {storage=window.localStorage;} catch { /* In-memory settings remain usable. */ }
-  const systemReducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const systemReducedMotion=motionPreference?.matches ?? false;
   let settings=loadAppSettings(storage,systemReducedMotion), persisted=Boolean(storage);
   let screen: Screen='directory', disposed=false, renderGeneration=0, returnFocusAction='', nextFocusAction='';
+  let activitiesFromManual = false;
+  let selectedStart: ValentineStartPointId = DEFAULT_VALENTINE_START_POINT.id;
+  let stopModelSelectors:(()=>void)|undefined;
   const app=document.createElement('div');app.className='app-concept';
   app.innerHTML=`<link rel="stylesheet" href="/runtime/valentine/frontier-ui/fonts.css"><div class="app-atmosphere" aria-hidden="true"></div><div class="app-world" aria-label="Valentine Solo-Vorschau"></div>
     <div class="app-concept-tag">VALENTINE <span>· ${import.meta.env.DEV ? 'ENTWICKLUNG' : 'LOKALE ERKUNDUNG'}</span></div>
-    <button type="button" class="app-system-toggle" data-action="system" hidden>Menü <kbd>Esc</kbd></button>
+    <button type="button" class="app-system-toggle" data-action="system" hidden>Menü <kbd>${keyLabel(FOOT_KEYS.menu)}</kbd></button>
     <section class="app-overlay" aria-label="Valentine Menü"></section>`;
   root.append(app);
   const world=app.querySelector<HTMLElement>('.app-world');
@@ -36,7 +84,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
   const menuButton=app.querySelector<HTMLButtonElement>('.app-system-toggle');
   if(!world || !overlay || !menuButton) {app.remove();throw new Error('App surfaces unavailable');}
   const controller: AppSessionController=new AppSessionController(()=>bootstrapGame(world,{
-    pixelRatioCap:settings.pixelRatioCap,runtimeOptions:{onAccountChanged:()=>{void accounts.load();},isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion},
+    pixelRatioCap:settings.pixelRatioCap,runtimeOptions:{startPointId:selectedStart,onAccountChanged:()=>{void accounts.load();},isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion},
   }),()=> {
     screen=controller.state==='menu'?'directory':controller.state==='paused'?'system':controller.state==='playing'?'game':controller.state;
     if(controller.state==='paused' && controller.recoveryResult && !controller.recovering) nextFocusAction='recover';
@@ -47,11 +95,37 @@ export function startAppShell(root: HTMLElement): ()=>void {
   let verification:{tokenHash:string;type:'email'|'recovery'}|null=null;
 
   const button=(action: string,label: string,primary=false): string=>`<button type="button" data-action="${action}"${primary?' class="primary"':''}>${label}</button>`;
-  const back=(): string=>button('back',controller.hasSession?'Zurück zum Systemmenü':'Zurück zum Hauptmenü');
+  const back=(): string=>button('back',screen==='activities' && activitiesFromManual?'Zurück zur Anleitung':controller.hasSession?'Zurück zum Systemmenü':'Zurück zum Hauptmenü');
   const title=(eyebrow: string,heading: string,body: string): string=>`<div class="app-eyebrow">${eyebrow}</div><h1>${heading}</h1><p class="app-lead">${body}</p>`;
-  const modeCards=(): string=>`<div class="app-mode-grid"><article data-mode="solo"><img class="app-mode-emblem" src="/runtime/valentine/frontier-ui/solo-emblem.png" alt="" width="512" height="512"><div class="app-eyebrow">01 / lokal verfügbar</div><h2>Allein erkunden</h2><p>Den vorhandenen Teil von Valentine entdecken. Die Welt befindet sich noch im Aufbau.</p>${button('start','Solo-Vorschau starten',true)}</article><article data-mode="private" class="planned"><img class="app-mode-emblem" src="/runtime/valentine/frontier-ui/posse-emblem.png" alt="" width="512" height="512"><div class="app-eyebrow">02 / geplant</div><h2>Private Session</h2><p>Mit Freunden treffen und gemeinsam spielen. Der Online-Einstieg wird später geöffnet.</p><button type="button" disabled>Noch nicht verfügbar</button></article><article data-mode="discord" class="planned"><img class="app-mode-emblem" src="/runtime/valentine/frontier-ui/discord-emblem.png" alt="" width="512" height="512"><div class="app-eyebrow">03 / geplant</div><h2>Discord-Session</h2><p>Mit deiner Gruppe aus Discord starten. Nutzt künftig dieselbe private Session.</p><button type="button" disabled>Verbindung folgt</button></article></div>`;
-  const ledgerFrame=(content:string):string=>`<div class="app-ledger"><header class="app-ledger-header"><img class="app-portrait" src="/runtime/valentine/frontier-ui/outlaw-portrait.png" alt="" width="512" height="512"><div><div class="app-eyebrow">The Valentine Chronicles</div><h1 class="app-wordmark">RDO <em>RPG</em></h1><p class="app-brand-subtitle">Troublemakers OUTLAW Web-Based Experience</p></div><div class="app-ledger-connection">${accountHeader(accounts)}</div></header><div class="app-ledger-body"><nav class="app-ledger-nav" aria-label="Hauptmenü"><div class="app-eyebrow">Hauptmenü</div>${button('modes','Spielen <span>→</span>',screen==='directory'||screen==='modes')}${button('character','Charakter <span>→</span>',screen==='character')}${button('activities','Valentine & Aktivitäten <span>→</span>')}${button('settings','Einstellungen <span>→</span>')}${button('manual','Anleitung <span>→</span>')}${button('status','Projektstand <span>→</span>')}<p class="app-directory-note">Staub an den Stiefeln.<br>Freunde im Saloon.<br>Dein Weg nach Valentine.</p></nav><section class="app-ledger-main" aria-label="${accountScreens.includes(screen)?'Spielerprofil und Anmeldung':'Spielmodus wählen'}">${content}</section></div></div>`;
-  const frontierLedger=():string=>ledgerFrame(`<div class="app-eyebrow">Spielsitzung wählen</div><h2 class="app-ledger-title">Wähle deinen Pfad</h2>${modeCards()}<div class="app-deployment-note"><span class="app-eyebrow">Dein Einstieg</span><p>Valentine erkunden · Welt im Aufbau</p><span>Die lokale Vorschau speichert keinen Fortschritt. Dein Profil findest du unter Charakter.</span></div>`);
+  const modeCards=(): string=>`<div class="app-mode-grid">
+    <article data-mode="solo">
+      <img class="app-mode-emblem" src="/runtime/valentine/frontier-ui/solo-emblem.png" alt="" width="512" height="512">
+      <h2>Allein erkunden</h2><p>Wähle deinen Startpunkt und entdecke Valentine. Du kannst direkt als Gast spielen.</p>
+      ${button('start','Singleplayer',true)}
+    </article>
+    <article data-mode="private" class="planned">
+      <img class="app-mode-emblem" src="/runtime/valentine/frontier-ui/posse-emblem.png" alt="" width="512" height="512">
+      <h2>Private Session</h2><p>Gemeinsam mit eingeladenen Freunden spielen.</p>
+      <button type="button" disabled>Noch nicht verfügbar</button>
+    </article>
+    <article data-mode="discord" class="planned">
+      <img class="app-mode-emblem" src="/runtime/valentine/frontier-ui/discord-emblem.png" alt="" width="512" height="512">
+      <h2>Discord-Session</h2><p>Valentine mit deiner Gruppe in Discord starten.</p>
+      <button type="button" disabled>Noch nicht verfügbar</button>
+    </article>
+  </div>`;
+  const startPointPicker=(): string => {
+    const choices = VALENTINE_START_POINTS.map(point => `
+      <button type="button" class="app-start-point" data-action="spawn-${point.id}"
+        aria-pressed="${selectedStart===point.id}">
+        <img src="${point.image}" alt="" width="800" height="450">
+        <span><strong>${point.label}</strong><small>${point.description}</small></span>
+      </button>`).join('');
+    return `<div class="app-start-points" role="group" aria-label="Startpunkte">${choices}</div>
+      <div class="app-start-actions">${button('spawn-back','Zurück')}${button('launch-solo','Singleplayer starten',true)}</div>`;
+  };
+  const ledgerFrame=(content:string):string=>`<div class="app-ledger"><header class="app-ledger-header"><img class="app-portrait" src="/runtime/valentine/frontier-ui/outlaw-portrait.png" alt="" width="512" height="512"><div><div class="app-eyebrow">The Valentine Chronicles</div><h1 class="app-wordmark">RDO <em>RPG</em></h1></div><div class="app-ledger-connection">${accountHeader(accounts)}</div></header><div class="app-ledger-body"><nav class="app-ledger-nav" aria-label="Hauptmenü"><div class="app-eyebrow">Hauptmenü</div>${button('modes','Spielen <span>→</span>',screen==='directory'||screen==='modes')}${button('character','Charakter <span>→</span>',screen==='character')}${button('activities','Minigames <span>→</span>')}${button('settings','Einstellungen <span>→</span>')}${button('manual','Anleitung <span>→</span>')}${button('status','Projektstand <span>→</span>')}</nav><section class="app-ledger-main" aria-label="${accountScreens.includes(screen)?'Spielerprofil und Anmeldung':'Spielmodus wählen'}">${content}</section></div></div>`;
+  const frontierLedger=(): string=>ledgerFrame(`<h2 class="app-ledger-title">Valentine spielen</h2>${modeCards()}`);
   const applySettings=(): void=> {
     app.style.setProperty('--app-scale',String(settings.uiScale/100));
     app.dataset.reducedMotion=String(settings.reducedMotion);
@@ -64,6 +138,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
   };
   function render(): void {
     if(disposed || !overlay || !world || !menuButton) return;
+    stopModelSelectors?.();stopModelSelectors=undefined;
     const generation=++renderGeneration;
     app.dataset.screen=screen;app.dataset.sessionState=controller.state;
     const playing=screen==='game';
@@ -77,14 +152,15 @@ export function startAppShell(root: HTMLElement): ()=>void {
         case 'character': case 'login': case 'register': case 'password-reset': case 'password-update': case 'verify': content=ledgerFrame(accountView(screen,accounts));break;
         case 'directory': content=frontierLedger();break;
         case 'modes': content=frontierLedger();break;
-        case 'loading': content=`${title('Lokale Solo-Vorschau','Valentine wird geladen','Original-Manifest, Modelle und echter Startboden werden geprüft. Kein erfundener Prozentbalken.')}<div class="app-loading" role="status">Quellszene wird vorbereitet …</div>${button('leave','Laden abbrechen')}`;break;
-        case 'system': content=`${title('Du bist in Valentine','Systemmenü','Die lokale Bewegung und Kamerasteuerung ruhen, solange dieses Menü geöffnet ist.')}<nav class="app-system-nav" aria-label="Systemmenü">${controller.recovering?'<button type="button" disabled>Fortsetzen</button>':button('resume','Fortsetzen',true)}${controller.recovering?'<button type="button" disabled>Straßenpunkt wird geprüft …</button>':button('recover','Zur Straße zurücksetzen')}${button('activities','Aktivitäten ansehen')}${button('settings','Einstellungen')}${button('manual','Anleitung')}${button('status','Quellen- und Projektstand')}${button('leave','Solo-Vorschau beenden')}</nav><p data-recovery-status role="status"></p>`;break;
+        case 'loading': content=`${title('','Valentine wird geladen','Der gewählte Startpunkt wird vorbereitet.')}<div class="app-loading" role="status">Die Welt wird geladen …</div>${button('leave','Laden abbrechen')}`;break;
+        case 'spawn': content=`<h2>Startpunkt wählen</h2>${startPointPicker()}`;break;
+        case 'system': content=`${title('Du bist in Valentine','Systemmenü','Die lokale Bewegung und Kamerasteuerung ruhen, solange dieses Menü geöffnet ist.')}<nav class="app-system-nav" aria-label="Systemmenü">${controller.recovering?'<button type="button" disabled>Fortsetzen</button>':button('resume','Fortsetzen',true)}${controller.recovering?'<button type="button" disabled>Straßenpunkt wird geprüft …</button>':button('recover','Zur Straße zurücksetzen')}${button('activities','Minigames')}${button('settings','Einstellungen')}${button('manual','Anleitung')}${button('status','Quellen- und Projektstand')}${button('leave','Solo-Vorschau beenden')}</nav><p data-recovery-status role="status"></p>`;break;
         case 'settings': content=`${title('Dein Gerät, deine Ansicht','Einstellungen','Passe Lesbarkeit, Menübewegung und Render-Auflösung für dieses Gerät an.')}<div class="app-settings"><label for="app-text-scale">Textgröße <output id="app-scale-value">${settings.uiScale}%</output></label><input id="app-text-scale" data-setting="uiScale" type="range" min="100" max="150" step="25" value="${settings.uiScale}"><label for="app-pixel-ratio">Render-Auflösung: maximaler Gerätefaktor</label><select id="app-pixel-ratio" data-setting="pixelRatioCap">${[1,1.5,2].map(v=>`<option value="${v}"${settings.pixelRatioCap===v?' selected':''}>${v}×${v===2?' · Standard':''}</option>`).join('')}</select><p class="app-note">Begrenzt den tatsächlichen Canvas-Backbuffer auf die Geräteauflösung. Sichtbar bei Geräten mit höherem Pixelfaktor.</p><label class="app-check"><input data-setting="reducedMotion" type="checkbox"${settings.reducedMotion?' checked':''}>Kamera- und Menüanimationen reduzieren</label><p class="app-note">Audio, Voice, Schatten und FOV sind hier nicht als Scheinregler aktiv. Die aktuelle Kamera ist orthografisch.</p><p data-save-state role="status">${persisted?'Auf diesem Gerät gespeichert.':'Nur für diese Sitzung: Browser-Speicher nicht verfügbar.'}</p>${button('reset-settings','Einstellungen zurücksetzen')}${back()}</div>`;break;
-        case 'activities': content=`${title('Valentine als Treffpunkt','Orte und Möglichkeiten','Geplanter Ausbau. Diese Karten starten noch keine Multiplayer-Runden oder Medienwiedergabe.')}<div class="app-activity-grid"><article><div class="app-eyebrow">Smithfield’s Saloon · lokal verfügbar</div><h2>Darts am Feierabend</h2><p>Sechs Übungswürfe mit Maus oder Pfeiltasten. In der Solo-Welt vor oder im Saloon F drücken oder die Darts-Markierung anklicken. Keine Einsätze.</p><small>Lokales Spiel · eigene Regeln</small></article>${activities.map(([name,heading,description,issue])=>`<article><div class="app-eyebrow">${name} · geplant</div><h2>${heading}</h2><p>${description}</p><small>${issue}</small></article>`).join('')}</div>${back()}`;break;
-        case 'manual': content=`${title('Der erste Besuch','Anleitung','Die vorhandene Solo-Szene lässt sich bereits erkunden. Fehlendes Gelände wird nicht durch unsichtbaren Ersatzboden ergänzt.')}<dl class="app-manual"><dt>W A S D</dt><dd>Bewegen relativ zur Kamera; W läuft zum oberen Bildrand.</dd><dt>Mausrad / + / −</dt><dd>Kamerazoom; 0 setzt Zoom und Drehrichtung zurück.</dd><dt>Q / E · Rechtsziehen</dt><dd>Kamera um den Charakter drehen.</dd><dt>Linksklick / Rechtsklick</dt><dd>Direkt zu einem erreichbaren Bodenpunkt laufen / verfügbare Aktionen öffnen. Hindernisse mit Zwischenzielen umgehen.</dd><dt>F</dt><dd>Interaktion am nahen Ort. Im Innenraum nahe der Dartscheibe in Smithfield’s Saloon startet die lokale Darts-Übung; andere Kategorien erklären ihren Status.</dd><dt>Escape / Menü</dt><dd>Systemmenü öffnen, Unterseite schließen oder fortsetzen.</dd><dt>Tab / Enter</dt><dd>Menü mit sichtbarem Fokus bedienen.</dd></dl><p class="app-note">Das responsive Menü ist mobil nutzbar. Eine vollständige Touch-Weltsteuerung ist noch nicht implementiert.</p>${back()}`;break;
-        case 'status': content=`${title('Quellen vor Versprechen','Projektstand','Ein grüner Build ersetzt weder die vollständige Map-Abnahme noch eine echte Zwei-Client-Session.')}<ul class="app-status-list"><li>Echte lokale Quellszene mit registrierter Spielgrenze.</li><li>Vollständiges Terrain, Materialien und Gesamtroute noch offen.</li><li>Saloon-Darts ist als lokale Übung verfügbar. Private Sessions und weitere Aktivitäten folgen.</li><li>Ein vereinfachter Bank-Innenraum dient als erster begehbarer Pilot. Weitere Häuser folgen; der große Wald bleibt Kulisse.</li></ul><p class="app-note">Keine Demo-Spielerzahl, kein vorgetäuschter Ping und keine erfundene Tickrate.</p>${back()}`;break;
-        case 'error': content=`${title('Der Einstieg ist fehlgeschlagen','Valentine konnte nicht starten','Du kannst den Start wiederholen oder zum Hauptmenü zurückkehren.')}<p data-error-detail role="alert"></p>${button('start','Erneut versuchen',true)}${button('leave','Zum Hauptmenü')}`;break;
-        default: content=`${title('Diese Seite ist unbekannt','Ansicht nicht verfügbar','Der Entwurf kann hier sicher geschlossen werden.')} ${back()}`;
+        case 'activities': content=`<h1 data-screen-heading tabindex="-1">Minigames in Gebäuden</h1><p class="app-lead">Geh zum Spielort und wähle die Aktion vor Ort.</p>${minigameLocations()}${back()}`;break;
+        case 'manual': content=`<h1>Anleitung</h1><dl class="app-manual">${footControlGuide().map(row => `<dt>${row.keys}</dt><dd>${row.description}</dd>`).join('')}</dl><p class="app-note">Das responsive Menü ist mobil nutzbar. Eine vollständige Touch-Weltsteuerung ist noch nicht implementiert.</p>${button('activities','Minigame-Anleitungen')} ${back()}`;break;
+        case 'status': content=`<h1>Projektstand</h1><p class="app-lead" data-client-version>Client-Version ${escapeAccount(clientVersion)} · ${import.meta.env.DEV ? 'Entwicklung' : 'Lokaler Build'}</p><p>Valentine ist im Singleplayer verfügbar. Private Sessions und Discord sind in diesem Build noch geschlossen.</p>${modelCredits()}${back()}`;break;
+        case 'error': content=`${title('','Valentine konnte nicht starten','Wähle einen Startpunkt oder kehre zum Hauptmenü zurück.')}<p data-error-detail role="alert"></p>${button('start','Startpunkt wählen',true)}${button('leave','Zum Hauptmenü')}`;break;
+        default: content=`${title('','Ansicht nicht verfügbar','Kehre zum Menü zurück.')} ${back()}`;
       }
       overlay.innerHTML=`<div class="app-page">${!['directory','modes',...accountScreens].includes(screen)?'<div class="app-small-brand">RDO RPG <span>◆</span> Valentine</div>':''}${content}<footer><span>VALENTINE · NEW HANOVER</span><span>Lokale Erkundung · Welt im Aufbau</span></footer></div>`;
       const recoveryStatus=overlay.querySelector<HTMLElement>('[data-recovery-status]');
@@ -92,12 +168,16 @@ export function startAppShell(root: HTMLElement): ()=>void {
       const errorDetail=overlay.querySelector<HTMLElement>('[data-error-detail]');
       if(errorDetail) errorDetail.textContent=controller.error ?? 'Unbekannter Startfehler';
     }
+    if(screen==='character')void import('./ModelSelector').then(module=>{
+      if(disposed||generation!==renderGeneration||!overlay.isConnected)return;
+      stopModelSelectors=module.mountModelSelectors(overlay,accounts.profile?.id??'guest',()=>settings.reducedMotion||Boolean(motionPreference?.matches));
+    }).catch(()=>{/* Missing WebGL/module leaves unavailable tiles without breaking account forms. */});
     requestAnimationFrame(()=> {
       if(disposed || generation!==renderGeneration || !app.isConnected) return;
       if(playing) {const canvas=world.querySelector('canvas');if(canvas){canvas.tabIndex=0;canvas.focus();}}
       else {
         const preferred=nextFocusAction?overlay.querySelector<HTMLElement>(`[data-action="${nextFocusAction}"]`):null;
-        (preferred ?? overlay.querySelector<HTMLElement>('button:not(:disabled),input,select'))?.focus();
+        (preferred ?? overlay.querySelector<HTMLElement>('[data-screen-heading],button:not(:disabled),input,select'))?.focus();
         nextFocusAction='';
       }
     });
@@ -106,11 +186,16 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if(controller.state==='playing') controller.pause();
     screen=next;render();
   };
-  const goBack=(): void=> {nextFocusAction=returnFocusAction;screen=controller.hasSession?'system':'directory';render();};
+  const goBack=(): void=> {
+    if (screen==='activities' && activitiesFromManual) {
+      activitiesFromManual=false;nextFocusAction='activities';open('manual');return;
+    }
+    nextFocusAction=returnFocusAction;screen=controller.hasSession?'system':'directory';render();
+  };
   const cleanup: (()=>void)[]=[];
   const listen=(node: EventTarget | null,type: string,callback: (event: Event)=>void,options?: AddEventListenerOptions | boolean): void=> {
     if(!node) return;
-    const guarded=(event: Event): void=> {try {if(!disposed && app.isConnected && !event.defaultPrevented && !isDetachedTarget(event)) callback(event);}catch(error){console.error(`App ${type} failed.`,error);}};
+    const guarded=(event: Event): void=> {try {if(!event || disposed || !app.isConnected || event.defaultPrevented || isDetachedTarget(event)) return; callback(event);}catch(error){console.error(`App ${type} failed.`,error);}};
     node.addEventListener(type,guarded,options);cleanup.push(()=>node.removeEventListener(type,guarded,options));
   };
   listen(app,'click',(event)=> {
@@ -124,9 +209,20 @@ export function startAppShell(root: HTMLElement): ()=>void {
     else if(action==='account-logout'||action==='account-logout-all'){controller.leave();void accountAction(action==='account-logout'?'/auth/logout':'/auth/logout-all',{});}
     else if(action==='account-verify'&&verification)void confirmVerification();
     else if(action==='account-history')void showHistory();
-    else if(['settings','activities','manual','status'].includes(action??'')) {returnFocusAction=action??'';open(action!);}
+    else if(action==='activities') {
+      activitiesFromManual=screen==='manual';
+      if(!activitiesFromManual) returnFocusAction=action;
+      open(action);
+    }
+    else if(['settings','manual','status'].includes(action??'')) {returnFocusAction=action??'';open(action!);}
     else if(action==='modes') {nextFocusAction='start';open('modes');}
-    else if(action==='start') void controller.start();
+    else if(action==='start') {nextFocusAction=`spawn-${selectedStart}`;open('spawn');}
+    else if(action==='spawn-back' && screen==='spawn') {nextFocusAction='start';open('modes');}
+    else if(action==='launch-solo' && screen==='spawn') void controller.start();
+    else if(action?.startsWith('spawn-') && screen==='spawn') {
+      const point=findValentineStartPoint(action.slice('spawn-'.length));
+      if(point){selectedStart=point.id;nextFocusAction=action;render();}
+    }
     else if(action==='system') controller.pause();
     else if(action==='recover') void controller.resetToRoad();
     else if(action==='resume') controller.resume();
@@ -188,9 +284,10 @@ export function startAppShell(root: HTMLElement): ()=>void {
   listen(window,'keydown',(event)=> {
     const key=event as KeyboardEvent;
     if(key.isComposing || key.ctrlKey || key.metaKey || key.altKey || key.key==='Process') return;
-    if(key.key==='Escape' && !key.repeat) {
+    if(key.key===FOOT_KEYS.menu && !key.repeat) {
       key.preventDefault();
       if(controller.state==='loading') controller.leave();
+      else if(screen==='spawn') {nextFocusAction='start';open('modes');}
       else if(screen==='game') {if(!controller.closeInteractionMenu()) controller.pause();}
       else if(screen==='system') controller.resume();
       else if(screen!=='directory') goBack();
@@ -211,12 +308,12 @@ export function startAppShell(root: HTMLElement): ()=>void {
     const tokenHash=query.get('token_hash'),type=query.get('type');
     if(tokenHash&&(type==='email'||type==='recovery')){verification={tokenHash,type};screen='verify';}
     if(query.get('auth_error')){accounts.error='auth_cancelled';screen='login';}
-    if(view||tokenHash){for(const name of ['account','token_hash','type','auth_error'])query.delete(name);history.replaceState(null,'',location.pathname+(query.size?'?'+query:'')+location.hash);}
+    if(view||tokenHash){for(const name of ['account','token_hash','type','auth_error'])query.delete(name);const cleanUrl=new URL(location.href);cleanUrl.search=query.toString();history.replaceState(null,'',cleanUrl.href);}
   }catch{/* A blocked History API does not prevent opening the menu. */}
   applySettings();render();void accounts.load();
   return ()=> {
     if(disposed) return;
-    disposed=true;accounts.dispose();verification=null;cleanup.forEach(stop=>stop());controller.leave();app.remove();
+    disposed=true;stopModelSelectors?.();accounts.dispose();verification=null;cleanup.forEach(stop=>stop());controller.leave();app.remove();
     if(window.__rdoAppConcept===api) delete window.__rdoAppConcept;
   };
 }

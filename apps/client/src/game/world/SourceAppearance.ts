@@ -2,6 +2,7 @@ import { Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Object
 import { sceneAssetUrl } from './SceneSource';
 import {applyMaterialSubstitutions} from './MaterialSubstitutions';
 import {repairWhiteSourceSurfaces} from './AuthoredSurfaceRepair';
+import {applyPhotoMaterialPalette} from './PhotoMaterialPalette';
 
 export interface SourceAppearanceOptions {
   asset: string;
@@ -42,7 +43,8 @@ export async function prepareSourceAppearance(root: Object3D, options: SourceApp
   texturedMaterials: number; colorMaterials: number; textureFailures: number;
 }> {
   const result = { texturedMaterials: 0, colorMaterials: 0, textureFailures: 0 };
-  result.texturedMaterials=applyMaterialSubstitutions(root,options.asset)+repairWhiteSourceSurfaces(root);
+  result.texturedMaterials=applyMaterialSubstitutions(root,options.asset)+repairWhiteSourceSurfaces(root,options.asset);
+  result.colorMaterials=applyPhotoMaterialPalette(root,options.asset);
   const profile = AUDITED_GROUND.get(options.asset);
   if (!profile) return result;
   const materials = new Set<MeshStandardMaterial>();

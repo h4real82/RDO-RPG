@@ -68,6 +68,10 @@ export async function startMapInspector(root: HTMLElement): Promise<() => void> 
   const boundaryButton = document.createElement('button');
   boundaryButton.textContent = 'Ortsgrenze'; boundaryButton.dataset.action = 'boundary';
   ui.querySelector('nav')?.append(boundaryButton);
+  const roomEditor = document.createElement('a');
+  roomEditor.href = '/?view=room-editor';
+  roomEditor.textContent = 'Raumeditor';
+  ui.querySelector('nav')?.append(roomEditor);
   const status = ui.querySelector<HTMLOutputElement>('[data-status]')!;
   const coordinates = ui.querySelector<HTMLOutputElement>('[data-coordinates]')!;
   const selection = ui.querySelector<HTMLOutputElement>('[data-selection]')!;
@@ -116,7 +120,7 @@ export async function startMapInspector(root: HTMLElement): Promise<() => void> 
   /** Every input callback is guarded; a detached UI cannot kill the render loop. */
   const listen = (node: EventTarget | null, type: string, callback: (event: Event) => void, options?: AddEventListenerOptions): void => {
     if (!node) return;
-    const guarded = (event: Event): void => { try { if (!disposed && root.isConnected && !event.defaultPrevented && !isDetachedTarget(event)) callback(event); } catch (error) { console.error(`Map inspector ${type} failed.`, error); } };
+    const guarded = (event: Event): void => { try { if (!event || disposed || !root.isConnected || event.defaultPrevented || isDetachedTarget(event)) return; callback(event); } catch (error) { console.error(`Map inspector ${type} failed.`, error); } };
     node.addEventListener(type, guarded, options);
     cleanup.push(() => node.removeEventListener(type, guarded, options));
   };

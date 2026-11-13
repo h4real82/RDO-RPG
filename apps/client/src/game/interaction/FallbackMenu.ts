@@ -17,7 +17,7 @@ export class FallbackMenu {
       this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
       const panel = document.createElement('section');
       panel.className = 'rdo-context';
-      panel.addEventListener('contextmenu',event=>{try{if(event)event.preventDefault();}catch(error){console.error('Could not suppress menu context.',error);}});
+      panel.addEventListener('contextmenu',event=>{try{if(!event || this.panel!==panel || !this.isOpen || isDetachedTarget(event))return;event.preventDefault();}catch(error){console.error('Could not suppress menu context.',error);}});
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-modal', 'true');
       panel.setAttribute('aria-label', 'POI-Interaktion');
@@ -30,7 +30,7 @@ export class FallbackMenu {
       for (const action of actions) {
         const choice = document.createElement('button'); choice.type='button'; choice.textContent=action.label;
         choice.addEventListener('click', event=> {
-          try {if(!this.isOpen || !choice.isConnected || event.defaultPrevented || isDetachedTarget(event))return;
+          try {if(!event || this.panel!==panel || !this.isOpen || !panel.contains(choice) || event.defaultPrevented || isDetachedTarget(event))return;
             this.close();action.run();
           } catch(error) {console.error('Could not run context action.',error);}
         });
@@ -38,7 +38,7 @@ export class FallbackMenu {
       }
       button.addEventListener('click', (event) => {
         try {
-          if (!this.isOpen || !button.isConnected || event.defaultPrevented || isDetachedTarget(event)) return;
+          if (!event || this.panel!==panel || !this.isOpen || !panel.contains(button) || event.defaultPrevented || isDetachedTarget(event)) return;
           this.close();
         } catch (error) {
           console.error('Could not close fallback menu.', error);
@@ -48,7 +48,7 @@ export class FallbackMenu {
       this.panel = panel;
       panel.addEventListener('keydown', (event) => {
         try {
-          if (!this.isOpen || event.defaultPrevented || isDetachedTarget(event) || event.isComposing
+          if (!event || this.panel!==panel || !this.isOpen || event.defaultPrevented || isDetachedTarget(event) || event.isComposing
             || event.ctrlKey || event.metaKey || event.altKey) return;
           if (event.key === 'Tab') {
             event.preventDefault();event.stopPropagation();
@@ -80,7 +80,7 @@ export class FallbackMenu {
   }
 
   private readonly clickAway = (event: PointerEvent): void => {
-    try {if(!event || !this.panel || !(event.target instanceof Node) || this.panel.contains(event.target))return;
+    try {if(!event || !this.panel || !this.isOpen || event.defaultPrevented || isDetachedTarget(event) || !(event.target instanceof Node) || this.panel.contains(event.target))return;
       event.preventDefault();event.stopPropagation();this.close();
     } catch(error) {console.error('Could not dismiss context actions.',error);}
   };

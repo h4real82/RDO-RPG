@@ -6,7 +6,7 @@
 .map-inspector .subtitle { color: #b6b4a5; font-size: 11px; }
 .map-inspector nav, .map-inspector .panel, .map-inspector footer { background: #1b211fe8; border: 1px solid #73766470; box-shadow: 0 8px 24px #0002; }
 .map-inspector nav { padding: 8px; pointer-events: auto; display: flex; gap: 5px; flex-wrap: wrap; }
-.map-inspector button { margin: 0; border: 1px solid #667063; background: #303b34; color: #e9e1cd; padding: 7px 10px; border-radius: 0; font: inherit; }
+.map-inspector button, .map-inspector nav a { margin: 0; border: 1px solid #667063; background: #303b34; color: #e9e1cd; padding: 7px 10px; border-radius: 0; font: inherit; text-decoration: none; }
 .map-inspector button[aria-pressed=true] { background: #d4ba83; color: #202b24; border-color: #d4ba83; }
 .map-inspector .panel { position: absolute; left: 24px; bottom: 76px; width: 265px; padding: 14px 16px; }
 .map-inspector h2 { margin: 0 0 10px; font-size: 10px; letter-spacing: .14em; color: #c8b68f; }

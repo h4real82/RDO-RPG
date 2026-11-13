@@ -94,3 +94,16 @@ it('blocks a wall from its back face without changing the render material', () =
   expect(collision.blocksTransition({ x: 0, y: 0, z: -0.4 }, { x: 0, y: 0, z: 0.4 })).toBe(true);
   expect(collision.blocksTransition({ x: 0, y: 0, z: 0.4 }, { x: 0, y: 0, z: -0.4 })).toBe(true);
 });
+
+it('lets a seated actor leave its own chair while keeping other obstacles solid', () => {
+  const room = new Group();
+  const chair = box(0, .5, 0, .65, 1, .65);
+  room.add(chair, box(1.3, .5, 0, .65, 1, .65));
+  const collision = new VisibleMeshCollision();
+  collision.add(room);
+  const seat = { x: 0, y: 0, z: 0 };
+  const aisle = { x: .7, y: 0, z: 0 };
+  expect(collision.blocksTransition(seat, aisle)).toBe(true);
+  expect(collision.blocksTransition(seat, aisle, chair)).toBe(false);
+  expect(collision.blocksTransition(aisle, { x: 2, y: 0, z: 0 }, chair)).toBe(true);
+});

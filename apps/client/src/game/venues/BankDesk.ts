@@ -1,5 +1,6 @@
 import type { PlayerAccount } from '@rdo-rpg/shared';
 import { BANK_CATALOG, BANK_CATALOG_VERSION } from '@rdo-rpg/shared';
+import { DYNAMITE } from '../economy/Dynamite';
 import { VenueDialog, text } from './VenueDialog';
 import { LocalAccountStore } from '../economy/LocalAccountStore';
 import { WalletService, formatCoins } from '../economy/WalletService';
@@ -88,7 +89,17 @@ export class BankDesk {
         const quote = Object.prototype.hasOwnProperty.call(data.catalog, item.itemId)
           ? data.catalog[item.itemId]
           : undefined;
-        text('span', `${quote?.label ?? item.itemId} × ${item.quantity}`, row);
+        const isDynamite = item.itemId === DYNAMITE.itemId;
+        const entry = text('span', `${quote?.label ?? (isDynamite ? DYNAMITE.label : item.itemId)} × ${item.quantity}`, row);
+        if (isDynamite) {
+          entry.className = 'rdo-dynamite-offer';
+          const image = document.createElement('img');
+          image.src = DYNAMITE.image;
+          image.alt = '';
+          image.width = 52;
+          image.height = 38;
+          entry.prepend(image);
+        }
         if (!quote) {
           text('small', 'Kein Ankauf', row);
           continue;

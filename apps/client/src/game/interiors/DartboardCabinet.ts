@@ -257,3 +257,4 @@ export function createDartboardCabinet(target: WallTargetDef): Group {
   root.add(boardGroup);
   return root;
 }
+

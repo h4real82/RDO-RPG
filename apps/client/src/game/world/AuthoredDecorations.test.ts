@@ -15,10 +15,10 @@ describe('Authored Decorative Large Objects & Animals (H4R-127)', () => {
   it('defines stagecoaches and freight wagons along key roads and yards', () => {
     const carriages = mapCompletion.decorativeWorldObjects?.carriages;
     expect(carriages).toBeDefined();
-    expect(carriages.length).toBe(5);
+    expect(carriages.length).toBe(4);
 
     const stagecoaches = carriages.filter((c: any) => c.kind === 'stagecoach');
-    expect(stagecoaches.length).toBe(2);
+    expect(stagecoaches.length).toBe(1);
 
     const freightWagons = carriages.filter((c: any) => c.kind === 'freight-wagon');
     expect(freightWagons.length).toBe(3);
@@ -38,7 +38,7 @@ describe('Authored Decorative Large Objects & Animals (H4R-127)', () => {
     expect(coats.has('palomino')).toBe(true);
 
     // Town dogs
-    expect(animals.streetDogs?.length).toBe(3);
+    expect(animals.streetDogs.map(dog => dog.id)).toEqual(['dog-livery-sitting', 'dog-station-resting']);
     expect(animals.streetDogs.some((d: any) => d.pose === 'sleeping')).toBe(true);
     expect(animals.streetDogs.some((d: any) => d.pose === 'sitting')).toBe(true);
 
@@ -47,15 +47,14 @@ describe('Authored Decorative Large Objects & Animals (H4R-127)', () => {
     expect(animals.chickens.some((c: any) => typeof c.perchedY === 'number')).toBe(true);
   });
 
-  it('defines cemetery monument statue between tombstones facing southwest towards Saints Hotel', () => {
-    const statue = (mapCompletion.decorativeWorldObjects as any)?.cemeteryStatue;
-    expect(statue).toBeDefined();
+  it('configures the user-supplied cemetery statue beside the church and targets the saloon entrance', () => {
+    const statue = mapCompletion.decorativeWorldObjects.cemeteryStatue;
     expect(statue.id).toBe('cemetery-statue-monument');
-    expect(statue.position.x).toBeCloseTo(-224.0, 1);
-    expect(statue.position.z).toBeCloseTo(-808.0, 1);
-    expect(statue.yaw).toBeCloseTo(-1.175, 2);
-    expect(statue.scale[0]).toBeGreaterThanOrEqual(1.8);
+    expect(statue.classification).toBe('authored-gameplay');
+    expect(statue.position).toEqual({ x: -237.72, z: -815.9 });
+    expect(statue.facingBuildingId).toBe('smithfields-saloon');
     expect(statue.model).toBe('interiors/church/friedhof-statue.glb');
+    expect(statue.asset).toBe('models/authored/friedhof-statue.glb');
   });
 });
 

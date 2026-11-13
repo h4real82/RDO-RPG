@@ -33,6 +33,13 @@ it('distinguishes short right clicks from held rotation and suppresses native ca
   gestures.dispose();
 });
 
+it('turns right with a restrained negative yaw when dragging right',()=>{
+ const {callbacks,send,gestures}=setup();send('pointerdown',10,10);send('pointermove',110,10);
+ const yaw=callbacks.onRotate.mock.calls[0][0];
+ expect(yaw).toBeLessThan(0);expect(Math.abs(yaw)).toBeLessThan(.5);
+ gestures.dispose();
+});
+
 it('moves on left click only, never on a left drag or a different pointer release', () => {
   const { callbacks, send, gestures } = setup();
   send('pointerdown', 10, 10, 0); send('pointerup', 12, 10, 0);
