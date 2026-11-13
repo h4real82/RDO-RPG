@@ -9,6 +9,12 @@ export function selectHorseGaitClip(clips: AnimationClip[], preferred: string = 
 }
 
 function gaitName(name: string): string | undefined {
-  const parts = name.toLowerCase().replace(/[^a-z]+/g, ' ').trim().split(' ');
+  // Some exporters concatenate node/action labels instead of preserving separators.
+  const parts = name
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .replace(/[^a-z]+/g, ' ')
+    .trim()
+    .split(' ');
   return parts.find((part) => GAIT_NAMES.has(part));
 }

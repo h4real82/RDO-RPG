@@ -12,6 +12,11 @@ describe('selectHorseGaitClip', () => {
     expect(selectHorseGaitClip([clip('Animation 0'), gallop])).toBe(gallop);
   });
 
+  it('recognizes a gait token in concatenated exporter names', () => {
+    const gallop = clip('HorseGallop');
+    expect(selectHorseGaitClip([clip('ArmatureAction'), gallop])).toBe(gallop);
+  });
+
   it('prefers the requested gait when multiple named gaits exist', () => {
     const walk = clip('Horse_Walk');
     const gallop = clip('Horse_Gallop');
