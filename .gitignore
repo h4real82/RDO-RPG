@@ -58,7 +58,9 @@ docs/Obsidian/**/Attachments/preview-*.png
 docs/Obsidian/.obsidian/workspace*.json
 docs/Obsidian/.obsidian/plugins/obsidian-local-rest-api/data.json
 tools/rdo_pipeline/.venv/
+.pytest_cache/
 __pycache__/
+*.py[cod]
 *.pyc
 *.egg-info/
 
