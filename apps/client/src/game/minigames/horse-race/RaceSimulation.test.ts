@@ -37,3 +37,35 @@ it('recovers a missed ordered passage with a penalty instead of running forever'
  const distance=s.course.gateSpacing+9,p=s.course.at(distance);Object.assign(s.player,p,{progress:distance,lastS:distance});s.step({...input,throttle:0},1/60);
  expect(s.player.gates).toBe(0);expect(s.player.progress).toBeCloseTo(0);expect(s.player.penalty).toBe(5);expect(s.message).toMatch(/passage|tor/i);
 });
+
+it('assigns selected Outlaw driver and rival drivers in arcade mode', () => {
+ const s = new RaceSimulation(
+  makeCourse(points),
+  parseRaceVariant({ mode: 'arcade', laps: 3, rivals: 3, halfWidth: 4, driverIndex: 1 })
+ );
+ expect(s.player.driver?.name).toBe('Dutch v.d. Linde');
+ expect(s.riders).toHaveLength(4);
+ expect(s.riders[1].driver?.name).toBe('Arthur Morgan');
+});
+
+it('handles dynamic power-up activation for dynamite and tonic', () => {
+ const s = new RaceSimulation(
+  makeCourse(points),
+  parseRaceVariant({ mode: 'arcade', laps: 3, rivals: 1, halfWidth: 4 })
+ );
+ s.start();
+ for (let i = 0; i < 181; i++) s.step({ ...input, throttle: 0 }, 1 / 60);
+
+ s.player.item = 'dynamite';
+ s.step({ ...input, item: true }, 1 / 60);
+ expect(s.player.item).toBeUndefined();
+ expect(s.message).toContain('Dynamit');
+
+ // Release item key before pressing again
+ s.step({ ...input, item: false }, 1 / 60);
+
+ s.player.item = 'tonic';
+ s.step({ ...input, item: true }, 1 / 60);
+ expect(s.player.boost).toBeGreaterThan(3);
+ expect(s.message).toContain('Dead-Eye');
+});

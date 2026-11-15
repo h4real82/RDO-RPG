@@ -8,6 +8,12 @@
 .rdo-race__map{position:absolute;top:12px;right:12px;background:#171b17bb;border:1px solid #756542;width:120px;height:128px;pointer-events:none}
 .rdo-race details{font-size:13px;color:#c8bfa9;margin:8px 0}.rdo-race details p{max-width:100ch}.rdo-race button{padding:6px 12px;font-size:14px}
 .rdo-race__choice{border-top:1px solid #6d5a39;padding:12px 0}.rdo-race__choice h3{color:#dcc393;margin:4px 0}.rdo-race__choice p{margin:6px 0;color:#d0c6ad}
+.rdo-race__drivers{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0 14px}
+.rdo-race__driver-btn{display:flex;flex-direction:column;align-items:flex-start;background:#242821;border:1px solid #8c734b;border-radius:6px;padding:8px 10px;color:#faebd7;cursor:pointer;transition:all .15s ease}
+.rdo-race__driver-btn:hover,.rdo-race__driver-btn.active{background:#3b3627;border-color:#fbbf24;box-shadow:0 0 10px rgba(251,191,36,.3)}
+.rdo-race__driver-name{font-weight:700;font-size:13px;color:#fde68a}
+.rdo-race__driver-sub{font-size:10px;color:#d1d5db;margin-top:2px}
+.rdo-race__driver-stat{font-size:9px;color:#f59e0b;font-family:monospace;margin-top:4px}
 .rdo-race__touch{display:none;position:absolute;bottom:8px;left:8px;right:8px;gap:4px;flex-wrap:wrap}.rdo-race__touch button{touch-action:none;background:#26271bdd;margin:0;user-select:none}
 @media(pointer:coarse){.rdo-race__touch{display:flex}.rdo-race__notice{max-width:55%}}
 @media(max-width:600px){.rdo-race[role=dialog]{padding:6px}.rdo-race .rdo-venue__paper{padding:8px}.rdo-race__stage{height:52vh}.rdo-race__map{width:75px;height:80px}.rdo-race__hud{font-size:11px;max-width:65%}.rdo-race__notice{font-size:11px;max-width:60%}.rdo-race h2{font-size:19px}}
