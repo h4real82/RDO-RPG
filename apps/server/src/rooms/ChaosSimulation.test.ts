@@ -165,4 +165,51 @@ describe('ChaosSimulation V5.0', () => {
     );
     assert.equal(reinforcedOps.length, 3, 'GSG9 squad should be reinforced back to 3 operators');
   });
+
+  it('breaks walls and learns firearms as the Gremlin rampages', () => {
+    const gremlin = new SpecialEntitySchema();
+    gremlin.id = 'wall_gremlin';
+    gremlin.entityType = SpecialEntityType.GREMLIN;
+    gremlin.state = 'rampage';
+    gremlin.aggressionLevel = 125;
+    state.specialEntities.set(gremlin.id, gremlin);
+
+    const breakRes = sim.handleGremlinWallBreak(gremlin.id, 'saloon_west_wall');
+    assert.equal(breakRes.success, true);
+    assert.equal(breakRes.shatteredWallId, 'saloon_west_wall');
+    assert.equal(gremlin.aggressionLevel, 135);
+    assert.equal(sim.handleGremlinWallBreak('missing', 'x').success, false);
+
+    const lootRes = sim.handleGremlinFirearmLoot(gremlin.id, 'revolver_schofield');
+    assert.equal(lootRes.success, true);
+    assert.equal(lootRes.learnedFirearms, true);
+    assert.equal(gremlin.heldItemId, 'revolver_schofield');
+    assert.equal(gremlin.state, 'armed_rampage');
+    assert.equal(sim.handleGremlinFirearmLoot(gremlin.id, '').success, false);
+  });
+
+  it('applies server-side dynamite and animal splatter to fauna', () => {
+    const cow = new FaunaEntity();
+    cow.id = 'fauna_cow_splatter';
+    cow.type = FaunaType.CAT;
+    cow.x = 10;
+    cow.z = 10;
+    state.fauna.set(cow.id, cow);
+
+    const boom = sim.handleSplatter('dynamite', cow.id);
+    assert.equal(boom.success, true);
+    assert.equal(boom.gibCount, 12);
+    assert.equal(boom.radius, 6);
+    assert.equal(boom.bloodPool, true);
+    assert.equal(state.fauna.get(cow.id), undefined);
+
+    const rat = new FaunaEntity();
+    rat.id = 'fauna_rat_splatter';
+    rat.type = FaunaType.RAT;
+    state.fauna.set(rat.id, rat);
+    const bite = sim.handleSplatter('animal', rat.id);
+    assert.equal(bite.success, true);
+    assert.equal(bite.gibCount, 5);
+    assert.equal(sim.handleSplatter('dynamite', 'missing_entity').success, false);
+  });
 });

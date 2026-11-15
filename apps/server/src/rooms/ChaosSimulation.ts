@@ -32,6 +32,29 @@ export interface GSG9CallResult {
   message: string;
 }
 
+export interface WallBreakResult {
+  success: boolean;
+  gremlinEntityId: string;
+  shatteredWallId: string;
+  aggressionBoost: number;
+}
+
+export interface FirearmLootResult {
+  success: boolean;
+  gremlinEntityId: string;
+  firearmId: string;
+  learnedFirearms: boolean;
+}
+
+export interface SplatterResult {
+  success: boolean;
+  targetEntityId: string;
+  gibCount: number;
+  radius: number;
+  bloodPool: boolean;
+  cause: 'dynamite' | 'animal';
+}
+
 export class ChaosSimulation {
   public static readonly BASE_COCAINE_PRICE = 50.0;
   public static readonly COP_KILL_DISCOUNT_FACTOR = 0.08;
@@ -346,6 +369,60 @@ export class ChaosSimulation {
     } catch (err) {
       console.error('[ChaosSimulation] Error in requestGSG9Intervention:', err);
       return { success: false, squadSpawned: false, message: 'Call failed.' };
+    }
+  }
+
+  /** 3b. Gremlin wall-breaking: the enraged creature smashes through town structures. */
+  public handleGremlinWallBreak(gremlinId: string, wallId: string): WallBreakResult {
+    try {
+      const gremlin = this.state.specialEntities.get(gremlinId);
+      if (!gremlin || gremlin.entityType !== SpecialEntityType.GREMLIN || !wallId) {
+        return { success: false, gremlinEntityId: gremlinId, shatteredWallId: wallId ?? '', aggressionBoost: 0 };
+      }
+      const aggressionBoost = 10;
+      gremlin.aggressionLevel = Math.min(200, gremlin.aggressionLevel + aggressionBoost);
+      this.state.serverRun.chaosIndex = Math.min(100, this.state.serverRun.chaosIndex + 2);
+      console.log(`[ChaosSimulation] 🧱 Gremlin smashed wall ${wallId}!`);
+      return { success: true, gremlinEntityId: gremlinId, shatteredWallId: wallId, aggressionBoost };
+    } catch (err) {
+      console.error('[ChaosSimulation] Error in handleGremlinWallBreak:', err);
+      return { success: false, gremlinEntityId: gremlinId, shatteredWallId: wallId ?? '', aggressionBoost: 0 };
+    }
+  }
+
+  /** 3c. Gremlin firearm learning via looting weapons or dramatic events. */
+  public handleGremlinFirearmLoot(gremlinId: string, firearmId: string): FirearmLootResult {
+    try {
+      const gremlin = this.state.specialEntities.get(gremlinId);
+      if (!gremlin || gremlin.entityType !== SpecialEntityType.GREMLIN || !firearmId) {
+        return { success: false, gremlinEntityId: gremlinId, firearmId: firearmId ?? '', learnedFirearms: false };
+      }
+      gremlin.heldItemId = firearmId;
+      gremlin.state = 'armed_rampage';
+      gremlin.aggressionLevel = Math.min(200, gremlin.aggressionLevel + 5);
+      this.state.serverRun.chaosIndex = Math.min(100, this.state.serverRun.chaosIndex + 5);
+      console.log(`[ChaosSimulation] 🔫 Gremlin learned to use ${firearmId}!`);
+      return { success: true, gremlinEntityId: gremlinId, firearmId, learnedFirearms: true };
+    } catch (err) {
+      console.error('[ChaosSimulation] Error in handleGremlinFirearmLoot:', err);
+      return { success: false, gremlinEntityId: gremlinId, firearmId: firearmId ?? '', learnedFirearms: false };
+    }
+  }
+
+  /** 6. Server-side splatter physics for dynamite and animal fatalities. */
+  public handleSplatter(cause: 'dynamite' | 'animal', targetEntityId: string): SplatterResult {
+    try {
+      if (!targetEntityId) return { success: false, targetEntityId: '', gibCount: 0, radius: 0, bloodPool: false, cause };
+      const target = this.state.fauna.get(targetEntityId);
+      if (!target) return { success: false, targetEntityId, gibCount: 0, radius: 0, bloodPool: false, cause };
+      this.state.fauna.delete(targetEntityId);
+      const gibCount = cause === 'dynamite' ? 12 : 5;
+      const radius = cause === 'dynamite' ? 6 : 2.5;
+      console.log(`[ChaosSimulation] 💥 ${cause} splatter removed ${targetEntityId} (${gibCount} gibs).`);
+      return { success: true, targetEntityId, gibCount, radius, bloodPool: true, cause };
+    } catch (err) {
+      console.error('[ChaosSimulation] Error in handleSplatter:', err);
+      return { success: false, targetEntityId, gibCount: 0, radius: 0, bloodPool: false, cause };
     }
   }
 

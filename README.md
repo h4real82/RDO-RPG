@@ -125,7 +125,7 @@ Service-Keys dürfen nie ins Clientbundle oder Git gelangen.
   Modellpakete; Git-Ignore entfernt zuvor getrackte Dateien nicht rückwirkend.
 - `Media/` und belegte Originaltransformationen bestimmen den Kartenabgleich.
   Ein Modellname oder ein grüner Build belegt keine korrekte Platzierung.
-- Supabase ist für relationale Spielzustände vorgesehen. Neue Live-Migrationen,
+- Das selbstgehostete Postgres ist für relationale Spielzustände vorgesehen. Neue Live-Migrationen,
   Autosave und Storage-Uploads wurden mit diesem Abgleich nicht ausgeführt.
 
 ## Aufgaben und nächste Abnahmen

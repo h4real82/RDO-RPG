@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir, mkdtemp, rm } from 'node:fs/promises';
 import { resolve, join, sep } from 'node:path';
@@ -15,7 +15,7 @@ const storeFor=(db:PGlite)=>new AccountStore({query:async(text,values)=>db.query
 async function fixture(prepared=true,dataDir?:string) {
   const db=new PGlite({dataDir,extensions:{pgcrypto,pg_trgm}});
   await db.exec('create role anon; create role authenticated; create role service_role bypassrls; create schema extensions; set search_path=public,extensions');
-  const folder=resolve(__dirname,'../../../../supabase/migrations');
+  const folder=resolve(__dirname,'../../migrations');
   const names=(await readdir(folder)).filter(n=>n.endsWith('.sql')).sort();
   for(const name of names.filter(n=>n<'20261018151227' && (prepared || !n.includes('relational_player_state')))) await db.exec(await readFile(resolve(folder,name),'utf8'));
   const migration=names.find(n=>n.includes('player_accounts'))!;
@@ -71,41 +71,36 @@ test('disk-backed database restores the same profile, consumed item and ledger a
   await rm(safe,{recursive:true,force:true});
  }
 });
-test('email login uses an opaque persistent cookie, restores one profile and revokes logout',async()=>{
+test('native email login uses an opaque persistent cookie, verifies once and revokes logout',async()=>{
  const {db,store}=await fixture();
- const user={id:'00000000-0000-4000-8000-000000000333',email:'player@example.org',email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email'},user_metadata:{display_name:'Mail Cowboy'},identities:[{provider:'email'}]};
- const payload=Buffer.from(JSON.stringify({sub:user.id,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url');
- const session={access_token:'eyJhbGciOiJIUzI1NiJ9.'+payload+'.c2lnbmF0dXJl',refresh_token:'provider-refresh-secret',expires_in:3600,token_type:'bearer',user};
- const fakeFetch:typeof fetch=async(input,init)=>{
-  const url=String(input);
-  if(url.includes('/token?grant_type=password')){const body=JSON.parse(String(init?.body));if(body.password!=='correct-password')return Response.json({msg:'invalid',error_code:'invalid_credentials'},{status:400});return Response.json(session);}
-  if(url.endsWith('/user')){if(init?.method==='PUT'){const body=JSON.parse(String(init.body));assert.equal(body.password,'new-correct-password');}return Response.json(user);}
-  if(url.includes('/recover'))return Response.json({});
-  if(url.endsWith('/verify')){const body=JSON.parse(String(init?.body));if(body.token_hash==='recovery-token-hash'&&body.type==='signup')return Response.json({msg:'wrong token purpose'},{status:403});return Response.json(session);}
-  if(url.includes('/signup'))return Response.json({user,session:null});
-  throw new Error('Unexpected provider endpoint');
- };
- const app=express();app.use(express.json());app.use('/api',createAccountRouter({origin:'http://localhost:4180',supabaseUrl:'https://auth.example.org',publishableKey:'test-public-key',encryptionKey:Buffer.alloc(32,7),store,fetch:fakeFetch}));
+ const app=express();app.use(express.json());app.use('/api',createAccountRouter({origin:'http://localhost:4180',encryptionKey:Buffer.alloc(32,7),store}));
  const server=createServer(app);await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+(server.address() as any).port;
  const headers={'content-type':'application/json',origin:'http://localhost:4180','x-rdo-request':'1'};
+ const password='correct-password',mail='player@example.org';
+ const tokenOf=(url:string)=>new URL(url).searchParams.get('token')!;
  try{
-  const login=async(password='correct-password')=>fetch(base+'/api/auth/login',{method:'POST',headers,body:JSON.stringify({email:user.email,password,remember:true})});
-  assert.equal((await login('wrong')).status,401);
-  const signIn=await login();assert.equal(signIn.status,200);
-  const cookie=signIn.headers.getSetCookie().find(v=>v.startsWith('rdo_session='))!;assert.ok(cookie.includes('HttpOnly'));assert.ok(cookie.includes('SameSite=Lax'));assert.ok(!cookie.includes('provider-refresh'));
+  const registration=await fetch(base+'/api/auth/register',{method:'POST',headers,body:JSON.stringify({displayName:'Mail Cowboy',email:mail,password})});
+  assert.equal(registration.status,202);const reg=await registration.json() as any;assert.equal(reg.state,'verification-required');
+  const verifyToken=tokenOf(reg.verificationUrl);
+  const login=async(p=password)=>fetch(base+'/api/auth/login',{method:'POST',headers,body:JSON.stringify({email:mail,password:p,remember:true})});
+  assert.equal((await login()).status,401);
+  assert.equal((await fetch(base+'/api/auth/verify',{method:'POST',headers,body:JSON.stringify({tokenHash:verifyToken,type:'recovery'})})).status,400);
+  const verify=await fetch(base+'/api/auth/verify',{method:'POST',headers,body:JSON.stringify({tokenHash:verifyToken,type:'email'})});assert.equal(verify.status,200);
+  const cookie=verify.headers.getSetCookie().find(v=>v.startsWith('rdo_session='))!;assert.ok(cookie.includes('HttpOnly'));assert.ok(cookie.includes('SameSite=Lax'));
   const own=await fetch(base+'/api/me',{headers:{cookie:cookie.split(';')[0]}});assert.equal(own.status,200);const a=await own.json() as any;assert.equal(a.profile.coins,'5000');assert.equal(a.profile.displayName,'Mail Cowboy');assert.equal(a.capabilities.password,true);
-  const anotherLogin=await login();assert.equal((await anotherLogin.json() as any).profile.id,a.profile.id);
+  assert.equal((await login('wrong-password')).status,401);
+  const anotherLogin=await login();assert.equal(anotherLogin.status,200);assert.equal((await anotherLogin.json() as any).profile.id,a.profile.id);
   assert.equal((await fetch(base+'/api/me/inventory?account_id=someone-else',{headers:{cookie:cookie.split(';')[0]}})).status,200);
-  const wrongPurpose=await fetch(base+'/api/auth/verify',{method:'POST',headers,body:JSON.stringify({tokenHash:'recovery-token-hash',type:'email'})});assert.equal(wrongPurpose.status,400);
-  const recovery=await fetch(base+'/api/auth/verify',{method:'POST',headers,body:JSON.stringify({tokenHash:'recovery-token-hash',type:'recovery'})});assert.equal(recovery.status,200);
-  const recoveryCookie=recovery.headers.getSetCookie().find(v=>v.startsWith('rdo_session='))!;
-  assert.equal((await fetch(base+'/api/me',{headers:{cookie:recoveryCookie.split(';')[0]}})).status,403);
-  assert.equal((await fetch(base+'/api/auth/password-reset',{method:'POST',headers,body:JSON.stringify({email:user.email})})).status,200);
-  const updated=await fetch(base+'/api/auth/password-update',{method:'POST',headers:{...headers,cookie:recoveryCookie.split(';')[0]},body:JSON.stringify({password:'new-correct-password'})});assert.equal(updated.status,200);
-  assert.equal((await fetch(base+'/api/me',{headers:{cookie:recoveryCookie.split(';')[0]}})).status,401);
+  const reset=await fetch(base+'/api/auth/password-reset',{method:'POST',headers,body:JSON.stringify({email:mail})});assert.equal(reset.status,200);
+  const resetToken=tokenOf((await reset.json() as any).resetUrl);
+  const recovery=await fetch(base+'/api/auth/verify',{method:'POST',headers,body:JSON.stringify({tokenHash:resetToken,type:'recovery'})});assert.equal(recovery.status,200);
+  const recoveryCookie=recovery.headers.getSetCookie().find(v=>v.startsWith('rdo_session='))!.split(';')[0];
+  assert.equal((await fetch(base+'/api/me',{headers:{cookie:recoveryCookie}})).status,403);
+  const updated=await fetch(base+'/api/auth/password-update',{method:'POST',headers:{...headers,cookie:recoveryCookie},body:JSON.stringify({password:'new-correct-password'})});assert.equal(updated.status,200);
+  assert.equal((await fetch(base+'/api/me',{headers:{cookie:recoveryCookie}})).status,401);
   assert.equal((await fetch(base+'/api/me',{headers:{cookie:cookie.split(';')[0]}})).status,401);
   assert.equal((await db.query('select * from public.player_profiles')).rows.length,1);assert.equal((await db.query('select * from public.coin_entries')).rows.length,1);
-  const bankCookie=(await login()).headers.getSetCookie().find(v=>v.startsWith('rdo_session='))!.split(';')[0];
+  const bankCookie=(await login('new-correct-password')).headers.getSetCookie().find(v=>v.startsWith('rdo_session='))!.split(';')[0];
   const bank=await fetch(base+'/api/me/bank',{headers:{cookie:bankCookie}});assert.equal(bank.status,200);
   const bankData=await bank.json() as any;const saleHeaders={...headers,cookie:bankCookie};
   assert.equal((await fetch(base+'/api/me/bank/sell',{method:'POST',headers:{...saleHeaders,origin:'https://evil.example'},body:JSON.stringify({itemId:bankData.profile.inventory[0].id,requestId:'http-sale-one'})})).status,403);

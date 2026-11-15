@@ -1,6 +1,6 @@
--- H4R-51: additive migration for scprntjzambjhpbhccei.
+-- H4R-51: additive migration for relational player state.
 -- Prior migrations are restored from the project's applied migration history.
--- Discord identity is verified by the game server, not Supabase Auth.
+-- Discord identity is verified by the game server; accounts use native e-mail auth.
 -- No client policies: the authoritative backend owns all reads/writes for now.
 
 create table public.player_profiles (

@@ -71,7 +71,10 @@ export enum RoomMessage {
   ALF_FEED_EVENT = 'alf_feed_event',
   CINEMA_SYNC = 'cinema_sync',
   SET_WAYPOINT = 'set_waypoint',
-  CORNHOLE_ACTION = 'cornhole_action'
+  CORNHOLE_ACTION = 'cornhole_action',
+  GREMLIN_WALL_BREAK = 'gremlin_wall_break',
+  GREMLIN_LOOT = 'gremlin_loot',
+  SPLATTER_EVENT = 'splatter_event'
 }
 
 export enum SpecialEntityType {

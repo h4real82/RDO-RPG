@@ -1,4 +1,6 @@
 import {BANK_CATALOG_VERSION,saleQuote} from './BankCatalog';
+import {createHash,randomBytes,randomUUID} from 'node:crypto';
+const hashAuthToken=(value:string)=>createHash('sha256').update(value).digest('hex');
 export interface QueryResult {rows:any[]}
 export interface Db {query(text:string,values?:unknown[]):Promise<QueryResult>}
 export interface Database extends Db {transaction<T>(run:(db:Db)=>Promise<T>):Promise<T>}
@@ -101,5 +103,29 @@ export class AccountStore {
   const r=await this.db.query(`update public.gameplay_leases set checkpoint=$4::jsonb,expires_at=now()+interval '30 seconds'
    where account_id=$1 and session_id=$2 and fence=$3 and expires_at>now() returning account_id`,[id,session,fence,JSON.stringify(point)]);
   if(!r.rows.length)throw new AccountError('lease_expired');
+ }
+ async register(email:string,passwordHash:string,displayName:string):Promise<{accountId:string;verificationToken:string}>{
+  const address=email.trim(),normalized=address.toLowerCase(),accountId=randomUUID();
+  await this.db.transaction(async db=>{
+   if((await db.query('select 1 from public.user_credentials where email_normalized=$1',[normalized])).rows.length)throw new AccountError('email_taken',409);
+   await db.query('insert into public.player_profiles(account_id,auth_user_id,display_name) values($1,$1,$2)',[accountId,displayName]);
+   await db.query('insert into public.user_credentials(account_id,email,email_normalized,password_hash) values($1,$2,$3,$4)',[accountId,address,normalized,passwordHash]);
+  });
+  await this.ensureAccount({id:accountId,displayName});
+  const verificationToken=await this.createAuthToken(accountId,'verify',86400);
+  return {accountId,verificationToken};
+ }
+ async credentialByEmail(email:string){
+  return (await this.db.query('select account_id,email,password_hash,email_confirmed_at from public.user_credentials where email_normalized=$1',[email.trim().toLowerCase()])).rows[0]??null;
+ }
+ async markEmailConfirmed(accountId:string){await this.db.query('update public.user_credentials set email_confirmed_at=coalesce(email_confirmed_at,now()),updated_at=now() where account_id=$1',[accountId]);}
+ async updatePassword(accountId:string,passwordHash:string){await this.db.query('update public.user_credentials set password_hash=$2,updated_at=now() where account_id=$1',[accountId,passwordHash]);}
+ async createAuthToken(accountId:string,kind:'verify'|'reset',ttlSeconds:number):Promise<string>{
+  const raw=randomBytes(32).toString('base64url');
+  await this.db.query(`insert into public.auth_tokens(token_hash,account_id,kind,expires_at) values($1,$2,$3,now()+($4||' seconds')::interval)`,[hashAuthToken(raw),accountId,kind,String(ttlSeconds)]);
+  return raw;
+ }
+ async consumeAuthToken(rawToken:string,kind:'verify'|'reset'):Promise<string|null>{
+  return (await this.db.query('delete from public.auth_tokens where token_hash=$1 and kind=$2 and expires_at>now() returning account_id',[hashAuthToken(rawToken),kind])).rows[0]?.account_id??null;
  }
 }

@@ -16,7 +16,6 @@
     "@rdo-rpg/content": "workspace:*",
     "@rdo-rpg/shared": "workspace:*",
     "@rdo-rpg/world-contracts": "workspace:^",
-    "@supabase/supabase-js": "2.102.0",
     "colyseus": "^0.15.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",

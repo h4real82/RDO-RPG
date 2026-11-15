@@ -1,7 +1,6 @@
 import {BANK_CATALOG,BANK_CATALOG_VERSION} from './BankCatalog';
 import { Router, Request, Response, NextFunction } from 'express';
-import { createHash, randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
-import { createClient, type Session, type User } from '@supabase/supabase-js';
+import { createHash, randomBytes, createCipheriv, createDecipheriv, scryptSync, timingSafeEqual } from 'node:crypto';
 import { AccountStore, AccountError } from './AccountStore';
 
 export const hashToken=(value:string)=>createHash('sha256').update(value).digest('hex');
@@ -14,8 +13,17 @@ export function unseal(value:string,key:Buffer):any {
  const b=Buffer.from(value,'base64url'),cipher=createDecipheriv('aes-256-gcm',key,b.subarray(0,12));
  cipher.setAuthTag(b.subarray(12,28));return JSON.parse(Buffer.concat([cipher.update(b.subarray(28)),cipher.final()]).toString('utf8'));
 }
+/** Native scrypt password hashing; stored as `salt:hash` (both base64url). */
+export function hashPassword(value:string):string {
+ const salt=randomBytes(16);return salt.toString('base64url')+':'+scryptSync(value,salt,64).toString('base64url');
+}
+export function verifyPassword(value:string,stored:string):boolean {
+ const [salt,hash]=stored.split(':');if(!salt||!hash)return false;
+ const expected=Buffer.from(hash,'base64url'),derived=scryptSync(value,Buffer.from(salt,'base64url'),expected.length);
+ return derived.length===expected.length&&timingSafeEqual(derived,expected);
+}
 export interface AccountConfig {
- origin:string; supabaseUrl?:string; publishableKey?:string; encryptionKey?:Buffer; store?:AccountStore;
+ origin:string; encryptionKey?:Buffer; store?:AccountStore;
  discordClientId?:string;discordSecret?:string;fetch?:typeof fetch;
 }
 const cookieName='rdo_session';
@@ -26,8 +34,7 @@ function existingPassword(value:unknown):string{if(typeof value!=='string'||valu
 function email(value:unknown):string{const v=text(value,3,254);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))throw new AccountError('invalid_email',400);return v;}
 export function createAccountRouter(config:AccountConfig):Router {
  const router=Router(),store=config.store,key=config.encryptionKey;
- const available=Boolean(store&&key?.length===32&&config.supabaseUrl&&config.publishableKey);
- const provider=()=>createClient(config.supabaseUrl!,config.publishableKey!,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:async(input,init)=>(config.fetch??fetch)(input,{...init,signal:AbortSignal.timeout(8000)})}});
+ const available=Boolean(store&&key?.length===32);
  const secure=new URL(config.origin).protocol==='https:';
  const cookie=(res:Response,value:string,persistent=false)=>res.cookie(cookieName,value,{httpOnly:true,secure,sameSite:'lax',path:'/api',...(persistent?{maxAge:90*86400000}:{})});
  const clear=(res:Response)=>res.clearCookie(cookieName,{httpOnly:true,secure,sameSite:'lax',path:'/api'});
@@ -45,13 +52,11 @@ export function createAccountRouter(config:AccountConfig):Router {
   }next();
  });
  const route=(fn:(req:Request,res:Response)=>Promise<unknown>)=>(req:Request,res:Response,next:NextFunction)=>{void fn(req,res).catch(next);};
- async function openSession(req:Request,res:Response,session:Session,user:User,remember:boolean,recovery=false){
-  if(!user.email_confirmed_at)throw new AccountError('email_unverified',403);
-  const proposed=user.user_metadata?.display_name??user.user_metadata?.full_name??'Outlaw';
-  const account=await store!.ensureAccount({id:user.id,displayName:typeof proposed==='string'&&proposed.trim()?proposed.trim().slice(0,80):'Outlaw'});
+ async function openSession(req:Request,res:Response,accountId:string,remember:boolean,recovery=false){
+  const account=await store!.profile(accountId);
   const value=randomBytes(32).toString('base64url');
   if(token(req))await store!.revoke(hashToken(token(req)));
-  await store!.createSession(hashToken(value),account.id,seal({access_token:session.access_token,refresh_token:session.refresh_token,expires_at:session.expires_at,userId:user.id,reauthAt:Date.now()},key!),remember,recovery);
+  await store!.createSession(hashToken(value),accountId,seal({userId:accountId,reauthAt:Date.now()},key!),remember,recovery);
   cookie(res,value,remember);return account;
  }
  async function requireSession(req:Request,allowRecovery=false):Promise<any>{
@@ -59,62 +64,57 @@ export function createAccountRouter(config:AccountConfig):Router {
   const hash=hashToken(value),row=await store!.session(hash);
   if(!row)throw new AccountError('sign_in_required',401);
   if(row.recovery&&!allowRecovery)throw new AccountError('password_update_required',403);
-  // Row lock serializes provider refresh across tabs AND server processes.
+  // Row lock keeps concurrent tabs/processes consistent for a single opaque session.
   return store!.db.transaction(async db=>{
    const live=(await db.query('select * from public.app_sessions where token_hash=$1 and expires_at>now() and absolute_expires_at>now() for update',[hash])).rows[0];
    if(!live)throw new AccountError('sign_in_required',401);
-   let session=unseal(live.provider_cipher,key!);const auth=provider();
-   if(!session.expires_at||session.expires_at*1000<Date.now()+30000){
-    const refreshed=await auth.auth.refreshSession({refresh_token:session.refresh_token});
-    if(refreshed.error||!refreshed.data.session){
-     if(!refreshed.error?.status||refreshed.error.status>=500)throw new AccountError('accounts_unavailable',503);
-     throw new AccountError('sign_in_required',401);
-    }
-    if(refreshed.data.user?.id!==session.userId)throw new AccountError('sign_in_required',401);
-    session={...session,access_token:refreshed.data.session.access_token,refresh_token:refreshed.data.session.refresh_token,expires_at:refreshed.data.session.expires_at};
-    await db.query('update public.app_sessions set provider_cipher=$2 where token_hash=$1',[hash,seal(session,key!)]);
-   }
-   const checked=await auth.auth.getUser(session.access_token);
-   if(checked.error||checked.data.user?.id!==session.userId){if(checked.error?.status&&checked.error.status<500)throw new AccountError('sign_in_required',401);throw new AccountError('accounts_unavailable',503);}
+   const session=unseal(live.provider_cipher,key!);
+   if(session.userId!==live.account_id)throw new AccountError('sign_in_required',401);
    const owner=(await db.query('select auth_user_id from public.player_profiles where account_id=$1',[live.account_id])).rows[0];
    if(owner?.auth_user_id!==session.userId)throw new AccountError('sign_in_required',401);
-   return {...live,hash,providerSession:session,user:checked.data.user};
+   return {...live,hash};
   });
  }
  router.post('/auth/register',route(async(req,res)=>{
   const name=text(req.body?.displayName,1,80),address=email(req.body?.email),pass=password(req.body?.password);
-  const r=await provider().auth.signUp({email:address,password:pass,options:{data:{display_name:name},emailRedirectTo:config.origin+'/?account=verify'}});
-  if(r.error)throw new AccountError('registration_failed',400);
-  // Confirmation is mandatory for this application's registration contract.
-  res.status(202).json({state:'verification-required'});
+  const {verificationToken}=await store!.register(address,hashPassword(pass),name);
+  const verificationUrl=config.origin+'/?account=verify&token='+encodeURIComponent(verificationToken);
+  try{console.log('[accounts] E-Mail bestätigen: '+verificationUrl);}catch{/* No logging failure may terminate registration. */}
+  res.status(202).json({state:'verification-required',verificationUrl});
  }));
  router.post('/auth/login',route(async(req,res)=>{
   const address=email(req.body?.email),pass=existingPassword(req.body?.password);
-  const r=await provider().auth.signInWithPassword({email:address,password:pass});
-  if(r.error||!r.data.session||!r.data.user)throw new AccountError('invalid_credentials',401);
-  const profile=await openSession(req,res,r.data.session,r.data.user,req.body?.remember===true);
+  const credential=await store!.credentialByEmail(address);
+  if(!credential||!credential.email_confirmed_at||!verifyPassword(pass,credential.password_hash))throw new AccountError('invalid_credentials',401);
+  const profile=await openSession(req,res,credential.account_id,req.body?.remember===true);
   res.json({profile});
  }));
  router.post('/auth/verify',route(async(req,res)=>{
   const type=req.body?.type;if(type!=='email'&&type!=='recovery')throw new AccountError('invalid_input',400);
-  // Supabase's generic `email` verification also accepts recovery tokens.
-  // Restrict confirmation to signup tokens so a caller cannot relabel a reset link.
-  const result=await provider().auth.verifyOtp({token_hash:text(req.body?.tokenHash,16,512),type:type==='email'?'signup':'recovery'});
-  if(result.error||!result.data.session||!result.data.user)throw new AccountError('verification_failed',400);
-  const profile=await openSession(req,res,result.data.session,result.data.user,true,type==='recovery');
+  // Distinct token kinds keep a reset link from being relabelled as a signup confirmation.
+  const accountId=await store!.consumeAuthToken(text(req.body?.tokenHash,16,512),type==='email'?'verify':'reset');
+  if(!accountId)throw new AccountError('verification_failed',400);
+  if(type==='email')await store!.markEmailConfirmed(accountId);
+  const profile=await openSession(req,res,accountId,true,type==='recovery');
   res.json({profile: type==='recovery'?null:profile,state:type==='recovery'?'password-update':'authenticated'});
  }));
  router.post('/auth/password-reset',route(async(req,res)=>{
-  const r=await provider().auth.resetPasswordForEmail(email(req.body?.email),{redirectTo:config.origin+'/?account=recovery'});
-  if(r.error&&(!r.error.status||r.error.status>=500))throw new AccountError('accounts_unavailable',503);
+  const credential=await store!.credentialByEmail(email(req.body?.email));
+  if(credential){
+   const resetToken=await store!.createAuthToken(credential.account_id,'reset',3600);
+   const resetUrl=config.origin+'/?account=recovery&token='+encodeURIComponent(resetToken);
+   try{console.log('[accounts] Passwort zurücksetzen: '+resetUrl);}catch{/* No logging failure may terminate the request. */}
+   return res.json({state:'reset-requested',resetUrl});
+  }
   res.json({state:'reset-requested'});
  }));
  router.post('/auth/password-update',route(async(req,res)=>{
-  const row=await requireSession(req,true),pass=password(req.body?.password),auth=provider();
-  if(!row.recovery){const check=await auth.auth.signInWithPassword({email:row.user.email,password:existingPassword(req.body?.currentPassword)});if(check.error)throw new AccountError('invalid_credentials',401);}
-  const restored=await auth.auth.setSession({access_token:row.providerSession.access_token,refresh_token:row.providerSession.refresh_token});
-  if(restored.error)throw new AccountError('sign_in_required',401);
-  const update=await auth.auth.updateUser({password:pass});if(update.error)throw new AccountError('password_update_failed',400);
+  const row=await requireSession(req,true),pass=password(req.body?.password);
+  if(!row.recovery){
+   const credential=(await store!.db.query('select password_hash from public.user_credentials where account_id=$1',[row.account_id])).rows[0];
+   if(!credential||!verifyPassword(existingPassword(req.body?.currentPassword),credential.password_hash))throw new AccountError('invalid_credentials',401);
+  }
+  await store!.updatePassword(row.account_id,hashPassword(pass));
   await store!.revoke(row.hash,true);clear(res);res.json({state:'signed-out'});
  }));
  for(const all of [false,true]) router.post(all?'/auth/logout-all':'/auth/logout',route(async(req,res)=>{
@@ -149,8 +149,8 @@ export function createAccountRouter(config:AccountConfig):Router {
  }));
  router.post('/discord/unlink',route(async(req,res)=>{
   const s=await requireSession(req);
-  const checked=await provider().auth.signInWithPassword({email:s.user.email,password:existingPassword(req.body?.password)});
-  if(checked.error||checked.data.user?.id!==s.user.id)throw new AccountError('invalid_credentials',401);
+  const credential=(await store!.db.query('select password_hash from public.user_credentials where account_id=$1',[s.account_id])).rows[0];
+  if(!credential||!verifyPassword(existingPassword(req.body?.password),credential.password_hash))throw new AccountError('invalid_credentials',401);
   await store!.unlinkDiscord(s.account_id);res.json({profile:await store!.profile(s.account_id)});
  }));
  router.use((error:unknown,_req:Request,res:Response,_next:NextFunction)=>{

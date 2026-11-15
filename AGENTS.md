@@ -31,4 +31,4 @@
 - GitHub führt Code, Schemas, Register und Pipeline-Werkzeuge. Rohdaten, Runtime-Binärdateien und Texturpakete bleiben lokal. In gemischten Checkouts nur geprüfte Aufgaben-Dateien stagen; kein `git add .`.
 - Das persönliche Vault `docs/Obsidian/` bleibt vollständig aus Git ausgeschlossen. Aufbau und Datenhoheit stehen in `docs/knowledge-vault.md`, die Ausgangsbasis unter `docs/vault-starter/`.
 - Keine alten Agentenlogs, Asset-Einzelnotizen oder parallelen Kanban-Boards neu erzeugen. Linear führt Status; Obsidian führt Entscheidungen und wiederverwendbares Wissen. Keine automatische Synchronisierung behaupten.
-- Secrets weder ausgeben noch versionieren. Supabase für relationale Spielzustände nutzen; keine Modell-/Textur-Binärdaten in Postgres, keine implizite Live-Migration oder Massenverteilung von Assets.
+- Secrets weder ausgeben noch versionieren. das selbstgehostete Postgres für relationale Spielzustände nutzen; keine Modell-/Textur-Binärdaten in Postgres, keine implizite Live-Migration oder Massenverteilung von Assets.

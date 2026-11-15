@@ -440,6 +440,39 @@ export class WorldRoom extends Room<WorldState> {
         console.error('[WorldRoom] Error in CORNHOLE_ACTION:', err);
       }
     });
+
+    // Gremlin Wall-Breaking Event (Chaos & Emergence)
+    this.onMessage(RoomMessage.GREMLIN_WALL_BREAK, (client, message: { gremlinId?: string; wallId?: string }) => {
+      try {
+        if (!message?.gremlinId || !message?.wallId) return;
+        const result = this.chaosSimulation.handleGremlinWallBreak(message.gremlinId, message.wallId);
+        if (result.success) this.broadcast(RoomMessage.GREMLIN_WALL_BREAK, { ...result, actorSessionId: client.sessionId });
+      } catch (err) {
+        console.error('[WorldRoom] Error in GREMLIN_WALL_BREAK:', err);
+      }
+    });
+
+    // Gremlin Firearm Learning via Looting (Chaos & Emergence)
+    this.onMessage(RoomMessage.GREMLIN_LOOT, (client, message: { gremlinId?: string; firearmId?: string }) => {
+      try {
+        if (!message?.gremlinId || !message?.firearmId) return;
+        const result = this.chaosSimulation.handleGremlinFirearmLoot(message.gremlinId, message.firearmId);
+        if (result.success) this.broadcast(RoomMessage.GREMLIN_LOOT, { ...result, actorSessionId: client.sessionId });
+      } catch (err) {
+        console.error('[WorldRoom] Error in GREMLIN_LOOT:', err);
+      }
+    });
+
+    // Server-side Animal/Dynamite Splatter Event (Chaos & Emergence)
+    this.onMessage(RoomMessage.SPLATTER_EVENT, (client, message: { cause?: 'dynamite' | 'animal'; targetEntityId?: string }) => {
+      try {
+        if (!message?.targetEntityId || (message.cause !== 'dynamite' && message.cause !== 'animal')) return;
+        const result = this.chaosSimulation.handleSplatter(message.cause, message.targetEntityId);
+        if (result.success) this.broadcast(RoomMessage.SPLATTER_EVENT, { ...result, actorSessionId: client.sessionId });
+      } catch (err) {
+        console.error('[WorldRoom] Error in SPLATTER_EVENT:', err);
+      }
+    });
   }
 
   /**
