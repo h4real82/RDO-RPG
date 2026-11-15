@@ -1,4 +1,11 @@
 import {expect,it} from 'vitest';import {Raycaster,Vector3} from 'three';import {BUILDINGS} from '../buildings/BuildingRegistry';import {toWorld} from '../buildings/RoomTransform';import {pickEntrance} from './EntrancePicking';
+it('accepts a street door click only when a complete approach route is available',()=>{
+ const b=BUILDINGS.byId.get('val-03-jail-ext')!,c=b.floors[0].layout,p=toWorld(c,{x:c.doorX+3,y:c.rampLow,z:c.rampStart+1}),door=toWorld(c,{x:c.doorX,y:c.floorY+1,z:c.front});
+ const origin=new Vector3(door.x,c.floorY+5,door.z+8),ray=new Raycaster(origin,new Vector3(door.x,door.y,door.z).sub(origin).normalize());
+ expect(pickEntrance(ray,p,[b],()=>false,()=>true)).toBeDefined();
+ expect(pickEntrance(ray,p,[b],()=>false,()=>false)).toBeUndefined();
+ expect(pickEntrance(ray,p,[b],()=>true)).toBeUndefined();
+});
 it('accepts the registered doorway from the raised porch, but not street height or a back wall',()=>{
  const b=BUILDINGS.byId.get('smithfields-saloon')!,c=b.floors[0].layout,p=toWorld(c,{x:c.doorX,y:c.floorY,z:c.front+.6});
  const target=toWorld(c,{x:c.doorX,y:c.floorY+1.2,z:c.front}),origin=new Vector3(p.x,c.floorY+3,p.z+4),ray=new Raycaster(origin,new Vector3(target.x,target.y,target.z).sub(origin).normalize());

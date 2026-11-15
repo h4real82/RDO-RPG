@@ -1,6 +1,7 @@
 import { VenueDialog, text } from './VenueDialog';
 import { WalletService, formatCoins } from '../economy/WalletService';
 import { observeYouTube, youtubeError } from './YouTubeBridge';
+import type {ScreenCorners} from './CinemaScreen';
 import './Venues.css';
 
 export type CinemaSeat = 'Reihe 1 (Parkett Mitte)' | 'Reihe 2 (Parkett Hinten)' | 'Loge / Balkon (VIP)';
@@ -198,6 +199,10 @@ export class CinemaPlayer {
   private releaseYouTube?: () => void;
   private generation = 0;
   private dialog?: VenueDialog;
+  private screenActive=false;
+  private playback?:HTMLDivElement;
+  private dock?:HTMLElement;
+  private roomStop?:HTMLButtonElement;
 
   constructor(
     private parent: HTMLElement,
@@ -218,6 +223,34 @@ export class CinemaPlayer {
 
   get currentMovie(): CinemaMovie | undefined {
     return this.activeMovie;
+  }
+
+  get projecting():boolean{return this.screenActive&&Boolean(this.activeSource)&&!this.isOpen;}
+  setScreenActive(active:boolean):void{
+    if(this.screenActive&&!active){this.stop();this.dialog?.close();}
+    this.screenActive=active;
+  }
+  private playbackHost():HTMLDivElement{
+    if(this.playback)return this.playback;
+    const host=document.createElement('div');host.className='rdo-cinema-projection';host.dataset.cinemaProjection='true';host.dataset.gameUi='';host.hidden=true;
+    const stop=document.createElement('button');stop.type='button';stop.textContent='Vorführung beenden';stop.className='rdo-cinema-projection__stop';
+    stop.addEventListener('click',event=>{try{if(!event||!host.isConnected)return;event.preventDefault();this.stop();}catch(error){console.error('Cinema stop failed.',error);}});
+    host.append(stop);this.parent.append(host);this.roomStop=stop;this.playback=host;return host;
+  }
+  updateProjection(corners?:ScreenCorners):void{
+    const host=this.playback;if(!host||!this.activeSource)return;
+    const dock=this.isOpen?this.dock:undefined;
+    if(dock?.isConnected){
+      const rect=dock.getBoundingClientRect();host.hidden=false;host.style.cssText=`position:fixed;z-index:10002;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;transform:none`;
+    }else if(this.screenActive&&corners){
+      const[a,b,c]=corners,ux=b.x-a.x,uy=b.y-a.y,vx=c.x-a.x,vy=c.y-a.y;
+      if(![a.x,a.y,ux,uy,vx,vy].every(Number.isFinite)){host.hidden=true;return;}
+      // Retain a visible usable provider viewport during the short camera blend.
+      const scale=Math.max(1,200/Math.max(1,Math.hypot(ux,uy)),200/Math.max(1,Math.hypot(vx,vy)));
+      const x=a.x+(ux+vx)*(1-scale)/2,y=a.y+(uy+vy)*(1-scale)/2;
+      host.hidden=false;host.style.cssText=`position:fixed;z-index:20;left:0;top:0;width:640px;height:360px;transform-origin:0 0;transform:matrix(${ux*scale/640},${uy*scale/640},${vx*scale/360},${vy*scale/360},${x},${y})`;
+    }else host.hidden=true;
+    if(this.roomStop)this.roomStop.hidden=Boolean(dock?.isConnected);
   }
 
   setSeat(seat: CinemaSeat): void {
@@ -245,13 +278,15 @@ export class CinemaPlayer {
     }
     this.activeSource = undefined;
     this.activeMovie = undefined;
+    this.playback?.remove();this.playback=undefined;this.roomStop=undefined;
   }
 
   open(parent: HTMLElement): VenueDialog {
-    this.stop();
+    this.dialog?.close();
 
     const dialog = new VenueDialog(parent, 'Wanderkino · Magic Lantern', () => {
-      this.stop();
+      if(!this.screenActive)this.stop();
+      this.dock=undefined;
       this.dialog = undefined;
     });
     this.dialog = dialog;
@@ -310,10 +345,12 @@ export class CinemaPlayer {
       const stage = document.createElement('div');
       stage.className = 'rdo-cinema__stage';
       dialog.content.append(stage);
+      this.dock=stage;
 
       if (this.activeSource) {
+        const holder=this.playbackHost();
         const generation = this.generation;
-        if (this.activeSource.provider === 'youtube') {
+        if (this.activeSource.provider === 'youtube' && !this.frame) {
           const frame = (this.frame = document.createElement('iframe'));
           frame.className = 'rdo-cinema__frame';
           frame.title = `${this.activeMovie ? this.activeMovie.title : 'Wanderkino'} Filmvorführung`;
@@ -322,7 +359,7 @@ export class CinemaPlayer {
           frame.allowFullscreen = true;
           frame.referrerPolicy = 'strict-origin-when-cross-origin';
 
-          stage.append(frame);
+          holder.prepend(frame);
 
           this.releaseYouTube = observeYouTube(
             frame,
@@ -336,15 +373,16 @@ export class CinemaPlayer {
               }
             }
           );
-        } else {
+        } else if(this.activeSource.provider==='direct'&&!this.video) {
           const video = (this.video = document.createElement('video'));
           video.className = 'rdo-cinema__video';
           video.src = this.activeSource.canonicalUrl;
           video.controls = true;
           video.playsInline = true;
           video.autoplay = true;
-          stage.append(video);
+          holder.prepend(video);
         }
+        this.updateProjection();
 
         // Screen Controls Below Stage
         const controls = document.createElement('div');

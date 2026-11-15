@@ -40,6 +40,14 @@ export class TerrainGround {
     this.cached = undefined;
   }
 
+  inspectSupport(x:number,z:number):{owner:string;mesh:string;height:number;kind:string;normalY:number}[]{
+    const result:{owner:string;mesh:string;height:number;kind:string;normalY:number}[]=[];
+    for(const[group,{bounds,meshes,kind}]of this.tiles){if(x<bounds.min.x||x>bounds.max.x||z<bounds.min.z||z>bounds.max.z)continue;
+      this.ray.ray.origin.set(x,bounds.max.y+1,z);this.ray.far=bounds.max.y-bounds.min.y+2;
+      for(const hit of this.ray.intersectObjects(meshes,false)){if(!hit.face)continue;this.normalMatrix.getNormalMatrix(hit.object.matrixWorld);this.normal.copy(hit.face.normal).applyMatrix3(this.normalMatrix).normalize();if(this.normal.y<.65)continue;result.push({owner:String(group.userData.sourceAsset??''),mesh:hit.object.name,height:hit.point.y,kind,normalY:this.normal.y});}
+    }return result;
+  }
+
   /** Only real upward-facing support triangles can receive a click destination. */
   pick(ray: Raycaster, referenceY: number, reachable?: (point: Vector3, surface: Object3D) => boolean): Vector3 | undefined {
     const visible=(object:Object3D):boolean=>{
@@ -79,8 +87,23 @@ export class TerrainGround {
     return height;
   }
 
-  private sampleHeight(x:number,z:number,referenceY?:number):number|undefined {
-    let height: number | undefined,ownedHeight:number|undefined;const owned=this.sourceMask?.(x,z);
+  /** Preserve the currently supporting authored room across a movement segment.
+   * Adjacent boardwalks may overlap in XZ while belonging to different heights. */
+  heightAlong(from:{x:number;y:number;z:number},to:{x:number;z:number}):number|undefined{
+    let owner:Group|undefined,best=.08,bestPriority=-1;
+    for(const[group,{bounds,meshes,kind}]of this.tiles){
+      if(kind!=='structure'||group.userData.provenance!=='authored-gameplay'||from.x<bounds.min.x||from.x>bounds.max.x||from.z<bounds.min.z||from.z>bounds.max.z)continue;
+      this.ray.ray.origin.set(from.x,from.y+.08,from.z);this.ray.far=.16;
+      for(const hit of this.ray.intersectObjects(meshes,false)){
+        if(!hit.face)continue;this.normalMatrix.getNormalMatrix(hit.object.matrixWorld);this.normal.copy(hit.face.normal).applyMatrix3(this.normalMatrix).normalize();if(this.normal.y<.65)continue;
+        const distance=Math.abs(hit.point.y-from.y),priority=Number(hit.object.userData.supportPriority??0);if(distance<best-1e-5||Math.abs(distance-best)<=1e-5&&priority>bestPriority){best=distance;bestPriority=priority;owner=group;}
+      }
+    }
+    return this.sampleHeight(to.x,to.z,from.y,owner)??this.heightAt(to.x,to.z,from.y);
+  }
+
+  private sampleHeight(x:number,z:number,referenceY?:number,preferred?:Group):number|undefined {
+    let height: number | undefined,ownedHeight:number|undefined,preferredHeight:number|undefined,ownedDistance=Infinity;const owned=this.sourceMask?.(x,z);
     for (const [group,{ bounds, meshes, kind }] of this.tiles) {
       if (kind === 'structure' && referenceY === undefined) continue;
       if(kind==='structure'&&owned&&String(group.userData.sourceAsset??'').startsWith('models/valentine/'))continue;
@@ -96,11 +119,16 @@ export class TerrainGround {
         this.normal.copy(hit.face.normal).applyMatrix3(this.normalMatrix).normalize();
         // Source upward faces only: undersides and vertical walls are not floors.
         if (this.normal.y < 0.65) continue;
-        if(owned&&kind==='structure'&&group.userData.provenance==='authored-gameplay'&&(ownedHeight===undefined||hit.point.y>ownedHeight))ownedHeight=hit.point.y;
+        const authored=kind==='structure'&&group.userData.provenance==='authored-gameplay';
+        if(owned&&authored){
+          const distance=Math.abs(hit.point.y-referenceY!);
+          if(group===preferred)preferredHeight=hit.point.y;
+          if(distance<ownedDistance){ownedHeight=hit.point.y;ownedDistance=distance;}
+        }
         if (height === undefined || hit.point.y > height) height = hit.point.y;
         break;
       }
     }
-    return ownedHeight??height;
+    return preferredHeight??ownedHeight??height;
   }
 }
