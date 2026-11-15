@@ -54,7 +54,72 @@ export enum RoomMessage {
   PING = 'ping',
   PONG = 'pong',
   SET_TIME_OF_DAY = 'set_time_of_day',
-  SET_WEATHER = 'set_weather'
+  SET_WEATHER = 'set_weather',
+  PET_COMMAND = 'pet_command',
+  EAGLE_SHOT = 'eagle_shot',
+  VENDOR_INTIMIDATE = 'vendor_intimidate',
+  WHISTLE_COMPANION = 'whistle_companion',
+  CAT_GANG_FATALITY = 'cat_gang_fatality',
+  NEST_INTERACT = 'nest_interact',
+  ASSASSINATION_EVENT = 'assassination_event',
+  GIZMO_PICKUP = 'gizmo_pickup',
+  GIZMO_THROW_TROUGH = 'gizmo_throw_trough',
+  FECES_ACTION = 'feces_action',
+  BUY_CONTRABAND = 'buy_contraband',
+  REPORT_GREMLIN_GSG9 = 'report_gremlin_gsg9',
+  BRIBE_CLEANER = 'bribe_cleaner',
+  ALF_FEED_EVENT = 'alf_feed_event'
+}
+
+export enum SpecialEntityType {
+  GIZMO = 'gizmo',
+  GREMLIN = 'gremlin',
+  CARE_BEAR = 'care_bear',
+  ALF = 'alf',
+  GSG9_OPERATIVE = 'gsg9_operative'
+}
+
+export enum FecesActionType {
+  PICKUP = 'pickup',
+  THROW = 'throw',
+  DUNK_FACE = 'dunk_face'
+}
+
+export enum FaunaType {
+  BUZZARD = 'buzzard',
+  EAGLE = 'eagle',
+  DUCK = 'duck',
+  GOOSE = 'goose',
+  SWAN = 'swan',
+  STORK = 'stork',
+  OSTRICH = 'ostrich',
+  PIGEON = 'pigeon',
+  BAT = 'bat',
+  VULTURE = 'vulture',
+  RAT = 'rat',
+  MOUSE = 'mouse',
+  CAT = 'cat',
+  DOG = 'dog'
+}
+
+export enum FaunaState {
+  SOARING = 'soaring',
+  DIVING = 'diving',
+  AIRBRAKE = 'airbrake',
+  SNATCHING = 'snatching',
+  PERCHED = 'perched',
+  HUNTING = 'hunting',
+  BEGGING = 'begging',
+  BURGLARY = 'burglary',
+  FLEEING = 'fleeing',
+  DEAD = 'dead'
+}
+
+export enum NestStateEnum {
+  EMPTY = 'empty',
+  EGGS = 'eggs',
+  BROODING = 'brooding',
+  CHICKS = 'chicks'
 }
 
 export enum ItemType {

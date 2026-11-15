@@ -9,6 +9,13 @@ import {
   RoomMessage,
   MoveIntentMessage,
   ChatMessagePayload,
+  EagleShotPayload,
+  VendorIntimidatePayload,
+  PetCommandPayload,
+  CatGangFatalityPayload,
+  FecesActionPayload,
+  CleanerBribePayload,
+  FecesActionType,
   TICK_INTERVAL_MS,
   DEFAULT_SPAWN_X,
   DEFAULT_SPAWN_Y,
@@ -24,6 +31,8 @@ import {
   WeatherState
 } from '@rdo-rpg/shared';
 import { getMapById, getItemById } from '@rdo-rpg/content';
+import { FaunaSimulation } from './FaunaSimulation.js';
+import { ChaosSimulation } from './ChaosSimulation.js';
 
 interface JoinOptions {
   discordId?: string;
@@ -34,10 +43,14 @@ interface JoinOptions {
 export class WorldRoom extends Room<WorldState> {
   maxClients = 64;
   private currentMapId = DEFAULT_MAP_ID;
+  private faunaSimulation!: FaunaSimulation;
+  private chaosSimulation!: ChaosSimulation;
 
   onCreate(options: any) {
     this.setState(new WorldState());
     this.state.mapId = this.currentMapId;
+    this.faunaSimulation = new FaunaSimulation(this.state);
+    this.chaosSimulation = new ChaosSimulation(this.state);
 
     console.log(`[WorldRoom] Initialized 20Hz continuous simulation loop (${TICK_INTERVAL_MS}ms).`);
 
@@ -111,6 +124,16 @@ export class WorldRoom extends Room<WorldState> {
   private update(deltaTime: number) {
     this.state.tick += 1;
     this.state.serverTime = Date.now();
+    try {
+      this.faunaSimulation.update(deltaTime / 1000);
+    } catch (err) {
+      console.error('[WorldRoom] Error in faunaSimulation.update:', err);
+    }
+    try {
+      this.chaosSimulation.update(deltaTime / 1000);
+    } catch (err) {
+      console.error('[WorldRoom] Error in chaosSimulation.update:', err);
+    }
   }
 
   private registerMessageHandlers() {
@@ -212,9 +235,153 @@ export class WorldRoom extends Room<WorldState> {
 
     // Weather Synchronization
     this.onMessage(RoomMessage.SET_WEATHER, (client, data: { weather: string }) => {
-      if (Object.values(WeatherState).includes(data?.weather as WeatherState)) {
-        this.state.weather = data.weather;
-        console.log(`[WorldRoom] Weather updated to: ${data.weather} by ${client.sessionId}`);
+      try {
+        if (Object.values(WeatherState).includes(data?.weather as WeatherState)) {
+          this.state.weather = data.weather;
+          console.log(`[WorldRoom] Weather updated to: ${data.weather} by ${client.sessionId}`);
+        }
+      } catch (err) {
+        console.error('[WorldRoom] Error in SET_WEATHER:', err);
+      }
+    });
+
+    // Eagle Shot Intervention
+    this.onMessage(RoomMessage.EAGLE_SHOT, (client, message: EagleShotPayload) => {
+      try {
+        const player = this.state.players.get(client.sessionId);
+        if (!player || !message?.eagleEntityId) return;
+
+        const res = this.faunaSimulation.handleEagleShot(message.eagleEntityId, client.sessionId);
+        if (res.success) {
+          this.broadcast(RoomMessage.CHAT, {
+            sender: 'Wildlife News',
+            message: `🦅💥 ${player.username} hat den Adler abgeschossen und das Tier gerettet! (Loyalty = 100)`
+          });
+        }
+      } catch (err) {
+        console.error('[WorldRoom] Error in EAGLE_SHOT:', err);
+      }
+    });
+
+    // Vendor Intimidation & Robbery
+    this.onMessage(RoomMessage.VENDOR_INTIMIDATE, (client, message: VendorIntimidatePayload) => {
+      try {
+        const player = this.state.players.get(client.sessionId);
+        if (!player || !message?.vendorId) return;
+
+        const grudge = this.faunaSimulation.registerVendorGrudge(player.id, message.vendorId, true);
+        this.broadcast(RoomMessage.CHAT, {
+          sender: 'Valentine Gossip',
+          message: `⚠️ ${player.username} bedroht ${message.vendorId}! Der Krämer schwört blutige Rache!`
+        });
+      } catch (err) {
+        console.error('[WorldRoom] Error in VENDOR_INTIMIDATE:', err);
+      }
+    });
+
+    // Pet Command
+    this.onMessage(RoomMessage.PET_COMMAND, (client, message: PetCommandPayload) => {
+      try {
+        if (!message?.petId) return;
+        const pet = this.state.pets.get(message.petId);
+        if (!pet || pet.ownerSessionId !== client.sessionId) return;
+        // Pet command acknowledged
+      } catch (err) {
+        console.error('[WorldRoom] Error in PET_COMMAND:', err);
+      }
+    });
+
+    // Cat Gang Fatality Strike
+    this.onMessage(RoomMessage.CAT_GANG_FATALITY, (client, message: CatGangFatalityPayload) => {
+      try {
+        const player = this.state.players.get(client.sessionId);
+        if (!player || !message?.targetEntityId) return;
+
+        this.broadcast(RoomMessage.CHAT, {
+          sender: 'Feline Gang',
+          message: `🐾⚡ ${player.username} entfesselt das Katzenrudel auf Ziel ${message.targetEntityId}!`
+        });
+      } catch (err) {
+        console.error('[WorldRoom] Error in CAT_GANG_FATALITY:', err);
+      }
+    });
+
+    // Gizmo Throw into Water Trough Transformation
+    this.onMessage(RoomMessage.GIZMO_THROW_TROUGH, (client, message: { gizmoId: string; troughCoords: { x: number; y: number; z: number } }) => {
+      try {
+        const player = this.state.players.get(client.sessionId);
+        if (!player || !message?.gizmoId || !message?.troughCoords) return;
+
+        const res = this.chaosSimulation.triggerWaterTroughTransformation(message.gizmoId, client.sessionId, message.troughCoords);
+        if (res.success) {
+          this.broadcast(RoomMessage.CHAT, {
+            sender: 'Valentine Chaos Watch',
+            message: `💥 YEEEHA! ${player.username} hat Gizmo in den Wassertrog geschleudert! Eine gewaltige Detonation zerreißt den Trog und den Zaun! Ein GREMLIN bricht aus den Trümmern hervor!`
+          });
+        }
+      } catch (err) {
+        console.error('[WorldRoom] Error in GIZMO_THROW_TROUGH:', err);
+      }
+    });
+
+    // Feces Action (Care Bear / Saloon)
+    this.onMessage(RoomMessage.FECES_ACTION, (client, message: FecesActionPayload) => {
+      try {
+        const player = this.state.players.get(client.sessionId);
+        if (!player || !message?.action) return;
+
+        const res = this.chaosSimulation.handleFecesAction(client.sessionId, message.action as FecesActionType, message.targetEntityId, message.velocity);
+        if (res.success) {
+          if (res.action === FecesActionType.THROW) {
+            this.broadcast(RoomMessage.CHAT, {
+              sender: 'Saloon Madness',
+              message: `💩🎯 ${player.username} wirft Kot quer durch den Saloon!`
+            });
+          } else if (res.action === FecesActionType.DUNK_FACE && res.targetEntityId) {
+            this.broadcast(RoomMessage.CHAT, {
+              sender: 'Saloon Madness',
+              message: `🤢💥 ${player.username} tunkt das Gesicht von ${res.targetEntityId} mit voller Wucht in den Kot auf dem Tresen!`
+            });
+          }
+        }
+      } catch (err) {
+        console.error('[WorldRoom] Error in FECES_ACTION:', err);
+      }
+    });
+
+    // GSG9 Intervention Request via Smartphone
+    this.onMessage(RoomMessage.REPORT_GREMLIN_GSG9, (client, message: { gremlinId: string }) => {
+      try {
+        const player = this.state.players.get(client.sessionId);
+        if (!player || !message?.gremlinId) return;
+
+        const res = this.chaosSimulation.requestGSG9Intervention(message.gremlinId);
+        if (res.success) {
+          this.broadcast(RoomMessage.CHAT, {
+            sender: 'Valentine Dispatch',
+            message: `📱🚨 Polizistin verständigt GSG9 via Smartphone! ${res.message}`
+          });
+        }
+      } catch (err) {
+        console.error('[WorldRoom] Error in REPORT_GREMLIN_GSG9:', err);
+      }
+    });
+
+    // Cleaner Bribery
+    this.onMessage(RoomMessage.BRIBE_CLEANER, (client, message: CleanerBribePayload) => {
+      try {
+        const player = this.state.players.get(client.sessionId);
+        if (!player || !message?.cleanerNpcId || typeof message.bribeAmount !== 'number') return;
+
+        const res = this.chaosSimulation.bribeCleaningStaff(message.cleanerNpcId, message.bribeAmount);
+        if (res.success) {
+          this.broadcast(RoomMessage.CHAT, {
+            sender: 'Valentine Municipal',
+            message: `💸💋 ${player.username}: ${res.message}`
+          });
+        }
+      } catch (err) {
+        console.error('[WorldRoom] Error in BRIBE_CLEANER:', err);
       }
     });
   }

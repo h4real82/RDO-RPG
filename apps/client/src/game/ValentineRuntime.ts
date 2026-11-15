@@ -52,6 +52,12 @@ import { validateRoadSurface } from './world/RoadRecoverySurface';
 import previewSpawn from './data/preview-spawn.json';
 import{isOutdoorPoi}from'./interaction/LegacyPoiPolicy';
 import{createAuthoredCollisionOwnership}from'./interiors/CollisionOwnership';
+import { FaunaManager } from './fauna/FaunaManager';
+import { CatSwarmSystem } from './fauna/CatSwarmSystem';
+import { VendorVengeanceRuntime } from './venues/VendorVengeanceRuntime';
+import { NestManager } from './fauna/NestManager';
+import { StrayAnimalController } from './fauna/StrayAnimalController';
+import { ChaosManager } from './chaos/ChaosManager';
 
 export function selectSpawnPosition(manifest: WorldManifest, roadPoint?: { x: number; z: number }): { x: number; y: number; z: number } {
   if (roadPoint && Number.isFinite(roadPoint.x) && Number.isFinite(roadPoint.z)) {
@@ -182,7 +188,7 @@ vec3 rdo01=mix(rdoSoil,rdoAlbedo(rdoLayer0,vRdoLayerUv0,1.0),rdoControl.r);`)
   await Promise.all(pending);
 }
 
-const PLAYER_VISIBILITY_HEIGHT = 1;
+const PLAYER_VISIBILITY_HEIGHT = 0.4;
 
 /** Player positions are feet; occlusion protects the centre of the rendered marker. */
 export function createOcclusionRay(cameraPosition: Vector3, playerPosition: Vector3): Raycaster {
@@ -234,6 +240,8 @@ declare global {
       };
       getRecoveryState(): {result?:RoadRecoveryResult;lastSafe?:RoadTarget;lastBlock?:unknown;recovering:boolean};
       getOcclusionState(): ReturnType<OcclusionController['getState']>;
+      triggerChaosEvent?: (event: 'spawn_gremlin' | 'spawn_alf' | 'spawn_care_bear' | 'dispatch_gsg9' | 'open_phone') => void;
+      getChaosStats?: () => { chaosIndex: number; hygiene: number };
     };
   }
 }
@@ -431,13 +439,73 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   const darts = new MinigameHost(root,MINIGAMES,message=>menu.open(message));
 
   const hud = new Hud(root);
+  const chaosManager = new ChaosManager(
+    scene,
+    root,
+    cameraController.camera,
+    () => new Vector3(player.position.x, player.position.y, player.position.z),
+    {
+      onChaosEvent: (_type, message) => {
+        menu.open(message);
+      }
+    }
+  );
   const venues=new VenueActivities(root,()=>{options.onAccountChanged?.();hud.setWallet(WalletService.getSyncBalance());},()=>{darts.close();menu.close();});
-  options.onInteractionMenu?.({get isOpen(){return menu.isOpen || darts.isOpen || venues.isOpen;},close(){menu.close();darts.close();venues.close(false);}});
+  options.onInteractionMenu?.({get isOpen(){return menu.isOpen || darts.isOpen || venues.isOpen || chaosManager.isPhoneOpen;},close(){menu.close();darts.close();venues.close(false);chaosManager.closeSmartphone();}});
 
   hud.setWallet(WalletService.getSyncBalance());
   const minimap = new Minimap();
   const interiorActors = new InteriorActors();
   const occlusion = new OcclusionController(occluders);
+  const faunaManager = new FaunaManager(scene, {
+    onEagleShot: eagleId => {
+      console.log(`[ValentineRuntime] Eagle shot down: ${eagleId}`);
+    },
+    onPetRescued: pet => {
+      hud.setWallet(WalletService.getSyncBalance());
+      menu.open(`🦅💥 Adler abgeschossen! Du hast die Katze gerettet! (Loyalty = ${pet.loyalty}%)`);
+    }
+  });
+  const catSwarm = new CatSwarmSystem(16, {
+    onFatalityStart: targetId => {
+      menu.open(`🐾 Katzenrudel stürzt sich von den Dächern auf Ziel ${targetId}!`);
+    },
+    onSocialEncounter: res => {
+      menu.open(`💋 ${res.npcName}: ${res.dialogue}`);
+    }
+  });
+  const vendorRuntime = new VendorVengeanceRuntime(root, {
+    onAssassinated: (vendorId, spawnPoint) => {
+      Object.assign(player.position, spawnPoint);
+      avatar.setPosition(player.position);
+      spatial.reset(player.position);
+    }
+  });
+  const nestManager = new NestManager({
+    onParentAttack: (nestId, species, dmg) => {
+      menu.open(`⚠️ Ein wütender ${species} verteidigt sein Nest und pickt nach dir! (-${dmg} HP)`);
+    }
+  });
+  const strayController = new StrayAnimalController({
+    onLootSuccess: (items, loyalty) => {
+      hud.setWallet(WalletService.getSyncBalance());
+      menu.open(`💰 Beutezug erfolgreich! Deine Katze hat erbeutet: ${items.join(', ')} (+${loyalty}% Loyalität)`);
+    },
+    onVendorEnmityTriggered: (vendorId, grudge) => {
+      vendorRuntime.registerGrudge(vendorId, 'Valentine Shopkeeper', grudge, true);
+      menu.open(`⚠️ Der Ladenbesitzer von ${vendorId} schwört blutige Rache!`);
+    }
+  });
+  strayController.registerAnimal({
+    id: 'valentine_cat_cleo',
+    name: 'Cleo',
+    species: 'cat',
+    position: new Vector3(player.position.x, player.position.y, player.position.z),
+    hunger: 90,
+    loyalty: 35,
+    state: 'crime_burglary',
+    targetShopId: 'val-01-general-store'
+  });
   const indoorPlacements=new Set(BUILDINGS.playable.flatMap(b=>b.sourcePlacementIds));
   const activeHints=()=>resolveProximityHints(spatial.current,player.position,(from,to)=>!collision.blocksTransition(from,to),action=>{
     if(venues.supports(action.kind))return true;
@@ -528,6 +596,14 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     getCollisionHit: () => collision.lastHit,
     getRecoveryState:()=>({result:recoveryResult,lastSafe:recovery.lastSafeTarget,lastBlock,recovering}),
     getOcclusionState:()=>occlusion.getState(),
+    triggerChaosEvent: (event) => {
+      if (event === 'spawn_gremlin') chaosManager.triggerGizmoThrowSequence();
+      else if (event === 'spawn_alf') chaosManager.spawnAlfMesh();
+      else if (event === 'spawn_care_bear') chaosManager.spawnCareBearMesh();
+      else if (event === 'dispatch_gsg9') chaosManager.dispatchGSG9Squad();
+      else if (event === 'open_phone') chaosManager.openSmartphone();
+    },
+    getChaosStats: () => chaosManager.getChaosStats(),
     getAvatarState:()=>avatar.state,
     getPerformance:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
       geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0}),
@@ -576,7 +652,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   } : undefined;
   if (previewApi) window.__rdoPreview = previewApi;
   const pressed = new Set<string>();
-  const inputCaptured=():boolean=>recovering || disposed || menu.isOpen || darts.isOpen || venues.isOpen || Boolean(options.isInputCaptured?.()) || !root.isConnected;
+  const inputCaptured=():boolean=>recovering || disposed || menu.isOpen || darts.isOpen || venues.isOpen || chaosManager.isPhoneOpen || Boolean(options.isInputCaptured?.()) || !root.isConnected;
   const pickDestination=(x:number,y:number):{point?:Vector3;route?:{x:number;y:number;z:number}[];message:string}=> {
     const rect=renderer.domElement.getBoundingClientRect();
     if(rect.width<=0 || rect.height<=0)return {message:'Die Weltansicht ist noch nicht bereit.'};
@@ -607,6 +683,10 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     onOrbitStart:()=>{renderer.domElement.style.cursor='grabbing';},
     onOrbitEnd:()=>{renderer.domElement.style.cursor='';},
     onMoveClick:(x,y)=> {
+      if(chaosManager.fecesEquipped){
+        chaosManager.handleFecesAction('throw');
+        return;
+      }
       const poi=nearbyPoi();
       if(poi && poi.category!=='building-action') {
         const rect=renderer.domElement.getBoundingClientRect();
@@ -638,8 +718,15 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         || isEditableTarget(event.target) || isEditableTarget(document.activeElement)) {
         pressed.clear();movementMode.cancel();return;
       }
+      if (chaosManager.isPhoneOpen) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          chaosManager.closeSmartphone();
+        }
+        return;
+      }
       if (recovering || darts.isOpen || venues.isOpen || options.isInputCaptured?.()) {
-        pressed.clear();movementMode.cancel();if(event.key==='Escape') {menu.close();darts.close();venues.close(false);}return;
+        pressed.clear();movementMode.cancel();if(event.key==='Escape') {menu.close();darts.close();venues.close(false);chaosManager.closeSmartphone();}return;
       }
       if (!menu.isOpen && !event.ctrlKey && !event.metaKey && !event.altKey) {
         if (['+', '=', '-', '0', 'Home'].includes(event.key)) {
@@ -654,6 +741,59 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       if (!menu.isOpen) {
         if(['w','a','s','d'].includes(event.key.toLowerCase()))movePath.target=undefined;
         if(['q','e'].includes(event.key.toLowerCase()))event.preventDefault();
+        if(event.key.toLowerCase()==='g'){
+          event.preventDefault();
+          const triggered = catSwarm.triggerFatalityAttack('Feind', new Vector3(player.position.x + 4, player.position.y, player.position.z));
+          if(!triggered) {
+            menu.open(`Katzenrudel-Fatality noch im Cooldown (${catSwarm.remainingFatalityCooldown}s).`);
+          }
+        }
+        if(event.key.toLowerCase()==='h'){
+          event.preventDefault();
+          const heistResult = strayController.playerWhistleCompanion();
+          if (!heistResult.success) {
+            menu.open('🔔 Du pfeifst nach deinem vierbeinigen Begleiter. Er streunt wachsam in deiner Nähe.');
+          }
+        }
+        if(event.key.toLowerCase()==='x'){
+          event.preventDefault();
+          const intimidated = strayController.playerAimAtVendor('val-01-general-store');
+          if (intimidated) {
+            menu.open('🔫 Du zielst mit dem Revolver! Der Ladenbesitzer hebt zitternd die Hände: „Nimm was du willst!“');
+          } else {
+            const ray = new Raycaster();
+            ray.setFromCamera(new Vector2(0, 0), cameraController.camera);
+            const hitEagle = faunaManager.checkGunshot(ray);
+            if (!hitEagle) {
+              menu.open('🔫 Schuss in die Luft abgefeuert. Kein Raubvogel getroffen.');
+            }
+          }
+        }
+        if(event.key.toLowerCase()==='n'){
+          event.preventDefault();
+          const playerPos = new Vector3(player.position.x, player.position.y, player.position.z);
+          const nearbyNest = nestManager.getAllNests().find(n => n.position.distanceTo(playerPos) < 15.0);
+          if (nearbyNest) {
+            const res = nestManager.interact(nearbyNest.id, 'plunder', true);
+            if (res.success && res.eggsHarvested > 0) {
+              menu.open(`🥚 Nest geplündert: ${res.eggsHarvested}x ${nearbyNest.species}-Eier eingesammelt!`);
+            } else {
+              menu.open(`Das Nest von ${nearbyNest.species} ist leer oder wurde bereits geplündert.`);
+            }
+          } else {
+            menu.open('Kein Tiernest in unmittelbarer Nähe (Radius 15m).');
+          }
+        }
+        if(event.key.toLowerCase()==='p'){
+          event.preventDefault();
+          chaosManager.openSmartphone();
+        }
+        if(event.key.toLowerCase()==='f'){
+          if(chaosManager.handleInteraction()){
+            event.preventDefault();
+            return;
+          }
+        }
         pressed.add(event.key.toLowerCase());
         if(event.key==='Shift')movementMode.setShift(true);
       }
@@ -761,6 +901,18 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
           interiorActors.update(room.interior,player.position,delta,now);
         }
       }
+      faunaManager.update(delta, now);
+      catSwarm.update(target, delta);
+      vendorRuntime.update(player.position, Boolean(captured || (pressed.size === 0 && !movePath.target) || menu.isOpen || venues.isOpen), delta);
+      nestManager.updateIncubation(delta);
+      strayController.updateNeeds('valentine_cat_cleo', {
+        nearbyNpcCount: spatial.current.mode === 'indoor' ? 3 : 1,
+        localRodentCount: 0,
+        nearestShopId: 'val-01-general-store'
+      });
+      chaosManager.update(delta, now);
+      const chaosStats = chaosManager.getChaosStats();
+      hud.setChaosStatus(chaosStats.chaosIndex, chaosStats.hygiene);
       const ray = createOcclusionRay(cameraController.camera.position, target);
       occlusion.update(ray,target,delta);
       renderer.setSize(Math.max(root.clientWidth, 1), Math.max(root.clientHeight, 1), false);
@@ -798,6 +950,9 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     world.dispose();presentation.dispose();
     releaseAppearances();authoredRooms.forEach(room=>room.dispose());
     occlusion.dispose();
+    chaosManager.dispose();
+    faunaManager.dispose();
+    vendorRuntime.dispose();
     avatar.dispose();
     delete root.dataset.playerAvatar;
     delete root.dataset.gameReady;
