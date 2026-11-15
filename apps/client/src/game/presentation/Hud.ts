@@ -6,6 +6,7 @@ export class Hud {
   private readonly element: HTMLElement | undefined;
   private readonly walletElement: HTMLElement | undefined;
   private readonly chaosBadgeElement: HTMLElement | undefined;
+  private readonly waypointElement: HTMLElement | undefined;
   private readonly unsubscribeWallet?: () => void;
   private currentBalance = 5000n;
 
@@ -42,10 +43,21 @@ export class Hud {
             chaosBadge.style.cssText =
               'position:fixed;right:20.5rem;top:1rem;z-index:5;display:none;align-items:center;gap:.45rem;padding:.35rem .75rem;background:rgba(23,19,14,.88);border:1px solid #eab308;border-radius:.3rem;color:#fef08a;font:600 12px/1.2 "Courier New",monospace;box-shadow:0 4px 15px rgba(0,0,0,.6);pointer-events:none;user-select:none;';
           }
-          if (typeof root.appendChild === 'function') {
-            root.appendChild(chaosBadge);
-            this.chaosBadgeElement = chaosBadge;
-          }
+            if (typeof root.appendChild === 'function') {
+              root.appendChild(chaosBadge);
+              this.chaosBadgeElement = chaosBadge;
+
+              const waypointEl = document.createElement('div');
+              if (typeof waypointEl.setAttribute === 'function') {
+                waypointEl.setAttribute('class', 'rdo-hud-waypoint-status');
+              }
+              if ('style' in waypointEl && typeof waypointEl.style === 'object') {
+                waypointEl.style.cssText =
+                  'position:fixed;left:1rem;top:1rem;z-index:5;display:none;align-items:center;gap:.45rem;padding:.35rem .75rem;background:rgba(23,19,14,.92);border:1px solid #bf2a2a;border-radius:.3rem;color:#fca5a5;font:600 12px/1.2 "Cinzel",Georgia,serif;box-shadow:0 4px 15px rgba(0,0,0,.6);pointer-events:none;user-select:none;';
+              }
+              root.appendChild(waypointEl);
+              this.waypointElement = waypointEl;
+            }
         }
 
         this.unsubscribeWallet = WalletService.onBalanceChanged((balance, delta) => {
@@ -130,6 +142,21 @@ export class Hud {
       }
     } catch {
       // Guard
+    }
+  }
+
+  setWaypoint(waypoint: { label: string; distance: number; bearingDegrees?: number } | null): void {
+    try {
+      if (!this.waypointElement || !('style' in this.waypointElement) || typeof this.waypointElement.style !== 'object') return;
+      if (waypoint) {
+        this.waypointElement.style.display = 'inline-flex';
+        const bearingStr = typeof waypoint.bearingDegrees === 'number' ? ` · 🧭 ${Math.round(waypoint.bearingDegrees)}°` : '';
+        this.waypointElement.textContent = `📍 ${waypoint.label} (${Math.round(waypoint.distance)}m${bearingStr})`;
+      } else {
+        this.waypointElement.style.display = 'none';
+      }
+    } catch {
+      // Guard against DOM errors
     }
   }
 

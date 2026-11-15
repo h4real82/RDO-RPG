@@ -1,0 +1,170 @@
+.rdo-world-map-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10010;
+  background: rgba(10, 8, 6, 0.88);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  font-family: 'Cinzel', Georgia, serif;
+  color: #ebdcb9;
+}
+
+.rdo-world-map-modal__frame {
+  position: relative;
+  width: 90vw;
+  max-width: 1100px;
+  height: 85vh;
+  max-height: 800px;
+  background: radial-gradient(circle at 50% 50%, #261f16 0%, #120e0a 100%);
+  border: 3px solid #c49a4c;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.9), inset 0 0 20px rgba(196, 154, 76, 0.15);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.rdo-world-map-modal__header {
+  height: 52px;
+  border-bottom: 2px solid #c49a4c;
+  background: rgba(30, 24, 18, 0.95);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+}
+
+.rdo-world-map-modal__title {
+  font-size: 20px;
+  font-weight: bold;
+  color: #f7e2a9;
+  letter-spacing: 1.5px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.rdo-world-map-modal__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rdo-world-map-modal__btn {
+  background: linear-gradient(180deg, #5c452d 0%, #3a2a1a 100%);
+  border: 1px solid #c49a4c;
+  color: #ebdcb9;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.rdo-world-map-modal__btn:hover {
+  background: linear-gradient(180deg, #7a5c3c 0%, #4a3622 100%);
+  border-color: #ffd700;
+  color: #fff;
+}
+
+.rdo-world-map-modal__close-btn {
+  background: none;
+  border: none;
+  color: #c49a4c;
+  font-size: 24px;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 0 6px;
+  line-height: 1;
+}
+
+.rdo-world-map-modal__close-btn:hover {
+  color: #ff5555;
+}
+
+.rdo-world-map-modal__body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+.rdo-world-map-modal__canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+
+.rdo-world-map-modal__canvas:active {
+  cursor: grabbing;
+}
+
+.rdo-world-map-modal__overlay-controls {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 10;
+}
+
+.rdo-world-map-modal__zoom-btn {
+  width: 36px;
+  height: 36px;
+  background: rgba(25, 20, 15, 0.85);
+  border: 1px solid #c49a4c;
+  border-radius: 4px;
+  color: #f7e2a9;
+  font-size: 20px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.6);
+}
+
+.rdo-world-map-modal__zoom-btn:hover {
+  background: rgba(45, 35, 25, 0.95);
+  border-color: #ffd700;
+}
+
+.rdo-world-map-modal__legend {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  background: rgba(20, 16, 12, 0.88);
+  border: 1px solid #8b6b38;
+  border-radius: 4px;
+  padding: 10px 14px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.rdo-world-map-modal__waypoint-info {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  background: rgba(20, 16, 12, 0.92);
+  border: 1px solid #bf2a2a;
+  border-radius: 4px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
+}
+
+.rdo-world-map-modal__waypoint-text {
+  font-size: 13px;
+  color: #ff9999;
+  font-weight: bold;
+}

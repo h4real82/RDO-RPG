@@ -68,7 +68,10 @@ export enum RoomMessage {
   BUY_CONTRABAND = 'buy_contraband',
   REPORT_GREMLIN_GSG9 = 'report_gremlin_gsg9',
   BRIBE_CLEANER = 'bribe_cleaner',
-  ALF_FEED_EVENT = 'alf_feed_event'
+  ALF_FEED_EVENT = 'alf_feed_event',
+  CINEMA_SYNC = 'cinema_sync',
+  SET_WAYPOINT = 'set_waypoint',
+  CORNHOLE_ACTION = 'cornhole_action'
 }
 
 export enum SpecialEntityType {

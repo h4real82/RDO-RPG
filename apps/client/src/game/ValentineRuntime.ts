@@ -5,10 +5,12 @@ import levelDesign from '../../../../data/reference/valentine/level-design.json'
 import {VenueActivities} from './venues/VenueActivities';
 import {cinemaScreenPose} from './venues/CinemaScreen';
 import { WalletService } from './economy/WalletService';
-import { ACESFilmicToneMapping, Box3, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, Raycaster, RepeatWrapping, Scene, Texture, TextureLoader, Vector2, Vector3, Vector4, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Box3, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, Raycaster, RepeatWrapping, Scene, SphereGeometry, Texture, TextureLoader, Vector2, Vector3, Vector4, WebGLRenderer } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { WorldManifest, WorldPlacement } from '@rdo-rpg/world-contracts';
 import { createPlayableBoundary, VALENTINE_BOUNDARY } from '@rdo-rpg/world-contracts';
+import { createRibbon } from './world/RibbonFactory';
+import { WorldMapModal } from './presentation/WorldMapModal';
 
 import { FallbackMenu } from './interaction/FallbackMenu';
 import { InteractionRuntime } from './interaction/InteractionRuntime';
@@ -450,8 +452,76 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       }
     }
   );
+  let waypointRibbonMesh: Mesh | null = null;
+  let waypointPinMesh: Group | null = null;
+  let lastWaypointRibbonUpdate = 0;
+
+  const updateWaypointVisuals = (wp: { x: number; z: number; label: string } | null) => {
+    try {
+      if (waypointRibbonMesh) {
+        scene.remove(waypointRibbonMesh);
+        waypointRibbonMesh.geometry.dispose();
+        (waypointRibbonMesh.material as any)?.dispose?.();
+        waypointRibbonMesh = null;
+      }
+      if (waypointPinMesh) {
+        scene.remove(waypointPinMesh);
+        waypointPinMesh = null;
+      }
+
+      if (!wp) {
+        hud.setWaypoint(null);
+        return;
+      }
+
+      // 1. Create 3D Ground Guidance Ribbon
+      const p1 = { x: player.position.x, y: 0, z: player.position.z };
+      const p2 = { x: (player.position.x + wp.x) / 2, y: 0, z: (player.position.z + wp.z) / 2 };
+      const p3 = { x: wp.x, y: 0, z: wp.z };
+      const ribbonGeo = createRibbon([p1, p2, p3], 'terrain', 0.65);
+      const ribbonMat = new MeshStandardMaterial({
+        color: 0xbf2a2a,
+        emissive: 0x8b0000,
+        emissiveIntensity: 0.6,
+        roughness: 0.4,
+        transparent: true,
+        opacity: 0.75
+      });
+      waypointRibbonMesh = new Mesh(ribbonGeo, ribbonMat);
+      scene.add(waypointRibbonMesh);
+
+      // 2. Create 3D Waypoint Pin Beacon
+      const pinGroup = new Group();
+      pinGroup.position.set(wp.x, 0, wp.z);
+
+      const pinCylinder = new Mesh(
+        new CylinderGeometry(0.12, 0.02, 3.2, 8),
+        new MeshStandardMaterial({ color: 0xff3333, emissive: 0xff2222, emissiveIntensity: 0.8 })
+      );
+      pinCylinder.position.y = 1.6;
+
+      const pinHead = new Mesh(
+        new SphereGeometry(0.45, 12, 12),
+        new MeshStandardMaterial({ color: 0xff4444, emissive: 0xcc0000, emissiveIntensity: 0.9 })
+      );
+      pinHead.position.y = 3.3;
+
+      pinGroup.add(pinCylinder, pinHead);
+      scene.add(pinGroup);
+      waypointPinMesh = pinGroup;
+    } catch (err) {
+      console.warn('[ValentineRuntime] Failed to update waypoint visuals:', err);
+    }
+  };
+
+  const worldMap = new WorldMapModal(root, {
+    getPlayerPosition: () => ({ x: player.position.x, y: player.position.y, z: player.position.z }),
+    getPlayerHeading: () => cameraController.yawRadians,
+    onWaypointChange: (wp) => updateWaypointVisuals(wp)
+  });
+
   const venues=new VenueActivities(root,()=>{options.onAccountChanged?.();hud.setWallet(WalletService.getSyncBalance());},()=>{darts.close();menu.close();});
-  options.onInteractionMenu?.({get isOpen(){return menu.isOpen || darts.isOpen || venues.isOpen || chaosManager.isPhoneOpen;},close(){menu.close();darts.close();venues.close(false);chaosManager.closeSmartphone();}});
+  options.onInteractionMenu?.({get isOpen(){return menu.isOpen || darts.isOpen || venues.isOpen || chaosManager.isPhoneOpen || worldMap.open;},close(){menu.close();darts.close();venues.close(false);chaosManager.closeSmartphone();worldMap.close();}});
 
   hud.setWallet(WalletService.getSyncBalance());
   const minimap = new Minimap();
@@ -652,7 +722,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   } : undefined;
   if (previewApi) window.__rdoPreview = previewApi;
   const pressed = new Set<string>();
-  const inputCaptured=():boolean=>recovering || disposed || menu.isOpen || darts.isOpen || venues.isOpen || chaosManager.isPhoneOpen || Boolean(options.isInputCaptured?.()) || !root.isConnected;
+  const inputCaptured=():boolean=>recovering || disposed || menu.isOpen || darts.isOpen || venues.isOpen || chaosManager.isPhoneOpen || worldMap.open || Boolean(options.isInputCaptured?.()) || !root.isConnected;
   const pickDestination=(x:number,y:number):{point?:Vector3;route?:{x:number;y:number;z:number}[];message:string}=> {
     const rect=renderer.domElement.getBoundingClientRect();
     if(rect.width<=0 || rect.height<=0)return {message:'Die Weltansicht ist noch nicht bereit.'};
@@ -725,8 +795,15 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         }
         return;
       }
+      if (worldMap.open) {
+        if (event.key === 'Escape' || event.key.toLowerCase() === 'm') {
+          event.preventDefault();
+          worldMap.close();
+        }
+        return;
+      }
       if (recovering || darts.isOpen || venues.isOpen || options.isInputCaptured?.()) {
-        pressed.clear();movementMode.cancel();if(event.key==='Escape') {menu.close();darts.close();venues.close(false);chaosManager.closeSmartphone();}return;
+        pressed.clear();movementMode.cancel();if(event.key==='Escape') {menu.close();darts.close();venues.close(false);chaosManager.closeSmartphone();worldMap.close();}return;
       }
       if (!menu.isOpen && !event.ctrlKey && !event.metaKey && !event.altKey) {
         if (['+', '=', '-', '0', 'Home'].includes(event.key)) {
@@ -787,6 +864,11 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         if(event.key.toLowerCase()==='p'){
           event.preventDefault();
           chaosManager.openSmartphone();
+        }
+        if(event.key.toLowerCase()==='m'){
+          event.preventDefault();
+          worldMap.toggle();
+          return;
         }
         if(event.key.toLowerCase()==='f'){
           if(chaosManager.handleInteraction()){
@@ -913,6 +995,24 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       chaosManager.update(delta, now);
       const chaosStats = chaosManager.getChaosStats();
       hud.setChaosStatus(chaosStats.chaosIndex, chaosStats.hygiene);
+      if (worldMap.waypoint) {
+        const dx = worldMap.waypoint.x - player.position.x;
+        const dz = worldMap.waypoint.z - player.position.z;
+        const dist = Math.hypot(dx, dz);
+        const bearingRad = Math.atan2(dx, -dz);
+        const bearingDeg = (bearingRad * 180 / Math.PI + 360) % 360;
+        hud.setWaypoint({
+          label: worldMap.waypoint.label,
+          distance: dist,
+          bearingDegrees: bearingDeg
+        });
+        if (!waypointRibbonMesh || now - lastWaypointRibbonUpdate >= 500) {
+          lastWaypointRibbonUpdate = now;
+          updateWaypointVisuals(worldMap.waypoint);
+        }
+      } else {
+        hud.setWaypoint(null);
+      }
       const ray = createOcclusionRay(cameraController.camera.position, target);
       occlusion.update(ray,target,delta);
       renderer.setSize(Math.max(root.clientWidth, 1), Math.max(root.clientHeight, 1), false);
@@ -943,6 +1043,17 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     window.removeEventListener('blur', clearMovement);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     menu.close();
+    worldMap.close();
+    if (waypointRibbonMesh) {
+      scene.remove(waypointRibbonMesh);
+      waypointRibbonMesh.geometry.dispose();
+      (waypointRibbonMesh.material as any)?.dispose?.();
+      waypointRibbonMesh = null;
+    }
+    if (waypointPinMesh) {
+      scene.remove(waypointPinMesh);
+      waypointPinMesh = null;
+    }
     darts.dispose();venues.dispose();gestures.dispose();releaseNativeContext();
     dartsPrompt.removeEventListener('click',onDartsPrompt);dartsPrompt.remove();exitPrompt.removeEventListener('click',onExitPrompt);exitPrompt.remove();
     interiorActors.dispose();

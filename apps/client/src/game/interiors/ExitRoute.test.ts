@@ -7,7 +7,10 @@ it('routes through the actual ramp foot to sampled terrain, including rotated bu
 });
 it('uses explicit veranda stair landings instead of walking diagonally off a high deck',()=>{
  const layout={...c,porch:{x:0,z:6,width:8,depth:4,stairs:[{id:'east',from:{x:7,y:0,z:6},to:{x:4,y:3,z:6},width:2}]}};
- const route=planExitRoute(layout,toWorld(c,{x:0,y:3,z:3}),()=>0,()=>true)!;expect(route[1]).toEqual(toWorld(c,{x:4,y:3,z:6}));expect(route[2]).toEqual(toWorld(c,{x:7,y:0,z:6}));
+ const route=planExitRoute(layout,toWorld(c,{x:0,y:3,z:3}),()=>0,()=>true)!;
+ expect(route[1]).toEqual(toWorld(c,{x:c.doorX,y:c.floorY,z:layout.porch.z}));
+ expect(route[2]).toEqual(toWorld(c,{x:4,y:3,z:6}));
+ expect(route[3]).toEqual(toWorld(c,{x:7,y:0,z:6}));
 });
 it('refuses missing terrain, blocked segments and floors without exterior access',()=>{
  const player={x:0,y:3,z:3};expect(planExitRoute(c,player,()=>undefined,()=>true)).toBeUndefined();expect(planExitRoute(c,player,()=>0,()=>false)).toBeUndefined();expect(planExitRoute({...c,exteriorEntrance:false},player,()=>0,()=>true)).toBeUndefined();

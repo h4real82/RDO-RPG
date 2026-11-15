@@ -1,7 +1,8 @@
 import { VenueDialog, text } from './VenueDialog';
 import { WalletService, formatCoins } from '../economy/WalletService';
 import { observeYouTube, youtubeError } from './YouTubeBridge';
-import type {ScreenCorners} from './CinemaScreen';
+import type { ScreenCorners } from './CinemaScreen';
+import type { CinemaSyncMessage } from '@rdo-rpg/shared';
 import './Venues.css';
 
 export type CinemaSeat = 'Reihe 1 (Parkett Mitte)' | 'Reihe 2 (Parkett Hinten)' | 'Loge / Balkon (VIP)';
@@ -189,6 +190,10 @@ export async function purchaseCinemaTicket(): Promise<{
   };
 }
 
+export interface CinemaPlayerOptions {
+  onCinemaSync?: (msg: CinemaSyncMessage) => void;
+}
+
 export class CinemaPlayer {
   private activeMovie?: CinemaMovie;
   private activeSource?: CinemaSource;
@@ -199,15 +204,48 @@ export class CinemaPlayer {
   private releaseYouTube?: () => void;
   private generation = 0;
   private dialog?: VenueDialog;
-  private screenActive=false;
-  private playback?:HTMLDivElement;
-  private dock?:HTMLElement;
-  private roomStop?:HTMLButtonElement;
+  private screenActive = false;
+  private playback?: HTMLDivElement;
+  private dock?: HTMLElement;
+  private roomStop?: HTMLButtonElement;
 
   constructor(
     private parent: HTMLElement,
-    private changed: () => void = () => {}
-  ) {}
+    private changed: () => void = () => { },
+    private options: CinemaPlayerOptions = {}
+  ) { }
+
+  public playMovie(movie: CinemaMovie, broadcast = true): void {
+    this.stop();
+    try {
+      const origin = typeof window !== 'undefined' && window.location ? window.location.origin : 'http://localhost';
+      this.activeSource = resolveCinemaSource(movie.url, origin);
+      this.activeMovie = movie;
+      if (broadcast) {
+        this.options.onCinemaSync?.({ action: 'play', movieId: movie.id, timestamp: Date.now() });
+      }
+      this.updateProjection();
+    } catch (err) {
+      console.error('[CinemaPlayer] Error playing movie:', err);
+    }
+  }
+
+  public handleRemoteCinemaSync(msg: CinemaSyncMessage): void {
+    if (msg.action === 'play') {
+      const movie = CINEMA_CATALOG.find((m) => m.id === msg.movieId);
+      if (movie) {
+        this.playMovie(movie, false);
+        if (this.dialog?.isOpen) {
+          this.dialog.status.textContent = `Synchrones Co-Watching: „${movie.title}“ wurde gestartet.`;
+        }
+      }
+    } else if (msg.action === 'pause') {
+      this.stop();
+      if (this.dialog?.isOpen) {
+        this.dialog.status.textContent = 'Synchrones Co-Watching: Vorführung pausiert.';
+      }
+    }
+  }
 
   get isOpen(): boolean {
     return Boolean(this.dialog?.isOpen);
@@ -225,32 +263,32 @@ export class CinemaPlayer {
     return this.activeMovie;
   }
 
-  get projecting():boolean{return this.screenActive&&Boolean(this.activeSource)&&!this.isOpen;}
-  setScreenActive(active:boolean):void{
-    if(this.screenActive&&!active){this.stop();this.dialog?.close();}
-    this.screenActive=active;
+  get projecting(): boolean { return this.screenActive && Boolean(this.activeSource) && !this.isOpen; }
+  setScreenActive(active: boolean): void {
+    if (this.screenActive && !active) { this.stop(); this.dialog?.close(); }
+    this.screenActive = active;
   }
-  private playbackHost():HTMLDivElement{
-    if(this.playback)return this.playback;
-    const host=document.createElement('div');host.className='rdo-cinema-projection';host.dataset.cinemaProjection='true';host.dataset.gameUi='';host.hidden=true;
-    const stop=document.createElement('button');stop.type='button';stop.textContent='Vorführung beenden';stop.className='rdo-cinema-projection__stop';
-    stop.addEventListener('click',event=>{try{if(!event||!host.isConnected)return;event.preventDefault();this.stop();}catch(error){console.error('Cinema stop failed.',error);}});
-    host.append(stop);this.parent.append(host);this.roomStop=stop;this.playback=host;return host;
+  private playbackHost(): HTMLDivElement {
+    if (this.playback) return this.playback;
+    const host = document.createElement('div'); host.className = 'rdo-cinema-projection'; host.dataset.cinemaProjection = 'true'; host.dataset.gameUi = ''; host.hidden = true;
+    const stop = document.createElement('button'); stop.type = 'button'; stop.textContent = 'Vorführung beenden'; stop.className = 'rdo-cinema-projection__stop';
+    stop.addEventListener('click', event => { try { if (!event || !host.isConnected) return; event.preventDefault(); this.stop(); } catch (error) { console.error('Cinema stop failed.', error); } });
+    host.append(stop); this.parent.append(host); this.roomStop = stop; this.playback = host; return host;
   }
-  updateProjection(corners?:ScreenCorners):void{
-    const host=this.playback;if(!host||!this.activeSource)return;
-    const dock=this.isOpen?this.dock:undefined;
-    if(dock?.isConnected){
-      const rect=dock.getBoundingClientRect();host.hidden=false;host.style.cssText=`position:fixed;z-index:10002;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;transform:none`;
-    }else if(this.screenActive&&corners){
-      const[a,b,c]=corners,ux=b.x-a.x,uy=b.y-a.y,vx=c.x-a.x,vy=c.y-a.y;
-      if(![a.x,a.y,ux,uy,vx,vy].every(Number.isFinite)){host.hidden=true;return;}
+  updateProjection(corners?: ScreenCorners): void {
+    const host = this.playback; if (!host || !this.activeSource) return;
+    const dock = this.isOpen ? this.dock : undefined;
+    if (dock?.isConnected) {
+      const rect = dock.getBoundingClientRect(); host.hidden = false; host.style.cssText = `position:fixed;z-index:10002;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;transform:none`;
+    } else if (this.screenActive && corners) {
+      const [a, b, c] = corners, ux = b.x - a.x, uy = b.y - a.y, vx = c.x - a.x, vy = c.y - a.y;
+      if (![a.x, a.y, ux, uy, vx, vy].every(Number.isFinite)) { host.hidden = true; return; }
       // Retain a visible usable provider viewport during the short camera blend.
-      const scale=Math.max(1,200/Math.max(1,Math.hypot(ux,uy)),200/Math.max(1,Math.hypot(vx,vy)));
-      const x=a.x+(ux+vx)*(1-scale)/2,y=a.y+(uy+vy)*(1-scale)/2;
-      host.hidden=false;host.style.cssText=`position:fixed;z-index:20;left:0;top:0;width:640px;height:360px;transform-origin:0 0;transform:matrix(${ux*scale/640},${uy*scale/640},${vx*scale/360},${vy*scale/360},${x},${y})`;
-    }else host.hidden=true;
-    if(this.roomStop)this.roomStop.hidden=Boolean(dock?.isConnected);
+      const scale = Math.max(1, 200 / Math.max(1, Math.hypot(ux, uy)), 200 / Math.max(1, Math.hypot(vx, vy)));
+      const x = a.x + (ux + vx) * (1 - scale) / 2, y = a.y + (uy + vy) * (1 - scale) / 2;
+      host.hidden = false; host.style.cssText = `position:fixed;z-index:20;left:0;top:0;width:640px;height:360px;transform-origin:0 0;transform:matrix(${ux * scale / 640},${uy * scale / 640},${vx * scale / 360},${vy * scale / 360},${x},${y})`;
+    } else host.hidden = true;
+    if (this.roomStop) this.roomStop.hidden = Boolean(dock?.isConnected);
   }
 
   setSeat(seat: CinemaSeat): void {
@@ -278,15 +316,15 @@ export class CinemaPlayer {
     }
     this.activeSource = undefined;
     this.activeMovie = undefined;
-    this.playback?.remove();this.playback=undefined;this.roomStop=undefined;
+    this.playback?.remove(); this.playback = undefined; this.roomStop = undefined;
   }
 
   open(parent: HTMLElement): VenueDialog {
     this.dialog?.close();
 
     const dialog = new VenueDialog(parent, 'Wanderkino · Magic Lantern', () => {
-      if(!this.screenActive)this.stop();
-      this.dock=undefined;
+      if (!this.screenActive) this.stop();
+      this.dock = undefined;
       this.dialog = undefined;
     });
     this.dialog = dialog;
@@ -345,10 +383,10 @@ export class CinemaPlayer {
       const stage = document.createElement('div');
       stage.className = 'rdo-cinema__stage';
       dialog.content.append(stage);
-      this.dock=stage;
+      this.dock = stage;
 
       if (this.activeSource) {
-        const holder=this.playbackHost();
+        const holder = this.playbackHost();
         const generation = this.generation;
         if (this.activeSource.provider === 'youtube' && !this.frame) {
           const frame = (this.frame = document.createElement('iframe'));
@@ -373,7 +411,7 @@ export class CinemaPlayer {
               }
             }
           );
-        } else if(this.activeSource.provider==='direct'&&!this.video) {
+        } else if (this.activeSource.provider === 'direct' && !this.video) {
           const video = (this.video = document.createElement('video'));
           video.className = 'rdo-cinema__video';
           video.src = this.activeSource.canonicalUrl;
@@ -480,16 +518,9 @@ export class CinemaPlayer {
               this.changed();
             }
 
-            this.stop();
-            try {
-              const origin = typeof window !== 'undefined' && window.location ? window.location.origin : 'http://localhost';
-              this.activeSource = resolveCinemaSource(movie.url, origin);
-              this.activeMovie = movie;
-              dialog.status.textContent = `Projektor gestartet: „${movie.title}“ läuft auf der Leinwand.`;
-              render();
-            } catch (err) {
-              dialog.status.textContent = (err as Error).message;
-            }
+            this.playMovie(movie);
+            dialog.status.textContent = `Projektor gestartet: „${movie.title}“ läuft auf der Leinwand.`;
+            render();
           },
           card
         );

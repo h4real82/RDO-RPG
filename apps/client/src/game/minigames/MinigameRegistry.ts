@@ -24,6 +24,7 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
   'mini-golf': () => import('./golf/definition'),
   schwimmen: () => import('./schwimmen/definition'),
   wettsaufen: () => import('./wettsaufen/definition'),
+  cornhole: () => import('./cornhole/definition'),
 };
 export const MINIGAMES=createMinigameRegistry(index.games.map(ref=>{
   const raw=files[base+ref.file] as {id:string;implementationStatus:string;implementedModes:string[];variants:{id:string;file:string}[]};

@@ -15,6 +15,9 @@ import {
   CatGangFatalityPayload,
   FecesActionPayload,
   CleanerBribePayload,
+  CinemaSyncMessage,
+  WaypointUpdateMessage,
+  CornholeActionPayload,
   FecesActionType,
   TICK_INTERVAL_MS,
   DEFAULT_SPAWN_X,
@@ -382,6 +385,59 @@ export class WorldRoom extends Room<WorldState> {
         }
       } catch (err) {
         console.error('[WorldRoom] Error in BRIBE_CLEANER:', err);
+      }
+    });
+
+    // Cinema Co-Watching Synchronization (H4R-121)
+    this.onMessage(RoomMessage.CINEMA_SYNC, (client, message: CinemaSyncMessage) => {
+      try {
+        const player = this.state.players.get(client.sessionId);
+        if (!player || !message?.action) return;
+
+        // Broadcast cinema playback state to all other clients in room
+        this.broadcast(
+          RoomMessage.CINEMA_SYNC,
+          {
+            ...message,
+            actorSessionId: client.sessionId
+          },
+          { except: client }
+        );
+      } catch (err) {
+        console.error('[WorldRoom] Error in CINEMA_SYNC:', err);
+      }
+    });
+
+    // Custom Map Waypoint Synchronization (H4R-122)
+    this.onMessage(RoomMessage.SET_WAYPOINT, (client, message: WaypointUpdateMessage) => {
+      try {
+        const player = this.state.players.get(client.sessionId);
+        if (!player) return;
+
+        // Acknowledge custom waypoint to requesting client
+        client.send(RoomMessage.SET_WAYPOINT, {
+          x: message.x,
+          z: message.z,
+          active: !!message.active,
+          label: message.label || 'Marker'
+        });
+      } catch (err) {
+        console.error('[WorldRoom] Error in SET_WAYPOINT:', err);
+      }
+    });
+
+    // Cornhole Minigame Multi-Throw Action (H4R-170)
+    this.onMessage(RoomMessage.CORNHOLE_ACTION, (client, message: CornholeActionPayload) => {
+      try {
+        const player = this.state.players.get(client.sessionId);
+        if (!player) return;
+
+        this.broadcast(RoomMessage.CORNHOLE_ACTION, {
+          ...message,
+          actorSessionId: client.sessionId
+        });
+      } catch (err) {
+        console.error('[WorldRoom] Error in CORNHOLE_ACTION:', err);
       }
     });
   }

@@ -200,4 +200,28 @@ export interface CleanerBribePayload {
   bribeAmount: number;
 }
 
+export interface CinemaSyncMessage {
+  action: 'play' | 'pause' | 'seek' | 'change_movie';
+  movieId: string;
+  timestamp: number;
+  actorSessionId?: string;
+}
+
+export interface WaypointUpdateMessage {
+  x: number;
+  z: number;
+  active: boolean;
+  label?: string;
+  senderSessionId?: string;
+}
+
+export interface CornholeActionPayload {
+  action: 'throw' | 'reset';
+  force?: number;
+  angle?: number;
+  spin?: number;
+  actorSessionId?: string;
+}
+
+
 

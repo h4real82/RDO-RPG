@@ -44,6 +44,18 @@ export class OrthographicFollowCamera {
     if (![goal.target.x, goal.target.y, goal.target.z, goal.visibleHeight].every(Number.isFinite) || goal.visibleHeight <= 0) return;
     this.contextGoal = goal;
     this.reducedMotion = reducedMotion;
+    if (goal.yaw !== undefined && Number.isFinite(goal.yaw)) {
+      this.targetYaw = goal.yaw;
+      if (!this.smoothing || reducedMotion) {
+        this.currentYaw = goal.yaw;
+      }
+    }
+    if (goal.pitch !== undefined && Number.isFinite(goal.pitch)) {
+      this.targetPitch = Math.max(this.minPitch, Math.min(this.maxPitch, goal.pitch));
+      if (!this.smoothing || reducedMotion) {
+        this.currentPitch = this.targetPitch;
+      }
+    }
   }
 
   constructor(aspect: number, viewHeight = 36) {

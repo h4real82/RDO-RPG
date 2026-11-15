@@ -2,14 +2,21 @@
   "schemaVersion": 1,
   "id": "cornhole",
   "name": "Cornhole",
-  "implementationStatus": "planned",
-  "rulesVersion": null,
-  "implementedModes": [],
+  "implementationStatus": "local-prototype",
+  "rulesVersion": "valentine-cornhole-v1",
+  "implementedModes": [
+    "local-practice"
+  ],
   "plannedModes": [
     "private-session"
   ],
-  "runtimeRegistryWired": false,
-  "variants": [],
+  "runtimeRegistryWired": true,
+  "variants": [
+    {
+      "id": "valentine-outdoor-practice",
+      "file": "variants/valentine-outdoor-practice.json"
+    }
+  ],
   "worldPlacement": "bound through building/floor/action IDs; no embedded world coordinates",
   "lifecycleContract": [
     "available",
@@ -19,5 +26,6 @@
     "closed",
     "error"
   ],
-  "notes": "No playable implementation or authoritative rules claimed by this catalog."
+  "notes": "Valentine Outdoor Cornhole target practice through MinigameRegistry/MinigameHost. Trajectory throwing mechanics with in-hole (3 pts) and on-board (1 pt) scoring.",
+  "runtimeModule": "apps/client/src/game/minigames/cornhole/definition.ts"
 }
