@@ -1,0 +1,85 @@
+{
+  "timestamp": "2026-11-16T22:56:42.544Z",
+  "stages": {
+    "horses": {
+      "downloadCount": 5,
+      "screenshot": "D:\\Projects\\RDO-RPG\\storage\\verification\\01_street_hitched_horses.png",
+      "verified": true
+    },
+    "saloon": {
+      "probe": {
+        "room": "smithfields-saloon/ground",
+        "name": "original-bartender-npc",
+        "source": "interiors/npcs/smart-mesh-bartender.glb",
+        "x": -313.9538225638215,
+        "y": 118.8657949901355,
+        "z": -809.9153194062258,
+        "height": 1.7405576260368463,
+        "gesture": "idle",
+        "service": {
+          "phase": "idle",
+          "elapsed": 0.9671000000000003,
+          "dirty": []
+        }
+      },
+      "hasPrompt": true,
+      "screenshot": "D:\\Projects\\RDO-RPG\\storage\\verification\\02_saloon_female_bartender.png",
+      "verified": true
+    },
+    "hotel": {
+      "probe": {
+        "room": "hotel/ground",
+        "name": "original-lobby-lady-seated",
+        "source": "interiors/npcs/smart-mesh-hotel-guest.glb",
+        "x": -328.34765893700853,
+        "y": 117.91498663272922,
+        "z": -762.0067540460993,
+        "height": 1.8100267345415375,
+        "gesture": "flirting"
+      },
+      "hasPrompt": true,
+      "screenshot": "D:\\Projects\\RDO-RPG\\storage\\verification\\03_hotel_couch_lady.png",
+      "verified": true
+    },
+    "sheriff": {
+      "probe": {
+        "room": "val-03-jail-ext/ground",
+        "name": "original-sheriff-npc",
+        "source": "interiors/npcs/smart-mesh-sheriff.glb",
+        "x": -278.12755666188934,
+        "y": 119.27750000163914,
+        "z": -807.2982181757435,
+        "height": 1.964999996721744,
+        "gesture": "sitting"
+      },
+      "hasPrompt": false,
+      "screenshot": "D:\\Projects\\RDO-RPG\\storage\\verification\\04_sheriff_policewoman.png",
+      "verified": true
+    }
+  },
+  "horseDownloads": [
+    [
+      200,
+      "http://localhost:4218/runtime/player-models/horses/horse-03/model.glb"
+    ],
+    [
+      200,
+      "http://localhost:4218/runtime/player-models/horses/horse-02/model.glb"
+    ],
+    [
+      200,
+      "http://localhost:4218/runtime/player-models/horses/horse-04/model.glb"
+    ],
+    [
+      200,
+      "http://localhost:4218/runtime/player-models/horses/horse-01/model.glb"
+    ],
+    [
+      200,
+      "http://localhost:4218/runtime/player-models/horses/horse-05/model.glb"
+    ]
+  ],
+  "assetFailures": [],
+  "errors": [],
+  "passed": true
+}
