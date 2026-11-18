@@ -1,6 +1,22 @@
 import fs from 'node:fs';
 
-const key = fs.readFileSync('.tripo_key', 'utf8').trim();
+function resolveTripoKey() {
+  if (process.env.TRIPO_API_KEY) {
+    return process.env.TRIPO_API_KEY.trim();
+  }
+  if (fs.existsSync('.env')) {
+    const envContent = fs.readFileSync('.env', 'utf8');
+    const match = envContent.match(/^TRIPO_API_KEY=(.+)$/m);
+    if (match) return match[1].trim();
+  }
+  if (fs.existsSync('.tripo_key')) {
+    return fs.readFileSync('.tripo_key', 'utf8').trim();
+  }
+  return '';
+}
+
+const key = resolveTripoKey();
+
 
 async function check() {
   console.log('Testing key prefix:', key.slice(0, 8) + '...');

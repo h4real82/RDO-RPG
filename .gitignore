@@ -67,4 +67,8 @@ __pycache__/
 *.pyc
 *.egg-info/
 
+# Storage and verification artifacts
+/storage/
 .linear_key
+.tripo_key
+

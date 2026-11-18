@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { createReadStream, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 
-const root = resolve('D:/Projects/RDO-RPG');
+const root = resolve(process.cwd());
 const port = Number(process.argv[2] || 8137);
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -19,7 +19,8 @@ const MIME = {
 
 createServer((request, response) => {
   const url = decodeURIComponent((request.url || '/').split('?')[0]);
-  const relative = normalize(url === '/' ? '/model_walker_preview.html' : url).replace(/^([/\\])+/, '');
+  const relative = normalize(url === '/' ? '/scratch/model_walker_preview.html' : url).replace(/^([/\\])+/, '');
+
   const file = join(root, relative);
   if (!file.startsWith(root)) {
     response.writeHead(403).end('forbidden');

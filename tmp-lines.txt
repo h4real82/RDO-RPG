@@ -1,5 +1,0 @@
-apps/client/src/game/ValentineRuntime.ts lines=1019 bytes=63311
-apps/client/src/game/venues/MazdaVehicleController.ts lines=439 bytes=15188
-apps/client/src/game/venues/MazdaVehicleDialog.ts lines=154 bytes=5388
-apps/client/src/game/venues/VenueActivities.ts lines=389 bytes=14709
-apps/client/src/game/InteractionRuntime.ts MISSING
