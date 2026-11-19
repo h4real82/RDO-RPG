@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 
 const base=process.argv[2]??'http://127.0.0.1:4189';
 const out='data/runtime/valentine/feedback-2026-10-28/minigame-map-support';
-const courses=JSON.parse(await readFile('data/reference/minigames/valentine-courses/courses.json','utf8'));
+const courses=JSON.parse(await readFile('apps/client/src/minigames/valentine-courses/courses.json','utf8'));
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1200,height:850}});

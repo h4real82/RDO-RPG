@@ -2,8 +2,8 @@ import { FOOT_KEYS, footControlGuide, keyLabel } from '../game/input/FootControl
 import { version as clientVersion } from '../../package.json';
 import { bootstrapGame } from '../game/bootstrap';
 import { BUILDINGS } from '../game/buildings/BuildingRegistry';
-import { MINIGAMES } from '../game/minigames/MinigameRegistry';
-import { readMinigameGuide, type MinigameGuide } from '../game/minigames/MinigameGuide';
+import { MINIGAMES } from '../minigames/MinigameRegistry';
+import { readMinigameGuide, type MinigameGuide } from '../minigames/MinigameGuide';
 import './MinigameGuide.css';
 import { AppSessionController } from './AppSessionController';
 import {
@@ -14,10 +14,13 @@ import { isDetachedTarget } from '../game/input/InputTarget';
 import { loadAppSettings, normalizeAppSettings, saveAppSettings, type AppSettings } from './AppSettings';
 import './AppShell.css';
 import { AccountController } from './AccountController';
+import { EditorAccessController } from './EditorAccessController';
 import { accountView, accountHeader, escapeAccount, modelCredits } from './AccountViews';
 import './AccountViews.css';
+import { adminGatewayView, adminWorldeditorView, adminAssetsView, adminLogicView, adminLiveOpsView, adminAdsView } from './AdminViews';
+import { UserSessionStore, type UserSessionState } from './UserSessionStore';
 
-type Screen='directory'|'modes'|'game'|'system'|'loading'|'settings'|'activities'|'manual'|'status'|'error'|string;
+type Screen='directory'|'modes'|'game'|'system'|'loading'|'settings'|'activities'|'manual'|'status'|'error'|'world-editor'|'admin'|'admin-worldeditor'|'admin-assets'|'admin-logic'|'admin-liveops'|'admin-ads'|string;
 function minigameLocations(): string {
   const guides = new Map<string, { title: string; guide: MinigameGuide; locations: string[] }>();
   const cards = BUILDINGS.playable.flatMap(building => {
@@ -73,6 +76,12 @@ export function startAppShell(root: HTMLElement): ()=>void {
   let activitiesFromManual = false;
   let selectedStart: ValentineStartPointId = DEFAULT_VALENTINE_START_POINT.id;
   let stopModelSelectors:(()=>void)|undefined;
+  let stopAssetManager:(()=>void)|undefined;
+  let stopLogicConsole:(()=>void)|undefined;
+  let stopLiveOpsDashboard:(()=>void)|undefined;
+  let stopAdsManager:(()=>void)|undefined;
+  let activeAssetId: string | null = null;
+  let activeNodeId: string | null = null;
   const app=document.createElement('div');app.className='app-concept';
   app.innerHTML=`<link rel="stylesheet" href="/runtime/valentine/frontier-ui/fonts.css"><div class="app-atmosphere" aria-hidden="true"></div><div class="app-world" aria-label="Valentine Solo-Vorschau"></div>
     <div class="app-concept-tag">VALENTINE <span>· ${import.meta.env.DEV ? 'ENTWICKLUNG' : 'LOKALE ERKUNDUNG'}</span></div>
@@ -83,16 +92,20 @@ export function startAppShell(root: HTMLElement): ()=>void {
   const overlay=app.querySelector<HTMLElement>('.app-overlay');
   const menuButton=app.querySelector<HTMLButtonElement>('.app-system-toggle');
   if(!world || !overlay || !menuButton) {app.remove();throw new Error('App surfaces unavailable');}
+  const accounts=new AccountController(()=>{if(!disposed)render();});
+  const editorAccess=EditorAccessController.getShared();
   const controller: AppSessionController=new AppSessionController(()=>bootstrapGame(world,{
-    pixelRatioCap:settings.pixelRatioCap,runtimeOptions:{startPointId:selectedStart,onAccountChanged:()=>{void accounts.load();},isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion},
+    pixelRatioCap:settings.pixelRatioCap,runtimeOptions:{startPointId:selectedStart,onAccountChanged:()=>{void accounts.load();void editorAccess.load();},isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion},
   }),()=> {
     screen=controller.state==='menu'?'directory':controller.state==='paused'?'system':controller.state==='playing'?'game':controller.state;
     if(controller.state==='paused' && controller.recoveryResult && !controller.recovering) nextFocusAction='recover';
     render();
   });
-  const accounts=new AccountController(()=>{if(!disposed)render();});
   const accountScreens=['character','login','register','password-reset','password-update','verify'];
   let verification:{tokenHash:string;type:'email'|'recovery'}|null=null;
+  let isLoginModalOpen = false;
+  let loginModalError = '';
+  let loginModalBusy = false;
 
   const button=(action: string,label: string,primary=false): string=>`<button type="button" data-action="${action}"${primary?' class="primary"':''}>${label}</button>`;
   const back=(): string=>button('back',screen==='activities' && activitiesFromManual?'Zurück zur Anleitung':controller.hasSession?'Zurück zum Systemmenü':'Zurück zum Hauptmenü');
@@ -124,7 +137,44 @@ export function startAppShell(root: HTMLElement): ()=>void {
     return `<div class="app-start-points" role="group" aria-label="Startpunkte">${choices}</div>
       <div class="app-start-actions">${button('spawn-back','Zurück')}${button('launch-solo','Singleplayer starten',true)}</div>`;
   };
-  const ledgerFrame=(content:string):string=>`<div class="app-ledger"><header class="app-ledger-header"><img class="app-portrait" src="/runtime/valentine/frontier-ui/outlaw-portrait.png" alt="" width="512" height="512"><div><div class="app-eyebrow">The Valentine Chronicles</div><h1 class="app-wordmark">RDO <em>RPG</em></h1></div><div class="app-ledger-connection">${accountHeader(accounts)}</div></header><div class="app-ledger-body"><nav class="app-ledger-nav" aria-label="Hauptmenü"><div class="app-eyebrow">Hauptmenü</div>${button('modes','Spielen <span>→</span>',screen==='directory'||screen==='modes')}${button('character','Charakter <span>→</span>',screen==='character')}${button('activities','Minigames <span>→</span>')}${button('settings','Einstellungen <span>→</span>')}${button('manual','Anleitung <span>→</span>')}${button('status','Projektstand <span>→</span>')}</nav><section class="app-ledger-main" aria-label="${accountScreens.includes(screen)?'Spielerprofil und Anmeldung':'Spielmodus wählen'}">${content}</section></div></div>`;
+  const ledgerFrame=(content:string):string=>{
+    const currentUser = UserSessionStore.getUser();
+    const userRole = (currentUser?.role ?? accounts.profile?.role ?? '').toUpperCase();
+    const isAdmin = userRole === 'ADMIN';
+    return `<div class="app-ledger"><header class="app-ledger-header"><img class="app-portrait" src="/runtime/valentine/frontier-ui/outlaw-portrait.png" alt="" width="512" height="512"><div><div class="app-eyebrow">The Valentine Chronicles</div><h1 class="app-wordmark">RDO <em>RPG</em></h1></div><div class="app-ledger-connection">${accountHeader(accounts)}</div></header><div class="app-ledger-body"><nav class="app-ledger-nav" aria-label="Hauptmenü"><div class="app-eyebrow">Hauptmenü</div>${button('modes','Spielen <span>→</span>',screen==='directory'||screen==='modes')}${button('character','Charakter <span>→</span>',screen==='character')}${editorAccess.canAccessEditor?button('world-editor','Welteditor <span>→</span>',screen==='world-editor'):''}${button('activities','Minigames <span>→</span>')}${button('settings','Einstellungen <span>→</span>')}${button('manual','Anleitung <span>→</span>')}${button('status','Projektstand <span>→</span>')}${isAdmin?button('admin','Administration <span>→</span>',screen.startsWith('admin')):''}</nav><section class="app-ledger-main" aria-label="${accountScreens.includes(screen)?'Spielerprofil und Anmeldung':screen.startsWith('admin')?'Administrations-Zentrale':'Spielmodus wählen'}">${content}</section></div></div>`;
+  };
+  const authModal=(): string=>{
+    if(!isLoginModalOpen) return '';
+    return `<div class="app-auth-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="app-auth-modal-card">
+        <div class="app-auth-modal-header">
+          <div>
+            <div class="app-eyebrow">The Valentine Chronicles · Auth</div>
+            <h2 id="auth-modal-title" class="app-ledger-title">Konto-Anmeldung</h2>
+          </div>
+          <button type="button" class="app-modal-close-btn" data-action="close-login-modal" aria-label="Schließen">✕</button>
+        </div>
+        <p class="app-lead">Melde dich mit deinem Benutzerkonto an, um Berechtigungen und Spielstand zu laden.</p>
+        <form class="app-auth-modal-form" data-auth-modal-form>
+          <div class="app-form-group">
+            <label for="modal-login-identifier">Benutzername / E-Mail</label>
+            <input id="modal-login-identifier" name="identifier" type="text" placeholder="E-Mail-Adresse oder Benutzername" required autocomplete="username" ${loginModalBusy ? 'disabled' : ''}>
+          </div>
+          <div class="app-form-group">
+            <label for="modal-login-password">Passwort</label>
+            <input id="modal-login-password" name="password" type="password" placeholder="Passwort" required autocomplete="current-password" ${loginModalBusy ? 'disabled' : ''}>
+          </div>
+          ${loginModalError ? `<div class="app-auth-modal-error" role="alert">${escapeAccount(loginModalError)}</div>` : ''}
+          <div class="app-auth-modal-actions">
+            <button type="submit" class="primary app-auth-submit-btn" ${loginModalBusy ? 'disabled' : ''}>
+              ${loginModalBusy ? 'Wird angemeldet …' : 'Anmelden'}
+            </button>
+            <button type="button" data-action="close-login-modal" ${loginModalBusy ? 'disabled' : ''}>Abbrechen</button>
+          </div>
+        </form>
+      </div>
+    </div>`;
+  };
   const frontierLedger=(): string=>ledgerFrame(`<h2 class="app-ledger-title">Valentine spielen</h2>${modeCards()}`);
   const applySettings=(): void=> {
     app.style.setProperty('--app-scale',String(settings.uiScale/100));
@@ -159,10 +209,24 @@ export function startAppShell(root: HTMLElement): ()=>void {
         case 'activities': content=`<h1 data-screen-heading tabindex="-1">Minigames in Gebäuden</h1><p class="app-lead">Geh zum Spielort und wähle die Aktion vor Ort.</p>${minigameLocations()}${back()}`;break;
         case 'manual': content=`<h1>Anleitung</h1><dl class="app-manual">${footControlGuide().map(row => `<dt>${row.keys}</dt><dd>${row.description}</dd>`).join('')}</dl><p class="app-note">Das responsive Menü ist mobil nutzbar. Eine vollständige Touch-Weltsteuerung ist noch nicht implementiert.</p>${button('activities','Minigame-Anleitungen')} ${back()}`;break;
         case 'status': content=`<h1>Projektstand</h1><p class="app-lead" data-client-version>Client-Version ${escapeAccount(clientVersion)} · ${import.meta.env.DEV ? 'Entwicklung' : 'Lokaler Build'}</p><p>Valentine ist im Singleplayer verfügbar. Private Sessions und Discord sind in diesem Build noch geschlossen.</p>${modelCredits()}${back()}`;break;
+        case 'admin': content=ledgerFrame(adminGatewayView(accounts.profile));break;
+        case 'admin-worldeditor': content=ledgerFrame(adminWorldeditorView());break;
+        case 'admin-assets': content=ledgerFrame(adminAssetsView(activeAssetId));break;
+        case 'admin-logic': content=ledgerFrame(adminLogicView(activeAssetId, activeNodeId));break;
+        case 'admin-liveops': {
+          const u = UserSessionStore.getUser();
+          content=ledgerFrame(adminLiveOpsView(Boolean(u?.isOwner ?? accounts.profile?.isOwner)));
+          break;
+        }
+        case 'admin-ads': {
+          const u = UserSessionStore.getUser();
+          content=ledgerFrame(adminAdsView(Boolean(u?.isOwner ?? accounts.profile?.isOwner)));
+          break;
+        }
         case 'error': content=`${title('','Valentine konnte nicht starten','Wähle einen Startpunkt oder kehre zum Hauptmenü zurück.')}<p data-error-detail role="alert"></p>${button('start','Startpunkt wählen',true)}${button('leave','Zum Hauptmenü')}`;break;
         default: content=`${title('','Ansicht nicht verfügbar','Kehre zum Menü zurück.')} ${back()}`;
       }
-      overlay.innerHTML=`<div class="app-page">${!['directory','modes',...accountScreens].includes(screen)?'<div class="app-small-brand">RDO RPG <span>◆</span> Valentine</div>':''}${content}<footer><span>VALENTINE · NEW HANOVER</span><span>Lokale Erkundung · Welt im Aufbau</span></footer></div>`;
+      overlay.innerHTML=`<div class="app-page">${!['directory','modes',...accountScreens].includes(screen)&&!screen.startsWith('admin')?'<div class="app-small-brand">RDO RPG <span>◆</span> Valentine</div>':''}${content}<footer><span>VALENTINE · NEW HANOVER</span><span>Lokale Erkundung · Welt im Aufbau</span></footer></div>${authModal()}`;
       const recoveryStatus=overlay.querySelector<HTMLElement>('[data-recovery-status]');
       if(recoveryStatus) recoveryStatus.textContent=controller.recovering?'Straßenpunkt und freier Weg werden geprüft …':controller.recoveryResult?.message ?? 'Wenn du festhängst, kannst du zu einem geprüften Straßenpunkt zurückkehren.';
       const errorDetail=overlay.querySelector<HTMLElement>('[data-error-detail]');
@@ -172,6 +236,100 @@ export function startAppShell(root: HTMLElement): ()=>void {
       if(disposed||generation!==renderGeneration||!overlay.isConnected)return;
       stopModelSelectors=module.mountModelSelectors(overlay,accounts.profile?.id??'guest',()=>settings.reducedMotion||Boolean(motionPreference?.matches));
     }).catch(()=>{/* Missing WebGL/module leaves unavailable tiles without breaking account forms. */});
+    if(screen==='admin-assets') {
+      stopAssetManager?.();
+      stopAssetManager = undefined;
+      void import('./AdminAssetManager').then(module => {
+        if(disposed||generation!==renderGeneration||!overlay.isConnected) return;
+        const mountEl = overlay.querySelector<HTMLElement>('#admin-assets-mount');
+        if(mountEl) {
+          const mgr = module.mountAssetManager(mountEl, {
+            initialAssetId: activeAssetId,
+            onNavigate: (targetScreen, params) => {
+              if(params?.assetId) activeAssetId = params.assetId;
+              open(targetScreen);
+            }
+          });
+          stopAssetManager = () => mgr.dispose();
+        }
+      }).catch(err => {
+        console.error('[AppShell] Could not mount AdminAssetManager:', err);
+      });
+    } else {
+      stopAssetManager?.();
+      stopAssetManager = undefined;
+    }
+    if(screen==='admin-logic') {
+      stopLogicConsole?.();
+      stopLogicConsole = undefined;
+      void import('./AdminLogicConsole').then(module => {
+        if(disposed||generation!==renderGeneration||!overlay.isConnected) return;
+        const mountEl = overlay.querySelector<HTMLElement>('#admin-logic-mount');
+        if(mountEl) {
+          const mgr = module.mountLogicConsole(mountEl, {
+            initialAssetId: activeAssetId,
+            initialNodeId: activeNodeId,
+            onNavigate: (targetScreen, params) => {
+              if(params?.assetId) activeAssetId = params.assetId;
+              if(params?.nodeId) activeNodeId = params.nodeId;
+              open(targetScreen as Screen);
+            }
+          });
+          stopLogicConsole = () => mgr.dispose();
+        }
+      }).catch(err => {
+        console.error('[AppShell] Could not mount AdminLogicConsole:', err);
+      });
+    } else {
+      stopLogicConsole?.();
+      stopLogicConsole = undefined;
+    }
+    if(screen==='admin-liveops') {
+      stopLiveOpsDashboard?.();
+      stopLiveOpsDashboard = undefined;
+      void import('./AdminLiveOpsDashboard').then(module => {
+        if(disposed||generation!==renderGeneration||!overlay.isConnected) return;
+        const mountEl = overlay.querySelector<HTMLElement>('#admin-liveops-mount');
+        if(mountEl) {
+          const isOwner = Boolean(UserSessionStore.getUser()?.isOwner ?? accounts.profile?.isOwner);
+          const mgr = module.mountLiveOpsDashboard(mountEl, {
+            isOwner,
+            onNavigate: (targetScreen) => {
+              open(targetScreen as Screen);
+            }
+          });
+          stopLiveOpsDashboard = () => mgr.dispose();
+        }
+      }).catch(err => {
+        console.error('[AppShell] Could not mount AdminLiveOpsDashboard:', err);
+      });
+    } else {
+      stopLiveOpsDashboard?.();
+      stopLiveOpsDashboard = undefined;
+    }
+    if(screen==='admin-ads') {
+      stopAdsManager?.();
+      stopAdsManager = undefined;
+      void import('./AdminAdsManager').then(module => {
+        if(disposed||generation!==renderGeneration||!overlay.isConnected) return;
+        const mountEl = overlay.querySelector<HTMLElement>('#admin-ads-mount');
+        if(mountEl) {
+          const isOwner = Boolean(UserSessionStore.getUser()?.isOwner ?? accounts.profile?.isOwner);
+          const mgr = module.mountAdsManager(mountEl, {
+            isOwner,
+            onNavigate: (targetScreen) => {
+              open(targetScreen as Screen);
+            }
+          });
+          stopAdsManager = () => mgr.dispose();
+        }
+      }).catch(err => {
+        console.error('[AppShell] Could not mount AdminAdsManager:', err);
+      });
+    } else {
+      stopAdsManager?.();
+      stopAdsManager = undefined;
+    }
     requestAnimationFrame(()=> {
       if(disposed || generation!==renderGeneration || !app.isConnected) return;
       if(playing) {const canvas=world.querySelector('canvas');if(canvas){canvas.tabIndex=0;canvas.focus();}}
@@ -183,12 +341,33 @@ export function startAppShell(root: HTMLElement): ()=>void {
     });
   }
   const open=(next: Screen): void=> {
+    if (next.startsWith('admin')) {
+      const u = UserSessionStore.getUser();
+      const role = (u?.role ?? accounts.profile?.role ?? '').toUpperCase();
+      if (role !== 'ADMIN') {
+        screen = 'directory';
+        render();
+        return;
+      }
+    }
+    if (next === 'admin-liveops' || next === 'admin-ads') {
+      const u = UserSessionStore.getUser();
+      const isOwner = Boolean(u?.isOwner ?? accounts.profile?.isOwner);
+      if (!isOwner) {
+        screen = 'admin';
+        render();
+        return;
+      }
+    }
     if(controller.state==='playing') controller.pause();
     screen=next;render();
   };
   const goBack=(): void=> {
     if (screen==='activities' && activitiesFromManual) {
       activitiesFromManual=false;nextFocusAction='activities';open('manual');return;
+    }
+    if (screen.startsWith('admin-')) {
+      nextFocusAction='admin';open('admin');return;
     }
     nextFocusAction=returnFocusAction;screen=controller.hasSession?'system':'directory';render();
   };
@@ -203,10 +382,24 @@ export function startAppShell(root: HTMLElement): ()=>void {
     const target=event.target.closest<HTMLButtonElement>('button[data-action]');
     if(!target || target.disabled || !app.contains(target)) return;
     const action=target.dataset.action;
-    if(accountScreens.includes(action??'')){if(['verification-required','reset-requested'].includes(accounts.state))accounts.state='signed-out';returnFocusAction=action??'';open(action!);}
+    if(target.dataset.assetId) activeAssetId=target.dataset.assetId;
+    if(target.dataset.nodeId) activeNodeId=target.dataset.nodeId;
+    if(action==='open-login-modal') {isLoginModalOpen=true;loginModalError='';loginModalBusy=false;render();}
+    else if(action==='close-login-modal') {isLoginModalOpen=false;loginModalError='';loginModalBusy=false;render();}
+    else if(action==='quick-logout') {
+      UserSessionStore.setUser(null);
+      accounts.profile=null;
+      accounts.state='signed-out';
+      controller.leave();
+      editorAccess.resetToGuest();
+      void accounts.action('/auth/logout',{}).catch(()=>{});
+      render();
+    }
+    else if(accountScreens.includes(action??'')){if(['verification-required','reset-requested'].includes(accounts.state))accounts.state='signed-out';returnFocusAction=action??'';open(action!);}
     else if(action==='account-retry')void accounts.load();
     else if(action==='account-discord')void accountAction('/discord/link/start',{},true);
-    else if(action==='account-logout'||action==='account-logout-all'){controller.leave();void accountAction(action==='account-logout'?'/auth/logout':'/auth/logout-all',{});}
+    else if(action==='account-logout'||action==='account-logout-all'){controller.leave();editorAccess.resetToGuest();void accountAction(action==='account-logout'?'/auth/logout':'/auth/logout-all',{});}
+    else if(action==='world-editor'){window.location.assign('/?view=room-editor');return;}
     else if(action==='account-verify'&&verification)void confirmVerification();
     else if(action==='account-history')void showHistory();
     else if(action==='activities') {
@@ -215,6 +408,36 @@ export function startAppShell(root: HTMLElement): ()=>void {
       open(action);
     }
     else if(['settings','manual','status'].includes(action??'')) {returnFocusAction=action??'';open(action!);}
+    else if(action==='admin') {
+      const u=UserSessionStore.getUser();
+      const role=(u?.role??accounts.profile?.role??'').toUpperCase();
+      if(role!=='ADMIN')return;
+      returnFocusAction=action;open('admin');
+    }
+    else if(action==='admin-tool-worldeditor') {returnFocusAction=action;open('admin-worldeditor');}
+    else if(action==='admin-tool-assets') {returnFocusAction=action;open('admin-assets');}
+    else if(action==='admin-tool-logic') {returnFocusAction=action;open('admin-logic');}
+    else if(action==='admin-tool-liveops') {
+      const u=UserSessionStore.getUser();
+      if(!Boolean(u?.isOwner??accounts.profile?.isOwner))return;
+      returnFocusAction=action;open('admin-liveops');
+    }
+    else if(action==='admin-tool-ads') {
+      const u=UserSessionStore.getUser();
+      if(!Boolean(u?.isOwner??accounts.profile?.isOwner))return;
+      returnFocusAction=action;open('admin-ads');
+    }
+    else if(action==='admin-launch-worldeditor') {
+      try {
+        const targetId = target.dataset.target ?? 'valentine:hotel:upper';
+        const editorUrl = new URL(window.location.href);
+        editorUrl.searchParams.set('view', 'room-editor');
+        editorUrl.searchParams.set('target', targetId);
+        window.location.assign(editorUrl.href);
+      } catch (error) {
+        console.error('Could not launch room editor.', error);
+      }
+    }
     else if(action==='modes') {nextFocusAction='start';open('modes');}
     else if(action==='start') {nextFocusAction=`spawn-${selectedStart}`;open('spawn');}
     else if(action==='spawn-back' && screen==='spawn') {nextFocusAction='start';open('modes');}
@@ -235,7 +458,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
       const data=await accounts.action(path,body,method);if(disposed||!data)return;
       if(navigate){const url=new URL(data.url,location.origin);if(url.protocol!=='https:')throw new Error('Invalid provider URL');location.assign(url.href);return;}
       if(data.state==='password-update'){open('password-update');return;}
-      if(data.profile){await accounts.load();if(!disposed)open('character');}
+      if(data.profile){await accounts.load();await editorAccess.load();if(!disposed)open('character');}
       else if(data.state==='signed-out')open('login');else render();
     }catch{if(!disposed)accounts.feedback('accounts_unavailable');}
   }
@@ -245,7 +468,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
       const data=await accounts.action('/auth/verify',verification);if(!data||disposed)return;
       verification=null;
       if(data.state==='password-update')open('password-update');
-      else if(data.profile){await accounts.load();if(!disposed)open('character');}
+      else if(data.profile){await accounts.load();await editorAccess.load();if(!disposed)open('character');}
     }catch{if(!disposed)accounts.feedback('accounts_unavailable');}
   }
   async function showHistory():Promise<void>{
@@ -257,10 +480,87 @@ export function startAppShell(root: HTMLElement): ()=>void {
       if(list)list.innerHTML=`<ul class="app-wallet-history">${data.entries.map((v:any)=>`<li>${escapeAccount(v.reason)} <strong>${escapeAccount(v.amount)} Coins</strong></li>`).join('')}</ul>`;
     }catch{if(!disposed)accounts.feedback('accounts_unavailable');}
   }
-  listen(app,'submit',event=>{
-    if(!(event.target instanceof HTMLFormElement)||!event.target.dataset.accountForm)return;
+  listen(app,'submit',async (event)=>{
+    if(!(event.target instanceof HTMLFormElement))return;
+    const form=event.target;
+    if(form.matches('[data-auth-modal-form]')) {
+      event.preventDefault();
+      const data=new FormData(form);
+      const identifier=String(data.get('identifier')??'').trim();
+      const password=String(data.get('password')??'');
+      if(!identifier||!password) return;
+
+      loginModalBusy=true;
+      loginModalError='';
+      render();
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-RDO-Request': '1'
+          },
+          body: JSON.stringify({
+            identifier,
+            email: identifier,
+            username: identifier,
+            password,
+            remember: true
+          })
+        });
+
+        const resData = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(resData.error ?? 'invalid_credentials');
+        }
+
+        const userState: UserSessionState = {
+          id: resData.user?.id ?? resData.profile?.id ?? 'user-id',
+          username: resData.user?.username ?? resData.profile?.displayName ?? identifier,
+          role: (resData.user?.role ?? resData.profile?.role ?? 'USER').toUpperCase(),
+          isOwner: Boolean(resData.user?.isOwner ?? resData.profile?.isOwner)
+        };
+
+        UserSessionStore.setUser(userState);
+
+        if (resData.profile) {
+          accounts.profile = resData.profile;
+        } else {
+          accounts.profile = {
+            id: userState.id,
+            displayName: userState.username,
+            characterId: 'char-' + userState.id,
+            coins: '5000',
+            role: userState.role.toLowerCase() as any,
+            isOwner: userState.isOwner,
+            inventory: [],
+            discord: null
+          };
+        }
+        accounts.state = 'authenticated';
+        isLoginModalOpen = false;
+        loginModalBusy = false;
+        loginModalError = '';
+        void editorAccess.load();
+        render();
+      } catch (err: any) {
+        loginModalBusy = false;
+        if (err.message === 'invalid_credentials') {
+          loginModalError = 'Ungültige Anmeldedaten. Bitte überprüfe Benutzername/E-Mail und Passwort.';
+        } else if (err.message === 'accounts_unavailable') {
+          loginModalError = 'Der Authentifizierungsdienst ist derzeit nicht erreichbar.';
+        } else {
+          loginModalError = `Anmeldung fehlgeschlagen (${err.message || 'Fehler'}).`;
+        }
+        render();
+      }
+      return;
+    }
+    if(!form.dataset.accountForm)return;
     event.preventDefault();if(accounts.busy)return;
-    const form=event.target,data=new FormData(form),mode=form.dataset.accountForm;
+    const data=new FormData(form),mode=form.dataset.accountForm;
     const values:Record<string,FormDataEntryValue>={};data.forEach((value,name)=>{values[name]=value;});
     if((mode==='register'||mode==='password-update')&&values.password!==values.confirmPassword){accounts.feedback('password_mismatch');return;}
     if(mode==='profile')void accountAction('/me',{displayName:values.displayName},false,'PATCH');
@@ -284,6 +584,13 @@ export function startAppShell(root: HTMLElement): ()=>void {
   listen(window,'keydown',(event)=> {
     const key=event as KeyboardEvent;
     if(key.isComposing || key.ctrlKey || key.metaKey || key.altKey || key.key==='Process') return;
+    if(key.key==='Escape' && isLoginModalOpen) {
+      key.preventDefault();
+      isLoginModalOpen=false;
+      loginModalError='';
+      render();
+      return;
+    }
     if(key.key===FOOT_KEYS.menu && !key.repeat) {
       key.preventDefault();
       if(controller.state==='loading') controller.leave();
@@ -308,12 +615,34 @@ export function startAppShell(root: HTMLElement): ()=>void {
     const tokenHash=query.get('token_hash'),type=query.get('type');
     if(tokenHash&&(type==='email'||type==='recovery')){verification={tokenHash,type};screen='verify';}
     if(query.get('auth_error')){accounts.error='auth_cancelled';screen='login';}
+
+    const queryScreen=query.get('screen');
+    const queryAssetId=query.get('assetId');
+    const queryNodeId=query.get('nodeId');
+    if(queryAssetId) {
+      activeAssetId=queryAssetId;
+    }
+    if(queryNodeId) {
+      activeNodeId=queryNodeId;
+    }
+    if(queryScreen) {
+      if(queryScreen.startsWith('admin')) {
+        const u=UserSessionStore.getUser();
+        const role=(u?.role??accounts.profile?.role??'').toUpperCase();
+        if(role==='ADMIN' || import.meta.env.DEV) {
+          screen=queryScreen;
+        }
+      } else {
+        screen=queryScreen;
+      }
+    }
+
     if(view||tokenHash){for(const name of ['account','token_hash','type','auth_error'])query.delete(name);const cleanUrl=new URL(location.href);cleanUrl.search=query.toString();history.replaceState(null,'',cleanUrl.href);}
   }catch{/* A blocked History API does not prevent opening the menu. */}
-  applySettings();render();void accounts.load();
+  applySettings();render();void accounts.load();void editorAccess.load();
   return ()=> {
     if(disposed) return;
-    disposed=true;stopModelSelectors?.();accounts.dispose();verification=null;cleanup.forEach(stop=>stop());controller.leave();app.remove();
+    disposed=true;stopModelSelectors?.();stopAssetManager?.();stopLogicConsole?.();stopLiveOpsDashboard?.();stopAdsManager?.();accounts.dispose();editorAccess.dispose();verification=null;cleanup.forEach(stop=>stop());controller.leave();app.remove();
     if(window.__rdoAppConcept===api) delete window.__rdoAppConcept;
   };
 }

@@ -1,0 +1,62 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { startAppShell } from './AppShell';
+import { EditorAccessController } from './EditorAccessController';
+
+describe('AppShell Login Modal & Universal Placeholders', () => {
+  let root: HTMLElement;
+  let cleanup: (() => void) | undefined;
+
+  beforeEach(() => {
+    root = document.createElement('div');
+    document.body.append(root);
+
+    if (!window.matchMedia) {
+      window.matchMedia = vi.fn().mockImplementation((query) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+    }
+  });
+
+  afterEach(() => {
+    cleanup?.();
+    cleanup = undefined;
+    root.remove();
+    document.body.replaceChildren();
+    EditorAccessController.setShared(null);
+    vi.restoreAllMocks();
+  });
+
+  it('renders universal placeholders in login modal without personal identifiers', async () => {
+    cleanup = startAppShell(root);
+    await new Promise((r) => setTimeout(r, 20));
+
+    // Open login modal
+    const loginTrigger = root.querySelector<HTMLButtonElement>('button[data-action="open-login-modal"]');
+    expect(loginTrigger).not.toBeNull();
+    loginTrigger?.click();
+    await new Promise((r) => setTimeout(r, 20));
+
+    // Verify modal inputs exist
+    const identifierInput = root.querySelector<HTMLInputElement>('#modal-login-identifier');
+    const passwordInput = root.querySelector<HTMLInputElement>('#modal-login-password');
+
+    expect(identifierInput).not.toBeNull();
+    expect(passwordInput).not.toBeNull();
+
+    // Check universal placeholder text
+    expect(identifierInput?.placeholder).toBe('E-Mail-Adresse oder Benutzername');
+    expect(passwordInput?.placeholder).toBe('Passwort');
+
+    // Ensure hardcoded personal hints are not present
+    expect(identifierInput?.placeholder).not.toContain('h4real');
+    expect(identifierInput?.placeholder).not.toContain('h4real82@gmail.com');
+  });
+});

@@ -12,7 +12,7 @@ import {meadowWeight} from './gameplay-terrain.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const live=resolve(root,'data/runtime/valentine/verified-scene');
-const output=resolve(root,'data/reference/minigames/valentine-courses/terrain-support.json');
+const output=resolve(root,'apps/client/src/minigames/valentine-courses/terrain-support.json');
 const inputHashes=new Map();
 const round=value=>Math.round(value*1e4)/1e4;
 const json=async path=>{
@@ -26,7 +26,7 @@ const hashFile=async absolute=>{
 };
 
 const manifest=await json(resolve(live,'rdo_world_manifest.json'));
-const courses=await json('data/reference/minigames/valentine-courses/courses.json');
+const courses=await json('apps/client/src/minigames/valentine-courses/courses.json');
 const boundary=await json('data/reference/valentine/playable-boundary.json');
 const design=await json('data/reference/valentine/level-design.json');
 const registry=await json('data/reference/valentine/buildings/registry.json');

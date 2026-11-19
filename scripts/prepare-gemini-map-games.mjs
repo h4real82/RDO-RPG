@@ -11,9 +11,9 @@ const require=createRequire(resolve(root,'apps/client/package.json'));
 const esbuild=createRequire(require.resolve('vite'))('esbuild');
 const destination=resolve(root,'apps/client/public/minigames/gemini');
 const intake=process.argv[2]||'D:/Projects/RDO-RPG/docs/TEMP/User-Intake/Mini Game';
-const courses=JSON.parse(await readFile(resolve(root,'data/reference/minigames/valentine-courses/courses.json'),'utf8'));
+const courses=JSON.parse(await readFile(resolve(root,'apps/client/src/minigames/valentine-courses/courses.json'),'utf8'));
 await mkdir(destination,{recursive:true});
-const supportBytes=await readFile(resolve(root,'data/reference/minigames/valentine-courses/terrain-support.json'));
+const supportBytes=await readFile(resolve(root,'apps/client/src/minigames/valentine-courses/terrain-support.json'));
 // The numerical support export has no polygon. Ship the same confirmed boundary
 // used by the traced courses so runtime patch clipping never receives undefined.
 await writeFile(resolve(destination,'terrain-support.json'),JSON.stringify({...JSON.parse(supportBytes),mapBoundary:courses.mapBoundary}));
@@ -23,7 +23,7 @@ const terrainParsed=ts.createSourceFile('ValentineRuntime.ts',terrainSource,ts.S
 const terrainFunction=terrainParsed.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='prepareTerrainFourLayerPreview');
 if(!terrainFunction)throw new Error('Canonical Valentine terrain shader missing');
 const terrainImports=terrainParsed.statements.filter(n=>ts.isImportDeclaration(n)&&n.moduleSpecifier.text==='three').map(n=>n.getText(terrainParsed)).join('\n');
-await esbuild.build({entryPoints:[resolve(root,'apps/client/src/game/minigames/imported-map/ValentineMapBridge.ts')],
+await esbuild.build({entryPoints:[resolve(root,'apps/client/src/minigames/imported-map/ValentineMapBridge.ts')],
  outfile:resolve(destination,'valentine-map-bridge.js'),bundle:true,format:'iife',platform:'browser',target:'es2020',minify:true,
  plugins:[{name:'canonical-valentine-terrain',setup(build){
    build.onResolve({filter:/^\.\.\/\.\.\/ValentineRuntime$/},()=>({path:'terrain-preview',namespace:'rdo-terrain'}));
@@ -114,5 +114,5 @@ for(const id of ['kart','golf']){
   adapted:'Project Valentine scene/terrain/collision and user supplied courses',
   limitations:id==='golf'?['Par 4 provisional for all19; authored gameplay baseline, not a user decision']:[]});
 }
-await writeFile(resolve(root,'data/reference/minigames/valentine-courses/runtime-provenance.json'),JSON.stringify({version:1,manifest},null,2)+'\n');
+await writeFile(resolve(root,'apps/client/src/minigames/valentine-courses/runtime-provenance.json'),JSON.stringify({version:1,manifest},null,2)+'\n');
 console.log('Prepared Kart/Golf with shared Valentine scene bridge and traced course data.');

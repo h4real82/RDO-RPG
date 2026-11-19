@@ -146,7 +146,7 @@ export async function prepareDependencies() {
   await writeFile(resolve(vendorRoot, 'dependencies.json'), JSON.stringify({ generatedAt: '2026-10-28',
     note: 'Original CSS and font assets downloaded from source URLs; font bytes embedded to support opaque iframe origins.',
     tailwind: { version: '3.4.17', license: 'MIT', content: Object.values(exportSources),
-      command: 'npx --yes tailwindcss@3.4.17 --input data/reference/minigames/imported/tailwind-input.css --content "D:/Projects/RDO-RPG/docs/TEMP/User-Intake/Mini Game/**/*.html" --output apps/client/public/minigames/gemini/vendor/tailwind.css --minify' }, assets }, null, 2) + '\n');
+      command: 'npx --yes tailwindcss@3.4.17 --input apps/client/src/minigames/imported/tailwind-input.css --content "D:/Projects/RDO-RPG/docs/TEMP/User-Intake/Mini Game/**/*.html" --output apps/client/public/minigames/gemini/vendor/tailwind.css --minify' }, assets }, null, 2) + '\n');
 }
 
 async function prepareImports(ids, manifestPath) {
@@ -172,7 +172,7 @@ async function prepareImports(ids, manifestPath) {
 }
 
 export async function prepareFourImports() {
-  await prepareImports(['archery', 'blackjack', 'boxing', 'duel'], 'data/reference/minigames/imported/four-export-provenance.json');
+  await prepareImports(['archery', 'blackjack', 'boxing', 'duel'], 'apps/client/src/minigames/imported/four-export-provenance.json');
 }
 
 export async function prepareUnoImport({ dependencies = false } = {}) {
@@ -195,14 +195,14 @@ export async function prepareUnoImport({ dependencies = false } = {}) {
     }
     await writeFile(resolve(vendorRoot, 'fonts-uno.css'), css);
     assets.push({ output: 'vendor/fonts-uno.css', sha256: sha256(css), bytes: Buffer.byteLength(css) });
-    await writeFile(resolve(root, 'data/reference/minigames/color-cards/dependencies.json'), JSON.stringify({
+    await writeFile(resolve(root, 'apps/client/src/minigames/color-cards/dependencies.json'), JSON.stringify({
       generatedAt: '2026-10-29', assets,
       three: 'Existing local vendor/three-r128.min.js; unchanged',
       tailwind: { version: '3.4.17', output: 'vendor/tailwind-uno.css',
-        command: 'npx --yes tailwindcss@3.4.17 --input data/reference/minigames/imported/tailwind-input.css --content "D:/Projects/RDO-RPG/docs/TEMP/User-Intake/Mini Game/Valentine UNO/*.html" --output apps/client/public/minigames/gemini/vendor/tailwind-uno.css --minify' }
+        command: 'npx --yes tailwindcss@3.4.17 --input apps/client/src/minigames/imported/tailwind-input.css --content "D:/Projects/RDO-RPG/docs/TEMP/User-Intake/Mini Game/Valentine UNO/*.html" --output apps/client/public/minigames/gemini/vendor/tailwind-uno.css --minify' }
     }, null, 2) + '\n');
   }
-  await prepareImports(['uno'], 'data/reference/minigames/color-cards/import-provenance.json');
+  await prepareImports(['uno'], 'apps/client/src/minigames/color-cards/import-provenance.json');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

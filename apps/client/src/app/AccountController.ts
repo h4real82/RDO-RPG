@@ -1,6 +1,7 @@
 import type { PlayerAccount, AccountCapabilities, AccountState } from '@rdo-rpg/shared';
 import { LocalAccountStore } from '../game/economy/LocalAccountStore';
 import { WalletService } from '../game/economy/WalletService';
+import { UserSessionStore } from './UserSessionStore';
 
 export class AccountController {
   state: AccountState = 'checking';
@@ -58,6 +59,12 @@ export class AccountController {
       this.state = 'authenticated';
       this.isLocal = false;
       WalletService.setActiveProfile(data.profile, true);
+      UserSessionStore.setUser({
+        id: data.profile.id,
+        username: data.profile.displayName,
+        role: (data.profile.role ?? 'user').toUpperCase(),
+        isOwner: Boolean(data.profile.isOwner)
+      });
     } catch (e) {
       if (this.disposed || generation !== this.generation) return;
       const err = e as Error & { status?: number };
@@ -66,6 +73,7 @@ export class AccountController {
         this.state = 'signed-out';
         this.isLocal = false;
         WalletService.setActiveProfile(null, false);
+        UserSessionStore.setUser(null);
       } else if (err.message === 'password_update_required') {
         this.state = 'password-update';
       } else {
@@ -124,7 +132,26 @@ export class AccountController {
     try {
       const data = await this.call(path, body, method);
       if (this.disposed || generation !== this.generation) return null;
-      if (data.profile) {
+      if (data.user) {
+        UserSessionStore.setUser({
+          id: data.user.id,
+          username: data.user.username,
+          role: (data.user.role ?? 'user').toUpperCase(),
+          isOwner: Boolean(data.user.isOwner)
+        });
+      } else if (data.profile) {
+        this.profile = data.profile;
+        this.state = 'authenticated';
+        this.isLocal = false;
+        WalletService.setActiveProfile(data.profile, true);
+        UserSessionStore.setUser({
+          id: data.profile.id,
+          username: data.profile.displayName,
+          role: (data.profile.role ?? 'user').toUpperCase(),
+          isOwner: Boolean(data.profile.isOwner)
+        });
+      }
+      if (data.profile && data.user) {
         this.profile = data.profile;
         this.state = 'authenticated';
         this.isLocal = false;
@@ -138,6 +165,7 @@ export class AccountController {
         this.state = 'signed-out';
         this.isLocal = false;
         WalletService.setActiveProfile(null, false);
+        UserSessionStore.setUser(null);
       }
       return data;
     } catch (e) {

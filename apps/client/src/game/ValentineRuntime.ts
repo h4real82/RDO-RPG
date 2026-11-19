@@ -25,6 +25,9 @@ import { ACESFilmicToneMapping, Box3, Color, DirectionalLight, Group, Hemisphere
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { WorldManifest, WorldPlacement } from '@rdo-rpg/world-contracts';
 import { createPlayableBoundary, VALENTINE_BOUNDARY } from '@rdo-rpg/world-contracts';
+import { exportDraftRevisionToLegacyRoomDraft } from '@rdo-rpg/shared';
+import { PublishedVenueLoader } from './venues/PublishedVenueLoader';
+import { applyRoomDraft } from './dev/RoomDraft';
 
 import { FallbackMenu } from './interaction/FallbackMenu';
 import { InteractionRuntime } from './interaction/InteractionRuntime';
@@ -64,8 +67,8 @@ import { InteriorPresentation } from './interiors/InteriorPresentation';
 import { resolveContextCamera } from './player/ContextCamera';
 import { MovementMode, type TravelMode } from './input/MovementMode';
 import { CanvasPointerGestures } from './input/CanvasPointerGestures';
-import { MinigameHost } from './minigames/MinigameHost';
-import { MINIGAMES } from './minigames/MinigameRegistry';
+import { MinigameHost } from '../minigames/MinigameHost';
+import { MINIGAMES } from '../minigames/MinigameRegistry';
 import type { ContextAction } from './interaction/FallbackMenu';
 import { validateRoadSurface } from './world/RoadRecoverySurface';
 import { DEFAULT_VALENTINE_START_POINT, findValentineStartPoint } from './player/ValentineStartPoints';
@@ -146,55 +149,59 @@ export async function prepareTerrainFourLayerPreview(
         ? 'vec2(uv.x * rdoUvScaleBias.x + rdoUvScaleBias.z, uv.y * rdoUvScaleBias.y + 1.0 - rdoUvScaleBias.y - rdoUvScaleBias.w)'
         : `uv${set - 1}`};`).join('\n');
       pending.push((async () => {
-        const textures = await Promise.all(names.map((name) => loadTexture(sceneAssetUrl(`textures/terrain/${encodeURIComponent(name)}`))));
-        for (const texture of textures) {
-          texture.wrapS = RepeatWrapping;
-          texture.wrapT = RepeatWrapping;
-          texture.flipY = false;
-        }
-        material.vertexColors = false;
-        material.onBeforeCompile = (shader) => {
-          Object.assign(shader.uniforms, {
-            rdoLookup: { value: textures[0] },
-            rdoLayer0: { value: textures[1] },
-            rdoLayer1: { value: textures[2] },
-            rdoLayer2: { value: textures[3] },
-            rdoLayer3: { value: textures[4] },
-            rdoUvScaleBias: { value: new Vector4(...scaleBias as [number, number, number, number]) },
-            rdoGrassLayers:{value:new Vector4(...names.slice(1).map(n=>levelDesign.grassAppearance.sourceTextures.includes(n)?1:0) as [number,number,number,number])},
-            rdoGrassGain:{value:new Vector3(...levelDesign.grassAppearance.linearGain as [number,number,number])},
-            rdoGrassLift:{value:new Vector3(...levelDesign.grassAppearance.linearLift as [number,number,number])},
-            rdoTerrainMinimum:{value:new Vector3(...levelDesign.grassAppearance.minimumTerrainLinear as [number,number,number])},
-          });
-          shader.vertexShader = `uniform vec4 rdoUvScaleBias;\n${uvDeclarations}\n${layerVaryings}\nattribute vec4 ${controlAttribute};\nvarying vec4 vRdoColor1;\nvarying vec2 vRdoUv;\n${shader.vertexShader}`
-            .replace('#include <color_vertex>', `#include <color_vertex>\nvRdoColor1 = ${controlAttribute};\nvRdoUv = uv;\n${layerAssignments}`);
-          shader.fragmentShader = `uniform sampler2D rdoLookup;\nuniform sampler2D rdoLayer0;\nuniform sampler2D rdoLayer1;\nuniform sampler2D rdoLayer2;\nuniform sampler2D rdoLayer3;\nuniform vec4 rdoGrassLayers;\nuniform vec3 rdoGrassGain;\nuniform vec3 rdoGrassLift;\nuniform vec3 rdoTerrainMinimum;\nvec3 rdoAlbedo(sampler2D layer,vec2 uv,float grass){vec3 source=sRGBTransferEOTF(texture2D(layer,uv)).rgb;return mix(source,source*rdoGrassGain+rdoGrassLift,grass);}\n${layerVaryings}\nvarying vec4 vRdoColor1;\nvarying vec2 vRdoUv;\n${shader.fragmentShader}`
-            .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
-              vec3 rdoControl = mix(texture2D(rdoLookup, vRdoUv).rgb, vRdoColor1.rgb, vRdoColor1.a);
-              vec3 rdo01 = mix(rdoAlbedo(rdoLayer0,vRdoLayerUv0,rdoGrassLayers.x),rdoAlbedo(rdoLayer1,vRdoLayerUv1,rdoGrassLayers.y),1.0-rdoControl.r);
-              vec3 rdo23 = mix(rdoAlbedo(rdoLayer2,vRdoLayerUv2,rdoGrassLayers.z),rdoAlbedo(rdoLayer3,vRdoLayerUv3,rdoGrassLayers.w),rdoControl.g);
-              vec4 diffuseColor = vec4(max(mix(rdo01,rdo23,rdoControl.b),rdoTerrainMinimum),opacity);
-            `)
-            // The custom layer mix already supplies albedo. Multiplying the
-            // standard GLTF map again darkens/tints it a second time.
-            .replace('#include <map_fragment>','');
-          if(authoredTerrain){
-            // Own terrain uses two real albedos. Low-frequency variation breaks
-            // repetition without changing imported building/source materials.
-            shader.fragmentShader=`float rdoHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float rdoMacro(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(rdoHash(i),rdoHash(i+vec2(1.0,0.0)),f.x),mix(rdoHash(i+vec2(0.0,1.0)),rdoHash(i+vec2(1.0)),f.x),f.y);}
-${shader.fragmentShader}`
-              .replace(/vec3 rdo01 =[^;]+;/,`vec3 rdoSoil=rdoAlbedo(rdoLayer1,vRdoLayerUv1,0.0)*vec3(1.20,1.14,0.95)+vec3(0.035,0.028,0.017);
-vec3 rdo01=mix(rdoSoil,rdoAlbedo(rdoLayer0,vRdoLayerUv0,1.0),rdoControl.r);`)
-              .replace(/vec3 rdo23 =[^;]+;/,'')
-              .replace('mix(rdo01,rdo23,rdoControl.b)','rdo01*mix(0.94,1.06,rdoMacro(vRdoLayerUv0*0.09))')
-              .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(0.94,0.98,rdoControl.r);');
+        try {
+          const textures = await Promise.all(names.map((name) => loadTexture(sceneAssetUrl(`textures/terrain/${encodeURIComponent(name)}`))));
+          for (const texture of textures) {
+            texture.wrapS = RepeatWrapping;
+            texture.wrapT = RepeatWrapping;
+            texture.flipY = false;
           }
-        };
-        material.customProgramCacheKey = () => `rdo-terrain-four-layer-v7:${authoredTerrain}:${controlAttribute}:${uvSets.join(',')}`;
-        material.userData.rdo_terrain_control_attribute=controlAttribute;
-        material.userData.rdo_terrain_preview_ready = true;
-        material.needsUpdate = true;
+          material.vertexColors = false;
+          material.onBeforeCompile = (shader) => {
+            Object.assign(shader.uniforms, {
+              rdoLookup: { value: textures[0] },
+              rdoLayer0: { value: textures[1] },
+              rdoLayer1: { value: textures[2] },
+              rdoLayer2: { value: textures[3] },
+              rdoLayer3: { value: textures[4] },
+              rdoUvScaleBias: { value: new Vector4(...scaleBias as [number, number, number, number]) },
+              rdoGrassLayers:{value:new Vector4(...names.slice(1).map(n=>levelDesign.grassAppearance.sourceTextures.includes(n)?1:0) as [number,number,number,number])},
+              rdoGrassGain:{value:new Vector3(...levelDesign.grassAppearance.linearGain as [number,number,number])},
+              rdoGrassLift:{value:new Vector3(...levelDesign.grassAppearance.linearLift as [number,number,number])},
+              rdoTerrainMinimum:{value:new Vector3(...levelDesign.grassAppearance.minimumTerrainLinear as [number,number,number])},
+            });
+            shader.vertexShader = `uniform vec4 rdoUvScaleBias;\n${uvDeclarations}\n${layerVaryings}\nattribute vec4 ${controlAttribute};\nvarying vec4 vRdoColor1;\nvarying vec2 vRdoUv;\n${shader.vertexShader}`
+              .replace('#include <color_vertex>', `#include <color_vertex>\nvRdoColor1 = ${controlAttribute};\nvRdoUv = uv;\n${layerAssignments}`);
+            shader.fragmentShader = `uniform sampler2D rdoLookup;\nuniform sampler2D rdoLayer0;\nuniform sampler2D rdoLayer1;\nuniform sampler2D rdoLayer2;\nuniform sampler2D rdoLayer3;\nuniform vec4 rdoGrassLayers;\nuniform vec3 rdoGrassGain;\nuniform vec3 rdoGrassLift;\nuniform vec3 rdoTerrainMinimum;\nvec3 rdoAlbedo(sampler2D layer,vec2 uv,float grass){vec3 source=sRGBTransferEOTF(texture2D(layer,uv)).rgb;return mix(source,source*rdoGrassGain+rdoGrassLift,grass);}\n${layerVaryings}\nvarying vec4 vRdoColor1;\nvarying vec2 vRdoUv;\n${shader.fragmentShader}`
+              .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
+                vec3 rdoControl = mix(texture2D(rdoLookup, vRdoUv).rgb, vRdoColor1.rgb, vRdoColor1.a);
+                vec3 rdo01 = mix(rdoAlbedo(rdoLayer0,vRdoLayerUv0,rdoGrassLayers.x),rdoAlbedo(rdoLayer1,vRdoLayerUv1,rdoGrassLayers.y),1.0-rdoControl.r);
+                vec3 rdo23 = mix(rdoAlbedo(rdoLayer2,vRdoLayerUv2,rdoGrassLayers.z),rdoAlbedo(rdoLayer3,vRdoLayerUv3,rdoGrassLayers.w),rdoControl.g);
+                vec4 diffuseColor = vec4(max(mix(rdo01,rdo23,rdoControl.b),rdoTerrainMinimum),opacity);
+              `)
+              // The custom layer mix already supplies albedo. Multiplying the
+              // standard GLTF map again darkens/tints it a second time.
+              .replace('#include <map_fragment>','');
+            if(authoredTerrain){
+              // Own terrain uses two real albedos. Low-frequency variation breaks
+              // repetition without changing imported building/source materials.
+              shader.fragmentShader=`float rdoHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float rdoMacro(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(rdoHash(i),rdoHash(i+vec2(1.0,0.0)),f.x),mix(rdoHash(i+vec2(0.0,1.0)),rdoHash(i+vec2(1.0)),f.x),f.y);}
+  ${shader.fragmentShader}`
+                .replace(/vec3 rdo01 =[^;]+;/,`vec3 rdoSoil=rdoAlbedo(rdoLayer1,vRdoLayerUv1,0.0)*vec3(1.20,1.14,0.95)+vec3(0.035,0.028,0.017);
+  vec3 rdo01=mix(rdoSoil,rdoAlbedo(rdoLayer0,vRdoLayerUv0,1.0),rdoControl.r);`)
+                .replace(/vec3 rdo23 =[^;]+;/,'')
+                .replace('mix(rdo01,rdo23,rdoControl.b)','rdo01*mix(0.94,1.06,rdoMacro(vRdoLayerUv0*0.09))')
+                .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(0.94,0.98,rdoControl.r);');
+            }
+          };
+          material.customProgramCacheKey = () => `rdo-terrain-four-layer-v7:${authoredTerrain}:${controlAttribute}:${uvSets.join(',')}`;
+          material.userData.rdo_terrain_control_attribute=controlAttribute;
+          material.userData.rdo_terrain_preview_ready = true;
+          material.needsUpdate = true;
+        } catch (error) {
+          console.warn('Terrain texture failed to load, keeping default material:', error);
+        }
       })());
     }
   });
@@ -260,6 +267,7 @@ declare global {
         allowed: boolean; position: { x: number; y: number; z: number }; reason?: string; hit?: { asset: string; mesh: string };
       };
       getRecoveryState(): {result?:RoadRecoveryResult;lastSafe?:RoadTarget;lastBlock?:unknown;recovering:boolean};
+      loadPublishedVenue(buildingId: string, floorId: string): Promise<boolean>;
       getOcclusionState(): ReturnType<OcclusionController['getState']>;
     };
   }
@@ -339,9 +347,51 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   const boundary = createPlayableBoundary(VALENTINE_BOUNDARY.polygon, VALENTINE_BOUNDARY.playerRadiusMetres);
   const traversal = new SourceTraversal(ground, collision, boundary);
   const authoredRooms = new Map(buildings.playable.flatMap(building=>building.floors.map(floor=>[
-    `${building.id}/${floor.id}`,{...createAuthoredRoom(floor.layout),floorY:floor.layout.floorY,key:`${building.id}/${floor.id}`},
+    `${building.id}/${floor.id}`,{...createAuthoredRoom(floor.layout),floorY:floor.layout.floorY,x:floor.layout.x,z:floor.layout.z,key:`${building.id}/${floor.id}`},
   ] as const)));
   const cinemaSurface=authoredRooms.get('val-07-magiclantern-ext/ground')?.interior.getObjectByName('woven-projection-cloth');
+
+  const applyPublishedOverride = async (buildingId: string, floorId: string): Promise<boolean> => {
+    let targetId = `valentine:${buildingId}:${floorId}`;
+    if (buildingId === 'hotel' && floorId === 'upper') targetId = 'valentine:hotel:upper';
+    else if ((buildingId === 'saloon' || buildingId === 'smithfields-saloon') && floorId === 'ground') targetId = 'valentine:saloon:ground';
+    else if (buildingId === 'hotel' && floorId === 'veranda') targetId = 'valentine:hotel:veranda';
+
+    const rev = await PublishedVenueLoader.loadPublishedRevision(targetId);
+    if (!rev) return false;
+
+    const building = buildings.byId.get(buildingId);
+    if (!building) return false;
+
+    try {
+      const legacy = exportDraftRevisionToLegacyRoomDraft(rev);
+      const updatedBuilding = applyRoomDraft(building, legacy as any);
+      const updatedFloor = updatedBuilding.floors.find(f => f.id === floorId);
+      if (!updatedFloor) return false;
+
+      const key: `${string}/${string}` = `${buildingId}/${floorId}`;
+      const existing = authoredRooms.get(key);
+      if (existing) {
+        existing.interior.removeFromParent();
+        existing.support.removeFromParent();
+        existing.dispose();
+
+        const replacement = {
+          ...createAuthoredRoom(updatedFloor.layout),
+          floorY: updatedFloor.layout.floorY,
+          x: updatedFloor.layout.x,
+          z: updatedFloor.layout.z,
+          key,
+        };
+        authoredRooms.set(key, replacement);
+        scene.add(replacement.support, replacement.interior);
+        return true;
+      }
+    } catch {
+      // Keep static authored room on mismatch
+    }
+    return false;
+  };
   const roomsForPlacement=(id:string)=>{
     const building=buildings.byPlacement.get(id);
     // Supporting shell/detail aliases share collision ownership but must not
@@ -360,6 +410,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   let player: PlayerController | undefined;
   let blockedReason: 'terrain' | 'obstacle' | 'boundary' | undefined;
   let disposed=false,recovering=false;
+  let lastIndoorKey: string | undefined;
   let recoveryResult:RoadRecoveryResult|undefined;
   let lastBlock: {reason?:string;from:{x:number;y:number;z:number};attempt:{x:number;y:number;z:number};hit?:{asset:string;mesh:string}}|undefined;
   const canOccupy = (position: { x: number; y: number; z: number }): boolean => {
@@ -397,7 +448,17 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   const world = new WorldChunkManager(manifest, async (placement: WorldPlacement) => {
     if (options.signal?.aborted) return {dispose() {}};
     if (!isRenderablePlacement(placement)) return { dispose() {} };
-    const lease = await assets.acquire(placement.asset);
+    let lease;
+    try {
+      lease = await assets.acquire(placement.asset);
+    } catch (error) {
+      const isCritical = placement.layer === 'terrain';
+      if (isCritical) {
+        throw error;
+      }
+      console.warn(`Non-critical prop failed to load (${placement.id}: ${placement.asset}):`, error);
+      return { dispose() {} };
+    }
     if (options.signal?.aborted) {lease.dispose();return {dispose() {}};}
     const instance = lease.instance;
     prepareSourceRaycasts(instance);
@@ -1149,6 +1210,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       });
       return transforms;
     },
+    loadPublishedVenue: applyPublishedOverride,
     getState: () => ({ frame: frameCount, player: { ...player.position }, cameraType: cameraController.activeCamera.type,context:{mode:spatial.current.mode,buildingId:spatial.current.building?.id,floorId:spatial.current.floor?.id},travelMode,speed:player.speedPerSecond,visibleSources:occluders.filter(g=>g.visible).length,
       cameraPosition:{...cameraController.activeCamera.position},moveTarget:movePath.target,
       viewHeight: (cameraController.camera.top - cameraController.camera.bottom) / cameraController.camera.zoom }),
@@ -1439,6 +1501,15 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       skyLight.intensity+=((inside?2.3:daylight.hemisphereIntensity)-skyLight.intensity)*lightingBlend;
       renderer.toneMappingExposure+=((inside?1.5:daylight.exposure)-renderer.toneMappingExposure)*lightingBlend;
       venues.setBuilding(spatial.current.mode==='indoor'?spatial.current.building?.id:undefined);
+      if (spatial.current.mode === 'indoor' && spatial.current.building && spatial.current.floor) {
+        const indoorKey = `${spatial.current.building.id}/${spatial.current.floor.id}`;
+        if (indoorKey !== lastIndoorKey) {
+          lastIndoorKey = indoorKey;
+          void applyPublishedOverride(spatial.current.building.id, spatial.current.floor.id);
+        }
+      } else {
+        lastIndoorKey = undefined;
+      }
       const systemPaused = Boolean(options.isInputCaptured?.());
       venues.setSystemPaused(systemPaused);
       hotelAtm?.tick(delta, inside && spatial.current.building?.id === 'hotel' && spatial.current.floor?.id === 'ground',

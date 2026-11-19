@@ -7,17 +7,22 @@ const contentTypes: Readonly<Record<string, string>> = {
   '.glb': 'model/gltf-binary',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
   '.css': 'text/css',
   '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
   '.txt': 'text/plain',
   '.mp4': 'video/mp4',
 };
 
 /** Serve read-only assets from an explicit runtime directory or a single file within it. */
 export function createLocalRuntimeMiddleware(directory: string, relativeFile?: string) {
-  return (request: IncomingMessage, response: ServerResponse): void => {
+  return (request: IncomingMessage, response: ServerResponse, next?: () => void): void => {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
+      if (next) return next();
       response.statusCode = 405;
       response.setHeader('Allow', 'GET, HEAD');
       response.end();
@@ -28,12 +33,14 @@ export function createLocalRuntimeMiddleware(directory: string, relativeFile?: s
     try {
       pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
     } catch {
+      if (next) return next();
       response.statusCode = 400;
       response.end();
       return;
     }
     const fileOnly = relativeFile !== undefined;
     if (fileOnly ? pathname !== '/' : pathname === '/') {
+      if (next) return next();
       response.statusCode = 404;
       response.end();
       return;
@@ -56,6 +63,7 @@ export function createLocalRuntimeMiddleware(directory: string, relativeFile?: s
       const info = statSync(file);
       const type = contentTypes[extname(file).toLowerCase()];
       if (!info.isFile() || !type) {
+        if (next) return next();
         response.statusCode = 404;
         response.end();
         return;
@@ -79,6 +87,7 @@ export function createLocalRuntimeMiddleware(directory: string, relativeFile?: s
       response.on('close', () => stream.destroy());
       stream.pipe(response);
     } catch {
+      if (next) return next();
       response.statusCode = 404;
       response.end();
     }

@@ -4,6 +4,7 @@ export interface Db {query(text:string,values?:unknown[]):Promise<QueryResult>}
 export interface Database extends Db {transaction<T>(run:(db:Db)=>Promise<T>):Promise<T>}
 export interface AccountProfile {
  id:string; displayName:string; characterId:string; coins:string;
+ role?:'user'|'admin'|'gamemaster'; isOwner?:boolean; isBanned?:boolean; isMuted?:boolean;
  inventory:{id:string;itemId:string;quantity:number;slot:number}[];
  discord:{id:string;name:string;avatar:string|null}|null;
 }
@@ -26,12 +27,15 @@ export class AccountStore {
  }
  async profile(accountId:string):Promise<AccountProfile>{
   const p=(await this.db.query(`select p.account_id,p.display_name,p.discord_id,p.discord_name,p.discord_avatar,
+    coalesce(p.role,'user') as role, coalesce(p.is_owner,false) as is_owner,
+    coalesce(p.is_banned,false) as is_banned, coalesce(p.is_muted,false) as is_muted,
     c.id as character_id,w.balance::text from public.player_profiles p
     join public.characters c on c.account_id=p.account_id join public.coin_accounts w on w.account_id=p.account_id
     where p.account_id=$1`,[accountId])).rows[0];
   if(!p)throw new AccountError('profile_unavailable',503);
   const items=(await this.db.query('select id,item_id,quantity,slot_index from public.inventory_items where character_id=$1 order by slot_index,id',[p.character_id])).rows;
   return {id:p.account_id,displayName:p.display_name,characterId:p.character_id,coins:p.balance,
+   role:p.role,isOwner:Boolean(p.is_owner),isBanned:Boolean(p.is_banned),isMuted:Boolean(p.is_muted),
    inventory:items.map(i=>({id:i.id,itemId:i.item_id,quantity:i.quantity,slot:i.slot_index})),
    discord:p.discord_id?{id:p.discord_id,name:p.discord_name??p.display_name,avatar:p.discord_avatar}:null};
  }
@@ -101,5 +105,27 @@ export class AccountStore {
   const r=await this.db.query(`update public.gameplay_leases set checkpoint=$4::jsonb,expires_at=now()+interval '30 seconds'
    where account_id=$1 and session_id=$2 and fence=$3 and expires_at>now() returning account_id`,[id,session,fence,JSON.stringify(point)]);
   if(!r.rows.length)throw new AccountError('lease_expired');
+ }
+ async findCredentials(identifier: string) {
+  const norm = identifier.trim().toLowerCase();
+  const res = await this.db.query(
+   `select c.account_id, c.password_hash, c.email, p.display_name,
+           coalesce(p.role, 'user') as role, coalesce(p.is_owner, false) as is_owner
+    from public.user_credentials c
+    join public.player_profiles p on p.account_id = c.account_id
+    left join public.characters ch on ch.account_id = c.account_id
+    where c.email_normalized = $1
+       or lower(p.display_name) = $1
+       or lower(coalesce(ch.username, '')) = $1
+    limit 1`,
+   [norm]
+  );
+  return res.rows[0] ?? null;
+ }
+ async updatePassword(accountId: string, passwordHash: string) {
+  await this.db.query(
+   `update public.user_credentials set password_hash = $1, updated_at = now() where account_id = $2`,
+   [passwordHash, accountId]
+  );
  }
 }

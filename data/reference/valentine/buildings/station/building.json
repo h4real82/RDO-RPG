@@ -75,6 +75,24 @@
       },
       "radius": 2.2,
       "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "station-planning-board",
+      "kind": "station_planning_board",
+      "label": "Stadtplanungstafel",
+      "floorId": "ground",
+      "position": {
+        "x": -175.5,
+        "y": 112.95,
+        "z": -635.0
+      },
+      "interactionPosition": {
+        "x": -175.5,
+        "y": 112.95,
+        "z": -633.8
+      },
+      "radius": 2.2,
+      "anchorStatus": "authored-gameplay"
     }
   ]
 }

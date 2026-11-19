@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "schwimmen",
+  "name": "Schnautz / Schwimmen 31",
+  "implementationStatus": "local-prototype",
+  "rulesVersion": "valentine-schwimmen-v2",
+  "implementedModes": [
+    "local-practice"
+  ],
+  "plannedModes": [
+    "private-session"
+  ],
+  "runtimeRegistryWired": true,
+  "variants": [
+    {
+      "id": "schnautz-31",
+      "file": "variants/schnautz-31.json"
+    }
+  ],
+  "worldPlacement": "bound through building/floor/action IDs; no embedded world coordinates",
+  "lifecycleContract": [
+    "available",
+    "joining",
+    "active",
+    "leaving",
+    "closed",
+    "error"
+  ],
+  "notes": "Complete local practice match against two AI guests, real exchanges/market/knocking/last turns/lives. Explicit retained house scoring: trips30.5, three aces33. No wallet or online authority.",
+  "runtimeModule": "apps/client/src/minigames/schwimmen/definition.ts"
+}

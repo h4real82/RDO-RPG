@@ -1,5 +1,5 @@
-import { MINIGAMES } from './game/minigames/MinigameRegistry';
-import { MinigameHost } from './game/minigames/MinigameHost';
+import { MINIGAMES } from './minigames/MinigameRegistry';
+import { MinigameHost } from './minigames/MinigameHost';
 
 export type ValentineMinigameId =
   | 'archery'

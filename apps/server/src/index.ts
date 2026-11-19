@@ -9,11 +9,37 @@ import { PrivateSessionRoom } from './rooms/PrivateSessionRoom';
 import { HorseRaceRoom } from './rooms/HorseRaceRoom';
 import { config } from './config';
 import { accountRuntime } from './accounts/AccountRuntime';
+import { createAdminRouter } from './admin/AdminHttp';
+import { seedInitialOwner, INITIAL_OWNER_CONFIG } from './accounts/InitialOwnerSeed';
+import { EditorStore } from './editor/EditorStore';
+import { createEditorRouter } from './editor/EditorHttp';
+
+// Defensive process event handlers to prevent unhandled errors from terminating dev server
+process.on('unhandledRejection', (reason) => {
+  console.error('[RDO-RPG Server] Unhandled Promise Rejection:', reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('[RDO-RPG Server] Uncaught Exception:', err);
+});
 
 const app = express();
-app.use(express.json({limit:'16kb'}));
-const accounts=accountRuntime();
-app.use('/api',accounts.router);
+app.use(cors({ origin: true, credentials: true }));
+app.use(express.json({ limit: '16kb' }));
+
+const accounts = accountRuntime();
+app.use('/api', accounts.router);
+if (accounts.store) {
+  app.use('/api/admin', createAdminRouter({ accountStore: accounts.store }));
+}
+if (accounts.db) {
+  const editorStore = new EditorStore(accounts.db);
+  app.use('/api/editor', createEditorRouter({
+    store: editorStore,
+    requireSession: accounts.requireSession,
+    origin: process.env.PUBLIC_ORIGIN ?? 'http://127.0.0.1:4180',
+    config,
+  }));
+}
 
 // Health check endpoint
 app.get('/health', (req: Request, res: Response) => {
@@ -29,7 +55,7 @@ app.post('/api/token', async (req: Request, res: Response) => {
     }
 
     if (!config.discordClientId || !config.discordClientSecret) {
-      return res.status(503).json({error:'Discord authentication is not configured'});
+      return res.status(503).json({ error: 'Discord authentication is not configured' });
     }
 
     const response = await fetch('https://discord.com/api/oauth2/token', {
@@ -55,6 +81,14 @@ app.post('/api/token', async (req: Request, res: Response) => {
 
 const server = http.createServer(app);
 
+server.on('error', (err: any) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`[RDO-RPG Server] Port ${config.port} is already in use. Please free port ${config.port} or terminate the conflicting process.`);
+  } else {
+    console.error('[RDO-RPG Server] Server listener error:', err);
+  }
+});
+
 // Colyseus Game Server Setup
 const gameServer = new Server({
   transport: new WebSocketTransport({
@@ -72,4 +106,18 @@ gameServer.define('horse_race', HorseRaceRoom);
 server.listen(config.port, () => {
   console.log(`[RDO-RPG Server] Listening on http://localhost:${config.port}`);
   console.log(`[Colyseus] Room 'world_room' registered and ready.`);
+
+  if (accounts.store) {
+    seedInitialOwner(accounts.store.db)
+      .then((res) => {
+        if (res.seeded) {
+          console.log(`[RDO-RPG Server] Initial owner account seeded: ${INITIAL_OWNER_CONFIG.email} (${res.accountId})`);
+        } else {
+          console.log(`[RDO-RPG Server] Initial owner verified: ${INITIAL_OWNER_CONFIG.email}`);
+        }
+      })
+      .catch((err) => {
+        console.error('[RDO-RPG Server] Failed to seed initial owner:', err);
+      });
+  }
 });

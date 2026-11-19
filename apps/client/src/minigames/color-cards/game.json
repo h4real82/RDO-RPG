@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "color-cards",
+  "name": "Western UNO",
+  "implementationStatus": "imported-local-practice",
+  "rulesVersion": "valentine-color-cards-v1",
+  "implementedModes": [
+    "local-practice"
+  ],
+  "plannedModes": [
+    "private-session"
+  ],
+  "runtimeRegistryWired": true,
+  "variants": [
+    {
+      "id": "western-uno",
+      "file": "variants/western-uno.json"
+    }
+  ],
+  "worldPlacement": "bound through building/floor/action IDs; no embedded world coordinates",
+  "lifecycleContract": [
+    "available",
+    "joining",
+    "active",
+    "leaving",
+    "closed",
+    "error"
+  ],
+  "notes": "User-supplied Valentine UNO 3D export: one human against three local bots. Rules, visuals and controls retained from the export; see import-provenance.json. No project wallet or multiplayer authority. Existing rulesVersion identifies the project contract, not full parity with imported rules.",
+  "runtimeModule": "apps/client/src/minigames/color-cards/definition.ts"
+}

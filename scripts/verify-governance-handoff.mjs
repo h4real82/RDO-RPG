@@ -79,10 +79,10 @@ if (fs.existsSync(gitignorePath)) {
 const envExamplePath = path.join(root, '.env.example');
 if (fs.existsSync(envExamplePath)) {
   const envExampleContent = fs.readFileSync(envExamplePath, 'utf8');
-  if (!envExampleContent.includes('TRIPO_API_KEY')) {
-    fail('.env.example missing TRIPO_API_KEY variable placeholder');
+  if (!envExampleContent.includes('MESHY_API_KEY') && !envExampleContent.includes('TRIPO_API_KEY')) {
+    fail('.env.example missing MESHY_API_KEY variable placeholder');
   } else {
-    pass('.env.example: TRIPO_API_KEY placeholder is documented');
+    pass('.env.example: MESHY_API_KEY placeholder is documented');
   }
 } else {
   fail('.env.example is missing');

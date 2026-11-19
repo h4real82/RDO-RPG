@@ -43,6 +43,7 @@ caddy_config/
 # RDO-RPG restart: generated local-only artifacts
 /data/raw/
 /data/runtime/
+data/runtime/pgdata/
 data/runtime/**/cache/
 data/runtime/**/reference-renders/
 data/runtime/**/test-artifacts/

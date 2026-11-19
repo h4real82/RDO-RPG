@@ -1,6 +1,9 @@
+import type { UserRole } from './admin.js';
+
 /** Public owner-only API shape. Never put provider secrets in these DTOs. */
 export interface PlayerAccount {
  id:string;displayName:string;characterId:string;coins:string;
+ role?:UserRole;isOwner?:boolean;isBanned?:boolean;isMuted?:boolean;
  inventory:{id:string;itemId:string;quantity:number;slot:number}[];
  discord:{id:string;name:string;avatar:string|null}|null;
 }

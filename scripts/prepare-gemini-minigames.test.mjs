@@ -7,8 +7,8 @@ import { guardScriptEvents, safetyBootstrap, sha256, transformImportedHtml } fro
 
 test('source bytes remain intact and runtime copies are exactly reproducible', async () => {
   const manifests = await Promise.all([
-    '../data/reference/minigames/imported/four-export-provenance.json',
-    '../data/reference/minigames/color-cards/import-provenance.json'
+    '../apps/client/src/minigames/imported/four-export-provenance.json',
+    '../apps/client/src/minigames/color-cards/import-provenance.json'
   ].map(async path => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'))));
   assert.equal(manifests[0].games.length, 4);
   assert.equal(manifests[1].games.length, 1);

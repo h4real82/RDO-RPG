@@ -21,7 +21,8 @@
     "dev": "tsc --watch"
   },
   "dependencies": {
-    "@colyseus/schema": "^2.0.35"
+    "@colyseus/schema": "^2.0.35",
+    "@rdo-rpg/world-contracts": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.4.5"

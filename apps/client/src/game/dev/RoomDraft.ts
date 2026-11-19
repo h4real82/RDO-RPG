@@ -1,20 +1,37 @@
+import type { FloorClassification, MaterialAssignment, FunctionDefinition, InteractionDefinition } from '@rdo-rpg/world-contracts';
 import type { BuildingDefinition, Position, RoomLayout } from '../buildings/BuildingTypes';
 import { containsRoomPoint, toWorld } from '../buildings/RoomTransform';
 import { createAuthoredRoom } from '../world/AuthoredBank';
 import { hotelBedMarks } from '../venues/HotelScene';
 import { VisibleMeshCollision } from '../world/VisibleMeshCollision';
+import { getDefaultFloorClassification, getDefaultRoomIdForFixture } from './EditorRooms';
+import { getCatalogItemById, createFixtureFromCatalog } from './EditorAssetCatalog';
 
 export type RoomFixture = NonNullable<RoomLayout['fixtures']>[number];
-type Change = { id: string; source: string; position: Position; yaw: number; size: Position } | { id: string; remove: true };
+
+export type Change =
+  | { id: string; source: string; position: Position; yaw: number; size: Position; roomId?: string; catalogId?: string; interactionZone?: { type?: string; radius?: number; yaw?: number; enabled?: boolean } }
+  | { id: string; remove: true }
+  | { id: string; roomId: string | undefined }
+  | { id: string; catalogId: string }
+  | { id: string; interactionZone: { type?: string; radius?: number; yaw?: number; enabled?: boolean } };
+
 export interface RoomDraft {
   schemaVersion: 1;
   buildingId: string;
   floorId: string;
+  exteriorAreaId?: string;
   baseRevision: string;
   changes: Change[];
+  floorClassification?: FloorClassification;
+  materialAssignments?: Record<string, MaterialAssignment>;
+  functions?: FunctionDefinition[];
+  interactions?: InteractionDefinition[];
+  wallSegments?: Array<{ id: string; start: [number, number]; end: [number, number]; height?: number; thickness?: number }>;
 }
 
 const actionByFixture: Record<string, string> = {
+  'deluxe-bed': 'hotel-bed-use',
   'deluxe-wardrobe': 'hotel-wardrobe-open',
   'deluxe-nightstand': 'hotel-nightstand-search',
   'room-dresser': 'hotel-tv-toggle',
@@ -23,17 +40,47 @@ const actionByFixture: Record<string, string> = {
   'hotel-upper-picture': 'hotel-bedroom-picture-view',
   'hotel-upper-lounge-picture': 'hotel-lounge-picture-view'
 };
+
 const dependentFixture: Record<string, string> = {
   'deluxe-nightstand': 'deluxe-bedside-lamp',
   'room-dresser': 'hotel-lounge-tv'
 };
-const movableKinds = new Set(['rug', 'chair', 'plain-table', 'armchair', 'dresser', 'wardrobe', 'picture', 'hotel-mirror', 'hotel-six-sofa']);
-const repeatableKinds = new Set(['rug', 'chair', 'plain-table', 'armchair', 'dresser', 'wardrobe']);
+
+const movableKinds = new Set([
+  'rug', 'chair', 'plain-table', 'table', 'armchair', 'dresser', 'wardrobe', 'picture', 'hotel-mirror', 'hotel-six-sofa',
+  // Betten & Schlafmöbel
+  'bed', 'bed-deluxe', 'cot-bed', 'wooden-bed', 'double-bed', 'settler-bed', 'exam-cot',
+  // Sanitär & Hotel
+  'washstand', 'whirlpool', 'hotel-whirlpool', 'hotel-toilet', 'toilet', 'hotel-lamp', 'hotel-tv', 'hotel-coffee-table',
+  'hotel-hearth', 'hotel-trophy-elk', 'hotel-trophy-outlaw', 'hotel-trophy-tiger', 'hotel-trophy-unicorn', 'hotel-lion-hide',
+  // Tische, Bänke & Sitzmöbel
+  'sofa', 'hotel-upper-sofa', 'hotel_sofa', 'hotel_upper_sofa', 'bench', 'folding-chair', 'table-poker', 'table-blackjack', 'table-maexchen', 'table-uno',
+  // Asset-Katalog & Deko
+  'rug-runner', 'rug-oval', 'rug-rect', 'window-frame', 'trophy-stag', 'dried-herbs', 'piano', 'goods-shelf', 'medicine-cabinet', 'desk', 'stove', 'fireplace',
+  // Außenobjekte Meilenstein M2
+  'barrel', 'feed-barrel', 'bench', 'railing', 'exterior-stair', 'streetlamp', 'hitching-post', 'crate-stack', 'trough'
+]);
+
+const repeatableKinds = new Set([
+  'rug', 'chair', 'plain-table', 'table', 'armchair', 'dresser', 'wardrobe',
+  // Betten & Schlafmöbel
+  'bed', 'bed-deluxe', 'cot-bed', 'wooden-bed', 'double-bed', 'settler-bed', 'exam-cot',
+  // Sanitär & Hotel
+  'washstand', 'whirlpool', 'hotel-whirlpool', 'hotel-toilet', 'toilet', 'hotel-lamp', 'hotel-coffee-table',
+  // Tische, Bänke & Sitzmöbel
+  'sofa', 'bench', 'folding-chair', 'table-poker', 'table-blackjack', 'table-maexchen', 'table-uno',
+  // Asset-Katalog & Deko
+  'rug-runner', 'rug-oval', 'rug-rect', 'window-frame', 'trophy-stag', 'dried-herbs', 'goods-shelf',
+  // Außenobjekte Meilenstein M2
+  'barrel', 'feed-barrel', 'bench', 'railing', 'exterior-stair', 'streetlamp', 'hitching-post', 'crate-stack', 'trough'
+]);
+
 export const canMoveFixture = (fixture: RoomFixture) => movableKinds.has(fixture.kind ?? '');
 export const canCopyFixture = (fixture: RoomFixture) => repeatableKinds.has(fixture.kind ?? '');
 export const canRemoveFixture = (fixture: RoomFixture) => canMoveFixture(fixture) && !Object.hasOwn(actionByFixture, fixture.id);
 export const canRotateFixture = (fixture: RoomFixture) => canMoveFixture(fixture)
-  && !fixture.wallMounted && fixture.kind !== 'hotel-mirror' && fixture.kind !== 'hotel-six-sofa';
+  && !fixture.wallMounted && fixture.kind !== 'hotel-mirror' && fixture.kind !== 'hotel-six-sofa'
+  && fixture.kind !== 'window-frame' && fixture.kind !== 'trophy-stag' && fixture.kind !== 'dried-herbs';
 export const canResizeFixture = (fixture: RoomFixture) => canMoveFixture(fixture) && fixture.kind !== 'hotel-six-sofa';
 
 const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
@@ -44,12 +91,25 @@ const revision = (value: unknown) => {
 };
 
 export function draftFor(building: BuildingDefinition, floorId: string): RoomDraft {
-  const floor = building.floors.find(floor => floor.id === floorId);
+  const floor = building.floors.find(f => f.id === floorId);
   if (!floor) throw new Error('Stockwerk fehlt.');
+
+  // Ergänze vorhandene Fixtures um Default-RoomId falls nicht gesetzt
+  if (floor.layout.fixtures) {
+    for (const fixture of floor.layout.fixtures) {
+      if (!fixture.roomId) {
+        fixture.roomId = getDefaultRoomIdForFixture(fixture.id, building.id, floorId);
+      }
+    }
+  }
+
   return {
-    schemaVersion: 1, buildingId: building.id, floorId,
+    schemaVersion: 1,
+    buildingId: building.id,
+    floorId,
     baseRevision: revision([floor.layout, building.actions.filter(action => action.floorId === floorId)]),
-    changes: []
+    changes: [],
+    floorClassification: getDefaultFloorClassification(building.id, floorId)
   };
 }
 
@@ -80,54 +140,111 @@ export function applyRoomDraft(building: BuildingDefinition, draft: RoomDraft): 
     || draft.baseRevision !== identity.baseRevision || !Array.isArray(draft.changes) || draft.changes.length > 60) {
     throw new Error('Der Entwurf passt zu keinem aktuellen Hotelstockwerk.');
   }
-  const floor = building.floors.find(floor => floor.id === draft.floorId)!;
-  const fixtures = new Map(floor.layout.fixtures?.map(fixture => [fixture.id, fixture]));
+  const floor = building.floors.find(f => f.id === draft.floorId)!;
+  const fixtures = new Map(floor.layout.fixtures?.map(fixture => [fixture.id, { ...fixture }]));
   const original = new Map(fixtures), changedIds = new Set<string>();
   let actions = building.actions;
   for (const change of draft.changes) {
     if (!change || typeof change.id !== 'string' || changedIds.has(change.id)) throw new Error('Objektkennung im Entwurf ungültig.');
     changedIds.add(change.id);
     const existing = original.get(change.id);
+
     if ('remove' in change) {
       if (change.remove !== true || !existing || !canRemoveFixture(existing)) throw new Error('Dieses Objekt kann nicht entfernt werden.');
       fixtures.delete(change.id);
       continue;
     }
-    const source = original.get(change.source);
-    const position = change.position, size = change.size;
-    if (!source || !canMoveFixture(source) || (existing ? existing !== source : !canCopyFixture(source) || !/^entwurf-[a-f0-9-]{36}$/.test(change.id))
-      || !position || !size || ![position.x, position.y, position.z, size.x, size.y, size.z, change.yaw].every(Number.isFinite)
-      || [size.x, size.y, size.z].some(value => value < .02 || value > 12)
-      || Math.abs(position.y - source.position.y) > 1.6
-      || !canRotateFixture(source) && change.yaw !== (source.yaw ?? 0)
-      || !canResizeFixture(source) && !same(source.size, size)) {
-      throw new Error('Der Entwurf enthält eine ungültige Änderung für ' + change.id + '.');
-    }
-    const fixture = { ...source, id: change.id, position: { x: position.x, y: position.y, z: position.z },
-      size: { x: size.x, y: size.y, z: size.z }, yaw: change.yaw };
-    fixtures.set(fixture.id, fixture);
-    const dependent = existing && original.get(dependentFixture[existing.id]);
-    if (dependent) {
-      const anchor = { ...dependent.position, y: dependent.position.y + fixture.size.y - existing.size.y };
-      fixtures.set(dependent.id, {
-        ...dependent, position: shiftAnchor(anchor, existing, fixture),
-        yaw: (dependent.yaw ?? 0) + fixture.yaw - (existing.yaw ?? 0)
-      });
-    }
-    const actionId = existing && actionByFixture[existing.id];
-    if (actionId) actions = actions.map(action => action.id === actionId ? {
-      ...action,
-      position: action.position && shiftAnchor(action.position, existing, fixture),
-      interactionPosition: action.interactionPosition && {
-        ...shiftAnchor(action.interactionPosition, existing, fixture), y: action.interactionPosition.y
+
+    // Nur Raumzuweisung ändern
+    if ('roomId' in change && !('source' in change)) {
+      const fixture = fixtures.get(change.id);
+      if (fixture) {
+        fixture.roomId = change.roomId;
       }
-    } : action);
+      continue;
+    }
+
+    // Nur Catalog-Id ändern
+    if ('catalogId' in change && !('source' in change)) {
+      const fixture = fixtures.get(change.id);
+      if (fixture) {
+        fixture.catalogId = change.catalogId;
+      }
+      continue;
+    }
+
+    if ('source' in change) {
+      let source = original.get(change.source);
+      if (!source && (change.catalogId || change.source.startsWith('catalog:'))) {
+        const item = getCatalogItemById(change.catalogId ?? change.source);
+        if (item) {
+          source = createFixtureFromCatalog(item, change.position, change.yaw ?? 0);
+          source.id = change.id;
+        }
+      }
+      const position = change.position, size = change.size;
+      if (!source || !canMoveFixture(source) || (existing ? existing !== source : !canCopyFixture(source) || !/^entwurf-(?:catalog-|outdoor-)?[a-f0-9-]{8,}$/i.test(change.id))
+        || !position || !size || ![position.x, position.y, position.z, size.x, size.y, size.z, change.yaw].every(Number.isFinite)
+        || [size.x, size.y, size.z].some(value => value < .02 || value > 12)
+        || Math.abs(position.y - source.position.y) > 1.6
+        || !canRotateFixture(source) && change.yaw !== (source.yaw ?? 0)
+        || !canResizeFixture(source) && !same(source.size, size)) {
+        throw new Error('Der Entwurf enthält eine ungültige Änderung für ' + change.id + '.');
+      }
+      const fixture: RoomFixture = {
+        ...source,
+        id: change.id,
+        position: { x: position.x, y: position.y, z: position.z },
+        size: { x: size.x, y: size.y, z: size.z },
+        yaw: change.yaw,
+        roomId: change.roomId ?? existing?.roomId ?? source.roomId,
+        catalogId: change.catalogId ?? existing?.catalogId ?? source.catalogId,
+        interactionZone: ('interactionZone' in change && change.interactionZone) ? change.interactionZone : existing?.interactionZone ?? source.interactionZone,
+      };
+      fixtures.set(fixture.id, fixture);
+      const dependent = existing && original.get(dependentFixture[existing.id]);
+      if (dependent) {
+        const anchor = { ...dependent.position, y: dependent.position.y + fixture.size.y - existing.size.y };
+        fixtures.set(dependent.id, {
+          ...dependent, position: shiftAnchor(anchor, existing, fixture),
+          yaw: (dependent.yaw ?? 0) + (fixture.yaw ?? 0) - (existing.yaw ?? 0)
+        });
+      }
+      const actionId = existing && actionByFixture[existing.id];
+      if (actionId) actions = actions.map(action => action.id === actionId ? {
+        ...action,
+        position: action.position && shiftAnchor(action.position, existing, fixture),
+        interactionPosition: action.interactionPosition && {
+          ...shiftAnchor(action.interactionPosition, existing, fixture), y: action.interactionPosition.y
+        }
+      } : action);
+    }
   }
+
+  // Wende Material-Zuweisungen und Wandsegmente auf das Layout an
+  let layout = { ...floor.layout, fixtures: [...fixtures.values()] };
+  if (draft.wallSegments) {
+    layout.wallSegments = draft.wallSegments;
+  }
+  if (draft.materialAssignments) {
+    const appearance = { ...(layout.appearance ?? {}) };
+    const textures = { ...(appearance.textures ?? {}) };
+    for (const [key, assignment] of Object.entries(draft.materialAssignments)) {
+      textures[key] = {
+        url: assignment.materialId.startsWith('/') ? assignment.materialId : `/textures/interiors/${assignment.materialId}.png`,
+        repeat: assignment.repeat,
+        offset: assignment.offset,
+        gain: assignment.gain
+      };
+    }
+    appearance.textures = textures;
+    layout.appearance = appearance;
+  }
+
   return {
-    ...building, actions,
-    floors: building.floors.map(item => item === floor ? {
-      ...item, layout: { ...item.layout, fixtures: [...fixtures.values()] }
-    } : item)
+    ...building,
+    actions,
+    floors: building.floors.map(item => item === floor ? { ...item, layout } : item)
   };
 }
 
@@ -196,4 +313,3 @@ export function roomDraftProblems(original: BuildingDefinition, building: Buildi
   }
   return [...problems];
 }
-

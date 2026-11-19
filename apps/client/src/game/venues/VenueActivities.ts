@@ -150,6 +150,7 @@ export class VenueActivities {
       kind === 'station' ||
       kind === 'station_master' ||
       kind === 'station_info' ||
+      kind === 'station_planning_board' ||
       kind === 'artwork' ||
       kind === 'picture' ||
       kind === 'sit' ||
@@ -271,7 +272,7 @@ export class VenueActivities {
         this.dialog = this.artwork.open(this.parent, artworkSlot ? SALOON_ARTWORK_SLOTS[artworkSlot] : undefined);
         return;
       }
-      if (kind === 'station' || kind === 'station_master' || kind === 'station_info') {
+      if (kind === 'station' || kind === 'station_master' || kind === 'station_info' || kind === 'station_planning_board') {
         this.dialog = this.station.open(this.parent, kind);
         return;
       }

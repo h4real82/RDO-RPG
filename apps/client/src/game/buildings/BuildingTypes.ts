@@ -41,8 +41,9 @@ export interface RoomLayout {
   };
   furnishingStyle?:'saloon';
   key:string; placementId:string; frontDirection:1|-1; x:number;z:number;width:number;depth:number;
-  fixtures?:{kind?:string;yaw?:number;id:string;position:Position;size:Position;color:string;collision:boolean;keepOpaque?:boolean;wallFade?:boolean;wallMounted?:boolean}[];
+  fixtures?:{kind?:string;yaw?:number;id:string;position:Position;size:Position;color:string;collision:boolean;keepOpaque?:boolean;wallFade?:boolean;wallMounted?:boolean;roomId?:string;catalogId?:string;functions?:unknown[];interactionZone?:{type?:string;radius?:number;yaw?:number;enabled?:boolean}}[];
   wallTargets?:{id:string;position:Position;radius:number;yaw:number}[];
+  wallSegments?:{id:string;start:[number,number];end:[number,number];height?:number;thickness?:number}[];
   floorY:number;front:number;doorX:number;doorWidth:number;rampStart:number;rampLow:number;
 }
 export interface FloorDefinition {id:string;label:string;layout:RoomLayout}
@@ -60,7 +61,7 @@ export interface BuildingVehicleEscort {
   guests:BuildingEscortGuest[];
 }
 export interface BuildingAction {
-  kind?: 'game' | 'music' | 'drinks' | 'bank' | 'cinema' | 'theater' | 'memorial' | 'trophy' | 'station' | 'station_master' | 'station_info' | 'sit' | 'talk' | 'inspect' | 'read' | 'trade' | 'service' | string;
+  kind?: 'game' | 'music' | 'drinks' | 'bank' | 'cinema' | 'theater' | 'memorial' | 'trophy' | 'station' | 'station_master' | 'station_info' | 'station_planning_board' | 'sit' | 'talk' | 'inspect' | 'read' | 'trade' | 'service' | string;
   label?: string;
   camera?: { visibleHeight: number; yaw?: number; pitch?: number };
   /** Approach the named table from any free side of its footprint. */

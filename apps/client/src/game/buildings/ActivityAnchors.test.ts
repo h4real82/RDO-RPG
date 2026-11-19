@@ -1,6 +1,6 @@
 import{expect,it}from'vitest';
 import{BUILDINGS}from'./BuildingRegistry';
-import{MINIGAMES}from'../minigames/MinigameRegistry';
+import{MINIGAMES}from'../../minigames/MinigameRegistry';
 
 it('provides a valid authored venue anchor for every playable minigame',()=>{
  for(const game of MINIGAMES.all.filter(g=>g.load&&g.modes.includes('local-practice'))){

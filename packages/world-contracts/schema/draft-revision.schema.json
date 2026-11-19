@@ -1,0 +1,1634 @@
+{
+  "$ref": "#/definitions/DraftRevision",
+  "definitions": {
+    "DraftRevision": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "draftId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revisionNumber": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "baseRevision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "author": {
+          "type": "object",
+          "properties": {
+            "userId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "displayName": {
+              "type": "string",
+              "minLength": 1
+            },
+            "role": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "userId",
+            "displayName",
+            "role"
+          ],
+          "additionalProperties": false
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "submitted",
+            "approved",
+            "published",
+            "reverted"
+          ]
+        },
+        "changes": {
+          "type": "object",
+          "properties": {
+            "placements": {
+              "type": "object",
+              "properties": {
+                "added": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "catalogId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "position": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "rotation": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "yaw": {
+                        "type": "number",
+                        "default": 0
+                      },
+                      "size": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "elevation": {
+                        "type": "number",
+                        "default": 0
+                      },
+                      "targetId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "roomId": {
+                        "type": "string"
+                      },
+                      "materialAssignments": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "default": {}
+                      },
+                      "collisionProfile": {
+                        "type": "string",
+                        "enum": [
+                          "solid",
+                          "walkable",
+                          "trigger",
+                          "none"
+                        ],
+                        "default": "solid"
+                      },
+                      "wallMounted": {
+                        "type": "boolean",
+                        "default": false
+                      },
+                      "keepOpaque": {
+                        "type": "boolean",
+                        "default": false
+                      },
+                      "provenance": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "original-rockstar",
+                              "authored-gameplay",
+                              "licensed-external"
+                            ]
+                          },
+                          "originalAssetPath": {
+                            "type": "string"
+                          },
+                          "license": {
+                            "type": "string"
+                          },
+                          "author": {
+                            "type": "string"
+                          },
+                          "verifiedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "source"
+                        ],
+                        "additionalProperties": false,
+                        "default": {
+                          "source": "authored-gameplay"
+                        }
+                      },
+                      "classification": {
+                        "type": "string",
+                        "const": "authored-gameplay",
+                        "default": "authored-gameplay"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "catalogId",
+                      "position",
+                      "size",
+                      "targetId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "default": []
+                },
+                "updated": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "catalogId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "position": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "rotation": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "yaw": {
+                        "type": "number",
+                        "default": 0
+                      },
+                      "size": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "elevation": {
+                        "type": "number",
+                        "default": 0
+                      },
+                      "targetId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "roomId": {
+                        "type": "string"
+                      },
+                      "materialAssignments": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "default": {}
+                      },
+                      "collisionProfile": {
+                        "type": "string",
+                        "enum": [
+                          "solid",
+                          "walkable",
+                          "trigger",
+                          "none"
+                        ],
+                        "default": "solid"
+                      },
+                      "wallMounted": {
+                        "type": "boolean",
+                        "default": false
+                      },
+                      "keepOpaque": {
+                        "type": "boolean",
+                        "default": false
+                      },
+                      "provenance": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "original-rockstar",
+                              "authored-gameplay",
+                              "licensed-external"
+                            ]
+                          },
+                          "originalAssetPath": {
+                            "type": "string"
+                          },
+                          "license": {
+                            "type": "string"
+                          },
+                          "author": {
+                            "type": "string"
+                          },
+                          "verifiedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "source"
+                        ],
+                        "additionalProperties": false,
+                        "default": {
+                          "source": "authored-gameplay"
+                        }
+                      },
+                      "classification": {
+                        "type": "string",
+                        "const": "authored-gameplay",
+                        "default": "authored-gameplay"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "catalogId",
+                      "position",
+                      "size",
+                      "targetId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "default": []
+                },
+                "removed": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "default": []
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "added": [],
+                "updated": [],
+                "removed": []
+              }
+            },
+            "geometry": {
+              "type": "object",
+              "properties": {
+                "floors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "footprint": {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "items": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        "minItems": 3
+                      },
+                      "floorHoles": {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "array",
+                            "minItems": 2,
+                            "maxItems": 2,
+                            "items": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          "minItems": 3
+                        },
+                        "default": []
+                      },
+                      "floorY": {
+                        "type": "number"
+                      },
+                      "materialId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "default": "wood-planks-default"
+                      },
+                      "classification": {
+                        "type": "string",
+                        "const": "authored-gameplay"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "footprint",
+                      "floorY",
+                      "classification"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "walls": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "start": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      "end": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      "thickness": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "default": 0.15
+                      },
+                      "height": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "default": 2.65
+                      },
+                      "openings": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "door",
+                                "window",
+                                "arch"
+                              ]
+                            },
+                            "offset": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "width": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "sill": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "height": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "offset",
+                            "width",
+                            "sill",
+                            "height"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "default": []
+                      },
+                      "wallFade": {
+                        "type": "boolean",
+                        "default": true
+                      },
+                      "classification": {
+                        "type": "string",
+                        "const": "authored-gameplay"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "start",
+                      "end",
+                      "classification"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "stairs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "stair",
+                          "ramp",
+                          "threshold",
+                          "connector"
+                        ]
+                      },
+                      "from": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "to": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "width": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "targetFloorId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "targetTargetId": {
+                        "type": "string"
+                      },
+                      "classification": {
+                        "type": "string",
+                        "const": "authored-gameplay"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "from",
+                      "to",
+                      "width",
+                      "targetFloorId",
+                      "classification"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "rooms": {
+              "type": "object",
+              "properties": {
+                "floorClassification": {
+                  "type": "string",
+                  "enum": [
+                    "hotel-guest-rooms",
+                    "hotel-lobby",
+                    "saloon-public",
+                    "saloon-private",
+                    "outdoor-veranda",
+                    "exterior-street",
+                    "commercial",
+                    "residential",
+                    "generic"
+                  ]
+                },
+                "definitions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "numericId": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "category": {
+                        "type": "string",
+                        "enum": [
+                          "hallway",
+                          "bedroom",
+                          "bathroom",
+                          "lounge",
+                          "bar",
+                          "dining",
+                          "service",
+                          "porch",
+                          "outdoor",
+                          "generic"
+                        ]
+                      },
+                      "floorId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "buildingId": {
+                        "type": "string"
+                      },
+                      "exteriorAreaId": {
+                        "type": "string"
+                      },
+                      "polygon": {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "items": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        }
+                      },
+                      "colorHint": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "numericId",
+                      "name",
+                      "category",
+                      "floorId"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "materialAssignments": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "materialId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "repeat": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "offset": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "gain": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "materialId"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "interactions": {
+              "type": "object",
+              "properties": {
+                "added": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "actionId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "playbookId": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "triggerGeometry": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "radius"
+                              },
+                              "position": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  },
+                                  "z": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "z"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "radius": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "height": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "default": 2
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "position",
+                              "radius"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "box"
+                              },
+                              "position": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  },
+                                  "z": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "z"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "size": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  },
+                                  "z": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "z"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "position",
+                              "size"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "polygon"
+                              },
+                              "points": {
+                                "type": "array",
+                                "items": {
+                                  "type": "array",
+                                  "minItems": 2,
+                                  "maxItems": 2,
+                                  "items": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ]
+                                },
+                                "minItems": 3
+                              },
+                              "minY": {
+                                "type": "number"
+                              },
+                              "maxY": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "points",
+                              "minY",
+                              "maxY"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "entryArea": {
+                        "type": "object",
+                        "properties": {
+                          "footprint": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "minItems": 2,
+                              "maxItems": 2,
+                              "items": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            "minItems": 3
+                          },
+                          "floorY": {
+                            "type": "number"
+                          },
+                          "maxRadius": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "footprint",
+                          "floorY"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "approachAnchor": {
+                        "type": "object",
+                        "properties": {
+                          "position": {
+                            "type": "object",
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "z": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "x",
+                              "y",
+                              "z"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "yaw": {
+                            "type": "number"
+                          },
+                          "tolerance": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "default": 0.35
+                          }
+                        },
+                        "required": [
+                          "position"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "parameters": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "default": {}
+                      },
+                      "targetObjectId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "actionId",
+                      "label",
+                      "triggerGeometry",
+                      "entryArea",
+                      "approachAnchor"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "default": []
+                },
+                "updated": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "actionId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "playbookId": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "triggerGeometry": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "radius"
+                              },
+                              "position": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  },
+                                  "z": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "z"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "radius": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "height": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "default": 2
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "position",
+                              "radius"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "box"
+                              },
+                              "position": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  },
+                                  "z": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "z"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "size": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  },
+                                  "z": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "z"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "position",
+                              "size"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "polygon"
+                              },
+                              "points": {
+                                "type": "array",
+                                "items": {
+                                  "type": "array",
+                                  "minItems": 2,
+                                  "maxItems": 2,
+                                  "items": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ]
+                                },
+                                "minItems": 3
+                              },
+                              "minY": {
+                                "type": "number"
+                              },
+                              "maxY": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "points",
+                              "minY",
+                              "maxY"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "entryArea": {
+                        "type": "object",
+                        "properties": {
+                          "footprint": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "minItems": 2,
+                              "maxItems": 2,
+                              "items": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            "minItems": 3
+                          },
+                          "floorY": {
+                            "type": "number"
+                          },
+                          "maxRadius": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "footprint",
+                          "floorY"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "approachAnchor": {
+                        "type": "object",
+                        "properties": {
+                          "position": {
+                            "type": "object",
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "z": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "x",
+                              "y",
+                              "z"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "yaw": {
+                            "type": "number"
+                          },
+                          "tolerance": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "default": 0.35
+                          }
+                        },
+                        "required": [
+                          "position"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "parameters": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "default": {}
+                      },
+                      "targetObjectId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "actionId",
+                      "label",
+                      "triggerGeometry",
+                      "entryArea",
+                      "approachAnchor"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "default": []
+                },
+                "removed": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "default": []
+                }
+              },
+              "additionalProperties": false
+            },
+            "functions": {
+              "type": "object",
+              "properties": {
+                "added": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "sittable",
+                          "storage",
+                          "light",
+                          "media",
+                          "minigame",
+                          "door",
+                          "custom"
+                        ]
+                      },
+                      "properties": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "default": {}
+                      },
+                      "states": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "isDefault": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "properties": {
+                              "type": "object",
+                              "additionalProperties": {},
+                              "default": {}
+                            }
+                          },
+                          "required": [
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "default": {}
+                      },
+                      "quirks": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "default": []
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "default": []
+                },
+                "updated": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "sittable",
+                          "storage",
+                          "light",
+                          "media",
+                          "minigame",
+                          "door",
+                          "custom"
+                        ]
+                      },
+                      "properties": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "default": {}
+                      },
+                      "states": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "isDefault": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "properties": {
+                              "type": "object",
+                              "additionalProperties": {},
+                              "default": {}
+                            }
+                          },
+                          "required": [
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "default": {}
+                      },
+                      "quirks": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "default": []
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "default": []
+                },
+                "removed": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "default": []
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "validationResult": {
+          "type": "object",
+          "properties": {
+            "valid": {
+              "type": "boolean"
+            },
+            "errors": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "error",
+                      "warning",
+                      "info"
+                    ]
+                  },
+                  "targetId": {
+                    "type": "string"
+                  },
+                  "objectId": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "message",
+                  "severity"
+                ],
+                "additionalProperties": false
+              },
+              "default": []
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "error",
+                      "warning",
+                      "info"
+                    ]
+                  },
+                  "targetId": {
+                    "type": "string"
+                  },
+                  "objectId": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "message",
+                  "severity"
+                ],
+                "additionalProperties": false
+              },
+              "default": []
+            },
+            "checkedAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "valid",
+            "checkedAt"
+          ],
+          "additionalProperties": false
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "approvedBy": {
+          "type": "string"
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "publishedBy": {
+          "type": "string"
+        },
+        "revertedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "revertedBy": {
+          "type": "string"
+        },
+        "revertReason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "draftId",
+        "targetId",
+        "revisionNumber",
+        "baseRevision",
+        "author",
+        "createdAt",
+        "status",
+        "changes",
+        "validationResult"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

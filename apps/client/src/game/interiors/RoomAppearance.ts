@@ -4,7 +4,7 @@ import {batchAuthoredFurniture} from './FurnitureBatch';
 type Lease={instance:Group;animations:import('three').AnimationClip[];dispose():void};
 
 /** Decoration has no collision authority. Missing originals leave the playable fallback in place. */
-export async function installRoomAppearance(room:{support:Group;interior:Group;floorY?:number},appearance:RoomAppearance,
+export async function installRoomAppearance(room:{support:Group;interior:Group;floorY?:number;x?:number;z?:number},appearance:RoomAppearance,
  loadModel:(url:string)=>Promise<Lease>,loadTexture:(url:string)=>Promise<Texture>) {
  const missing:string[]=[],undo:(()=>void)[]=[],materials=new Set<MeshStandardMaterial>(),textures=new Set<Texture>();
  const materialCache=new Map<MeshStandardMaterial,Map<string,MeshStandardMaterial>>(),mapCache=new Map<string,Texture>();
@@ -78,7 +78,9 @@ export async function installRoomAppearance(room:{support:Group;interior:Group;f
   } else {
     wrapper.scale.set(definition.size.x/extent.x,definition.size.y/extent.y,definition.size.z/extent.z);
   }
-  wrapper.position.set(definition.position.x,(room.floorY??0)+definition.position.y,definition.position.z);wrapper.rotation.y=definition.yaw??0;
+  const posX = room.x !== undefined ? room.x + definition.position.x : definition.position.x;
+  const posZ = room.z !== undefined ? room.z + definition.position.z : definition.position.z;
+  wrapper.position.set(posX,(room.floorY??0)+definition.position.y,posZ);wrapper.rotation.y=definition.yaw??0;
   const hidden=room.interior.children.filter(child=>definition.replaces.includes(child.name)).map(child=>({child,visible:child.visible}));
   hidden.forEach(({child})=>{child.visible=false;});room.interior.add(wrapper);
   // One rigged character can stand in for several people through a light tint.

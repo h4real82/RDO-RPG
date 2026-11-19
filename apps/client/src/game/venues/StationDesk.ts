@@ -2,6 +2,8 @@ import { footControlGuide } from '../input/FootControls';
 import { VenueDialog, text } from './VenueDialog';
 import { WalletService, formatCoins } from '../economy/WalletService';
 import { LocalAccountStore } from '../economy/LocalAccountStore';
+import { EditorAccessController } from '../../app/EditorAccessController';
+import { StationPlanningBoardDialog } from './StationPlanningBoardDialog';
 import './Venues.css';
 
 export interface TrainTicket {
@@ -72,6 +74,11 @@ export class StationDesk {
   constructor(private changed: () => void = () => {}) {}
 
   open(parent: HTMLElement, initialKind: string = 'station'): VenueDialog {
+    if (initialKind === 'station_planning_board') {
+      const board = new StationPlanningBoardDialog({ onChanged: this.changed });
+      return board.open(parent);
+    }
+
     let currentTab: 'tickets' | 'conductor' | 'guide' =
       initialKind === 'station_master' ? 'conductor' :
       initialKind === 'station_info' ? 'guide' : 'tickets';
@@ -141,7 +148,7 @@ export class StationDesk {
       } else if (currentTab === 'conductor') {
         this.renderConductor(contentBox);
       } else {
-        this.renderGuide(contentBox);
+        this.renderGuide(contentBox, dialog);
       }
     };
 
@@ -271,7 +278,7 @@ export class StationDesk {
     box.append(grid);
   }
 
-  private renderGuide(container: HTMLElement) {
+  private renderGuide(container: HTMLElement, dialog: VenueDialog) {
     const box = document.createElement('div');
     box.className = 'station-guide-view';
     box.style.display = 'flex';
@@ -326,6 +333,66 @@ export class StationDesk {
       `;
       grid.append(card);
     });
+
+    const editorAccess = EditorAccessController.getShared();
+    const roleLabels: Record<string, string> = {
+      server_admin: 'Chef-Architekt (Admin)',
+      owner: 'Gebäudebesitzer',
+      modeler: 'Autorisierter Architekt',
+      decorator: 'Autorisierter Raumausstatter',
+      application_admin: 'Gildenschreiber',
+      guest: 'Gast / Reisender',
+    };
+    const roleLabel = roleLabels[editorAccess.highestRole] ?? 'Baumeister';
+
+    const townPlanningCard = document.createElement('div');
+    townPlanningCard.className = 'rdo-venue__drink-card station-town-planning-card';
+    townPlanningCard.style.border = editorAccess.canAccessEditor
+      ? '1px solid rgba(212, 175, 55, 0.6)'
+      : '1px solid rgba(212, 175, 55, 0.2)';
+
+    if (editorAccess.canAccessEditor) {
+      townPlanningCard.innerHTML = `
+        <div class="rdo-venue__drink-top">
+          <span>🏛️ Valentine Stadtplanung & Bauamt</span>
+          <span class="rdo-venue__drink-tag">${roleLabel}</span>
+        </div>
+        <p style="margin:8px 0; font-size:12.5px; color:#c5b8a5; line-height:1.5;">
+          Du besitzt eine offizielle Baugenehmigung für Valentine. Nutze den Welteditor für Raumplanung und Innenausstattung.
+        </p>
+        <button type="button" class="station-editor-btn" style="margin-top:6px; padding:6px 14px; background:rgba(212,175,55,0.25); border:1px solid #d4af37; color:#ebdcb9; border-radius:4px; cursor:pointer; font-family:'Cinzel',serif; font-weight:700;">
+          Welteditor öffnen <span>→</span>
+        </button>
+      `;
+      const btn = townPlanningCard.querySelector<HTMLButtonElement>('.station-editor-btn');
+      btn?.addEventListener('click', () => {
+        window.location.assign('/?view=room-editor');
+      });
+    } else {
+      townPlanningCard.innerHTML = `
+        <div class="rdo-venue__drink-top">
+          <span>🏛️ Valentine Stadtplanung & Bauamt</span>
+        </div>
+        <p style="margin:8px 0; font-size:12.5px; color:#c5b8a5; line-height:1.5;">
+          Zutritt nur für registrierte Baumeister. Reiche deinen Antrag beim Bahnhofsbeamten oder Rathaus ein.
+        </p>
+        <button type="button" class="station-apply-btn" style="margin-top:6px; padding:6px 14px; background:rgba(255,255,255,0.08); border:1px solid rgba(212,175,55,0.4); color:#ebdcb9; border-radius:4px; cursor:pointer;">
+          Bewerbung als Baumeister einreichen
+        </button>
+      `;
+      const btn = townPlanningCard.querySelector<HTMLButtonElement>('.station-apply-btn');
+      btn?.addEventListener('click', () => {
+        try {
+          dialog.close();
+          const board = new StationPlanningBoardDialog({ onChanged: this.changed });
+          board.open(dialog.panel.parentElement ?? document.body);
+        } catch (err) {
+          console.error('[StationDesk] Open planning board error:', err);
+        }
+      });
+    }
+
+    grid.append(townPlanningCard);
     box.append(grid);
   }
 

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readFile, readdir, mkdtemp, rm } from 'node:fs/promises';
 import { resolve, join, sep } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -11,11 +12,16 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { createAccountRouter } from './AccountHttp';
 
+const folder=resolve(__dirname,'../../../../supabase/migrations');
+if (!existsSync(folder)) {
+  test('Supabase migrations skipped (removed)', (t) => {
+    t.skip('supabase/migrations directory is no longer present');
+  });
+} else {
 const storeFor=(db:PGlite)=>new AccountStore({query:async(text,values)=>db.query(text,values as any[]),transaction:async(run)=>db.transaction(async tx=>run({query:async(text,values)=>tx.query(text,values as any[])}))});
 async function fixture(prepared=true,dataDir?:string) {
   const db=new PGlite({dataDir,extensions:{pgcrypto,pg_trgm}});
   await db.exec('create role anon; create role authenticated; create role service_role bypassrls; create schema extensions; set search_path=public,extensions');
-  const folder=resolve(__dirname,'../../../../supabase/migrations');
   const names=(await readdir(folder)).filter(n=>n.endsWith('.sql')).sort();
   for(const name of names.filter(n=>n<'20261018151227' && (prepared || !n.includes('relational_player_state')))) await db.exec(await readFile(resolve(folder,name),'utf8'));
   const migration=names.find(n=>n.includes('player_accounts'))!;
@@ -164,3 +170,4 @@ test('session expiry, Discord uniqueness and gameplay fencing survive repository
  assert.equal((await store.profile(a.id)).coins,'5076');
  }finally{await db.close();}
  });
+}

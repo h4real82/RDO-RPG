@@ -1,4 +1,4 @@
-import type { DrinkType } from '../minigames/wettsaufen/WettsaufenRules';
+import type { DrinkType } from '../../minigames/wettsaufen/WettsaufenRules';
 
 export type ServingType =
   | 'beer_bottle'

@@ -2,7 +2,7 @@ import {BoxGeometry,CylinderGeometry,Group,LatheGeometry,Mesh,MeshStandardMateri
 
 /** Own, UV-mapped gameplay models for photo adaptations and authored room roles.
  * Source wood/fabric maps are installed by RoomAppearance; no original model claim. */
-export const REFERENCE_FURNITURE_KINDS=['chair','desk','dresser','wardrobe','armchair','sofa','washstand','stove','fireplace','rifle-rack','medicine-cabinet','goods-shelf','ticket-booth','cell-bars','crate-stack','exam-cot','folding-chair','cash-register','plain-table','stall-divider','trough','hay-stack','feed-barrel','forge','anvil','workbench','cinema-screen','saddle-rack','floor-hatch','serving-cask','church-pew','church-altar','church-pulpit','church-cross'] as const;
+export const REFERENCE_FURNITURE_KINDS=['chair','desk','dresser','wardrobe','armchair','sofa','washstand','stove','fireplace','rifle-rack','medicine-cabinet','goods-shelf','ticket-booth','cell-bars','crate-stack','exam-cot','folding-chair','cash-register','plain-table','stall-divider','trough','hay-stack','feed-barrel','forge','anvil','workbench','cinema-screen','saddle-rack','floor-hatch','serving-cask','church-pew','church-altar','church-pulpit','church-cross','trophy-stag','dried-herbs','window-frame','whirlpool','bed-deluxe','rug-runner','rug-oval'] as const;
 export function createReferenceFurniture(kind:string,width:number,depth:number,height=1):Group|undefined {
  if(!(REFERENCE_FURNITURE_KINDS as readonly string[]).includes(kind))return;
  const root=new Group();root.name=`reference-${kind}`;root.scale.set(width,height,depth);
@@ -219,6 +219,58 @@ export function createReferenceFurniture(kind:string,width:number,depth:number,h
   box('register-header',0,.9,-.14,.92,.18,.4,brass);box('amount-window',0,.9,.07,.69,.1,.015,iron);
   for(let row=0;row<3;row++)for(let col=0;col<6;col++)cylinder('register-key',-.33+col*.13,.4+row*.045,.38-row*.12,.025,.04,porcelain);
   box('cash-drawer-pull',0,.13,.51,.3,.045,.035,brass);
+ }else if(kind==='trophy-stag'){
+  box('trophy-shield',0,.5,-.46,.45,.65,.06,trim);
+  box('stag-head',0,.5,-.25,.22,.28,.38,wood);
+  for(const sx of[-1,1]){
+   box('antler-base',sx*.15,.72,-.28,.04,.3,.04,porcelain);
+   box('antler-tine',sx*.26,.85,-.25,.18,.03,.03,porcelain);
+   box('antler-crown',sx*.22,.96,-.22,.03,.2,.03,porcelain);
+  }
+ }else if(kind==='dried-herbs'){
+  const herbs=new MeshStandardMaterial({color:'#4a5d23',roughness:.95});
+  box('herb-twine',0,.9,-.42,.08,.05,.08,trim);
+  cylinder('herb-stem-1',-.04,.75,-.4,.012,.3,wood);
+  cylinder('herb-stem-2',.04,.75,-.4,.012,.3,wood);
+  box('herb-bunch-main',0,.45,-.38,.22,.5,.18,herbs);
+  box('herb-bunch-lower',0,.2,-.38,.14,.3,.14,herbs);
+  box('herb-accent',0,.38,-.34,.16,.22,.12,fabric);
+ }else if(kind==='window-frame'){
+  const glass=new MeshStandardMaterial({color:'#7a9ebd',roughness:.1,transparent:true,opacity:.35});
+  box('window-sill',0,.04,0,1.05,.08,.2,trim);
+  box('window-lintel',0,.96,0,1.05,.08,.2,trim);
+  for(const x of[-.46,.46])box('window-jamb',x,.5,0,.08,.84,.16,wood);
+  box('window-mullion-v',0,.5,0,.04,.84,.08,trim);
+  box('window-transom-h',0,.55,0,.84,.04,.08,trim);
+  box('window-glass',0,.5,0,.84,.84,.02,glass);
+ }else if(kind==='whirlpool'){
+  const water=new MeshStandardMaterial({color:'#2b6cb0',roughness:.15,transparent:true,opacity:.85});
+  cylinder('whirlpool-basin',0,.36,0,.35,.72,trim);
+  cylinder('whirlpool-water',0,.62,0,.32,.04,water);
+  for(const y of[.12,.36,.6]){
+   const hoop=new Mesh(new TorusGeometry(.355,.012,5,24),iron);
+   hoop.rotation.x=Math.PI/2;hoop.position.y=y;root.add(hoop);
+  }
+  box('whirlpool-step',0,.12,.32,.4,.24,.14,wood);
+  cylinder('water-pipe',0,.75,-.31,.025,.22,brass);
+  box('water-spout',0,.82,-.26,.05,.05,.1,brass);
+ }else if(kind==='bed-deluxe'){
+  for(const x of[-.45,.45])for(const z of[-.35,.35])box('bed-post',x,.55,z,.08,1.1,.08,trim);
+  box('headboard',0,.75,-.35,.85,.65,.07,wood);
+  box('footboard',0,.42,.35,.85,.45,.07,wood);
+  box('bed-frame',0,.25,0,.92,.22,.68,trim);
+  box('mattress',0,.4,0,.88,.22,.66,porcelain);
+  box('bed-duvet',0,.48,.06,.9,.12,.52,fabric);
+  for(const x of[-.22,.22])box('pillow',x,.54,-.22,.32,.1,.18,porcelain);
+ }else if(kind==='rug-runner'){
+  box('rug-runner-border',0,.05,0,.98,.1,.98,trim);
+  box('rug-runner-body',0,.06,0,.95,.12,.95,fabric);
+  for(const z of[-.48,.48])box('fringe',0,.06,z,.96,.08,.03,trim);
+ }else if(kind==='rug-oval'){
+  const rim=cylinder('rug-oval-rim',0,.05,0,.49,.1,trim);
+  rim.scale.set(1,1,.65);
+  const oval=cylinder('rug-oval-body',0,.06,0,.47,.12,fabric);
+  oval.scale.set(1,1,.65);
  }
  return root;
 }

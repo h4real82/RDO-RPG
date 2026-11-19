@@ -4,7 +4,7 @@ import{FallbackMenu}from'./game/interaction/FallbackMenu';
 import{isDetachedTarget}from'./game/input/InputTarget';
 import{COWBOY_CREDIT,COWBOY_SOURCE}from'./game/player/CowboyAvatar';
 import{BUILDINGS}from'./game/buildings/BuildingRegistry';
-import{MINIGAMES}from'./game/minigames/MinigameRegistry';
+import{MINIGAMES}from'./minigames/MinigameRegistry';
 
 /** Local distributable map entry. Uses the production runtime without DEV hooks. */
 try{

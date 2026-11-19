@@ -35,13 +35,23 @@ export class HorseRaceRoom extends Room<HorseRaceRoomState> {
     // Generate 24 evenly spaced gates from the course points
     let points: { x: number; y: number; z: number }[] = [];
     try {
-      const coursePath = path.resolve(process.cwd(), 'data/reference/minigames/horse-race/course.json');
-      if (fs.existsSync(coursePath)) {
-        const raw = JSON.parse(fs.readFileSync(coursePath, 'utf-8'));
-        points = raw.points || [];
+      const candidates = [
+        path.resolve(process.cwd(), 'data/reference/minigames/horse-race/course.json'),
+        path.resolve(__dirname, '../../../../data/reference/minigames/horse-race/course.json'),
+        path.resolve(__dirname, '../../../data/reference/minigames/horse-race/course.json')
+      ];
+      for (const candidate of candidates) {
+        if (fs.existsSync(candidate)) {
+          const raw = JSON.parse(fs.readFileSync(candidate, 'utf-8'));
+          points = raw.points || [];
+          if (points.length > 0) break;
+        }
       }
     } catch (e) {
       console.warn('[HorseRaceRoom] Could not load course.json, falling back to default route', e);
+    }
+    if (points.length === 0) {
+      points = Array.from({ length: 24 }, (_, i) => ({ x: i * 10, y: 0, z: i * 10 }));
     }
     this.generateGates(points, 24);
     this.state.totalGates = this.gates.length;

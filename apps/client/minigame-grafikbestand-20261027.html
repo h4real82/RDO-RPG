@@ -3,8 +3,8 @@
 <style>body{margin:0;background:#1b1713;color:#eee4d2;font:14px system-ui}header{padding:8px 12px;background:#241d16}h1{font-size:16px;margin:0 0 5px}p{margin:3px 0}nav{display:flex;flex-wrap:wrap;gap:5px}button{background:#473425;color:#fff;border:1px solid #aa8050;padding:6px;cursor:pointer}#preview{position:relative;min-height:calc(100vh - 120px)}#status{color:#e7c07d}</style></head>
 <body><header><h1>Minigames · Grafikbestand — isolierte lokale Modulansicht</h1><p>Testprofil auf eigenem lokalen Port. Die Ansichten laden die vorhandenen Spielmodule.</p><nav id="games"></nav><p id="status" role="status">Spiel auswählen.</p></header><main id="preview"></main>
 <script type="module">
-import {MINIGAMES} from '/src/game/minigames/MinigameRegistry.ts';
-import {MinigameHost} from '/src/game/minigames/MinigameHost.ts';
+import {MINIGAMES} from '/src/minigames/MinigameRegistry.ts';
+import {MinigameHost} from '/src/minigames/MinigameHost.ts';
 const parent=document.getElementById('preview'),nav=document.getElementById('games'),status=document.getElementById('status');
 const names={darts:'Darts',poker:'Poker',blackjack:'Blackjack',archery:'Bogenschießen',boxing:'Faustkampf',duel:'Red Dead Duel 1899','color-cards':'Western UNO','horse-race':'Pferderennen','valentine-kart':'Valentine Kart','mini-golf':'Cross Golf',schwimmen:'Schwimmen',wettsaufen:'Wettsaufen'};
 const host=new MinigameHost(parent,MINIGAMES,message=>{status.textContent='Fehler: '+message;});
