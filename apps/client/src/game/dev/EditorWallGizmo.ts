@@ -55,6 +55,7 @@ export class EditorWallGizmo extends Group {
     super();
     this.name = 'editor-wall-gizmo';
     this.renderOrder = 950;
+    this.visible = false;
 
     this.wallGroup = new Group();
     this.wallGroup.name = 'wall-gizmo-segments';

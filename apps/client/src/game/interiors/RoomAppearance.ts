@@ -78,9 +78,22 @@ export async function installRoomAppearance(room:{support:Group;interior:Group;f
   } else {
     wrapper.scale.set(definition.size.x/extent.x,definition.size.y/extent.y,definition.size.z/extent.z);
   }
-  const posX = room.x !== undefined ? room.x + definition.position.x : definition.position.x;
-  const posZ = room.z !== undefined ? room.z + definition.position.z : definition.position.z;
-  wrapper.position.set(posX,(room.floorY??0)+definition.position.y,posZ);wrapper.rotation.y=definition.yaw??0;
+  // definition.position is authored in room-local space relative to the floor center.
+  // Since wrapper is added directly to room.interior (which is already positioned at room.x/z),
+  // adding room.x/z would double the offset and displace models hundreds of meters outside the map.
+  // If absolute coordinates (> 100m) were passed with room.x/z, defensively offset back to local space.
+  const localX = Math.abs(definition.position.x) > 100 && room.x !== undefined
+    ? definition.position.x - room.x
+    : definition.position.x;
+  const localZ = Math.abs(definition.position.z) > 100 && room.z !== undefined
+    ? definition.position.z - room.z
+    : definition.position.z;
+  wrapper.position.set(
+    localX,
+    (room.floorY ?? 0) + definition.position.y,
+    localZ
+  );
+  wrapper.rotation.y = definition.yaw ?? 0;
   const hidden=room.interior.children.filter(child=>definition.replaces.includes(child.name)).map(child=>({child,visible:child.visible}));
   hidden.forEach(({child})=>{child.visible=false;});room.interior.add(wrapper);
   // One rigged character can stand in for several people through a light tint.

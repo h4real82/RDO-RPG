@@ -112,3 +112,30 @@ it('keeps a loaded NPC opaque on the camera ray while a wall still fades', async
  occlusion.dispose();
  lease.dispose();
 });
+
+it('places source models at authored local coordinates without doubling room offset', async () => {
+  const interior = new Group(), support = new Group(), model = new Group();
+  model.add(new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial()));
+  const appearance = await installRoomAppearance(
+    { interior, support, x: -310, z: -760, floorY: 117.5 },
+    {
+      models: [
+        {
+          url: 'bar-v3.glb',
+          replaces: [],
+          position: { x: -4.45, y: 0, z: -1.8 },
+          size: { x: 2, y: 1.2, z: 4 },
+        },
+      ],
+    },
+    async () => ({ instance: model, animations: [], dispose: () => {} }),
+    async () => new Texture()
+  );
+  const wrapper = interior.children[0];
+  expect(wrapper).toBeDefined();
+  expect(wrapper.position.x).toBeCloseTo(-4.45, 3);
+  expect(wrapper.position.y).toBeCloseTo(117.5, 3);
+  expect(wrapper.position.z).toBeCloseTo(-1.8, 3);
+  appearance.dispose();
+});
+

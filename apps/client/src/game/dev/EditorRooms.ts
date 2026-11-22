@@ -131,6 +131,7 @@ export const HOTEL_UPPER_FIXTURE_ROOM_MAPPING: Record<string, string> = {
   'upper-bedroom-chair-east': 'hotel-upper-bedroom',
   'hotel-upper-picture': 'hotel-upper-bedroom',
   'upper-bedroom-glassfront': 'hotel-upper-bedroom',
+  'upper-bedroom-front-wall': 'hotel-upper-bedroom',
 
   // Raum 3: Bad
   'room-washstand': 'hotel-upper-bath',
@@ -138,6 +139,8 @@ export const HOTEL_UPPER_FIXTURE_ROOM_MAPPING: Record<string, string> = {
   'hotel-whirlpool': 'hotel-upper-bath',
   'room-mirror': 'hotel-upper-bath',
   'upper-bath-window': 'hotel-upper-bath',
+  'upper-bath-return': 'hotel-upper-bath',
+  'bathroom-tiles': 'hotel-upper-bath',
 
   // Raum 4: Lounge
   'room-dresser': 'hotel-upper-lounge',
@@ -146,6 +149,8 @@ export const HOTEL_UPPER_FIXTURE_ROOM_MAPPING: Record<string, string> = {
   'hotel-upper-lounge-picture': 'hotel-upper-lounge',
   'hotel-lounge-tv': 'hotel-upper-lounge',
   'upper-lounge-window': 'hotel-upper-lounge',
+  'upper-lounge-door-north': 'hotel-upper-lounge',
+  'upper-lounge-door-south': 'hotel-upper-lounge',
 };
 
 export const SALOON_GROUND_FIXTURE_ROOM_MAPPING: Record<string, string> = {
@@ -153,6 +158,7 @@ export const SALOON_GROUND_FIXTURE_ROOM_MAPPING: Record<string, string> = {
   'bar-counter': 'saloon-ground-bar',
   'bar-back-shelf': 'saloon-ground-bar',
   'beer-pumps': 'saloon-ground-bar',
+  'bartender-npc': 'saloon-ground-bar',
 
   // Raum 2: Gastraum
   'table-rear': 'saloon-ground-main',
@@ -161,16 +167,117 @@ export const SALOON_GROUND_FIXTURE_ROOM_MAPPING: Record<string, string> = {
   'table-maexchen': 'saloon-ground-main',
   'saloon-piano': 'saloon-ground-main',
   'piano-rug': 'saloon-ground-main',
+  'wall-picture-a': 'saloon-ground-main',
+  'wall-picture-b': 'saloon-ground-main',
 
   // Raum 3: Hinterzimmer
   'darts-cabinet': 'saloon-ground-back',
+};
+
+export const HOTEL_GROUND_ROOMS: RoomDefinition[] = [
+  {
+    id: 'hotel-ground-reception',
+    numericId: 1,
+    name: 'Rezeption & Foyer',
+    category: 'lobby' as RoomCategory,
+    floorId: 'ground',
+    buildingId: 'hotel',
+    colorHint: '#3b82f6',
+    polygon: [
+      [-328.0, -777.0],
+      [-321.0, -777.0],
+      [-321.0, -770.0],
+      [-328.0, -770.0],
+    ],
+  },
+  {
+    id: 'hotel-ground-hearth',
+    numericId: 2,
+    name: 'Kamin & Lounge-Sitzecke',
+    category: 'lounge' as RoomCategory,
+    floorId: 'ground',
+    buildingId: 'hotel',
+    colorHint: '#f59e0b',
+    polygon: [
+      [-330.0, -770.0],
+      [-323.0, -770.0],
+      [-323.0, -759.0],
+      [-330.0, -759.0],
+    ],
+  },
+  {
+    id: 'hotel-ground-alcove',
+    numericId: 3,
+    name: 'Geldautomat & Nische',
+    category: 'service' as RoomCategory,
+    floorId: 'ground',
+    buildingId: 'hotel',
+    colorHint: '#10b981',
+    polygon: [
+      [-330.0, -777.0],
+      [-326.0, -777.0],
+      [-326.0, -770.0],
+      [-330.0, -770.0],
+    ],
+  },
+  {
+    id: 'hotel-ground-hall',
+    numericId: 4,
+    name: 'Flur & Haupttreppe',
+    category: 'hallway' as RoomCategory,
+    floorId: 'ground',
+    buildingId: 'hotel',
+    colorHint: '#06b6d4',
+    polygon: [
+      [-321.0, -777.0],
+      [-314.0, -777.0],
+      [-314.0, -759.0],
+      [-321.0, -759.0],
+    ],
+  },
+];
+
+export const HOTEL_GROUND_FIXTURE_ROOM_MAPPING: Record<string, string> = {
+  // Raum 1: Rezeption & Foyer
+  'reception-desk': 'hotel-ground-reception',
+  'reception-ledger': 'hotel-ground-reception',
+  'reception-lamp': 'hotel-ground-reception',
+  'key-rack': 'hotel-ground-reception',
+  'reception-runner': 'hotel-ground-reception',
+  'hotelier-clerk-npc': 'hotel-ground-reception',
+  'hotel-trophy-tiger': 'hotel-ground-reception',
+  'hotel-trophy-unicorn': 'hotel-ground-reception',
+
+  // Raum 2: Kamin & Sitzecke
+  'hotel-lobby-picture': 'hotel-ground-hearth',
+  'lobby-hearth-rug': 'hotel-ground-hearth',
+  'lobby-sofa': 'hotel-ground-hearth',
+  'lobby-hearth': 'hotel-ground-hearth',
+  'lobby-armchair': 'hotel-ground-hearth',
+  'hotel-coffee-table': 'hotel-ground-hearth',
+  'lobby-lady-seated': 'hotel-ground-hearth',
+  'lounge-rug': 'hotel-ground-hearth',
+  'hotel-trophy-outlaw': 'hotel-ground-hearth',
+
+  // Raum 3: Geldautomat & Nische
+  'hotel-atm': 'hotel-ground-alcove',
+  'atm-alcove-return': 'hotel-ground-alcove',
+  'atm-alcove-front-jamb': 'hotel-ground-alcove',
+  'atm-alcove-rear-jamb': 'hotel-ground-alcove',
+
+  // Raum 4: Flur & Haupttreppe
+  'main-stair': 'hotel-ground-hall',
+  'hotel-trophy-elk': 'hotel-ground-hall',
 };
 
 export function getRoomsForLocation(buildingId: string, floorId: string): RoomDefinition[] {
   if (buildingId === 'hotel' && floorId === 'upper') {
     return HOTEL_UPPER_ROOMS;
   }
-  if (buildingId === 'saloon' && floorId === 'ground') {
+  if (buildingId === 'hotel' && floorId === 'ground') {
+    return HOTEL_GROUND_ROOMS;
+  }
+  if ((buildingId === 'saloon' || buildingId === 'smithfields-saloon') && floorId === 'ground') {
     return SALOON_GROUND_ROOMS;
   }
   if (buildingId === 'hotel' && floorId === 'veranda') {
@@ -186,7 +293,7 @@ export function getDefaultFloorClassification(buildingId: string, floorId: strin
   if (buildingId === 'hotel' && floorId === 'ground') {
     return 'hotel-lobby';
   }
-  if (buildingId === 'saloon') {
+  if (buildingId === 'saloon' || buildingId === 'smithfields-saloon') {
     return 'saloon-public';
   }
   if (floorId === 'veranda' || buildingId === 'exterior') {
@@ -203,7 +310,10 @@ export function getDefaultRoomIdForFixture(
   if (buildingId === 'hotel' && floorId === 'upper') {
     return HOTEL_UPPER_FIXTURE_ROOM_MAPPING[fixtureId];
   }
-  if (buildingId === 'saloon' && floorId === 'ground') {
+  if (buildingId === 'hotel' && floorId === 'ground') {
+    return HOTEL_GROUND_FIXTURE_ROOM_MAPPING[fixtureId];
+  }
+  if ((buildingId === 'saloon' || buildingId === 'smithfields-saloon') && floorId === 'ground') {
     return SALOON_GROUND_FIXTURE_ROOM_MAPPING[fixtureId];
   }
   return undefined;

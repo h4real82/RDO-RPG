@@ -135,6 +135,25 @@ describe('AdminLogicConsole (H4R-248 Logic-Management Console)', () => {
 
       expect(container.innerHTML).toContain('Trigger-Simulation ausgeführt');
     });
+
+    it('renders dynamic SVG bezier connection layer and highlights cycle paths', () => {
+      const svg = container.querySelector('.rdo-logic-graph-connections-svg');
+      expect(svg).not.toBeNull();
+      const connectionPaths = svg?.querySelectorAll('path[data-source-id]');
+      expect(connectionPaths && connectionPaths.length).toBeGreaterThan(0);
+
+      // Verify bezier curve definition
+      const dAttr = connectionPaths?.[0].getAttribute('d');
+      expect(dAttr).toContain('M ');
+      expect(dAttr).toContain('C ');
+
+      // Trigger test cycle
+      consoleMgr.addTestCycle();
+      const cyclePath = container.querySelector('.rdo-svg-cycle-path');
+      expect(cyclePath).not.toBeNull();
+      expect(cyclePath?.getAttribute('stroke')).toBe('#ef4444');
+      expect(cyclePath?.getAttribute('stroke-dasharray')).toBe('6,4');
+    });
   });
 
   describe('3. Implemented vs. Planned Status Badges', () => {
@@ -368,6 +387,108 @@ describe('AdminLogicConsole (H4R-248 Logic-Management Console)', () => {
 
       expect(navigatedScreen).toBe('admin-assets');
       expect(navigatedParams?.assetId).toBe('prop_hotel_bed_double');
+    });
+  });
+
+  describe('8. Edit Workflow, Modal Dialog & Draft Persistence (Befund 2 Fixes)', () => {
+    it('opens edit modal for selected logic node and validates inputs', () => {
+      consoleMgr = mountLogicConsole(container, { initialTab: 'graph' });
+      const editBtn = container.querySelector<HTMLButtonElement>('button[data-action="edit-node"]');
+      expect(editBtn).not.toBeNull();
+      editBtn?.click();
+
+      expect(consoleMgr.getActiveModal()).not.toBeNull();
+      expect(consoleMgr.getActiveModal()?.type).toBe('node');
+      expect(container.querySelector('[data-testid="logic-edit-modal"]')).not.toBeNull();
+
+      // Test validation with invalid range
+      const minInput = container.querySelector<HTMLInputElement>('#modal-node-min')!;
+      const maxInput = container.querySelector<HTMLInputElement>('#modal-node-max')!;
+      minInput.value = '200';
+      maxInput.value = '50';
+
+      const validateBtn = container.querySelector<HTMLButtonElement>('button[data-action="modal-validate"]')!;
+      validateBtn.click();
+      expect(container.innerHTML).toContain('Ungültiger Wertebereich');
+
+      // Test validation with valid range
+      const validMinInput = container.querySelector<HTMLInputElement>('#modal-node-min')!;
+      const validMaxInput = container.querySelector<HTMLInputElement>('#modal-node-max')!;
+      validMinInput.value = '10';
+      validMaxInput.value = '90';
+      const validBtn = container.querySelector<HTMLButtonElement>('button[data-action="modal-validate"]')!;
+      validBtn.click();
+      expect(container.innerHTML).toContain('Validierung erfolgreich');
+
+      // Test cancel
+      const cancelBtn = container.querySelector<HTMLButtonElement>('button[data-action="modal-cancel"]')!;
+      cancelBtn.click();
+      expect(consoleMgr.getActiveModal()).toBeNull();
+      expect(container.querySelector('[data-testid="logic-edit-modal"]')).toBeNull();
+    });
+
+    it('saves node updates, marks draft as dirty, and updates UI and store', () => {
+      consoleMgr = mountLogicConsole(container, { initialTab: 'graph' });
+      const selectedNode = consoleMgr.getSelectedNode()!;
+
+      consoleMgr.openEditModal('node', selectedNode.id);
+      const titleInput = container.querySelector<HTMLInputElement>('#modal-node-title')!;
+      titleInput.value = 'Geänderter Test-Knotentitel';
+
+      const saveBtn = container.querySelector<HTMLButtonElement>('button[data-action="modal-save"]')!;
+      saveBtn.click();
+
+      expect(consoleMgr.getActiveModal()).toBeNull();
+      expect(consoleMgr.getSelectedNode()?.title).toBe('Geänderter Test-Knotentitel');
+      expect(consoleMgr.isDraftDirty()).toBe(true);
+      expect(container.innerHTML).toContain('Geänderter Test-Knotentitel');
+      expect(container.innerHTML).toContain('Änderungen erfolgreich gespeichert');
+
+      // Save draft persists cleanly
+      const saved = consoleMgr.saveDraft();
+      expect(saved).toBe(true);
+      expect(consoleMgr.isDraftDirty()).toBe(false);
+      expect(container.innerHTML).toContain('Entwurf erfolgreich im lokalen Speicher gesichert');
+    });
+
+    it('opens edit modal and updates game object properties', () => {
+      consoleMgr = mountLogicConsole(container, {
+        initialAssetId: 'prop_hotel_bed_double',
+        initialTab: 'objects'
+      });
+
+      const editBtn = container.querySelector<HTMLButtonElement>('button[data-action="edit-object"]');
+      expect(editBtn).not.toBeNull();
+      editBtn?.click();
+
+      expect(consoleMgr.getActiveModal()?.type).toBe('object');
+      const nameInput = container.querySelector<HTMLInputElement>('#modal-obj-name')!;
+      nameInput.value = 'Luxus Doppelbett V2';
+
+      const saveBtn = container.querySelector<HTMLButtonElement>('button[data-action="modal-save"]')!;
+      saveBtn.click();
+
+      expect(consoleMgr.getSelectedObject()?.name).toBe('Luxus Doppelbett V2');
+      expect(container.innerHTML).toContain('Luxus Doppelbett V2');
+    });
+
+    it('opens edit modal and updates NPC configuration', () => {
+      consoleMgr = mountLogicConsole(container, { initialTab: 'npc-spawns' });
+      consoleMgr.selectNpc('npc_sheriff_malloy');
+
+      const editBtn = container.querySelector<HTMLButtonElement>('button[data-action="edit-npc"]');
+      expect(editBtn).not.toBeNull();
+      editBtn?.click();
+
+      expect(consoleMgr.getActiveModal()?.type).toBe('npc');
+      const roleInput = container.querySelector<HTMLInputElement>('#modal-npc-role')!;
+      roleInput.value = 'Veteran Lawman of the West';
+
+      const saveBtn = container.querySelector<HTMLButtonElement>('button[data-action="modal-save"]')!;
+      saveBtn.click();
+
+      expect(consoleMgr.getSelectedNpc()?.role).toBe('Veteran Lawman of the West');
+      expect(container.innerHTML).toContain('Veteran Lawman of the West');
     });
   });
 });

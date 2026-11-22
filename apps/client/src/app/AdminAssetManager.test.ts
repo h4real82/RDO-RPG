@@ -374,5 +374,41 @@ describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
 
       expect(container.querySelector('.rdo-comparison-table')).not.toBeNull();
     });
+
+    it('renders 3D interactive viewport canvas container and controls hint', () => {
+      const canvas = container.querySelector('.rdo-viewport-canvas');
+      expect(canvas).not.toBeNull();
+
+      const hint = container.querySelector('.rdo-viewport-controls-hint');
+      expect(hint).not.toBeNull();
+      expect(hint?.textContent).toContain('Mit Maus drehen');
+      expect(hint?.textContent).toContain('Rad zoomt');
+    });
+
+    it('displays PBR channel buttons and switches inspection channel', () => {
+      const channelBtns = container.querySelectorAll<HTMLButtonElement>('[data-channel]');
+      expect(channelBtns.length).toBeGreaterThanOrEqual(7);
+
+      const normalBtn = container.querySelector<HTMLButtonElement>('[data-channel="normal"]');
+      expect(normalBtn).not.toBeNull();
+      normalBtn?.click();
+
+      expect(manager.getPbrChannel()).toBe('normal');
+      expect(container.querySelector('[data-channel="normal"]')?.classList.contains('active')).toBe(true);
+
+      const wireframeBtn = container.querySelector<HTMLButtonElement>('[data-channel="wireframe"]');
+      wireframeBtn?.click();
+      expect(manager.getPbrChannel()).toBe('wireframe');
+      expect(container.querySelector('[data-channel="wireframe"]')?.classList.contains('active')).toBe(true);
+    });
+
+    it('displays N/A (Material) for texture assets instead of misleading 0 Polys', () => {
+      manager.selectAsset('tex_hotel_wood_parquet');
+      const selected = manager.getSelectedAsset();
+      expect(selected?.assetType).toBe('texture');
+
+      expect(container.innerHTML).toContain('N/A (Material)');
+      expect(container.innerHTML).not.toContain('>0 Polys<');
+    });
   });
 });

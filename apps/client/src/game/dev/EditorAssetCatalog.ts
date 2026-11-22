@@ -710,8 +710,25 @@ export function getApprovedCatalogItems(): AssetCatalogItem[] {
   return VERIFIED_ASSET_CATALOG.filter((item) => item.runtimeApproved);
 }
 
+const CATALOG_SLUG_ALIASES: Record<string, string> = {
+  'prop_hotel_bed_double': 'catalog:furniture:bed-deluxe',
+  'prop_saloon_table_round': 'catalog:furniture:table-dining',
+  'prop_whirlpool_square': 'catalog:furniture:whirlpool',
+  'prop_whiskey_bottle_saloon': 'catalog:prop:barrel',
+  'prop_street_lantern_gas': 'catalog:lighting:streetlamp',
+  'prop_hotel_washstand': 'catalog:furniture:washstand',
+  'prop_hotel_sofa_lounge': 'catalog:furniture:sofa-lounge',
+};
+
 export function getCatalogItemById(id: string): AssetCatalogItem | undefined {
-  return VERIFIED_ASSET_CATALOG.find((item) => item.id === id);
+  const direct = VERIFIED_ASSET_CATALOG.find((item) => item.id === id);
+  if (direct) return direct;
+  const aliasedId = CATALOG_SLUG_ALIASES[id];
+  if (aliasedId) {
+    const aliased = VERIFIED_ASSET_CATALOG.find((item) => item.id === aliasedId);
+    if (aliased) return aliased;
+  }
+  return VERIFIED_ASSET_CATALOG.find((item) => item.tags.includes(id));
 }
 
 const KIND_MAPPING: Record<string, string> = {

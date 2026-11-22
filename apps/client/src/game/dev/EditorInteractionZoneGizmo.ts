@@ -145,7 +145,7 @@ export class EditorInteractionZoneGizmo extends Group {
     this.add(this.connectionLine);
   }
 
-  attachFixture(fixture: RoomFixture, floorY: number, customZone?: Partial<InteractionZoneData>): void {
+  attachFixture(fixture: RoomFixture, floorY: number, customZone?: Partial<InteractionZoneData>, worldPosition?: Position): void {
     this.currentFixture = fixture;
     this.dragPlane.set(new Vector3(0, 1, 0), -floorY);
 
@@ -168,6 +168,9 @@ export class EditorInteractionZoneGizmo extends Group {
     }
 
     this.visible = true;
+    if (worldPosition) {
+      this.position.set(worldPosition.x, floorY + 0.02, worldPosition.z);
+    }
     this.updateGeometry(floorY);
   }
 

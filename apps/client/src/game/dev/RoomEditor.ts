@@ -168,11 +168,11 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
     '<section class="rdo-room-stage" aria-label="Raumansicht"></section>' +
     '<section class="rdo-room-tools" aria-label="Raumeditor">' +
     '<div class="rdo-editor-header">' +
-      '<div class="rdo-title-row">' +
-        '<h1>Raumeditor</h1>' +
-        '<span class="rdo-dirty-badge clean">✓ Gespeichert</span>' +
-      '</div>' +
-      '<button type="button" class="rdo-exit-btn" data-exit-btn>Verlassen</button>' +
+    '<div class="rdo-title-row">' +
+    '<h1>Raumeditor</h1>' +
+    '<span class="rdo-dirty-badge clean">✓ Gespeichert</span>' +
+    '</div>' +
+    '<button type="button" class="rdo-exit-btn" data-exit-btn>Verlassen</button>' +
     '</div>' +
     '<div class="editor-collab-banner" style="display:none; padding:8px 12px; background:rgba(212,175,55,0.2); border:1px solid #d4af37; border-radius:4px; font-size:12px; color:#ebdcb9; margin-bottom:10px;"></div>' +
     '<label>Gebäude<select data-building aria-label="Gebäude"></select></label>' +
@@ -180,81 +180,81 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
     '<label>Stockwerks-Kategorie<select data-floor-category aria-label="Stockwerks-Kategorie"></select></label>' +
     '<div class="rdo-room-row" data-view></div>' +
     '<nav class="rdo-inspector-tabs" aria-label="Editor-Bereiche">' +
-      '<button type="button" class="rdo-tab-btn active" data-tab="objects">Objekte</button>' +
-      '<button type="button" class="rdo-tab-btn" data-tab="walls">Wände</button>' +
-      '<button type="button" class="rdo-tab-btn" data-tab="materials">Material</button>' +
-      '<button type="button" class="rdo-tab-btn" data-tab="world">Welt / Datei</button>' +
+    '<button type="button" class="rdo-tab-btn active" data-tab="objects">Objekte</button>' +
+    '<button type="button" class="rdo-tab-btn" data-tab="walls">Wände</button>' +
+    '<button type="button" class="rdo-tab-btn" data-tab="materials">Material</button>' +
+    '<button type="button" class="rdo-tab-btn" data-tab="world">Welt / Datei</button>' +
     '</nav>' +
     '<div class="rdo-tab-pane active" data-pane="objects">' +
-      '<label>Objekt<select data-objects aria-label="Objekt"></select></label>' +
-      '<label>Raumzuweisung<select data-fixture-room aria-label="Raumzuweisung"></select></label>' +
-      '<div class="rdo-room-fields"></div>' +
-      '<div style="display:flex; gap:8px; margin-bottom:8px;">' +
-        '<button type="button" class="rdo-gizmo-mode-btn" data-gizmo-mode style="flex:1; padding:6px 10px; background:#243038; color:#d4af37; border:1px solid #4a5c68; border-radius:4px; font-size:12px; cursor:pointer;">Modus: Verschieben (Doppelklick / R)</button>' +
-      '</div>' +
-      '<label class="rdo-room-toggle"><input data-snap type="checkbox" checked>Am Raster und an der Wand einrasten</label>' +
-      '<div class="rdo-card" data-zone-card>' +
-        '<div class="rdo-card-header">' +
-          '<strong>Interaktions-Zone</strong>' +
-          '<label style="font-size:11px; margin:0; display:flex; align-items:center; gap:4px; cursor:pointer;">' +
-            '<input type="checkbox" data-zone-enabled checked> Aktiv' +
-          '</label>' +
-        '</div>' +
-        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px;">' +
-          '<label style="font-size:11px; margin:0;">Typ' +
-            '<select data-zone-type style="width:100%; margin-top:2px;">' +
-              '<option value="use">Benutzen (Use)</option>' +
-              '<option value="sit">Sitzen (Sit)</option>' +
-              '<option value="sleep">Schlafen (Sleep)</option>' +
-              '<option value="drink">Trinken (Drink)</option>' +
-              '<option value="talk">Sprechen (Talk)</option>' +
-              '<option value="inspect">Untersuchen (Inspect)</option>' +
-              '<option value="storage">Lager (Storage)</option>' +
-            '</select>' +
-          '</label>' +
-          '<label style="font-size:11px; margin:0;">Radius (m)' +
-            '<input type="number" data-zone-radius step="0.1" min="0.4" max="4.0" value="1.2" style="width:100%; margin-top:2px;">' +
-          '</label>' +
-        '</div>' +
-        '<label style="font-size:11px; margin-top:6px; display:block;">Blickwinkel (°)' +
-          '<input type="number" data-zone-yaw step="15" min="0" max="360" value="0" style="width:100%; margin-top:2px;">' +
-        '</label>' +
-      '</div>' +
-      '<div class="rdo-card">' +
-        '<div class="rdo-card-header">' +
-          '<strong>Externe Verknüpfungen</strong>' +
-        '</div>' +
-        '<div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
-          '<button type="button" class="rdo-deep-link" data-jump-assets>Im Asset-Manager öffnen ↗</button>' +
-          '<button type="button" class="rdo-deep-link logic" data-jump-logic>Logik-Konsole öffnen ↗</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="rdo-room-row" data-object-actions></div>' +
-      '<label>Möbel hinzufügen<select data-catalog aria-label="Möbel hinzufügen"></select></label>' +
-      '<div class="rdo-room-row" data-add></div>' +
-      '<div data-catalog-view-host style="margin-top:10px;"></div>' +
+    '<label>Objekt<select data-objects aria-label="Objekt"></select></label>' +
+    '<label>Raumzuweisung<select data-fixture-room aria-label="Raumzuweisung"></select></label>' +
+    '<div class="rdo-room-fields"></div>' +
+    '<div style="display:flex; gap:8px; margin-bottom:8px;">' +
+    '<button type="button" class="rdo-gizmo-mode-btn" data-gizmo-mode style="flex:1; padding:6px 10px; background:#243038; color:#d4af37; border:1px solid #4a5c68; border-radius:4px; font-size:12px; cursor:pointer;">Modus: Verschieben (Doppelklick / R)</button>' +
+    '</div>' +
+    '<label class="rdo-room-toggle"><input data-snap type="checkbox" checked>Am Raster und an der Wand einrasten</label>' +
+    '<div class="rdo-card" data-zone-card>' +
+    '<div class="rdo-card-header">' +
+    '<strong>Interaktions-Zone</strong>' +
+    '<label style="font-size:11px; margin:0; display:flex; align-items:center; gap:4px; cursor:pointer;">' +
+    '<input type="checkbox" data-zone-enabled checked> Aktiv' +
+    '</label>' +
+    '</div>' +
+    '<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px;">' +
+    '<label style="font-size:11px; margin:0;">Typ' +
+    '<select data-zone-type style="width:100%; margin-top:2px;">' +
+    '<option value="use">Benutzen (Use)</option>' +
+    '<option value="sit">Sitzen (Sit)</option>' +
+    '<option value="sleep">Schlafen (Sleep)</option>' +
+    '<option value="drink">Trinken (Drink)</option>' +
+    '<option value="talk">Sprechen (Talk)</option>' +
+    '<option value="inspect">Untersuchen (Inspect)</option>' +
+    '<option value="storage">Lager (Storage)</option>' +
+    '</select>' +
+    '</label>' +
+    '<label style="font-size:11px; margin:0;">Radius (m)' +
+    '<input type="number" data-zone-radius step="0.1" min="0.4" max="4.0" value="1.2" style="width:100%; margin-top:2px;">' +
+    '</label>' +
+    '</div>' +
+    '<label style="font-size:11px; margin-top:6px; display:block;">Blickwinkel (°)' +
+    '<input type="number" data-zone-yaw step="15" min="0" max="360" value="0" style="width:100%; margin-top:2px;">' +
+    '</label>' +
+    '</div>' +
+    '<div class="rdo-card">' +
+    '<div class="rdo-card-header">' +
+    '<strong>Externe Verknüpfungen</strong>' +
+    '</div>' +
+    '<div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
+    '<button type="button" class="rdo-deep-link" data-jump-assets>Im Asset-Manager öffnen ↗</button>' +
+    '<button type="button" class="rdo-deep-link logic" data-jump-logic>Logik-Konsole öffnen ↗</button>' +
+    '</div>' +
+    '</div>' +
+    '<div class="rdo-room-row" data-object-actions></div>' +
+    '<label>Möbel hinzufügen<select data-catalog aria-label="Möbel hinzufügen"></select></label>' +
+    '<div class="rdo-room-row" data-add></div>' +
+    '<div data-catalog-view-host style="margin-top:10px;"></div>' +
     '</div>' +
     '<div class="rdo-tab-pane" data-pane="walls">' +
-      '<div class="rdo-card">' +
-        '<div class="rdo-card-header">' +
-          '<strong>Wand-Topologie</strong>' +
-        '</div>' +
-        '<p style="font-size:12px; color:#9cb1bc; margin:6px 0 10px 0; line-height:1.4;">' +
-          '• <strong>Punkt ziehen:</strong> Verschiebt verbundene Wände wasserdicht.<br>' +
-          '• <strong>Doppelklick auf Wand:</strong> Fügt neuen Zwischenpunkt ein.<br>' +
-          '• <strong>Rechtsklick auf Punkt:</strong> Entfernt den Wandpunkt.<br>' +
-          '• <strong>Einrasten:</strong> Respektiert 25cm-Raster bei aktiviertem Snap.' +
-        '</p>' +
-        '<button type="button" class="rdo-reset-walls-btn" data-reset-walls style="width:100%; padding:6px; background:#243038; border:1px solid #4a5c68; border-radius:4px; color:#cbd5e1; cursor:pointer;">Standard-Wände wiederherstellen</button>' +
-      '</div>' +
+    '<div class="rdo-card">' +
+    '<div class="rdo-card-header">' +
+    '<strong>Wand-Topologie</strong>' +
+    '</div>' +
+    '<p style="font-size:12px; color:#9cb1bc; margin:6px 0 10px 0; line-height:1.4;">' +
+    '• <strong>Punkt ziehen:</strong> Verschiebt verbundene Wände wasserdicht.<br>' +
+    '• <strong>Doppelklick auf Wand:</strong> Fügt neuen Zwischenpunkt ein.<br>' +
+    '• <strong>Rechtsklick auf Punkt:</strong> Entfernt den Wandpunkt.<br>' +
+    '• <strong>Einrasten:</strong> Respektiert 25cm-Raster bei aktiviertem Snap.' +
+    '</p>' +
+    '<button type="button" class="rdo-reset-walls-btn" data-reset-walls style="width:100%; padding:6px; background:#243038; border:1px solid #4a5c68; border-radius:4px; color:#cbd5e1; cursor:pointer;">Standard-Wände wiederherstellen</button>' +
+    '</div>' +
     '</div>' +
     '<div class="rdo-tab-pane" data-pane="materials">' +
-      '<div data-material-palette-host></div>' +
+    '<div data-material-palette-host></div>' +
     '</div>' +
     '<div class="rdo-tab-pane" data-pane="world">' +
-      '<div class="rdo-room-row" data-history></div>' +
-      '<div class="rdo-room-row" data-file></div>' +
-      '<button data-test type="button">Entwurf begehen</button>' +
+    '<div class="rdo-room-row" data-history></div>' +
+    '<div class="rdo-room-row" data-file></div>' +
+    '<button data-test type="button">Entwurf begehen</button>' +
     '</div>' +
     '<output aria-live="polite"></output>' +
     '<input type="file" data-import hidden accept="application/json,.json"></section>';
@@ -292,9 +292,7 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
       const target = btn.dataset.tab;
       tabBtns.forEach(b => b.classList.toggle('active', b === btn));
       tabPanes.forEach(p => p.classList.toggle('active', p.dataset.pane === target));
-      if (target === 'walls') {
-        wallGizmo.visible = true;
-      }
+      wallGizmo.visible = (target === 'walls');
     });
   });
 
@@ -384,13 +382,13 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
 
   let drag:
     | {
-        id: string;
-        start: Vector3;
-        position: Position;
-        yaw: number;
-        size: Position;
-        moved: boolean;
-      }
+      id: string;
+      start: Vector3;
+      position: Position;
+      yaw: number;
+      size: Position;
+      moved: boolean;
+    }
     | undefined;
 
   let gizmoDrag: GizmoDragState | null = null;
@@ -629,16 +627,20 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
   });
 
   listen(jumpAssetsBtn, 'click', () => {
-    const fixture = getFixture();
-    if (!fixture) return;
-    const catId = mapFixtureToCatalogId(fixture);
-    window.location.href = `/?view=app-concept&screen=admin-assets&assetId=${encodeURIComponent(catId)}`;
+    requestExit(() => {
+      const fixture = getFixture();
+      if (!fixture) return;
+      const catId = mapFixtureToCatalogId(fixture);
+      window.location.href = `/?view=app-concept&screen=admin-assets&assetId=${encodeURIComponent(catId)}`;
+    });
   });
 
   listen(jumpLogicBtn, 'click', () => {
-    const fixture = getFixture();
-    if (!fixture) return;
-    window.location.href = `/?view=app-concept&screen=admin-logic&nodeId=${encodeURIComponent(fixture.id)}`;
+    requestExit(() => {
+      const fixture = getFixture();
+      if (!fixture) return;
+      window.location.href = `/?view=app-concept&screen=admin-logic&nodeId=${encodeURIComponent(fixture.id)}`;
+    });
   });
 
   listen(resetWallsBtn, 'click', () => {
@@ -1397,9 +1399,9 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
         objects,
         fixture.id,
         name +
-          (fixture.id.startsWith('entwurf-')
-            ? ' · Kopie'
-            : !canMoveFixture(fixture)
+        (fixture.id.startsWith('entwurf-')
+          ? ' · Kopie'
+          : !canMoveFixture(fixture)
             ? ' · geschützt'
             : '')
       );
@@ -1583,15 +1585,17 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
     const mouseEvent = event as MouseEvent;
     locate(mouseEvent);
 
-    // 1. Doppelklick auf Wandsegment -> Wandpunkt einfügen
-    const wallHit = wallGizmo.intersectRay(ray);
-    if (wallHit && wallHit.type === 'segment') {
-      const point = ray.ray.intersectPlane(floorPlane, intersection);
-      if (point) {
-        wallGizmo.splitSegment(wallHit.id, [point.x, point.z]);
-        setDraft({ ...draft, wallSegments: wallGizmo.getSegments() }, true);
-        report('Neuer Wandpunkt eingefügt.');
-        return;
+    // 1. Doppelklick auf Wandsegment -> Wandpunkt einfügen (nur im Wände-Modus)
+    if (wallGizmo.visible) {
+      const wallHit = wallGizmo.intersectRay(ray);
+      if (wallHit && wallHit.type === 'segment') {
+        const point = ray.ray.intersectPlane(floorPlane, intersection);
+        if (point) {
+          wallGizmo.splitSegment(wallHit.id, [point.x, point.z]);
+          setDraft({ ...draft, wallSegments: wallGizmo.getSegments() }, true);
+          report('Neuer Wandpunkt eingefügt.');
+          return;
+        }
       }
     }
 
@@ -1604,21 +1608,25 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
       return;
     }
 
-    // 3. Doppelklick auf selektiertes Möbel -> Rotationsmodus umschalten
-    const fixture = getFixture();
-    if (fixture) {
-      const hits = ray.intersectObjects(room?.interior.children ?? [], true);
-      for (const hit of hits) {
-        let obj = hit.object;
-        while (obj.parent && obj.parent !== room?.interior) obj = obj.parent;
-        const id = obj.name.replace(/^original-/, '');
-        if (id === fixture.id) {
-          gizmo.toggleMode();
-          updateGizmoModeButton();
-          report(`Modus: ${gizmo.getMode() === 'rotate' ? 'Drehen' : 'Verschieben'}`);
-          return;
-        }
+    // 3. Doppelklick auf beliebiges Möbelstück -> selektieren und in Rotationsmodus wechseln
+    const fixtures = new Set(getLayout().fixtures?.map(f => f.id));
+    const hits = ray.intersectObjects(room?.interior.children ?? [], true);
+    for (const hit of hits) {
+      let obj = hit.object;
+      while (obj.parent && obj.parent !== room?.interior) obj = obj.parent;
+      if (obj.parent !== room?.interior || !obj.visible) continue;
+      const id = obj.name.replace(/^original-/, '');
+      if (!fixtures.has(id)) continue;
+
+      if (selected !== id) {
+        selected = id;
+        showSelection();
+        controls();
       }
+      gizmo.toggleMode();
+      updateGizmoModeButton();
+      report(`Modus: ${gizmo.getMode() === 'rotate' ? 'Drehen' : 'Verschieben'} (${captions[id] ?? id})`);
+      return;
     }
   });
 
@@ -1637,18 +1645,20 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
 
     if (pointer.button !== 0) return;
 
-    // 1. Raycast gegen Wall-Gizmo Nodes
-    const wallHit = wallGizmo.intersectRay(ray);
-    if (wallHit) {
-      if (wallHit.type === 'vertex') {
-        wallGizmo.selectVertex(wallHit.id);
-        wallDrag = wallGizmo.startDragVertex(wallHit.id, ray);
-        if (wallDrag) {
-          canvas.setPointerCapture(pointer.pointerId);
-          return;
+    // 1. Raycast gegen Wall-Gizmo Nodes (nur aktiv wenn Wände-Tab sichtbar ist)
+    if (wallGizmo.visible) {
+      const wallHit = wallGizmo.intersectRay(ray);
+      if (wallHit) {
+        if (wallHit.type === 'vertex') {
+          wallGizmo.selectVertex(wallHit.id);
+          wallDrag = wallGizmo.startDragVertex(wallHit.id, ray);
+          if (wallDrag) {
+            canvas.setPointerCapture(pointer.pointerId);
+            return;
+          }
+        } else if (wallHit.type === 'segment') {
+          wallGizmo.selectSegment(wallHit.id);
         }
-      } else if (wallHit.type === 'segment') {
-        wallGizmo.selectSegment(wallHit.id);
       }
     }
 
@@ -1805,13 +1815,16 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
       { enableSnap: snap.checked, ignoreId: fixture.id }
     );
 
-    obbHelper.setFromFixture({ ...fixture, position: next }, !validation.valid);
+    const curLayout = getLayout();
+    const worldPos = toWorld(curLayout, next);
+    const worldYaw = (fixture.yaw ?? 0) + (curLayout.yaw ?? 0);
+    obbHelper.setFromFixture({ ...fixture, position: next }, !validation.valid, worldPos, worldYaw);
 
     const object = getObject(drag.id);
     if (object) {
-      object.position.x = next.x;
+      object.position.x = next.x - curLayout.x;
       object.position.y = next.y;
-      object.position.z = next.z;
+      object.position.z = next.z - curLayout.z;
     }
   });
 
@@ -1825,22 +1838,24 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
       if (!wasDrag) {
         locate(pointer);
 
-        // 1. Rechtsklick auf Wand-Knotenpunkt -> Löschen
-        const wallHit = wallGizmo.intersectRay(ray);
-        if (wallHit && wallHit.type === 'vertex') {
-          const items: ContextMenuItem[] = [
-            {
-              id: 'remove-wall-vertex',
-              label: 'Wandpunkt entfernen',
-              run: () => {
-                wallGizmo.removeVertex(wallHit.id);
-                setDraft({ ...draft, wallSegments: wallGizmo.getSegments() }, true);
-                report('Wandpunkt entfernt.');
+        // 1. Rechtsklick auf Wand-Knotenpunkt -> Löschen (nur aktiv wenn Wände-Tab sichtbar ist)
+        if (wallGizmo.visible) {
+          const wallHit = wallGizmo.intersectRay(ray);
+          if (wallHit && wallHit.type === 'vertex') {
+            const items: ContextMenuItem[] = [
+              {
+                id: 'remove-wall-vertex',
+                label: 'Wandpunkt entfernen',
+                run: () => {
+                  wallGizmo.removeVertex(wallHit.id);
+                  setDraft({ ...draft, wallSegments: wallGizmo.getSegments() }, true);
+                  report('Wandpunkt entfernt.');
+                },
               },
-            },
-          ];
-          contextMenu.open(pointer.clientX, pointer.clientY, items);
-          return;
+            ];
+            contextMenu.open(pointer.clientX, pointer.clientY, items);
+            return;
+          }
         }
 
         // 2. Rechtsklick auf Möbel

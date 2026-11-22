@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineSegments } from 'three';
 import type { RoomFixture } from './RoomDraft';
+import type { Position } from '../buildings/BuildingTypes';
 import { fixtureToObb3D, type Obb3D } from './ObbMath';
 
 const VALID_COLOR = new Color('#ffc962');
@@ -59,8 +60,17 @@ export class EditorObbHelper extends LineSegments {
     this.updateMatrixWorld();
   }
 
-  setFromFixture(fixture: RoomFixture, invalid = false): void {
-    this.setFromObb(fixtureToObb3D(fixture), invalid);
+  setFromFixture(fixture: RoomFixture, invalid = false, worldPosition?: Position, worldYaw?: number): void {
+    const obb = fixtureToObb3D(fixture);
+    if (worldPosition) {
+      obb.center.x = worldPosition.x;
+      obb.center.y = worldPosition.y + obb.halfSize.y;
+      obb.center.z = worldPosition.z;
+    }
+    if (worldYaw !== undefined) {
+      obb.yaw = worldYaw;
+    }
+    this.setFromObb(obb, invalid);
   }
 
   dispose(): void {

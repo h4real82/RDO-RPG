@@ -14,6 +14,7 @@ import {
   DEFAULT_NPC_SPAWNS,
   findCyclePath
 } from '@rdo-rpg/shared';
+import { AdminLogicStore } from './AdminLogicStore';
 
 export function escapeHtml(str: unknown): string {
   if (typeof str !== 'string') return '';
@@ -33,6 +34,7 @@ export interface AdminLogicConsoleOptions {
   initialTab?: LogicConsoleTab;
   onNavigate?: (screen: string, params?: Record<string, string>) => void;
   apiBaseUrl?: string;
+  store?: AdminLogicStore;
   initialObjects?: GameObjectLogicDef[];
   initialNodes?: GameLogicNode[];
   initialNpcSpawns?: NpcSpawnConfig[];
@@ -69,15 +71,25 @@ export class AdminLogicConsole {
   private disposed: boolean = false;
   private cleanupFns: (() => void)[] = [];
 
+  private store: AdminLogicStore = AdminLogicStore.getInstance();
+  private activeModal: {
+    type: 'node' | 'object' | 'npc';
+    id: string;
+    validationError?: string;
+    validationSuccess?: string;
+    draftValues?: Record<string, any>;
+  } | null = null;
+
   constructor(container: HTMLElement, options: AdminLogicConsoleOptions = {}) {
     this.container = container;
     this.onNavigate = options.onNavigate;
     this.apiBaseUrl = options.apiBaseUrl ?? '/api/admin/logic';
 
-    this.nodes = options.initialNodes ? [...options.initialNodes] : [...DEFAULT_GAME_LOGIC_NODES];
-    this.objects = options.initialObjects ? [...options.initialObjects] : [...DEFAULT_GAME_OBJECTS];
-    this.npcSpawns = options.initialNpcSpawns ? [...options.initialNpcSpawns] : [...DEFAULT_NPC_SPAWNS];
-    this.snapshots = options.initialSnapshots ? [...options.initialSnapshots] : [
+    const draft = this.store.getDraftData();
+    this.nodes = JSON.parse(JSON.stringify(options.initialNodes ?? (draft.nodes?.length ? draft.nodes : DEFAULT_GAME_LOGIC_NODES)));
+    this.objects = JSON.parse(JSON.stringify(options.initialObjects ?? (draft.objects?.length ? draft.objects : DEFAULT_GAME_OBJECTS)));
+    this.npcSpawns = JSON.parse(JSON.stringify(options.initialNpcSpawns ?? (draft.npcSpawns?.length ? draft.npcSpawns : DEFAULT_NPC_SPAWNS)));
+    this.snapshots = options.initialSnapshots ? [...options.initialSnapshots] : (draft.snapshots?.length ? [...draft.snapshots] : [
       {
         id: 'snp-default-01',
         graphId: 'main_game_loop',
@@ -85,7 +97,7 @@ export class AdminLogicConsole {
         snapshotData: { nodeCount: this.nodes.length, nodes: this.nodes },
         createdAt: '2026-11-18T12:00:00.000Z'
       }
-    ];
+    ]);
 
     if (options.initialTab) {
       this.activeTab = options.initialTab;
@@ -267,6 +279,9 @@ export class AdminLogicConsole {
       if (prop.currentValue > max) prop.currentValue = max;
     }
 
+    this.store.markDirty();
+    this.store.saveDraft({ objects: this.objects });
+
     this.feedbackMessage = `Grenzwerte für "${prop.label}" erfolgreich aktualisiert: [${min} .. ${max}].`;
     this.errorMessage = null;
 
@@ -352,6 +367,7 @@ export class AdminLogicConsole {
     };
 
     this.snapshots.unshift(newSnapshot);
+    this.store.saveDraft({ snapshots: this.snapshots });
     this.feedbackMessage = `Snapshot "${versionTag}" erfolgreich erstellt.`;
 
     void fetch(`${this.apiBaseUrl}/snapshots`, {
@@ -376,6 +392,8 @@ export class AdminLogicConsole {
     const data = target.snapshotData as any;
     if (Array.isArray(data?.nodes)) {
       this.nodes = JSON.parse(JSON.stringify(data.nodes));
+      this.store.markDirty();
+      this.store.saveDraft({ nodes: this.nodes });
       this.validateCycleState();
       this.feedbackMessage = `Stand auf Version "${versionTag}" (${this.nodes.length} Knoten) zurückgesetzt.`;
 
@@ -391,9 +409,11 @@ export class AdminLogicConsole {
   }
 
   public async resetToDefaults(): Promise<void> {
-    this.nodes = [...DEFAULT_GAME_LOGIC_NODES];
-    this.objects = [...DEFAULT_GAME_OBJECTS];
-    this.npcSpawns = [...DEFAULT_NPC_SPAWNS];
+    this.store.resetToDefaults();
+    this.nodes = JSON.parse(JSON.stringify(this.store.getNodes()));
+    this.objects = JSON.parse(JSON.stringify(this.store.getObjects()));
+    this.npcSpawns = JSON.parse(JSON.stringify(this.store.getNpcSpawns()));
+    this.snapshots = JSON.parse(JSON.stringify(this.store.getSnapshots()));
     this.validateCycleState();
     this.feedbackMessage = 'Alle Spielregeln, Grenzwerte und NPC-Matrizen auf die Werkseinstellungen zurückgesetzt.';
 
@@ -404,6 +424,213 @@ export class AdminLogicConsole {
       body: JSON.stringify({ graphId: 'main_game_loop' })
     }).catch(() => null);
 
+    if (!this.disposed) this.render();
+  }
+
+  public isDraftDirty(): boolean {
+    return this.store.getIsDirty();
+  }
+
+  public saveDraft(): boolean {
+    const success = this.store.saveDraft({
+      nodes: this.nodes,
+      objects: this.objects,
+      npcSpawns: this.npcSpawns,
+      snapshots: this.snapshots
+    });
+    if (success) {
+      this.feedbackMessage = 'Entwurf erfolgreich im lokalen Speicher gesichert.';
+      this.errorMessage = null;
+    } else {
+      this.errorMessage = 'Fehler beim Speichern des Entwurfs.';
+    }
+    if (!this.disposed) this.render();
+    return success;
+  }
+
+  public openEditModal(type: 'node' | 'object' | 'npc', id: string): void {
+    this.activeModal = { type, id };
+    if (!this.disposed) this.render();
+  }
+
+  public closeEditModal(): void {
+    this.activeModal = null;
+    if (!this.disposed) this.render();
+  }
+
+  public getActiveModal(): {
+    type: 'node' | 'object' | 'npc';
+    id: string;
+    validationError?: string;
+    validationSuccess?: string;
+  } | null {
+    return this.activeModal;
+  }
+
+  private validateModalInputs(): { valid: boolean; error?: string } {
+    if (!this.activeModal) return { valid: false, error: 'Kein aktiver Modaldialog.' };
+
+    if (this.activeModal.type === 'node') {
+      const titleInput = this.container.querySelector<HTMLInputElement>('#modal-node-title');
+      const minInput = this.container.querySelector<HTMLInputElement>('#modal-node-min');
+      const maxInput = this.container.querySelector<HTMLInputElement>('#modal-node-max');
+
+      if (!titleInput || !titleInput.value.trim()) {
+        return { valid: false, error: 'Der Knotentitel darf nicht leer sein.' };
+      }
+      if (minInput && maxInput) {
+        const min = parseFloat(minInput.value);
+        const max = parseFloat(maxInput.value);
+        if (Number.isFinite(min) && Number.isFinite(max) && min > max) {
+          return { valid: false, error: `Ungültiger Wertebereich: Min (${min}) darf nicht größer sein als Max (${max})!` };
+        }
+      }
+      return { valid: true };
+    }
+
+    if (this.activeModal.type === 'object') {
+      const nameInput = this.container.querySelector<HTMLInputElement>('#modal-obj-name');
+      if (!nameInput || !nameInput.value.trim()) {
+        return { valid: false, error: 'Der Objektname darf nicht leer sein.' };
+      }
+      return { valid: true };
+    }
+
+    if (this.activeModal.type === 'npc') {
+      const nameInput = this.container.querySelector<HTMLInputElement>('#modal-npc-name');
+      const radiusInput = this.container.querySelector<HTMLInputElement>('#modal-npc-radius');
+      if (!nameInput || !nameInput.value.trim()) {
+        return { valid: false, error: 'Der NPC-Name darf nicht leer sein.' };
+      }
+      if (radiusInput) {
+        const radius = parseFloat(radiusInput.value);
+        if (Number.isFinite(radius) && radius < 0) {
+          return { valid: false, error: 'Der Auslöseradius darf nicht negativ sein.' };
+        }
+      }
+      return { valid: true };
+    }
+
+    return { valid: true };
+  }
+
+  private handleModalValidate(): void {
+    if (!this.activeModal) return;
+    const result = this.validateModalInputs();
+
+    // Preserve entered form values across re-renders
+    const draftValues: Record<string, any> = {};
+    if (this.activeModal.type === 'node') {
+      const titleInput = this.container.querySelector<HTMLInputElement>('#modal-node-title');
+      const descInput = this.container.querySelector<HTMLTextAreaElement>('#modal-node-desc');
+      const statusInput = this.container.querySelector<HTMLSelectElement>('#modal-node-status');
+      const minInput = this.container.querySelector<HTMLInputElement>('#modal-node-min');
+      const maxInput = this.container.querySelector<HTMLInputElement>('#modal-node-max');
+      if (titleInput) draftValues.title = titleInput.value;
+      if (descInput) draftValues.desc = descInput.value;
+      if (statusInput) draftValues.status = statusInput.value;
+      if (minInput) draftValues.min = parseFloat(minInput.value);
+      if (maxInput) draftValues.max = parseFloat(maxInput.value);
+    } else if (this.activeModal.type === 'object') {
+      const nameInput = this.container.querySelector<HTMLInputElement>('#modal-obj-name');
+      const descInput = this.container.querySelector<HTMLTextAreaElement>('#modal-obj-desc');
+      const catInput = this.container.querySelector<HTMLInputElement>('#modal-obj-category');
+      const statusInput = this.container.querySelector<HTMLSelectElement>('#modal-obj-status');
+      if (nameInput) draftValues.name = nameInput.value;
+      if (descInput) draftValues.desc = descInput.value;
+      if (catInput) draftValues.category = catInput.value;
+      if (statusInput) draftValues.status = statusInput.value;
+    } else if (this.activeModal.type === 'npc') {
+      const nameInput = this.container.querySelector<HTMLInputElement>('#modal-npc-name');
+      const roleInput = this.container.querySelector<HTMLInputElement>('#modal-npc-role');
+      const statusInput = this.container.querySelector<HTMLSelectElement>('#modal-npc-status');
+      const combatInput = this.container.querySelector<HTMLInputElement>('#modal-npc-combat');
+      const dispInput = this.container.querySelector<HTMLInputElement>('#modal-npc-disposition');
+      const radiusInput = this.container.querySelector<HTMLInputElement>('#modal-npc-radius');
+      if (nameInput) draftValues.name = nameInput.value;
+      if (roleInput) draftValues.role = roleInput.value;
+      if (statusInput) draftValues.status = statusInput.value;
+      if (combatInput) draftValues.combat = combatInput.value;
+      if (dispInput) draftValues.disposition = dispInput.value;
+      if (radiusInput) draftValues.radius = parseFloat(radiusInput.value);
+    }
+    this.activeModal.draftValues = draftValues;
+
+    if (!result.valid) {
+      this.activeModal.validationError = result.error;
+      this.activeModal.validationSuccess = undefined;
+    } else {
+      this.activeModal.validationError = undefined;
+      this.activeModal.validationSuccess = 'Validierung erfolgreich: Alle Pflichtfelder und Grenzwerte sind korrekt.';
+    }
+    if (!this.disposed) this.render();
+  }
+
+  private handleModalSave(): void {
+    if (!this.activeModal) return;
+    const result = this.validateModalInputs();
+    if (!result.valid) {
+      this.activeModal.validationError = result.error;
+      this.activeModal.validationSuccess = undefined;
+      if (!this.disposed) this.render();
+      return;
+    }
+
+    if (this.activeModal.type === 'node') {
+      const node = this.nodes.find(n => n.id === this.activeModal!.id);
+      if (node) {
+        const titleInput = this.container.querySelector<HTMLInputElement>('#modal-node-title');
+        const descInput = this.container.querySelector<HTMLTextAreaElement>('#modal-node-desc');
+        const statusInput = this.container.querySelector<HTMLSelectElement>('#modal-node-status');
+        const minInput = this.container.querySelector<HTMLInputElement>('#modal-node-min');
+        const maxInput = this.container.querySelector<HTMLInputElement>('#modal-node-max');
+
+        if (titleInput) node.title = titleInput.value.trim();
+        if (descInput) node.description = descInput.value.trim();
+        if (statusInput) node.implementationStatus = statusInput.value as any;
+        if (minInput && maxInput) {
+          node.config = node.config || {};
+          node.config.minRange = parseFloat(minInput.value);
+          node.config.maxRange = parseFloat(maxInput.value);
+        }
+      }
+    } else if (this.activeModal.type === 'object') {
+      const obj = this.objects.find(o => o.id === this.activeModal!.id);
+      if (obj) {
+        const nameInput = this.container.querySelector<HTMLInputElement>('#modal-obj-name');
+        const descInput = this.container.querySelector<HTMLTextAreaElement>('#modal-obj-desc');
+        const catInput = this.container.querySelector<HTMLInputElement>('#modal-obj-category');
+        const statusInput = this.container.querySelector<HTMLSelectElement>('#modal-obj-status');
+
+        if (nameInput) obj.name = nameInput.value.trim();
+        if (descInput) obj.description = descInput.value.trim();
+        if (catInput) obj.category = catInput.value.trim() as any;
+        if (statusInput) obj.implementationStatus = statusInput.value as any;
+      }
+    } else if (this.activeModal.type === 'npc') {
+      const npc = this.npcSpawns.find(n => n.npcKey === this.activeModal!.id || n.id === this.activeModal!.id);
+      if (npc) {
+        const nameInput = this.container.querySelector<HTMLInputElement>('#modal-npc-name');
+        const roleInput = this.container.querySelector<HTMLInputElement>('#modal-npc-role');
+        const statusInput = this.container.querySelector<HTMLSelectElement>('#modal-npc-status');
+        const combatInput = this.container.querySelector<HTMLInputElement>('#modal-npc-combat');
+        const dispInput = this.container.querySelector<HTMLInputElement>('#modal-npc-disposition');
+        const radiusInput = this.container.querySelector<HTMLInputElement>('#modal-npc-radius');
+
+        if (nameInput) npc.name = nameInput.value.trim();
+        if (roleInput) npc.role = roleInput.value.trim();
+        if (statusInput) npc.implementationStatus = statusInput.value as any;
+        if (combatInput) npc.preferences.combatStyle = combatInput.value.trim() as any;
+        if (dispInput) npc.preferences.dialogueDisposition = dispInput.value.trim() as any;
+        if (radiusInput) npc.conditions.proximityRadiusMeters = parseFloat(radiusInput.value);
+      }
+    }
+
+    this.store.markDirty();
+
+    this.activeModal = null;
+    this.feedbackMessage = 'Änderungen erfolgreich gespeichert und im lokalen Entwurf gesichert.';
+    this.errorMessage = null;
     if (!this.disposed) this.render();
   }
 
@@ -456,7 +683,13 @@ export class AdminLogicConsole {
               Visuelle Zustandsmaschinen, Wertebereiche (Min/Max), Trigger, situative Werte und NPC-Spawn- &amp; Szenen-Matrix.
             </p>
           </div>
-          <div style="display: flex; gap: 8px;">
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <span class="rdo-logic-dirty-badge ${this.store.getIsDirty() ? 'dirty' : 'clean'}">
+              ${this.store.getIsDirty() ? '● Entwurf ungespeichert' : '✓ Entwurf synchron'}
+            </span>
+            <button type="button" class="small ${this.store.getIsDirty() ? 'primary' : ''}" data-action="logic-save-draft">
+              Entwurf speichern
+            </button>
             <button type="button" data-action="logic-reset-defaults" class="small">Auf Standard zurücksetzen</button>
           </div>
         </div>
@@ -533,6 +766,7 @@ export class AdminLogicConsole {
           ${this.renderActiveTabContent()}
         </div>
       </div>
+      ${this.renderEditModal()}
     `;
   }
 
@@ -566,6 +800,42 @@ export class AdminLogicConsole {
       return true;
     });
 
+    const cycle = findCyclePath(this.nodes);
+    const nodeIndexMap = new Map<string, number>();
+    filteredNodes.forEach((node, index) => {
+      nodeIndexMap.set(node.id, index);
+    });
+
+    const isEdgeInCycle = (sourceId: string, targetId: string): boolean => {
+      if (!cycle || cycle.length < 2) return false;
+      const idx = cycle.indexOf(sourceId);
+      if (idx === -1) return false;
+      return cycle[(idx + 1) % cycle.length] === targetId;
+    };
+
+    const svgPaths = filteredNodes.flatMap((sourceNode, srcIdx) => {
+      if (!sourceNode.connections) return [];
+      return sourceNode.connections.map(conn => {
+        const tgtIdx = nodeIndexMap.get(conn.targetNodeId);
+        const y1 = srcIdx * 150 + 65;
+        const y2 = tgtIdx !== undefined ? tgtIdx * 150 + 65 : (srcIdx + 1) * 150 + 65;
+        const x1 = 380;
+        const x2 = tgtIdx !== undefined ? 380 : 420;
+        const cx1 = x1 + 50;
+        const cy1 = y1;
+        const cx2 = x2 - 50;
+        const cy2 = y2;
+        const inCycle = isEdgeInCycle(sourceNode.id, conn.targetNodeId);
+        const isSim = this.simulatedActiveNodeIds.has(sourceNode.id);
+        const strokeColor = inCycle ? '#ef4444' : isSim ? '#4ade80' : 'rgba(186, 150, 105, 0.7)';
+        const marker = inCycle ? 'url(#arrow-cycle)' : isSim ? 'url(#arrow-sim)' : 'url(#arrow)';
+        const strokeWidth = inCycle ? '3' : isSim ? '2.5' : '1.8';
+        const dashAttr = inCycle ? 'stroke-dasharray="6,4" class="rdo-svg-cycle-path"' : isSim ? 'stroke-dasharray="4,2"' : '';
+
+        return `<path d="M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" ${dashAttr} marker-end="${marker}" data-source-id="${escapeHtml(sourceNode.id)}" data-target-id="${escapeHtml(conn.targetNodeId)}" />`;
+      });
+    }).join('');
+
     return `
       <div class="rdo-logic-workspace">
         <!-- Left: Graph Controls & Nodes Flow -->
@@ -596,6 +866,20 @@ export class AdminLogicConsole {
           </div>
 
           <div class="rdo-logic-graph-nodes-grid" role="list">
+            <svg class="rdo-logic-graph-connections-svg" aria-hidden="true">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#ba9669" />
+                </marker>
+                <marker id="arrow-cycle" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444" />
+                </marker>
+                <marker id="arrow-sim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#4ade80" />
+                </marker>
+              </defs>
+              ${svgPaths}
+            </svg>
             ${filteredNodes.map(node => {
               const isSel = node.id === this.selectedNodeId;
               const isSimActive = this.simulatedActiveNodeIds.has(node.id);
@@ -635,9 +919,14 @@ export class AdminLogicConsole {
             <div class="rdo-logic-inspector-header">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span class="rdo-logic-node-type ${escapeHtml(selectedNode.nodeType)}">${escapeHtml(selectedNode.nodeType)}</span>
-                <span class="rdo-logic-status-badge ${escapeHtml(selectedNode.implementationStatus)}">
-                  ${selectedNode.implementationStatus === 'implemented' ? '● Implemented' : '○ In Planning'}
-                </span>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                  <span class="rdo-logic-status-badge ${escapeHtml(selectedNode.implementationStatus)}">
+                    ${selectedNode.implementationStatus === 'implemented' ? '● Implemented' : '○ In Planning'}
+                  </span>
+                  <button type="button" class="small primary" data-action="edit-node" data-node-id="${escapeHtml(selectedNode.id)}">
+                    ✏️ Bearbeiten
+                  </button>
+                </div>
               </div>
               <h3>${escapeHtml(selectedNode.title)}</h3>
               <div style="font-size: 0.75rem; color: #ba9669; font-family: monospace;">ID: ${escapeHtml(selectedNode.id)}</div>
@@ -802,9 +1091,14 @@ export class AdminLogicConsole {
             <div class="rdo-logic-inspector-header">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span class="rdo-logic-node-type state">${escapeHtml(selectedObj.category)}</span>
-                <span class="rdo-logic-status-badge ${escapeHtml(selectedObj.implementationStatus)}">
-                  ${selectedObj.implementationStatus === 'implemented' ? '● Implemented' : '○ Planned'}
-                </span>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                  <span class="rdo-logic-status-badge ${escapeHtml(selectedObj.implementationStatus)}">
+                    ${selectedObj.implementationStatus === 'implemented' ? '● Implemented' : '○ Planned'}
+                  </span>
+                  <button type="button" class="small primary" data-action="edit-object" data-object-id="${escapeHtml(selectedObj.id)}">
+                    ✏️ Bearbeiten
+                  </button>
+                </div>
               </div>
               <h3>${escapeHtml(selectedObj.name)}</h3>
               <div style="font-size: 0.8rem; color: #c4b59d; margin-top: 4px;">${escapeHtml(selectedObj.description)}</div>
@@ -971,9 +1265,14 @@ export class AdminLogicConsole {
             <div class="rdo-logic-inspector-header">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span class="rdo-logic-node-type npc_spawn">${escapeHtml(selectedNpc.spawnType)} Spawn</span>
-                <span class="rdo-logic-status-badge ${escapeHtml(selectedNpc.implementationStatus)}">
-                  ${selectedNpc.implementationStatus === 'implemented' ? '● Implemented' : '○ Planned'}
-                </span>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                  <span class="rdo-logic-status-badge ${escapeHtml(selectedNpc.implementationStatus)}">
+                    ${selectedNpc.implementationStatus === 'implemented' ? '● Implemented' : '○ Planned'}
+                  </span>
+                  <button type="button" class="small primary" data-action="edit-npc" data-npc-key="${escapeHtml(selectedNpc.npcKey)}">
+                    ✏️ Bearbeiten
+                  </button>
+                </div>
               </div>
               <h3>${escapeHtml(selectedNpc.name)}</h3>
               <div style="font-size: 0.85rem; color: #ffd700;">${escapeHtml(selectedNpc.role)}</div>
@@ -1234,6 +1533,167 @@ export class AdminLogicConsole {
     `;
   }
 
+  private renderEditModal(): string {
+    if (!this.activeModal) return '';
+
+    const { type, id, validationError, validationSuccess, draftValues } = this.activeModal;
+
+    let contentHtml = '';
+    let titleText = '';
+
+    if (type === 'node') {
+      const node = this.nodes.find(n => n.id === id);
+      if (!node) return '';
+      titleText = `Knoten bearbeiten: ${node.title}`;
+      const titleVal = draftValues?.title !== undefined ? draftValues.title : node.title;
+      const descVal = draftValues?.desc !== undefined ? draftValues.desc : (node.description ?? '');
+      const statusVal = draftValues?.status !== undefined ? draftValues.status : node.implementationStatus;
+      const minVal = draftValues?.min !== undefined ? draftValues.min : (node.config?.minRange ?? 0);
+      const maxVal = draftValues?.max !== undefined ? draftValues.max : (node.config?.maxRange ?? 100);
+
+      contentHtml = `
+        <div class="app-form-group">
+          <label for="modal-node-title">Knotentitel</label>
+          <input type="text" id="modal-node-title" value="${escapeHtml(titleVal)}">
+        </div>
+        <div class="app-form-group">
+          <label for="modal-node-desc">Beschreibung</label>
+          <textarea id="modal-node-desc" rows="3" style="padding: 8px; background: rgba(15,10,7,0.85); border: 1px solid rgba(186,150,105,0.3); color: #f4ecd8; border-radius: 4px;">${escapeHtml(descVal)}</textarea>
+        </div>
+        <div class="app-form-row">
+          <div class="app-form-group">
+            <label for="modal-node-status">Implementierungs-Status</label>
+            <select id="modal-node-status">
+              <option value="implemented" ${statusVal === 'implemented' ? 'selected' : ''}>Implemented</option>
+              <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Planned</option>
+            </select>
+          </div>
+          <div class="app-form-group">
+            <label>Knoten-Typ (Readonly)</label>
+            <input type="text" value="${escapeHtml(node.nodeType)}" disabled style="opacity: 0.6;">
+          </div>
+        </div>
+        <div class="app-form-row">
+          <div class="app-form-group">
+            <label for="modal-node-min">Min-Wertebereich</label>
+            <input type="number" id="modal-node-min" value="${minVal}">
+          </div>
+          <div class="app-form-group">
+            <label for="modal-node-max">Max-Wertebereich</label>
+            <input type="number" id="modal-node-max" value="${maxVal}">
+          </div>
+        </div>
+      `;
+    } else if (type === 'object') {
+      const obj = this.objects.find(o => o.id === id);
+      if (!obj) return '';
+      titleText = `Spielobjekt bearbeiten: ${obj.name}`;
+      const nameVal = draftValues?.name !== undefined ? draftValues.name : obj.name;
+      const descVal = draftValues?.desc !== undefined ? draftValues.desc : obj.description;
+      const catVal = draftValues?.category !== undefined ? draftValues.category : obj.category;
+      const statusVal = draftValues?.status !== undefined ? draftValues.status : obj.implementationStatus;
+
+      contentHtml = `
+        <div class="app-form-group">
+          <label for="modal-obj-name">Objektname</label>
+          <input type="text" id="modal-obj-name" value="${escapeHtml(nameVal)}">
+        </div>
+        <div class="app-form-group">
+          <label for="modal-obj-desc">Beschreibung</label>
+          <textarea id="modal-obj-desc" rows="3" style="padding: 8px; background: rgba(15,10,7,0.85); border: 1px solid rgba(186,150,105,0.3); color: #f4ecd8; border-radius: 4px;">${escapeHtml(descVal)}</textarea>
+        </div>
+        <div class="app-form-row">
+          <div class="app-form-group">
+            <label for="modal-obj-category">Kategorie</label>
+            <input type="text" id="modal-obj-category" value="${escapeHtml(catVal)}">
+          </div>
+          <div class="app-form-group">
+            <label for="modal-obj-status">Status</label>
+            <select id="modal-obj-status">
+              <option value="implemented" ${statusVal === 'implemented' ? 'selected' : ''}>Implemented</option>
+              <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Planned</option>
+            </select>
+          </div>
+        </div>
+      `;
+    } else if (type === 'npc') {
+      const npc = this.npcSpawns.find(n => n.npcKey === id || n.id === id);
+      if (!npc) return '';
+      titleText = `NPC-Konfiguration bearbeiten: ${npc.name}`;
+      const nameVal = draftValues?.name !== undefined ? draftValues.name : npc.name;
+      const roleVal = draftValues?.role !== undefined ? draftValues.role : npc.role;
+      const statusVal = draftValues?.status !== undefined ? draftValues.status : npc.implementationStatus;
+      const combatVal = draftValues?.combat !== undefined ? draftValues.combat : npc.preferences.combatStyle;
+      const dispVal = draftValues?.disposition !== undefined ? draftValues.disposition : npc.preferences.dialogueDisposition;
+      const radiusVal = draftValues?.radius !== undefined ? draftValues.radius : (npc.conditions.proximityRadiusMeters ?? 25);
+
+      contentHtml = `
+        <div class="app-form-row">
+          <div class="app-form-group">
+            <label for="modal-npc-name">Name</label>
+            <input type="text" id="modal-npc-name" value="${escapeHtml(nameVal)}">
+          </div>
+          <div class="app-form-group">
+            <label for="modal-npc-role">Rolle / Berufung</label>
+            <input type="text" id="modal-npc-role" value="${escapeHtml(roleVal)}">
+          </div>
+        </div>
+        <div class="app-form-row">
+          <div class="app-form-group">
+            <label for="modal-npc-status">Status</label>
+            <select id="modal-npc-status">
+              <option value="implemented" ${statusVal === 'implemented' ? 'selected' : ''}>Implemented</option>
+              <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Planned</option>
+            </select>
+          </div>
+          <div class="app-form-group">
+            <label for="modal-npc-radius">Auslöse-Radius (Meter)</label>
+            <input type="number" id="modal-npc-radius" value="${radiusVal}">
+          </div>
+        </div>
+        <div class="app-form-row">
+          <div class="app-form-group">
+            <label for="modal-npc-combat">Kampf-Verhalten</label>
+            <input type="text" id="modal-npc-combat" value="${escapeHtml(combatVal)}">
+          </div>
+          <div class="app-form-group">
+            <label for="modal-npc-disposition">Gesprächs-Disposition</label>
+            <input type="text" id="modal-npc-disposition" value="${escapeHtml(dispVal)}">
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="rdo-logic-modal-overlay" role="dialog" aria-modal="true" data-testid="logic-edit-modal">
+        <div class="rdo-logic-modal">
+          <div class="rdo-logic-modal-header">
+            <h3>${escapeHtml(titleText)}</h3>
+            <button type="button" class="small" data-action="modal-cancel">✕</button>
+          </div>
+          <div class="rdo-logic-modal-body">
+            ${validationError ? `
+              <div class="rdo-logic-modal-msg error" role="alert">
+                <strong>Fehler:</strong> ${escapeHtml(validationError)}
+              </div>
+            ` : ''}
+            ${validationSuccess ? `
+              <div class="rdo-logic-modal-msg success" role="status">
+                <strong>Erfolg:</strong> ${escapeHtml(validationSuccess)}
+              </div>
+            ` : ''}
+            ${contentHtml}
+          </div>
+          <div class="rdo-logic-modal-footer">
+            <button type="button" class="small" data-action="modal-validate" data-modal-validate>Validieren</button>
+            <button type="button" class="small primary" data-action="modal-save" data-modal-save>Speichern</button>
+            <button type="button" class="small" data-action="modal-cancel" data-modal-cancel>Abbrechen</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   // ==========================================
   // Event Listeners (Defensive Code Guard)
   // ==========================================
@@ -1261,6 +1721,33 @@ export class AdminLogicConsole {
             break;
           case 'logic-reset-defaults':
             void this.resetToDefaults();
+            break;
+          case 'logic-save-draft':
+            this.saveDraft();
+            break;
+          case 'edit-node': {
+            const nodeId = target.dataset.nodeId;
+            if (nodeId) this.openEditModal('node', nodeId);
+            break;
+          }
+          case 'edit-object': {
+            const objectId = target.dataset.objectId;
+            if (objectId) this.openEditModal('object', objectId);
+            break;
+          }
+          case 'edit-npc': {
+            const npcKey = target.dataset.npcKey;
+            if (npcKey) this.openEditModal('npc', npcKey);
+            break;
+          }
+          case 'modal-validate':
+            this.handleModalValidate();
+            break;
+          case 'modal-save':
+            this.handleModalSave();
+            break;
+          case 'modal-cancel':
+            this.closeEditModal();
             break;
           case 'logic-test-cycle':
             this.addTestCycle();

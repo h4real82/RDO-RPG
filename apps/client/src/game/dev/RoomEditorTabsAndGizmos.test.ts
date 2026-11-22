@@ -132,6 +132,12 @@ describe('RoomEditor Tabs, Gizmos & Tools Handoff', () => {
 
     expect(root.querySelector('.rdo-modal')).toBeNull();
 
+    // Clicking cross-tool deep-link while dirty also guards via requestExit
+    const jumpAssetsBtn = root.querySelector<HTMLButtonElement>('[data-jump-assets]')!;
+    jumpAssetsBtn.click();
+    expect(root.querySelector('.rdo-modal')).not.toBeNull();
+    expect(root.querySelector('.rdo-modal')?.textContent).toContain('Ungespeicherte Änderungen');
+
     dispose();
     root.remove();
   });

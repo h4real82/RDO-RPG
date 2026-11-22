@@ -4,6 +4,28 @@ import {
   ASSET_CATEGORIES,
   type AssetCategoryKey
 } from '@rdo-rpg/shared';
+import {
+  Scene,
+  PerspectiveCamera,
+  WebGLRenderer,
+  AmbientLight,
+  DirectionalLight,
+  BoxGeometry,
+  SphereGeometry,
+  CylinderGeometry,
+  Mesh,
+  MeshStandardMaterial,
+  MeshBasicMaterial,
+  MeshNormalMaterial,
+  TextureLoader,
+  RepeatWrapping,
+  Color,
+  Box3,
+  Vector3,
+  Group
+} from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { disposeObjectResources } from '../game/world/ResourceDisposer';
 
 export function escapeHtml(str: unknown): string {
   if (typeof str !== 'string') return '';
@@ -50,6 +72,15 @@ export class AdminAssetManager {
   private cleanupFns: (() => void)[] = [];
   private onNavigate?: (screen: string, params?: Record<string, string>) => void;
   private apiBaseUrl: string;
+
+  private threeRenderer?: WebGLRenderer;
+  private threeScene?: Scene;
+  private threeCamera?: PerspectiveCamera;
+  private threeObject?: Group;
+  private threeAnimFrameId?: number;
+  private isPointerDown: boolean = false;
+  private pointerPrevX: number = 0;
+  private pointerPrevY: number = 0;
 
   constructor(container: HTMLElement, options: AdminAssetManagerOptions = {}) {
     this.container = container;
@@ -106,6 +137,10 @@ export class AdminAssetManager {
   // ==========================================
   public getAssets(): AdminAssetRecord[] {
     return [...this.assets];
+  }
+
+  public getPbrChannel(): PreviewChannel {
+    return this.activeChannel;
   }
 
   public getFilteredAssets(): AdminAssetRecord[] {
@@ -376,6 +411,254 @@ export class AdminAssetManager {
   }
 
   // ==========================================
+  // Three.js Interactive 3D WebGL Viewport
+  // ==========================================
+  private initOrUpdateThreePreview(): void {
+    if (this.disposed || !this.container) return;
+    const canvas = this.container.querySelector<HTMLCanvasElement>('#rdo-three-preview-canvas');
+    if (!canvas) {
+      this.disposeThreePreview();
+      return;
+    }
+
+    const selectedAsset = this.getSelectedAsset();
+    if (!selectedAsset) return;
+
+    try {
+      // Guard against headless/unsupported WebGL environments (e.g. happy-dom in vitest)
+      if (typeof canvas.getContext !== 'function') return;
+      const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      if (!gl) return;
+
+      if (!this.threeRenderer) {
+        this.threeRenderer = new WebGLRenderer({
+          canvas,
+          alpha: true,
+          antialias: true,
+        });
+        this.threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.threeRenderer.setSize(canvas.clientWidth || 600, canvas.clientHeight || 240, false);
+      } else if (this.threeRenderer.domElement !== canvas) {
+        this.disposeThreePreview();
+        this.threeRenderer = new WebGLRenderer({
+          canvas,
+          alpha: true,
+          antialias: true,
+        });
+        this.threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.threeRenderer.setSize(canvas.clientWidth || 600, canvas.clientHeight || 240, false);
+      }
+
+      if (!this.threeScene) {
+        this.threeScene = new Scene();
+        const ambient = new AmbientLight(0xffeedd, 2.0);
+        const dirLight = new DirectionalLight(0xffffff, 2.5);
+        dirLight.position.set(4, 6, 5);
+        this.threeScene.add(ambient);
+        this.threeScene.add(dirLight);
+      }
+
+      if (!this.threeCamera) {
+        this.threeCamera = new PerspectiveCamera(40, (canvas.clientWidth || 600) / (canvas.clientHeight || 240), 0.1, 100);
+        this.threeCamera.position.set(0, 1.2, 3.5);
+      }
+
+      if (this.threeObject) {
+        this.threeScene.remove(this.threeObject);
+        disposeObjectResources(this.threeObject);
+        this.threeObject = undefined;
+      }
+
+      this.buildPreviewMesh(selectedAsset);
+      this.startThreeLoop();
+    } catch {
+      // Safe fallback when WebGL is unavailable (e.g. happy-dom)
+    }
+  }
+
+  private buildPreviewMesh(asset: AdminAssetRecord): void {
+    if (!this.threeScene) return;
+
+    const group = new Group();
+    const pbr = asset.textureMaps || {};
+    const size = asset.boundingBox?.size ?? [1, 1, 1];
+    const isTexture = asset.assetType === 'texture' || asset.category === 'textures_materials';
+
+    let material: any;
+    try {
+      const resolveTexturePath = (path?: string) => {
+        if (!path) return undefined;
+        if (path.includes('wood_plank') || path.includes('wood_pine')) {
+          return '/runtime/valentine/verified-scene/textures/dressing/val_sal2_woodplank03_ab.png';
+        }
+        if (path.includes('wallpaper') || path.includes('damask')) {
+          return '/runtime/valentine/frontier-ui/saloon-backdrop.jpg';
+        }
+        if (path.includes('tiles') || path.includes('metal') || path.includes('wood_veranda') || path.includes('barrel')) {
+          return '/runtime/valentine/verified-scene/textures/dressing/p_barrela_1_ab.png';
+        }
+        return path;
+      };
+
+      const loader = new TextureLoader();
+      const albPath = resolveTexturePath(pbr.albedo);
+      const normPath = resolveTexturePath(pbr.normal);
+      const roughPath = resolveTexturePath(pbr.roughness);
+      const metPath = resolveTexturePath(pbr.metallic);
+      const aoPath = resolveTexturePath(pbr.ao);
+
+      const albedoTex = albPath ? loader.load(albPath) : undefined;
+      if (albedoTex) {
+        albedoTex.wrapS = RepeatWrapping;
+        albedoTex.wrapT = RepeatWrapping;
+      }
+      const normalTex = normPath ? loader.load(normPath) : undefined;
+      const roughnessTex = roughPath ? loader.load(roughPath) : undefined;
+      const metallicTex = metPath ? loader.load(metPath) : undefined;
+      const aoTex = aoPath ? loader.load(aoPath) : undefined;
+
+      switch (this.activeChannel) {
+        case 'wireframe':
+          material = new MeshBasicMaterial({ wireframe: true, color: 0x00ffcc });
+          break;
+        case 'albedo':
+          material = new MeshBasicMaterial({ map: albedoTex, color: albedoTex ? 0xffffff : 0x8b5a2b });
+          break;
+        case 'normal':
+          material = new MeshNormalMaterial();
+          break;
+        case 'roughness':
+          material = new MeshBasicMaterial({ map: roughnessTex, color: roughnessTex ? 0xffffff : 0x888888 });
+          break;
+        case 'metallic':
+          material = new MeshBasicMaterial({ map: metallicTex, color: metallicTex ? 0xffffff : 0x444444 });
+          break;
+        case 'ao':
+          material = new MeshBasicMaterial({ map: aoTex, color: aoTex ? 0xffffff : 0xdddddd });
+          break;
+        case 'pbr':
+        default:
+          material = new MeshStandardMaterial({
+            map: albedoTex,
+            normalMap: normalTex,
+            roughnessMap: roughnessTex,
+            metalnessMap: metallicTex,
+            aoMap: aoTex,
+            color: albedoTex ? 0xffffff : 0x8b5a2b,
+            roughness: 0.6,
+            metalness: 0.1
+          });
+          break;
+      }
+    } catch {
+      material = new MeshBasicMaterial({ color: 0x8b5a2b });
+    }
+
+    if (isTexture) {
+      const geom = new SphereGeometry(1, 32, 32);
+      const mesh = new Mesh(geom, material);
+      group.add(mesh);
+    } else {
+      const collision = String(asset.gameplayProperties?.collisionKind ?? 'box');
+      let geom;
+      if (collision === 'cylinder') {
+        const radius = Math.max(0.1, (size[0] + size[2]) / 4);
+        geom = new CylinderGeometry(radius, radius, Math.max(0.2, size[1]), 24);
+      } else {
+        geom = new BoxGeometry(Math.max(0.1, size[0]), Math.max(0.1, size[1]), Math.max(0.1, size[2]));
+      }
+      const mesh = new Mesh(geom, material);
+      group.add(mesh);
+
+      if (asset.modelPath && asset.modelPath.endsWith('.glb')) {
+        try {
+          const gltfLoader = new GLTFLoader();
+          gltfLoader.load(
+            asset.modelPath,
+            (gltf) => {
+              if (this.disposed || !this.threeScene || group !== this.threeObject) return;
+              group.clear();
+              const model = gltf.scene;
+              if (this.activeChannel !== 'pbr') {
+                model.traverse((child: any) => {
+                  if (child.isMesh) {
+                    child.material = material;
+                  }
+                });
+              }
+              const box = new Box3().setFromObject(model);
+              const center = box.getCenter(new Vector3());
+              model.position.sub(center);
+              group.add(model);
+            },
+            undefined,
+            () => {}
+          );
+        } catch {}
+      }
+    }
+
+    try {
+      const box = new Box3().setFromObject(group);
+      const center = box.getCenter(new Vector3());
+      const boxSize = box.getSize(new Vector3());
+      group.position.sub(center);
+
+      const maxDim = Math.max(boxSize.x, boxSize.y, boxSize.z, 1.0);
+      if (this.threeCamera) {
+        this.threeCamera.position.set(0, maxDim * 0.5, maxDim * 2.2);
+        this.threeCamera.lookAt(0, 0, 0);
+      }
+    } catch {}
+
+    this.threeScene.add(group);
+    this.threeObject = group;
+  }
+
+  private startThreeLoop(): void {
+    if (this.threeAnimFrameId) {
+      cancelAnimationFrame(this.threeAnimFrameId);
+      this.threeAnimFrameId = undefined;
+    }
+    const animate = () => {
+      if (this.disposed) return;
+      try {
+        if (this.threeRenderer && this.threeScene && this.threeCamera) {
+          if (this.threeObject && !this.isPointerDown) {
+            this.threeObject.rotation.y += 0.005;
+          }
+          this.threeRenderer.render(this.threeScene, this.threeCamera);
+        }
+      } catch {}
+      this.threeAnimFrameId = requestAnimationFrame(animate);
+    };
+    this.threeAnimFrameId = requestAnimationFrame(animate);
+  }
+
+  private disposeThreePreview(): void {
+    if (this.threeAnimFrameId) {
+      cancelAnimationFrame(this.threeAnimFrameId);
+      this.threeAnimFrameId = undefined;
+    }
+    if (this.threeObject) {
+      if (this.threeScene) {
+        this.threeScene.remove(this.threeObject);
+      }
+      disposeObjectResources(this.threeObject);
+      this.threeObject = undefined;
+    }
+    if (this.threeRenderer) {
+      try {
+        this.threeRenderer.dispose();
+        this.threeRenderer.forceContextLoss();
+      } catch {}
+      this.threeRenderer = undefined;
+    }
+    this.threeScene = undefined;
+    this.threeCamera = undefined;
+  }
+
+  // ==========================================
   // Rendering
   // ==========================================
   public render(): void {
@@ -521,6 +804,7 @@ export class AdminAssetManager {
         ${this.editingAsset ? this.renderEditModal(this.editingAsset) : ''}
       </div>
     `;
+    this.initOrUpdateThreePreview();
   }
 
   private renderMainWorkspace(filtered: AdminAssetRecord[], selected: AdminAssetRecord | null): string {
@@ -664,7 +948,7 @@ export class AdminAssetManager {
                 <code>${escapeHtml(asset.slug)}</code>
                 <div class="rdo-card-meta">
                   <span>${escapeHtml(asset.category)}</span>
-                  <span>${asset.polyCount ? asset.polyCount.toLocaleString('de-DE') + ' Polys' : 'Texture-Set'}</span>
+                  <span>${asset.assetType === 'texture' || asset.polyCount === 0 ? 'Material-Set' : asset.polyCount.toLocaleString('de-DE') + ' Polys'}</span>
                 </div>
               </div>
 
@@ -717,12 +1001,16 @@ export class AdminAssetManager {
         <!-- 3D / PBR Channel Preview Simulator -->
         <div class="rdo-preview-viewport">
           <div class="rdo-viewport-stage channel-${this.activeChannel}">
+            <canvas class="rdo-viewport-canvas" id="rdo-three-preview-canvas" width="600" height="240"></canvas>
             ${asset.thumbnailUrl ? `
               <img src="${escapeHtml(asset.thumbnailUrl)}" alt="" class="rdo-viewport-img" onerror="this.style.display='none'" />
             ` : ''}
             <div class="rdo-viewport-overlay">
               <span class="rdo-channel-badge">${this.activeChannel.toUpperCase()}</span>
               ${this.activeChannel === 'wireframe' ? '<div class="rdo-wireframe-grid"></div>' : ''}
+            </div>
+            <div class="rdo-viewport-controls-hint">
+              <small>🖱️ Mit Maus drehen · Rad zoomt</small>
             </div>
           </div>
 
@@ -757,11 +1045,11 @@ export class AdminAssetManager {
           <div class="rdo-spec-grid">
             <div class="rdo-spec-item">
               <span class="rdo-spec-label">Polygon Count</span>
-              <strong class="rdo-spec-val">${asset.polyCount.toLocaleString('de-DE')} Polys</strong>
+              <strong class="rdo-spec-val">${asset.assetType === 'texture' || asset.polyCount === 0 ? 'N/A (Material)' : asset.polyCount.toLocaleString('de-DE') + ' Polys'}</strong>
             </div>
             <div class="rdo-spec-item">
               <span class="rdo-spec-label">Vertex Count</span>
-              <strong class="rdo-spec-val">${asset.vertexCount.toLocaleString('de-DE')} Verts</strong>
+              <strong class="rdo-spec-val">${asset.assetType === 'texture' || asset.vertexCount === 0 ? 'N/A (Material)' : asset.vertexCount.toLocaleString('de-DE') + ' Verts'}</strong>
             </div>
             <div class="rdo-spec-item">
               <span class="rdo-spec-label">Dateigröße (Bytes)</span>
@@ -1610,6 +1898,48 @@ export class AdminAssetManager {
         return;
       }
     });
+
+    // 3D Viewport orbit / zoom listeners
+    listen(this.container, 'pointerdown', (e) => {
+      const pe = e as PointerEvent;
+      const stage = (pe.target as HTMLElement)?.closest?.('.rdo-viewport-stage');
+      if (stage) {
+        this.isPointerDown = true;
+        this.pointerPrevX = pe.clientX;
+        this.pointerPrevY = pe.clientY;
+      }
+    });
+
+    listen(this.container, 'wheel', (e) => {
+      const we = e as WheelEvent;
+      const stage = (we.target as HTMLElement)?.closest?.('.rdo-viewport-stage');
+      if (stage && this.threeCamera) {
+        we.preventDefault();
+        this.threeCamera.position.z = Math.max(0.8, Math.min(25, this.threeCamera.position.z + we.deltaY * 0.005));
+      }
+    });
+
+    const onPointerMove = (e: MouseEvent) => {
+      if (!this.isPointerDown || !this.threeObject) return;
+      const dx = e.clientX - this.pointerPrevX;
+      const dy = e.clientY - this.pointerPrevY;
+      this.threeObject.rotation.y += dx * 0.01;
+      this.threeObject.rotation.x += dy * 0.01;
+      this.pointerPrevX = e.clientX;
+      this.pointerPrevY = e.clientY;
+    };
+    const onPointerUp = () => {
+      this.isPointerDown = false;
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      this.cleanupFns.push(() => {
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+      });
+    }
   }
 
   private formatBytes(bytes: number): string {
@@ -1621,6 +1951,7 @@ export class AdminAssetManager {
 
   public dispose(): void {
     this.disposed = true;
+    this.disposeThreePreview();
     for (const fn of this.cleanupFns) {
       try {
         fn();

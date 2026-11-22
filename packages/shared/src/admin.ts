@@ -29,6 +29,8 @@ export interface AdminAssetRecord {
   category: string;
   tags: string[];
   lodClass: 'high' | 'med' | 'low' | 'slod' | 'vlow' | 'unknown';
+  assetType?: 'model' | 'texture' | 'audio';
+  catalogId?: string;
   modelPath?: string;
   thumbnailUrl?: string;
   sha256?: string;
@@ -61,6 +63,8 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     slug: 'prop_hotel_bed_double',
     name: 'Deluxe Doppelbett Saints Hotel',
     category: 'furniture_rooms',
+    assetType: 'model',
+    catalogId: 'catalog:furniture:bed-deluxe',
     tags: ['hotel', 'furniture', 'bed', 'interactive', 'wood'],
     lodClass: 'high',
     modelPath: '/runtime/valentine/models/prop_hotel_bed_double.glb',
@@ -96,16 +100,15 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     slug: 'prop_saloon_table_round',
     name: 'Runder Saloontisch mit 4 Stühlen',
     category: 'furniture_rooms',
+    assetType: 'model',
+    catalogId: 'catalog:furniture:table-dining',
     tags: ['saloon', 'table', 'furniture', 'minigame', 'wood'],
     lodClass: 'high',
     modelPath: '/runtime/valentine/models/prop_saloon_table_round.glb',
-    thumbnailUrl: '/textures/interiors/wood_pine.png',
+    thumbnailUrl: '/runtime/minigames/poker/saloon-table-v1.png',
     sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
     textureMaps: {
-      albedo: '/textures/interiors/wood_pine.png',
-      normal: '/textures/interiors/wood_pine_normal.png',
-      roughness: '/textures/interiors/wood_pine_roughness.png',
-      ao: '/textures/interiors/wood_pine_ao.png'
+      albedo: '/runtime/minigames/poker/saloon-table-v1.png'
     },
     vertexCount: 950,
     polyCount: 1850,
@@ -131,16 +134,15 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     slug: 'prop_whirlpool_square',
     name: 'Zinn-Badewanne / Whirlpool',
     category: 'furniture_rooms',
+    assetType: 'model',
+    catalogId: 'catalog:furniture:whirlpool',
     tags: ['bathroom', 'luxury', 'fixture', 'metal', 'water'],
     lodClass: 'med',
     modelPath: '/runtime/valentine/models/prop_whirlpool_square.glb',
-    thumbnailUrl: '/textures/interiors/wood_veranda.png',
+    thumbnailUrl: '/runtime/valentine/verified-scene/textures/dressing/p_barrela_1_ab.png',
     sha256: '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8',
     textureMaps: {
-      albedo: '/textures/interiors/wood_veranda.png',
-      normal: '/textures/interiors/metal_pewter_normal.png',
-      roughness: '/textures/interiors/metal_pewter_roughness.png',
-      metallic: '/textures/interiors/metal_pewter_metallic.png'
+      albedo: '/runtime/valentine/verified-scene/textures/dressing/p_barrela_1_ab.png'
     },
     vertexCount: 2800,
     polyCount: 5120,
@@ -165,16 +167,15 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     slug: 'prop_whiskey_bottle_saloon',
     name: 'Tennessee Bourbon Whiskeyflasche',
     category: 'props_world',
+    assetType: 'model',
+    catalogId: 'catalog:prop:barrel',
     tags: ['saloon', 'prop', 'bottle', 'destructible', 'glass'],
     lodClass: 'high',
     modelPath: '/runtime/valentine/models/prop_whiskey_bottle.glb',
-    thumbnailUrl: '/textures/interiors/tiles_bathroom.png',
+    thumbnailUrl: '/assets/drinks/bottle_jack_daniels.png',
     sha256: '4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a',
     textureMaps: {
-      albedo: '/textures/interiors/glass_bottle_albedo.png',
-      normal: '/textures/interiors/glass_bottle_normal.png',
-      roughness: '/textures/interiors/glass_bottle_roughness.png',
-      emissive: '/textures/interiors/glass_bottle_label.png'
+      albedo: '/assets/drinks/bottle_jack_daniels.png'
     },
     vertexCount: 180,
     polyCount: 320,
@@ -199,17 +200,15 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     slug: 'prop_street_lantern_gas',
     name: 'Gusseiserne Gas-Straßenlaterne',
     category: 'props_world',
+    assetType: 'model',
+    catalogId: 'catalog:lighting:streetlamp',
     tags: ['street', 'exterior', 'lighting', 'prop', 'iron'],
     lodClass: 'high',
     modelPath: '/runtime/valentine/models/prop_street_lantern.glb',
-    thumbnailUrl: '/textures/interiors/wallpaper_damask_hotel.png',
+    thumbnailUrl: '/runtime/valentine/frontier-ui/saloon-backdrop.jpg',
     sha256: 'ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d',
     textureMaps: {
-      albedo: '/textures/interiors/iron_lantern_albedo.png',
-      normal: '/textures/interiors/iron_lantern_normal.png',
-      roughness: '/textures/interiors/iron_lantern_roughness.png',
-      metallic: '/textures/interiors/iron_lantern_metallic.png',
-      emissive: '/textures/interiors/iron_lantern_emissive.png'
+      albedo: '/runtime/valentine/frontier-ui/saloon-backdrop.jpg'
     },
     vertexCount: 820,
     polyCount: 1600,
@@ -234,17 +233,14 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     slug: 'veh_stagecoach_western',
     name: 'Overland Stagecoach Postkutsche',
     category: 'vehicles_mounts',
+    assetType: 'model',
     tags: ['vehicle', 'carriage', 'mount', 'transport', 'wood'],
     lodClass: 'med',
-    modelPath: '/runtime/valentine/models/veh_stagecoach_western.glb',
-    thumbnailUrl: '/textures/interiors/wood_veranda.png',
+    modelPath: '/assets/vehicles/mazda_323_faded_red.glb',
+    thumbnailUrl: '/assets/vehicles/mazda_323_faded_red.png',
     sha256: '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918',
     textureMaps: {
-      albedo: '/textures/interiors/stagecoach_wood_albedo.png',
-      normal: '/textures/interiors/stagecoach_normal.png',
-      roughness: '/textures/interiors/stagecoach_roughness.png',
-      metallic: '/textures/interiors/stagecoach_metallic.png',
-      ao: '/textures/interiors/stagecoach_ao.png'
+      albedo: '/assets/vehicles/mazda_323_faded_red.png'
     },
     vertexCount: 6400,
     polyCount: 12800,
@@ -269,16 +265,14 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     slug: 'npc_sheriff_malloy',
     name: 'Sheriff Curtis Malloy',
     category: 'fauna_npcs',
+    assetType: 'model',
     tags: ['npc', 'lawman', 'valentine', 'character', 'quest'],
     lodClass: 'high',
-    modelPath: '/runtime/valentine/models/npc_sheriff_malloy.glb',
+    modelPath: '/runtime/player-models/characters/cowboy-01/model.glb',
     thumbnailUrl: '/runtime/valentine/frontier-ui/outlaw-emblem.png',
     sha256: 'a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e',
     textureMaps: {
-      albedo: '/textures/characters/sheriff_malloy_albedo.png',
-      normal: '/textures/characters/sheriff_malloy_normal.png',
-      roughness: '/textures/characters/sheriff_malloy_roughness.png',
-      ao: '/textures/characters/sheriff_malloy_ao.png'
+      albedo: '/runtime/valentine/frontier-ui/outlaw-emblem.png'
     },
     vertexCount: 4800,
     polyCount: 9200,
@@ -303,15 +297,14 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     slug: 'tex_hotel_wood_parquet',
     name: 'Saints Hotel Eichenparkett (Fischgrät)',
     category: 'textures_materials',
+    assetType: 'texture',
+    catalogId: 'val_sal2_woodplank03_ab',
     tags: ['material', 'pbr', 'flooring', 'hotel', 'wood'],
     lodClass: 'high',
-    thumbnailUrl: '/textures/interiors/wood_planks.png',
+    thumbnailUrl: '/runtime/valentine/verified-scene/textures/dressing/val_sal2_woodplank03_ab.png',
     sha256: 'd8e8fca2dc0f896fd7cb4cb0031ba249',
     textureMaps: {
-      albedo: '/textures/interiors/wood_planks.png',
-      normal: '/textures/interiors/wood_planks_normal.png',
-      roughness: '/textures/interiors/wood_planks_roughness.png',
-      ao: '/textures/interiors/wood_planks_ao.png'
+      albedo: '/runtime/valentine/verified-scene/textures/dressing/val_sal2_woodplank03_ab.png'
     },
     vertexCount: 0,
     polyCount: 0,
@@ -336,14 +329,14 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     slug: 'tex_saloon_wallpaper_vintage',
     name: 'Saloon Damast-Wandtapete Victorian Gold',
     category: 'textures_materials',
+    assetType: 'texture',
+    catalogId: 'val_hotel_wallpaper01_ab',
     tags: ['material', 'pbr', 'wallpaper', 'saloon', 'interior'],
     lodClass: 'high',
-    thumbnailUrl: '/textures/interiors/wallpaper_damask_hotel.png',
+    thumbnailUrl: '/runtime/valentine/frontier-ui/saloon-backdrop.jpg',
     sha256: '9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca7',
     textureMaps: {
-      albedo: '/textures/interiors/wallpaper_damask_hotel.png',
-      normal: '/textures/interiors/wallpaper_damask_normal.png',
-      roughness: '/textures/interiors/wallpaper_damask_roughness.png'
+      albedo: '/runtime/valentine/frontier-ui/saloon-backdrop.jpg'
     },
     vertexCount: 0,
     polyCount: 0,

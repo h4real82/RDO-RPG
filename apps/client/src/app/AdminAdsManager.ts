@@ -88,10 +88,24 @@ export class AdminAdsManager {
 
     this.calculateLocalMetrics();
     this.render();
+    this.attachEventListeners();
 
     if (this.isOwner) {
       void this.fetchData();
     }
+  }
+
+  private resolveUrl(path: string): string {
+    const base = this.options.apiBaseUrl ?? '/api/admin';
+    const relative = path.startsWith('/') ? path : `${base}/${path}`;
+    if (typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null') {
+      try {
+        return new URL(relative, window.location.origin).toString();
+      } catch {
+        return relative;
+      }
+    }
+    return relative;
   }
 
   public dispose(): void {
@@ -204,7 +218,8 @@ export class AdminAdsManager {
 
     try {
       // 1. Fetch campaigns
-      const cRes = await fetch(`${base}/ads/campaigns`, {
+      const cRes = await fetch(this.resolveUrl('ads/campaigns'), {
+        credentials: 'same-origin',
         headers: { 'Cache-Control': 'no-cache' }
       });
       if (cRes.ok) {
@@ -215,7 +230,8 @@ export class AdminAdsManager {
       }
 
       // 2. Fetch services & placements
-      const sRes = await fetch(`${base}/ads/services`, {
+      const sRes = await fetch(this.resolveUrl('ads/services'), {
+        credentials: 'same-origin',
         headers: { 'Cache-Control': 'no-cache' }
       });
       if (sRes.ok) {
@@ -225,7 +241,8 @@ export class AdminAdsManager {
       }
 
       // 3. Fetch metrics summary
-      const mRes = await fetch(`${base}/ads/metrics`, {
+      const mRes = await fetch(this.resolveUrl('ads/metrics'), {
+        credentials: 'same-origin',
         headers: { 'Cache-Control': 'no-cache' }
       });
       if (mRes.ok) {
@@ -259,8 +276,9 @@ export class AdminAdsManager {
     const base = this.options.apiBaseUrl ?? '/api/admin';
 
     try {
-      const res = await fetch(`${base}/ads/campaigns`, {
+      const res = await fetch(this.resolveUrl('ads/campaigns'), {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
@@ -335,8 +353,9 @@ export class AdminAdsManager {
     const target = this.campaigns.find(c => c.id === id);
 
     try {
-      const res = await fetch(`${base}/ads/campaigns/${encodeURIComponent(id)}`, {
+      const res = await fetch(this.resolveUrl(`ads/campaigns/${encodeURIComponent(id)}`), {
         method: 'PATCH',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates)
       });
@@ -380,8 +399,9 @@ export class AdminAdsManager {
     const targetName = target ? target.name : id;
 
     try {
-      const res = await fetch(`${base}/ads/campaigns/${encodeURIComponent(id)}`, {
-        method: 'DELETE'
+      const res = await fetch(this.resolveUrl(`ads/campaigns/${encodeURIComponent(id)}`), {
+        method: 'DELETE',
+        credentials: 'same-origin'
       });
       if (!res.ok) {
         const resData = await res.json().catch(() => ({}));
@@ -426,7 +446,6 @@ export class AdminAdsManager {
           </div>
         </div>
       `;
-      this.bindEvents();
       return;
     }
 
@@ -893,11 +912,9 @@ export class AdminAdsManager {
         ` : ''}
       </div>
     `;
-
-    this.bindEvents();
   }
 
-  private bindEvents(): void {
+  private attachEventListeners(): void {
     if (this.disposed) return;
 
     // Click handler with defensive checks (Code Guard)

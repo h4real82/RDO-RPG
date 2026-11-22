@@ -94,6 +94,26 @@
       },
       "radius": 1.25,
       "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "gunsmith-duel-training",
+      "kind": "game",
+      "label": "Duelltraining · Büchsenmacher",
+      "gameId": "duel",
+      "variantId": "artillery-outlaws",
+      "floorId": "ground",
+      "position": {
+        "x": -281.5,
+        "y": 118.5,
+        "z": -786.0
+      },
+      "interactionPosition": {
+        "x": -280.5,
+        "y": 118.5,
+        "z": -786.0
+      },
+      "radius": 1.25,
+      "anchorStatus": "authored-gameplay"
     }
   ]
 }

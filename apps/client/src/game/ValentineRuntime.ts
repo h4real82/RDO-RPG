@@ -926,16 +926,11 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       lobbySeating.stand();
       return;
     }
-    if (conversation === 'bartender_flirt' || conversation === 'sheriff') {
+    if (conversation === 'bartender_flirt') {
       const actor = nearbyConversation()?.actor;
       if (!(actor instanceof Group)) return;
-      if (conversation === 'sheriff') {
-        flirtShot.start(actor, 'sheriff');
-        venues.openSheriffFlirt(() => flirtShot.requestApproach());
-      } else {
-        flirtShot.start(actor);
-        venues.open(conversation);
-      }
+      flirtShot.start(actor);
+      venues.open(conversation);
       return;
     }
     if (conversation === 'hotel_bed') { startHotel('bed'); return; }
@@ -1040,7 +1035,6 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     const room = authoredRooms.get(`${context.building.id}/${context.floor.id}`)?.interior;
     if (!room?.visible) return;
     const kind = context.building.id === 'hotel' ? 'hotel_guest'
-      : context.building.id === 'val-03-jail-ext' ? 'sheriff'
       : context.building.id === 'smithfields-saloon' ? 'bartender_flirt' : undefined;
     if (!kind || kind === 'hotel_guest' && hotel.controlsGuest) return;
     if (kind === 'hotel_guest' && context.floor.id === 'upper') {
@@ -1064,9 +1058,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         z: position.z + (npcPosition.z - position.z) * fraction };
       if (collision.blocksTransition(position, nearActor)) return;
     }
-    return { kind, actor, label: kind === 'sheriff' ? 'Mit der Polizistin flirten'
-      : kind === 'hotel_guest' ? 'Mit der Hotelbesucherin reden' : 'Mit der Barkeeperin flirten',
-      greeting: kind === 'sheriff' ? '„Na, Cowboy?“' : kind === 'hotel_guest'
+    return { kind, actor, label: kind === 'hotel_guest' ? 'Mit der Hotelbesucherin reden' : 'Mit der Barkeeperin flirten',
+      greeting: kind === 'hotel_guest'
         ? '„Leistest du mir Gesellschaft?“' : '„Für dich ist ein Platz frei.“' } as const;
   };
   const onNpcPrompt = (event: MouseEvent): void => {

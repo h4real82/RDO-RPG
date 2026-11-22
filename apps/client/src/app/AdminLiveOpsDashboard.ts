@@ -55,6 +55,7 @@ export class AdminLiveOpsDashboard {
   private statusMessage: { text: string; type: 'success' | 'error' | 'info' } | null = null;
 
   private auditLogs: ModerationLogEntry[] = [];
+  private pendingUserActions: Set<string> = new Set();
   private disposed: boolean = false;
   private cleanupFns: Array<() => void> = [];
 
@@ -80,6 +81,7 @@ export class AdminLiveOpsDashboard {
     }
 
     this.render();
+    this.attachEventListeners();
 
     if (this.isOwner) {
       void this.fetchData();
@@ -189,6 +191,7 @@ export class AdminLiveOpsDashboard {
     try {
       // 1. Fetch Metrics
       const mRes = await fetch(`${base}/live-ops/metrics`, {
+        credentials: 'same-origin',
         headers: { 'Cache-Control': 'no-cache' }
       });
       if (mRes.ok) {
@@ -202,6 +205,7 @@ export class AdminLiveOpsDashboard {
 
       // 2. Fetch Users
       const uRes = await fetch(`${base}/live-ops/users?search=${encodeURIComponent(this.searchQuery)}`, {
+        credentials: 'same-origin',
         headers: { 'Cache-Control': 'no-cache' }
       });
       if (uRes.ok) {
@@ -254,6 +258,10 @@ export class AdminLiveOpsDashboard {
   ): Promise<boolean> {
     if (!this.isOwner || this.disposed) return false;
 
+    const actionKey = `${accountId}:${action}`;
+    if (this.pendingUserActions.has(actionKey)) return false;
+    this.pendingUserActions.add(actionKey);
+
     const base = this.options.apiBaseUrl ?? '/api/admin';
     const target = this.users.find(u => u.accountId === accountId);
     const targetName = target ? target.displayName : accountId;
@@ -261,6 +269,7 @@ export class AdminLiveOpsDashboard {
     try {
       const res = await fetch(`${base}/live-ops/users/${encodeURIComponent(accountId)}/action`, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, ...payload })
       });
@@ -288,7 +297,7 @@ export class AdminLiveOpsDashboard {
 
       // Record audit entry
       this.auditLogs.unshift({
-        id: `aud-${Date.now()}`,
+        id: `aud-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
         timestamp: new Date().toLocaleTimeString(),
         actor: UserSessionStore.getUser()?.username ?? 'Owner Admin',
         action,
@@ -322,7 +331,7 @@ export class AdminLiveOpsDashboard {
       }
 
       this.auditLogs.unshift({
-        id: `aud-${Date.now()}`,
+        id: `aud-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
         timestamp: new Date().toLocaleTimeString(),
         actor: UserSessionStore.getUser()?.username ?? 'Owner Admin',
         action,
@@ -338,6 +347,8 @@ export class AdminLiveOpsDashboard {
       };
       this.render();
       return true;
+    } finally {
+      this.pendingUserActions.delete(actionKey);
     }
   }
 
@@ -358,7 +369,6 @@ export class AdminLiveOpsDashboard {
           </div>
         </div>
       `;
-      this.bindEvents();
       return;
     }
 
@@ -689,11 +699,9 @@ export class AdminLiveOpsDashboard {
         ` : ''}
       </div>
     `;
-
-    this.bindEvents();
   }
 
-  private bindEvents(): void {
+  private attachEventListeners(): void {
     if (this.disposed) return;
 
     // Click handler with defensive checks (Rule: Code Guard)

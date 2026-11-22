@@ -279,5 +279,29 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
       dashboard.stopAutoRefresh();
       expect(dashboard.isAutoRefreshing()).toBe(false);
     });
+
+    it('does not duplicate event listeners or explode audit logs after repeated renders and auto-refreshes', async () => {
+      dashboard = mountLiveOpsDashboard(container, {
+        isOwner: true
+      });
+
+      dashboard.setActiveTab('users');
+      // Simulate 20 consecutive renders / refreshes
+      for (let i = 0; i < 20; i++) {
+        dashboard.setActiveTab('users');
+      }
+
+      const muteBtn = container.querySelector<HTMLButtonElement>('[data-action="toggle-mute"]');
+      expect(muteBtn).not.toBeNull();
+
+      const initialLogCount = dashboard.getAuditLogs().length;
+      muteBtn!.click();
+
+      // Wait a tick for async handler
+      await new Promise(r => setTimeout(r, 10));
+
+      const newLogCount = dashboard.getAuditLogs().length;
+      expect(newLogCount).toBe(initialLogCount + 1);
+    });
   });
 });

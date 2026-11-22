@@ -277,5 +277,27 @@ describe('AdminAdsManager (H4R-249 Ads Management & Budget Tracker)', () => {
       expect(adsManager.getActiveTab()).toBe('create');
       expect(container.querySelector('[data-tab-panel="create"]')).not.toBeNull();
     });
+
+    it('does not duplicate event listeners or trigger repeated updates on button clicks after tab switching', async () => {
+      adsManager = mountAdsManager(container, {
+        isOwner: true
+      });
+
+      // Rapidly switch tabs multiple times
+      for (let i = 0; i < 15; i++) {
+        adsManager.setActiveTab(i % 2 === 0 ? 'budget' : 'campaigns');
+      }
+      adsManager.setActiveTab('campaigns');
+
+      const toggleBtn = container.querySelector<HTMLButtonElement>('[data-action="toggle-status"]');
+      expect(toggleBtn).not.toBeNull();
+
+      const updateSpy = vi.spyOn(adsManager, 'updateCampaign');
+      toggleBtn!.click();
+
+      await new Promise(r => setTimeout(r, 10));
+
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+    });
   });
 });

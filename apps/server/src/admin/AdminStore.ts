@@ -104,6 +104,8 @@ export class AdminStore {
   private inMemoryCampaigns: Map<string, AdCampaignRecord> = new Map(
     DEFAULT_AD_CAMPAIGNS.map(c => [c.id, { ...c }])
   );
+  private lastCpuUsage: NodeJS.CpuUsage | null = null;
+  private lastCpuTimeMs: number = Date.now();
 
   constructor(public db: Database) {}
 
@@ -822,13 +824,26 @@ export class AdminStore {
 
   getServerMetrics(): LiveOpsServerMetrics {
     const mem = process.memoryUsage();
+    const now = Date.now();
+    let cpuPercent = 4.2;
+
+    if (this.lastCpuUsage) {
+      const currentUsage = process.cpuUsage(this.lastCpuUsage);
+      const elapsedMs = Math.max(1, now - this.lastCpuTimeMs);
+      const totalCpuMs = (currentUsage.user + currentUsage.system) / 1000;
+      const rawPct = (totalCpuMs / elapsedMs) * 100;
+      cpuPercent = Math.min(100, Math.max(0.1, Math.round(rawPct * 10) / 10));
+    }
+    this.lastCpuUsage = process.cpuUsage();
+    this.lastCpuTimeMs = now;
+
     return {
       serverTime: new Date().toISOString(),
       uptimeSeconds: Math.floor(process.uptime()),
       targetTickRateHz: 20,
       actualTickRateHz: 20.0,
       tickDriftMs: 0.8,
-      cpuPercent: 4.2,
+      cpuPercent,
       memory: {
         heapUsedMb: Math.round(mem.heapUsed / (1024 * 1024) * 10) / 10,
         heapTotalMb: Math.round(mem.heapTotal / (1024 * 1024) * 10) / 10,

@@ -82,5 +82,20 @@ describe('RoomEditor Rooms & Organization (M2)', () => {
     manager.setLocation('saloon', 'ground');
     expect(manager.getFloorClassification()).toBe('saloon-public');
     expect(manager.getRooms().length).toBeGreaterThan(0);
+
+    manager.setLocation('hotel', 'ground');
+    expect(manager.getFloorClassification()).toBe('hotel-lobby');
+    expect(manager.getRooms()).toHaveLength(4);
+  });
+
+  it('defines stable rooms 1 to 4 for Saints Hotel ground floor (lobby/hearth)', () => {
+    const groundRooms = getRoomsForLocation('hotel', 'ground');
+    expect(groundRooms).toHaveLength(4);
+
+    expect(getDefaultRoomIdForFixture('hotel-lobby-picture', 'hotel', 'ground')).toBe('hotel-ground-hearth');
+    expect(getDefaultRoomIdForFixture('lobby-hearth-rug', 'hotel', 'ground')).toBe('hotel-ground-hearth');
+    expect(getDefaultRoomIdForFixture('reception-desk', 'hotel', 'ground')).toBe('hotel-ground-reception');
+    expect(getDefaultRoomIdForFixture('hotel-atm', 'hotel', 'ground')).toBe('hotel-ground-alcove');
+    expect(getDefaultRoomIdForFixture('main-stair', 'hotel', 'ground')).toBe('hotel-ground-hall');
   });
 });

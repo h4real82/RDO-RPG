@@ -161,26 +161,36 @@ export class TransformGizmo extends Group {
     return this.mode;
   }
 
-  attachFixture(fixture: RoomFixture): void {
+  private currentWorldPosition?: Position;
+  private currentWorldYaw?: number;
+
+  attachFixture(fixture: RoomFixture, worldPosition?: Position, worldYaw?: number): void {
     this.currentFixture = fixture;
+    this.currentWorldPosition = worldPosition;
+    this.currentWorldYaw = worldYaw;
     this.visible = true;
-    this.updateTransform();
+    this.updateTransform(worldPosition, worldYaw);
   }
 
   detachFixture(): void {
     this.currentFixture = null;
+    this.currentWorldPosition = undefined;
+    this.currentWorldYaw = undefined;
     this.visible = false;
     this.activeHandle = null;
   }
 
-  updateTransform(): void {
+  updateTransform(worldPosition = this.currentWorldPosition, worldYaw = this.currentWorldYaw): void {
     if (!this.currentFixture) return;
+    this.currentWorldPosition = worldPosition;
+    this.currentWorldYaw = worldYaw;
     const fixture = this.currentFixture;
     const halfY = fixture.size.y / 2;
-    const centerY = fixture.position.y + halfY;
-    this.position.set(fixture.position.x, centerY, fixture.position.z);
+    const pos = worldPosition ?? fixture.position;
+    const centerY = pos.y + halfY;
+    this.position.set(pos.x, centerY, pos.z);
 
-    const yaw = fixture.yaw ?? 0;
+    const yaw = worldYaw ?? (fixture.yaw ?? 0);
     this.rotation.set(0, yaw, 0);
 
     // Yaw Ring Sichtbarkeit und Dimension
@@ -273,11 +283,13 @@ export class TransformGizmo extends Group {
     // Visuelles Feedback
     this.setHandleMaterial(handleType, this.activeMaterial);
 
+    const pos = this.currentWorldPosition ?? this.currentFixture.position;
+    const yaw = this.currentWorldYaw ?? (this.currentFixture.yaw ?? 0);
     return {
       handleType,
       startRayPoint: startPoint,
-      initialPosition: { ...this.currentFixture.position },
-      initialYaw: this.currentFixture.yaw ?? 0,
+      initialPosition: { ...pos },
+      initialYaw: yaw,
       initialSize: { ...this.currentFixture.size }
     };
   }
