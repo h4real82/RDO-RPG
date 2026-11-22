@@ -491,4 +491,119 @@ describe('AdminLogicConsole (H4R-248 Logic-Management Console)', () => {
       expect(container.innerHTML).toContain('Veteran Lawman of the West');
     });
   });
+
+  describe('5. Town Simulation & New Game SSOT (H4R-261)', () => {
+    beforeEach(() => {
+      consoleMgr = mountLogicConsole(container, { initialTab: 'town-sim' });
+      // Reset simulation state to guarantee clean test baseline
+      consoleMgr.getTownSimulationManager().resetToNewGame();
+    });
+
+    it('renders town simulation tab with 6 metrics at New Game initial values', () => {
+      expect(consoleMgr.getActiveTab()).toBe('town-sim');
+      expect(container.innerHTML).toContain('Valentine Spielwelt-Initialisierung &amp; Subsystem-Simulation');
+
+      const state = consoleMgr.getTownSimulationState();
+      expect(state.police.protectionLevel).toBe(100);
+      expect(state.chaos.chaosLevel).toBe(0);
+      expect(state.trade.tradeIndex).toBe(100);
+      expect(state.social.socialHarmony).toBe(100);
+      expect(state.cleanliness.townCleanliness).toBe(100);
+
+      // Verify DOM reflects initial 100% / 0% states
+      expect(container.innerHTML).toContain('100%');
+      expect(container.innerHTML).toContain('0%');
+      expect(container.innerHTML).toContain('Deputy Malloy Sr.');
+      expect(container.innerHTML).toContain('Deputy Miller');
+      expect(container.innerHTML).toContain('Deputy Cooper');
+      expect(container.innerHTML).toContain('Deputy Barnes');
+      expect(container.innerHTML).toContain('Jack');
+      expect(container.innerHTML).toContain('Silas Graves');
+    });
+
+    it('kills an officer, reducing protection to 75% and triggering respawn ladder', () => {
+      const killBtn = container.querySelector<HTMLButtonElement>('button[data-action="town-sim-kill-officer"][data-officer-id="officer-malloy-sr"]');
+      expect(killBtn).not.toBeNull();
+      killBtn?.click();
+
+      const state = consoleMgr.getTownSimulationState();
+      expect(state.police.protectionLevel).toBe(75);
+      const officer = state.police.officers.find(o => o.id === 'officer-malloy-sr');
+      expect(officer?.status).toBe('dead');
+      expect(officer?.deathCount).toBe(1);
+      expect(officer?.respawnRemainingSec).toBe(60); // 1st ladder rung: 1 minute = 60s
+      expect(container.innerHTML).toContain('Gefallen');
+    });
+
+    it('revives a fallen officer, restoring protection to 100%', () => {
+      consoleMgr.getTownSimulationManager().killOfficer('officer-malloy-sr');
+      expect(consoleMgr.getTownSimulationState().police.protectionLevel).toBe(75);
+
+      const reviveBtn = container.querySelector<HTMLButtonElement>('button[data-action="town-sim-revive-officer"][data-officer-id="officer-malloy-sr"]');
+      expect(reviveBtn).not.toBeNull();
+      reviveBtn?.click();
+
+      const state = consoleMgr.getTownSimulationState();
+      expect(state.police.protectionLevel).toBe(100);
+      const officer = state.police.officers.find(o => o.id === 'officer-malloy-sr');
+      expect(officer?.status).toBe('active');
+    });
+
+    it('damages Smithfield Saloon to 75%, automatically enqueueing sequential repair ticket', () => {
+      const damageBtn = container.querySelector<HTMLButtonElement>('button[data-action="town-sim-damage-saloon"]');
+      expect(damageBtn).not.toBeNull();
+      damageBtn?.click();
+
+      const state = consoleMgr.getTownSimulationState();
+      expect(state.buildings.buildingHealth['smithfields-saloon']).toBe(75);
+      expect(state.buildings.repairQueue.length).toBe(1);
+      expect(state.buildings.repairQueue[0].buildingId).toBe('smithfields-saloon');
+
+      // Tick simulation to begin repair
+      consoleMgr.getTownSimulationManager().update(1);
+      expect(consoleMgr.getTownSimulationState().buildings.repairTeam.status).toBe('repairing');
+      expect(container.innerHTML).toContain('smithfields-saloon');
+    });
+
+    it('toggles Gremlin figure, dynamically increasing and decreasing chaos by 25%', () => {
+      const gremlinBtn = container.querySelector<HTMLButtonElement>('button[data-action="town-sim-toggle-gremlin"]');
+      expect(gremlinBtn).not.toBeNull();
+
+      // Activate Gremlin
+      gremlinBtn?.click();
+      let state = consoleMgr.getTownSimulationState();
+      expect(state.chaos.chaosLevel).toBe(25);
+      expect(state.chaos.activeSpecialFigures).toContain('gremlin');
+
+      // Re-query button after DOM re-render and deactivate
+      const deactivateBtn = container.querySelector<HTMLButtonElement>('button[data-action="town-sim-toggle-gremlin"]');
+      deactivateBtn?.click();
+      state = consoleMgr.getTownSimulationState();
+      expect(state.chaos.chaosLevel).toBe(0);
+      expect(state.chaos.activeSpecialFigures).not.toContain('gremlin');
+    });
+
+    it('master reset restores all subsystems to exact New Game initial values', () => {
+      // Cause chaos, deaths, damage and dirt
+      consoleMgr.getTownSimulationManager().killOfficer('officer-malloy-sr');
+      consoleMgr.getTownSimulationManager().damageBuilding('smithfields-saloon', 40);
+      consoleMgr.getTownSimulationManager().addDirtyDishes(25);
+      consoleMgr.getTownSimulationManager().spawnDrunkNpc();
+
+      let state = consoleMgr.getTownSimulationState();
+      expect(state.police.protectionLevel).toBe(75);
+      expect(state.cleanliness.dirtyDishesCount).toBe(25);
+
+      const resetBtn = container.querySelector<HTMLButtonElement>('button[data-action="town-sim-reset-new-game"]');
+      expect(resetBtn).not.toBeNull();
+      resetBtn?.click();
+
+      state = consoleMgr.getTownSimulationState();
+      expect(state.police.protectionLevel).toBe(100);
+      expect(state.chaos.chaosLevel).toBe(0);
+      expect(state.cleanliness.dirtyDishesCount).toBe(0);
+      expect(state.buildings.repairQueue.length).toBe(0);
+      expect(container.innerHTML).toContain('Spielwelt vollständig auf New Game Zustand zurückgesetzt');
+    });
+  });
 });

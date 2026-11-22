@@ -28,6 +28,8 @@ import { createPlayableBoundary, VALENTINE_BOUNDARY } from '@rdo-rpg/world-contr
 import { exportDraftRevisionToLegacyRoomDraft } from '@rdo-rpg/shared';
 import { PublishedVenueLoader } from './venues/PublishedVenueLoader';
 import { applyRoomDraft } from './dev/RoomDraft';
+import { TownSimulationManager } from './simulation/TownSimulationManager';
+import { TownSimulationVisualBridge } from './simulation/TownSimulationVisualBridge';
 
 import { FallbackMenu } from './interaction/FallbackMenu';
 import { InteractionRuntime } from './interaction/InteractionRuntime';
@@ -752,6 +754,15 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       });
     });
   }
+
+  // Deterministic Town Simulation & Visual Bridge (H4R-261 New Game World Init)
+  const townSimulation = TownSimulationManager.getInstance();
+  const townSimBridge = new TownSimulationVisualBridge({
+    scene,
+    ground,
+    signal: options.signal,
+    simManager: townSimulation
+  });
   const indoorPlacements=new Set(buildings.playable.flatMap(b=>b.sourcePlacementIds));
   const activeHints=()=>resolveProximityHints(spatial.current,player.position,(from,to)=>!collision.blocksTransition(from,to),action=>{
     if (action.id === 'hotel-guest-lady' && interiorActors.visitor('hotel_guest')) return false;
@@ -1471,6 +1482,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         mazdaController.update(delta, pressed);
       }
       shedGarageDoor?.update(delta);
+      townSimulation.update(delta);
+      townSimBridge.update(delta);
       const terrainHeight = ground.heightAt(player.position.x, player.position.z, player.position.y);
       // Floors select presentation and actions; physical support supplies height,
       // including the ramp between two registered floors.
@@ -1702,6 +1715,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     escort.dispose();
     mazdaController.dispose();
     shedGarageDoor?.dispose();
+    townSimBridge.dispose();
     for (const horse of horseMeshes.splice(0)) {
       scene.remove(horse);
       disposeObjectResources(horse);

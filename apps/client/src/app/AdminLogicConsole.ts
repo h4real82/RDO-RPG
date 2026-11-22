@@ -9,12 +9,14 @@ import {
   type NpcPreferencesDef,
   type NpcSceneDef,
   type NpcSpecialSceneDef,
+  type TownSimulationState,
   DEFAULT_GAME_OBJECTS,
   DEFAULT_GAME_LOGIC_NODES,
   DEFAULT_NPC_SPAWNS,
   findCyclePath
 } from '@rdo-rpg/shared';
 import { AdminLogicStore } from './AdminLogicStore';
+import { TownSimulationManager } from '../game/simulation/TownSimulationManager';
 
 export function escapeHtml(str: unknown): string {
   if (typeof str !== 'string') return '';
@@ -26,7 +28,7 @@ export function escapeHtml(str: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
-export type LogicConsoleTab = 'graph' | 'objects' | 'npc-spawns' | 'snapshots';
+export type LogicConsoleTab = 'graph' | 'objects' | 'npc-spawns' | 'snapshots' | 'town-sim';
 
 export interface AdminLogicConsoleOptions {
   initialAssetId?: string | null;
@@ -72,6 +74,7 @@ export class AdminLogicConsole {
   private cleanupFns: (() => void)[] = [];
 
   private store: AdminLogicStore = AdminLogicStore.getInstance();
+  private simManager: TownSimulationManager = TownSimulationManager.getInstance();
   private activeModal: {
     type: 'node' | 'object' | 'npc';
     id: string;
@@ -128,6 +131,14 @@ export class AdminLogicConsole {
     }
 
     this.validateCycleState();
+
+    const unsubSim = this.simManager.subscribe(() => {
+      if (!this.disposed && this.activeTab === 'town-sim') {
+        this.render();
+      }
+    });
+    this.cleanupFns.push(unsubSim);
+
     this.render();
     this.attachEventListeners();
     void this.loadBackendData(options.initialAssetId, options.initialNodeId);
@@ -204,6 +215,14 @@ export class AdminLogicConsole {
 
   public getSnapshots(): LogicSnapshot[] {
     return [...this.snapshots];
+  }
+
+  public getTownSimulationState(): TownSimulationState {
+    return this.simManager.getState();
+  }
+
+  public getTownSimulationManager(): TownSimulationManager {
+    return this.simManager;
   }
 
   public getActiveTab(): LogicConsoleTab {
@@ -759,6 +778,9 @@ export class AdminLogicConsole {
           <button type="button" class="rdo-logic-tab-btn ${this.activeTab === 'snapshots' ? 'active' : ''}" data-tab="snapshots">
             💾 4. Snapshots &amp; Versionen (${this.snapshots.length})
           </button>
+          <button type="button" class="rdo-logic-tab-btn ${this.activeTab === 'town-sim' ? 'active' : ''}" data-tab="town-sim">
+            🏛️ 5. Stadt-Simulation &amp; New Game (SSOT)
+          </button>
         </nav>
 
         <!-- Active Tab Content -->
@@ -780,6 +802,8 @@ export class AdminLogicConsole {
         return this.renderNpcSpawnsTab();
       case 'snapshots':
         return this.renderSnapshotsTab();
+      case 'town-sim':
+        return this.renderTownSimTab();
       default:
         return this.renderGraphTab();
     }
@@ -1533,6 +1557,347 @@ export class AdminLogicConsole {
     `;
   }
 
+  // ==========================================
+  // Tab 5: Stadt-Simulation & New Game SSOT
+  // ==========================================
+  private renderTownSimTab(): string {
+    const state = this.simManager.getState();
+    const police = state.police;
+    const chaos = state.chaos;
+    const buildings = state.buildings;
+    const trade = state.trade;
+    const social = state.social;
+    const cleanliness = state.cleanliness;
+
+    const bHealthValues = Object.values(buildings.buildingHealth);
+    const avgBuildingHealth = bHealthValues.length > 0 ? Math.round(bHealthValues.reduce((a, b) => a + b, 0) / bHealthValues.length) : 100;
+
+    const policeColor = police.protectionLevel >= 75 ? '#4ade80' : police.protectionLevel >= 50 ? '#facc15' : '#f87171';
+    const chaosColor = chaos.chaosLevel <= 25 ? '#4ade80' : chaos.chaosLevel <= 60 ? '#facc15' : '#f87171';
+    const buildingColor = avgBuildingHealth >= 80 ? '#4ade80' : avgBuildingHealth >= 60 ? '#facc15' : '#f87171';
+    const cleanColor = cleanliness.townCleanliness >= 75 ? '#4ade80' : cleanliness.townCleanliness >= 50 ? '#facc15' : '#f87171';
+    const isGremlinActive = chaos.activeSpecialFigures.includes('gremlin');
+    const isVerminActive = cleanliness.verminCount > 0;
+
+    return `
+      <div class="rdo-town-sim-view">
+        <!-- Subsystem Top Header & Controls -->
+        <div class="rdo-town-sim-header">
+          <div>
+            <h2 class="rdo-town-sim-title">🏛️ Valentine Spielwelt-Initialisierung &amp; Subsystem-Simulation</h2>
+            <p class="rdo-town-sim-desc">
+              Deterministischer Single Source of Truth (SSOT) State für den Spielstart (New Game).
+              Steuert Polizei-Schutz, Chaos-Dynamik, 39 Gebäude-Zustände, Reparatur-Team, Handelspreise, Sozialverhalten und Stadthygiene.
+            </p>
+          </div>
+          <div class="rdo-town-sim-actions">
+            <button type="button" class="rdo-town-sim-btn secondary" data-action="town-sim-toggle-gremlin">
+              ${isGremlinActive ? '😈 Gremlin deaktivieren (-25%)' : '😈 Gremlin aktivieren (+25%)'}
+            </button>
+            <button type="button" class="rdo-town-sim-btn danger" data-action="town-sim-simulate-shootout">
+              💥 Schusswechsel simulieren
+            </button>
+            <button type="button" class="rdo-town-sim-btn primary" data-action="town-sim-reset-new-game">
+              🔄 Master Reset (New Game 100%)
+            </button>
+          </div>
+        </div>
+
+        <!-- 6 Metrics Gauges Grid -->
+        <div class="rdo-town-sim-gauges-grid">
+          <!-- 1. Polizei -->
+          <div class="rdo-town-sim-gauge-card">
+            <div class="gauge-header">
+              <span class="gauge-label">👮 Polizei-Schutz</span>
+              <span class="gauge-val" style="color: ${policeColor}">${police.protectionLevel}%</span>
+            </div>
+            <div class="rdo-sim-bar-bg">
+              <div class="rdo-sim-bar-fill" style="width: ${police.protectionLevel}%; background: ${policeColor};"></div>
+            </div>
+            <div class="gauge-detail">
+              <span>Deputies: ${police.officers.filter(o => o.status === 'active').length} / 4 aktiv (+25% je Streife)</span>
+              <span>Friedensradius: 45m</span>
+            </div>
+          </div>
+
+          <!-- 2. Chaos -->
+          <div class="rdo-town-sim-gauge-card">
+            <div class="gauge-header">
+              <span class="gauge-label">💥 Chaos-Level</span>
+              <span class="gauge-val" style="color: ${chaosColor}">${chaos.chaosLevel}%</span>
+            </div>
+            <div class="rdo-sim-bar-bg">
+              <div class="rdo-sim-bar-fill" style="width: ${chaos.chaosLevel}%; background: ${chaosColor};"></div>
+            </div>
+            <div class="gauge-detail">
+              <span>Schutz-Defizit: +${chaos.penalties.policePenalty}%</span>
+              <span>Gremlin: ${isGremlinActive ? '+25%' : '0%'}</span>
+            </div>
+          </div>
+
+          <!-- 3. Gebäude -->
+          <div class="rdo-town-sim-gauge-card">
+            <div class="gauge-header">
+              <span class="gauge-label">🏗️ Gebäude-Health</span>
+              <span class="gauge-val" style="color: ${buildingColor}">${avgBuildingHealth}%</span>
+            </div>
+            <div class="rdo-sim-bar-bg">
+              <div class="rdo-sim-bar-fill" style="width: ${avgBuildingHealth}%; background: ${buildingColor};"></div>
+            </div>
+            <div class="gauge-detail">
+              <span>39 Gebäude (Auto-Reparatur bei &le; 80%)</span>
+              <span>Queue: ${buildings.repairQueue.length} Tickets</span>
+            </div>
+          </div>
+
+          <!-- 4. Handel -->
+          <div class="rdo-town-sim-gauge-card">
+            <div class="gauge-header">
+              <span class="gauge-label">⚖️ Handel &amp; Preise</span>
+              <span class="gauge-val" style="color: #60a5fa">${trade.tradeIndex}%</span>
+            </div>
+            <div class="rdo-sim-bar-bg">
+              <div class="rdo-sim-bar-fill" style="width: ${trade.tradeIndex}%; background: #60a5fa;"></div>
+            </div>
+            <div class="gauge-detail">
+              <span>Regulär: ${trade.prices.regularGoodsMultiplier}x | Schmuggel: ${trade.prices.contrabandMultiplier}x</span>
+              <span>Wagen: ${Math.round(trade.deliveryWagon.nextDeliverySeconds)}s | Zug: ${Math.round(trade.trainDelivery.nextTrainSeconds)}s</span>
+            </div>
+          </div>
+
+          <!-- 5. Sozialverhalten -->
+          <div class="rdo-town-sim-gauge-card">
+            <div class="gauge-header">
+              <span class="gauge-label">🍻 Sozialverhalten</span>
+              <span class="gauge-val" style="color: #34d399">${social.socialHarmony}%</span>
+            </div>
+            <div class="rdo-sim-bar-bg">
+              <div class="rdo-sim-bar-fill" style="width: ${social.socialHarmony}%; background: #34d399;"></div>
+            </div>
+            <div class="gauge-detail">
+              <span>Saloons: 3 Smithfield's, 2 Keane's, 3 Kino</span>
+              <span>Betrunkene: ${social.drunkCount} | Aggressive: ${social.aggressiveCount}</span>
+            </div>
+          </div>
+
+          <!-- 6. Sauberkeit -->
+          <div class="rdo-town-sim-gauge-card">
+            <div class="gauge-header">
+              <span class="gauge-label">🧹 Sauberkeit</span>
+              <span class="gauge-val" style="color: ${cleanColor}">${cleanliness.townCleanliness}%</span>
+            </div>
+            <div class="rdo-sim-bar-bg">
+              <div class="rdo-sim-bar-fill" style="width: ${cleanliness.townCleanliness}%; background: ${cleanColor};"></div>
+            </div>
+            <div class="gauge-detail">
+              <span>Geschirr: ${cleanliness.dirtyDishesCount} Teller | Leichen: ${cleanliness.corpseCount}</span>
+              <span>Ungeziefer: ${isVerminActive ? '<strong style="color:#ef4444">⚠️ Aktiv (' + cleanliness.verminCount + ')</strong>' : 'Inaktiv'}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detail Subsystems Section Grid -->
+        <div class="rdo-town-sim-sub-grid">
+          <!-- Subsystem A: Polizei & Respawn Leiter -->
+          <div class="rdo-town-sim-panel">
+            <div class="rdo-town-sim-panel-header">
+              <h3>👮 1. Polizei-Streife &amp; Respawn-Leiter (1, 2, 4, 8, 16, 32, 64 Min)</h3>
+            </div>
+            <div class="rdo-town-sim-panel-body">
+              <p class="panel-hint">Jeder lebende Streifenpolizist sichert +25% Schutz. Bei Tod greift die exponentielle Respawn-Leiter. 10 Min unfallfreier Dienst deeskalieren eine Stufe.</p>
+              <table class="rdo-sim-table">
+                <thead>
+                  <tr>
+                    <th>Deputy</th>
+                    <th>Status</th>
+                    <th>Leiterstufe / Intervall</th>
+                    <th>Countdown</th>
+                    <th>Aktion</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${police.officers.map(o => {
+                    const isAlive = o.status === 'active';
+                    const intervalMin = [1, 2, 4, 8, 16, 32, 64][o.currentLadderIndex] ?? 64;
+                    return `
+                      <tr>
+                        <td>
+                          <strong>${escapeHtml(o.name)}</strong>
+                          <div class="dim-text">${escapeHtml(o.badgeNumber)} · ${escapeHtml(o.routeId)}</div>
+                        </td>
+                        <td>
+                          <span class="rdo-sim-badge ${isAlive ? 'green' : 'red'}">${isAlive ? 'Aktiv im Dienst' : 'Gefallen'}</span>
+                        </td>
+                        <td>Stufe ${o.currentLadderIndex + 1} (${intervalMin} Min)</td>
+                        <td>${isAlive ? '—' : `${Math.ceil(o.respawnRemainingSec)}s`}</td>
+                        <td>
+                          ${isAlive ? `
+                            <button type="button" class="rdo-action-link danger" data-action="town-sim-kill-officer" data-officer-id="${escapeHtml(o.id)}">Erschießen</button>
+                          ` : `
+                            <button type="button" class="rdo-action-link green" data-action="town-sim-revive-officer" data-officer-id="${escapeHtml(o.id)}">Wiederbeleben</button>
+                          `}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subsystem B: Gebäude & Bauarbeiter-Team -->
+          <div class="rdo-town-sim-panel">
+            <div class="rdo-town-sim-panel-header">
+              <h3>🏗️ 2. Gebäude-Reparaturen &amp; 3-Mann Bau-Team</h3>
+            </div>
+            <div class="rdo-town-sim-panel-body">
+              <div class="team-status-banner">
+                <div>
+                  <strong>Bau-Team:</strong> Jack Zimmermann, Arthur Vance, Ned Higgins
+                </div>
+                <div>
+                  <strong>Status:</strong> <span class="rdo-sim-badge ${buildings.repairTeam.status === 'repairing' ? 'yellow' : 'green'}">
+                    ${buildings.repairTeam.status === 'repairing' ? `Repariert: ${escapeHtml(buildings.repairTeam.activeTicketId ?? '')}` : 'Bereit / Patrouille'}
+                  </span>
+                </div>
+              </div>
+              <p class="panel-hint">Reparaturgeschwindigkeit: 15s pro 10% Schaden. Tickets werden automatisch bei Health &le; 80% eingereiht und sequenziell abgearbeitet.</p>
+              
+              <div class="quick-damage-bar">
+                <button type="button" class="rdo-town-sim-btn secondary small" data-action="town-sim-damage-saloon">
+                  🔨 Smithfield's Saloon beschädigen (-25%)
+                </button>
+              </div>
+
+              <div class="repair-queue-box">
+                <h4>Aktive Reparatur-Warteschlange (${buildings.repairQueue.length})</h4>
+                ${buildings.repairQueue.length === 0 ? `
+                  <div class="empty-hint">Keine beschädigten Gebäude. Alle 39 Valentine-Bauwerke intakt.</div>
+                ` : `
+                  <ul class="queue-list">
+                    ${buildings.repairQueue.map(q => {
+                      const repairProgress = q.status === 'in_progress' && buildings.repairTeam.requiredSeconds > 0
+                        ? Math.round((buildings.repairTeam.workProgressSeconds / buildings.repairTeam.requiredSeconds) * 100)
+                        : (q.status === 'completed' ? 100 : 0);
+                      return `
+                        <li class="queue-item">
+                          <div>
+                            <strong>${escapeHtml(q.buildingId)}</strong>
+                            <span class="dim-text">Ziel: ${q.targetHealth}% (Fortschritt: ${repairProgress}%)</span>
+                          </div>
+                          <button type="button" class="rdo-action-link green" data-action="town-sim-repair-building" data-building-id="${escapeHtml(q.buildingId)}">
+                            Sofort reparieren
+                          </button>
+                        </li>
+                      `;
+                    }).join('')}
+                  </ul>
+                `}
+              </div>
+            </div>
+          </div>
+
+          <!-- Subsystem C: Handel & Preis-Matrix -->
+          <div class="rdo-town-sim-panel">
+            <div class="rdo-town-sim-panel-header">
+              <h3>📦 3. Handel, Lieferwagen &amp; Station-Zug</h3>
+            </div>
+            <div class="rdo-town-sim-panel-body">
+              <div class="trade-logistic-grid">
+                <div class="trade-card">
+                  <h4>🚚 Western Delivery Wagon</h4>
+                  <div>Status: <strong>${escapeHtml(trade.deliveryWagon.status)}</strong></div>
+                  <div>Nächste Tour: <strong>${Math.round(trade.deliveryWagon.nextDeliverySeconds)}s</strong></div>
+                  <div class="dim-text">Liefert Waren an Gemischtwaren, Büchsenmacher &amp; Saloon</div>
+                </div>
+                <div class="trade-card">
+                  <h4>🚂 Valentine Station Güterzug</h4>
+                  <div>Status: <strong>${escapeHtml(trade.trainDelivery.status)}</strong></div>
+                  <div>Nächster Zug: <strong>${Math.round(trade.trainDelivery.nextTrainSeconds)}s</strong></div>
+                  <div class="dim-text">Ablade-Sequenz: 45s mit Holzkisten, Fässern, Mehl- &amp; Medizinsäcken</div>
+                </div>
+              </div>
+              <h4 style="margin-top: 12px; margin-bottom: 6px;">Dynamische Preis-Matrix (Schutz &harr; Schmuggel)</h4>
+              <table class="rdo-sim-table">
+                <thead>
+                  <tr>
+                    <th>Warenkategorie</th>
+                    <th>Preismultiplikator</th>
+                    <th>Marktbedingung</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Reguläre Waren (Lebensmittel, Munition, Werkzeuge)</td>
+                    <td><strong style="color: #60a5fa">${trade.prices.regularGoodsMultiplier}x</strong></td>
+                    <td class="dim-text">Günstiger bei hoher Polizeipräsenz, teurer bei Anarchie</td>
+                  </tr>
+                  <tr>
+                    <td>Schwarzmarkt &amp; Contraband (Schwarzbrand, Hehlerware)</td>
+                    <td><strong style="color: #f87171">${trade.prices.contrabandMultiplier}x</strong></td>
+                    <td class="dim-text">Teuer/selten bei wachsamer Polizei, billig bei Chaos</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subsystem D: Sozialverhalten & Sauberkeit -->
+          <div class="rdo-town-sim-panel">
+            <div class="rdo-town-sim-panel-header">
+              <h3>🍻 4. Sozialverhalten, Sauberkeit &amp; Bestatter Silas</h3>
+            </div>
+            <div class="rdo-town-sim-panel-body">
+              <div class="social-clean-row">
+                <div class="social-controls-box">
+                  <h4>Bürger &amp; Nachtleben</h4>
+                  <div class="control-row">
+                    <span>Betrunkene NPCs: <strong>${social.drunkCount}</strong></span>
+                    <div>
+                      <button type="button" class="rdo-sim-btn-mini" data-action="town-sim-spawn-drunk">+1</button>
+                      <button type="button" class="rdo-sim-btn-mini" data-action="town-sim-remove-drunk">-1</button>
+                    </div>
+                  </div>
+                  <div class="control-row">
+                    <span>Aggressive NPCs: <strong>${social.aggressiveCount}</strong></span>
+                    <div>
+                      <button type="button" class="rdo-sim-btn-mini" data-action="town-sim-spawn-aggressive">+1</button>
+                      <button type="button" class="rdo-sim-btn-mini" data-action="town-sim-remove-aggressive">-1</button>
+                    </div>
+                  </div>
+                  <div class="dim-text" style="margin-top: 6px;">
+                    Start-Belegung: 3 Großer Saloon, 2 Kleiner Saloon, 3 Kinozelt.
+                  </div>
+                </div>
+
+                <div class="clean-controls-box">
+                  <h4>Hygiene &amp; Bestattung</h4>
+                  <div class="control-row">
+                    <span>Schmutzgeschirr: <strong>${cleanliness.dirtyDishesCount} Teller</strong></span>
+                    <div>
+                      <button type="button" class="rdo-sim-btn-mini" data-action="town-sim-add-dishes">+5</button>
+                      <button type="button" class="rdo-sim-btn-mini" data-action="town-sim-clean-dishes">-5</button>
+                    </div>
+                  </div>
+                  <div class="control-row">
+                    <span>Leichen: <strong>${cleanliness.corpseCount}</strong></span>
+                    <div>
+                      <button type="button" class="rdo-sim-btn-mini" data-action="town-sim-add-corpse">+1</button>
+                    </div>
+                  </div>
+                  <div class="dim-text" style="margin-top: 6px;">
+                    Bestatter Silas Graves: <strong>${cleanliness.undertaker.status}</strong>
+                    ${isVerminActive ? '<br><span style="color:#ef4444">⚠️ Sauberkeit &lt; 60%: Ratten &amp; Aasvögel angelockt!</span>' : ''}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   private renderEditModal(): string {
     if (!this.activeModal) return '';
 
@@ -1811,6 +2176,86 @@ export class AdminLogicConsole {
             }
             break;
           }
+          case 'town-sim-reset-new-game':
+            this.simManager.resetToNewGame();
+            this.feedbackMessage = 'Spielwelt vollständig auf New Game Zustand zurückgesetzt (Polizei 100%, Chaos 0%, Gebäude 100%, Handel 100%, Sozial 100%, Sauberkeit 100%).';
+            this.render();
+            break;
+          case 'town-sim-simulate-shootout': {
+            const res = this.simManager.simulateShootout();
+            this.feedbackMessage = `Schusswechsel: ${res.message}`;
+            this.render();
+            break;
+          }
+          case 'town-sim-toggle-gremlin': {
+            const current = this.simManager.getState().chaos.activeSpecialFigures.includes('gremlin');
+            this.simManager.toggleSpecialFigure('gremlin', !current);
+            this.feedbackMessage = !current ? 'Gremlin aktiviert (+25% Chaos).' : 'Gremlin neutralisiert (-25% Chaos).';
+            this.render();
+            break;
+          }
+          case 'town-sim-kill-officer': {
+            const offId = target.dataset.officerId;
+            if (offId) {
+              this.simManager.killOfficer(offId);
+              this.feedbackMessage = `Deputy ${offId} erschossen! Schutz sinkt, Respawn-Leiter aktiv.`;
+              this.render();
+            }
+            break;
+          }
+          case 'town-sim-revive-officer': {
+            const offId = target.dataset.officerId;
+            if (offId) {
+              this.simManager.reviveOfficer(offId);
+              this.feedbackMessage = `Deputy ${offId} sofort in den Dienst zurückgekehrt.`;
+              this.render();
+            }
+            break;
+          }
+          case 'town-sim-damage-saloon': {
+            this.simManager.damageBuilding('smithfields-saloon', 25);
+            this.feedbackMessage = "Smithfield's Saloon auf 75% beschädigt. Reparaturticket automatisch in der Queue.";
+            this.render();
+            break;
+          }
+          case 'town-sim-repair-building': {
+            const bId = target.dataset.buildingId;
+            if (bId) {
+              this.simManager.repairBuildingInstant(bId);
+              this.feedbackMessage = `Gebäude ${bId} sofort repariert (100%).`;
+              this.render();
+            }
+            break;
+          }
+          case 'town-sim-spawn-drunk':
+            this.simManager.spawnDrunkNpc();
+            this.render();
+            break;
+          case 'town-sim-remove-drunk':
+            this.simManager.removeDrunkNpc();
+            this.render();
+            break;
+          case 'town-sim-spawn-aggressive':
+            this.simManager.spawnAggressiveNpc();
+            this.render();
+            break;
+          case 'town-sim-remove-aggressive':
+            this.simManager.removeAggressiveNpc();
+            this.render();
+            break;
+          case 'town-sim-add-dishes':
+            this.simManager.addDirtyDishes(5);
+            this.render();
+            break;
+          case 'town-sim-clean-dishes':
+            this.simManager.cleanDishes(5);
+            this.render();
+            break;
+          case 'town-sim-add-corpse':
+            this.simManager.registerCorpse();
+            this.feedbackMessage = 'Leiche registriert. Bestatter Silas Graves ausgerückt.';
+            this.render();
+            break;
         }
       } catch (err) {
         console.error('[AdminLogicConsole] Action handler error:', err);

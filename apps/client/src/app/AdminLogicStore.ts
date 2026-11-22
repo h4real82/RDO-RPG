@@ -3,9 +3,11 @@ import {
   type GameObjectLogicDef,
   type NpcSpawnConfig,
   type LogicSnapshot,
+  type TownSimulationState,
   DEFAULT_GAME_LOGIC_NODES,
   DEFAULT_GAME_OBJECTS,
   DEFAULT_NPC_SPAWNS,
+  DEFAULT_TOWN_SIMULATION_STATE,
   findCyclePath,
 } from '@rdo-rpg/shared';
 
@@ -18,6 +20,7 @@ export interface AdminLogicDraftPayload {
   objects: GameObjectLogicDef[];
   npcSpawns: NpcSpawnConfig[];
   snapshots?: LogicSnapshot[];
+  townSimulation?: TownSimulationState;
 }
 
 export type AdminLogicStoreListener = () => void;
@@ -36,6 +39,7 @@ export class AdminLogicStore {
   private objects: GameObjectLogicDef[] = [];
   private npcSpawns: NpcSpawnConfig[] = [];
   private snapshots: LogicSnapshot[] = [];
+  private townSimulation: TownSimulationState;
   private dirty = false;
   private listeners: AdminLogicStoreListener[] = [];
   private apiBaseUrl: string;
@@ -45,6 +49,7 @@ export class AdminLogicStore {
     nodes: GameLogicNode[];
     objects: GameObjectLogicDef[];
     npcSpawns: NpcSpawnConfig[];
+    townSimulation: TownSimulationState;
   }> = [];
   private historyIndex = -1;
 
@@ -54,6 +59,7 @@ export class AdminLogicStore {
     initialObjects?: GameObjectLogicDef[];
     initialNpcSpawns?: NpcSpawnConfig[];
     initialSnapshots?: LogicSnapshot[];
+    initialTownSimulation?: TownSimulationState;
     autoLoadDraft?: boolean;
   } = {}) {
     this.apiBaseUrl = options.apiBaseUrl ?? '/api/admin/logic';
@@ -62,6 +68,7 @@ export class AdminLogicStore {
     this.nodes = JSON.parse(JSON.stringify(options.initialNodes ?? DEFAULT_GAME_LOGIC_NODES));
     this.objects = JSON.parse(JSON.stringify(options.initialObjects ?? DEFAULT_GAME_OBJECTS));
     this.npcSpawns = JSON.parse(JSON.stringify(options.initialNpcSpawns ?? DEFAULT_NPC_SPAWNS));
+    this.townSimulation = JSON.parse(JSON.stringify(options.initialTownSimulation ?? DEFAULT_TOWN_SIMULATION_STATE));
     this.snapshots = options.initialSnapshots ? [...options.initialSnapshots] : [
       {
         id: 'snp-default-01',
@@ -81,6 +88,16 @@ export class AdminLogicStore {
   }
 
   // --- Getters ---
+  public getTownSimulation(): TownSimulationState {
+    return this.townSimulation;
+  }
+
+  public setTownSimulation(sim: TownSimulationState): void {
+    this.townSimulation = JSON.parse(JSON.stringify(sim));
+    this.dirty = true;
+    this.saveDraft();
+    this.notify();
+  }
   public getNodes(): GameLogicNode[] {
     return this.nodes;
   }
@@ -130,7 +147,8 @@ export class AdminLogicStore {
       nodes: this.nodes,
       objects: this.objects,
       npcSpawns: this.npcSpawns,
-      snapshots: this.snapshots
+      snapshots: this.snapshots,
+      townSimulation: this.townSimulation
     };
   }
 
@@ -167,6 +185,9 @@ export class AdminLogicStore {
         if (Array.isArray(payload.snapshots) && payload.snapshots.length > 0) {
           this.snapshots = payload.snapshots;
         }
+        if (payload.townSimulation) {
+          this.townSimulation = JSON.parse(JSON.stringify(payload.townSimulation));
+        }
         this.dirty = false;
         this.notify();
         return true;
@@ -185,6 +206,7 @@ export class AdminLogicStore {
         if (data.objects) this.objects = data.objects;
         if (data.npcSpawns) this.npcSpawns = data.npcSpawns;
         if (data.snapshots) this.snapshots = data.snapshots;
+        if (data.townSimulation) this.townSimulation = data.townSimulation;
       }
       const payload: AdminLogicDraftPayload = {
         version: 1,
@@ -193,6 +215,7 @@ export class AdminLogicStore {
         objects: this.objects,
         npcSpawns: this.npcSpawns,
         snapshots: this.snapshots,
+        townSimulation: this.townSimulation,
       };
       window.localStorage.setItem(ADMIN_LOGIC_STORAGE_KEY, JSON.stringify(payload));
       this.dirty = false;
@@ -268,6 +291,7 @@ export class AdminLogicStore {
     this.nodes = JSON.parse(JSON.stringify(DEFAULT_GAME_LOGIC_NODES));
     this.objects = JSON.parse(JSON.stringify(DEFAULT_GAME_OBJECTS));
     this.npcSpawns = JSON.parse(JSON.stringify(DEFAULT_NPC_SPAWNS));
+    this.townSimulation = JSON.parse(JSON.stringify(DEFAULT_TOWN_SIMULATION_STATE));
     this.clearDraft();
     this.markDirty();
   }
@@ -317,6 +341,7 @@ export class AdminLogicStore {
       nodes: JSON.parse(JSON.stringify(this.nodes)),
       objects: JSON.parse(JSON.stringify(this.objects)),
       npcSpawns: JSON.parse(JSON.stringify(this.npcSpawns)),
+      townSimulation: JSON.parse(JSON.stringify(this.townSimulation))
     });
     // Cap history length at 25
     if (this.history.length > 25) {
@@ -340,6 +365,9 @@ export class AdminLogicStore {
     this.nodes = JSON.parse(JSON.stringify(state.nodes));
     this.objects = JSON.parse(JSON.stringify(state.objects));
     this.npcSpawns = JSON.parse(JSON.stringify(state.npcSpawns));
+    if (state.townSimulation) {
+      this.townSimulation = JSON.parse(JSON.stringify(state.townSimulation));
+    }
     this.dirty = true;
     this.notify();
     return true;
@@ -352,6 +380,9 @@ export class AdminLogicStore {
     this.nodes = JSON.parse(JSON.stringify(state.nodes));
     this.objects = JSON.parse(JSON.stringify(state.objects));
     this.npcSpawns = JSON.parse(JSON.stringify(state.npcSpawns));
+    if (state.townSimulation) {
+      this.townSimulation = JSON.parse(JSON.stringify(state.townSimulation));
+    }
     this.dirty = true;
     this.notify();
     return true;

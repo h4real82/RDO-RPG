@@ -5,5 +5,8 @@ export * from './account.js';
 export * from './moderation.js';
 export * from './admin.js';
 export * from './editor.js';
+export * from './simulation/types.js';
+export * from './simulation/constants.js';
+export * from './simulation/TownSimulationEngine.js';
 
 

@@ -14,6 +14,8 @@ function installLocalRuntime(server: Pick<ViteDevServer, 'middlewares'>): void {
   mount('/runtime/player-models','../../data/runtime/player-models');
   mount('/runtime/tripo','../../data/runtime/tripo');
   mount('/runtime/interiors','../../data/runtime/interiors');
+  mount('/runtime/NPC','../../data/runtime/NPC');
+  mount('/runtime/vehicles','../../data/runtime/vehicles');
   mount('/runtime/minigames/darts','../../data/runtime/minigames/darts');
   mount('/runtime/minigames/poker','../../data/runtime/minigames/poker');
   const valentineRuntime = resolve(__dirname, '../../data/runtime/valentine');

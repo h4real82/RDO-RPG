@@ -2130,4 +2130,386 @@ button.text-btn:hover {
   color: #a7f3d0;
 }
 
+/* ============================================================
+   5. Town Simulation & New Game SSOT (Frontier Theme)
+   ============================================================ */
+
+.rdo-town-sim-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rdo-town-sim-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  background: rgba(22, 16, 12, 0.9);
+  border: 1px solid rgba(186, 150, 105, 0.3);
+  border-radius: 4px;
+  padding: 16px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.rdo-town-sim-title {
+  margin: 0 0 6px 0;
+  font-size: 1.25rem;
+  color: #ffd700;
+  font-family: Georgia, serif;
+}
+
+.rdo-town-sim-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #c4b59d;
+  line-height: 1.45;
+  max-width: 820px;
+}
+
+.rdo-town-sim-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.rdo-town-sim-btn {
+  background: rgba(186, 150, 105, 0.2);
+  color: #f4ecd8;
+  border: 1px solid rgba(186, 150, 105, 0.4);
+  padding: 7px 14px;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-family: var(--font-western-mono, monospace);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rdo-town-sim-btn:hover {
+  background: rgba(186, 150, 105, 0.35);
+  border-color: #ffd700;
+  color: #ffffff;
+}
+
+.rdo-town-sim-btn.primary {
+  background: rgba(212, 175, 55, 0.3);
+  border-color: #ffd700;
+  color: #ffd700;
+  font-weight: bold;
+}
+
+.rdo-town-sim-btn.primary:hover {
+  background: rgba(212, 175, 55, 0.5);
+  color: #ffffff;
+}
+
+.rdo-town-sim-btn.danger {
+  background: rgba(180, 50, 50, 0.25);
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.rdo-town-sim-btn.danger:hover {
+  background: rgba(180, 50, 50, 0.45);
+  color: #ffffff;
+}
+
+.rdo-town-sim-btn.small {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+}
+
+/* 6 Metrics Gauges Grid */
+.rdo-town-sim-gauges-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.rdo-town-sim-gauge-card {
+  background: rgba(18, 13, 10, 0.9);
+  border: 1px solid rgba(186, 150, 105, 0.25);
+  border-radius: 4px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.rdo-town-sim-gauge-card .gauge-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rdo-town-sim-gauge-card .gauge-label {
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: #f4ecd8;
+}
+
+.rdo-town-sim-gauge-card .gauge-val {
+  font-family: var(--font-western-mono, monospace);
+  font-size: 1.15rem;
+  font-weight: bold;
+}
+
+.rdo-sim-bar-bg {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.rdo-sim-bar-fill {
+  height: 100%;
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.gauge-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.75rem;
+  color: #a89f91;
+  font-family: var(--font-western-mono, monospace);
+}
+
+/* Sub-panels Grid */
+.rdo-town-sim-sub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 16px;
+}
+
+.rdo-town-sim-panel {
+  background: rgba(20, 15, 12, 0.85);
+  border: 1px solid rgba(186, 150, 105, 0.25);
+  border-radius: 4px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rdo-town-sim-panel-header {
+  border-bottom: 1px solid rgba(186, 150, 105, 0.2);
+  padding-bottom: 8px;
+}
+
+.rdo-town-sim-panel-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #ffd700;
+  font-family: Georgia, serif;
+}
+
+.panel-hint {
+  margin: 0 0 10px 0;
+  font-size: 0.8rem;
+  color: #c4b59d;
+  line-height: 1.4;
+}
+
+.rdo-sim-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.rdo-sim-table th,
+.rdo-sim-table td {
+  padding: 8px;
+  text-align: left;
+  border-bottom: 1px solid rgba(186, 150, 105, 0.15);
+}
+
+.rdo-sim-table th {
+  color: #ba9669;
+  font-family: var(--font-western-mono, monospace);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.rdo-sim-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: var(--font-western-mono, monospace);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+
+.rdo-sim-badge.green {
+  background: rgba(46, 139, 87, 0.25);
+  border: 1px solid #4ade80;
+  color: #4ade80;
+}
+
+.rdo-sim-badge.red {
+  background: rgba(180, 50, 50, 0.25);
+  border: 1px solid #ef4444;
+  color: #f87171;
+}
+
+.rdo-sim-badge.yellow {
+  background: rgba(200, 160, 40, 0.25);
+  border: 1px solid #facc15;
+  color: #facc15;
+}
+
+.rdo-action-link {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.rdo-action-link.danger {
+  color: #f87171;
+}
+
+.rdo-action-link.danger:hover {
+  color: #ff9999;
+}
+
+.rdo-action-link.green {
+  color: #4ade80;
+}
+
+.rdo-action-link.green:hover {
+  color: #86efac;
+}
+
+.team-status-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(186, 150, 105, 0.2);
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+}
+
+.quick-damage-bar {
+  margin: 8px 0;
+}
+
+.repair-queue-box {
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(186, 150, 105, 0.15);
+  border-radius: 4px;
+  padding: 10px;
+}
+
+.repair-queue-box h4 {
+  margin: 0 0 8px 0;
+  font-size: 0.9rem;
+  color: #e2d7c5;
+}
+
+.empty-hint {
+  font-size: 0.8rem;
+  color: #8f8576;
+  font-style: italic;
+}
+
+.queue-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.queue-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 6px 10px;
+  border-radius: 3px;
+  font-size: 0.82rem;
+}
+
+.trade-logistic-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.trade-card {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(186, 150, 105, 0.2);
+  border-radius: 4px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+
+.trade-card h4 {
+  margin: 0 0 4px 0;
+  font-size: 0.9rem;
+  color: #ffd700;
+}
+
+.social-clean-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.social-controls-box,
+.clean-controls-box {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(186, 150, 105, 0.2);
+  border-radius: 4px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.social-controls-box h4,
+.clean-controls-box h4 {
+  margin: 0 0 4px 0;
+  font-size: 0.9rem;
+  color: #ffd700;
+}
+
+.control-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+}
+
+.rdo-sim-btn-mini {
+  background: rgba(186, 150, 105, 0.2);
+  color: #f4ecd8;
+  border: 1px solid rgba(186, 150, 105, 0.4);
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 0.75rem;
+  font-family: var(--font-western-mono, monospace);
+  cursor: pointer;
+  margin-left: 4px;
+}
+
+.rdo-sim-btn-mini:hover {
+  background: rgba(186, 150, 105, 0.4);
+  color: #ffffff;
+}
+
+
 
