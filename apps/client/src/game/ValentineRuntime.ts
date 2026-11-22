@@ -305,6 +305,7 @@ async function loadMissingModelCount(): Promise<number> {
 
 export interface ValentineRuntimeOptions {
   startPointId?: string;
+  newGame?: boolean;
   devRoomPreview?: { registry: typeof BUILDINGS; position: Position };
   onAccountChanged?:()=>void;
   signal?: AbortSignal;
@@ -755,7 +756,6 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     });
   }
 
-  // Deterministic Town Simulation & Visual Bridge (H4R-261 New Game World Init)
   const townSimulation = TownSimulationManager.getInstance();
   const townSimBridge = new TownSimulationVisualBridge({
     scene,
@@ -1691,6 +1691,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       if (!disposed) frame = requestAnimationFrame(render);
     }
   };
+  if (options.newGame && !roomPreview) townSimulation.resetToNewGame();
   root.dataset.gameReady = 'true';
   options.onRoadRecovery?.(recoveryActions);
   window.dispatchEvent(new Event('rdo-game-ready'));

@@ -95,7 +95,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
   const accounts=new AccountController(()=>{if(!disposed)render();});
   const editorAccess=EditorAccessController.getShared();
   const controller: AppSessionController=new AppSessionController(()=>bootstrapGame(world,{
-    pixelRatioCap:settings.pixelRatioCap,runtimeOptions:{startPointId:selectedStart,onAccountChanged:()=>{void accounts.load();void editorAccess.load();},isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion},
+    pixelRatioCap:settings.pixelRatioCap,runtimeOptions:{startPointId:selectedStart,newGame:true,onAccountChanged:()=>{void accounts.load();void editorAccess.load();},isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion},
   }),()=> {
     screen=controller.state==='menu'?'directory':controller.state==='paused'?'system':controller.state==='playing'?'game':controller.state;
     if(controller.state==='paused' && controller.recoveryResult && !controller.recovering) nextFocusAction='recover';

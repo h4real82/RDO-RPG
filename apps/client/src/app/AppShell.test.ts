@@ -2,6 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startAppShell } from './AppShell';
 import { EditorAccessController } from './EditorAccessController';
+import { bootstrapGame } from '../game/bootstrap';
+
+vi.mock('../game/bootstrap', () => ({ bootstrapGame: vi.fn() }));
 
 describe('AppShell Login Modal & Universal Placeholders', () => {
   let root: HTMLElement;
@@ -32,6 +35,29 @@ describe('AppShell Login Modal & Universal Placeholders', () => {
     document.body.replaceChildren();
     EditorAccessController.setShared(null);
     vi.restoreAllMocks();
+  });
+
+  it('requests a new town simulation when launching Singleplayer from the start menu', () => {
+    const bootstrap = vi.mocked(bootstrapGame);
+    bootstrap.mockReturnValue({
+      ready: new Promise(() => {}),
+      setPixelRatioCap: vi.fn(),
+      closeInteractionMenu: vi.fn(),
+      resetToRoad: vi.fn(),
+      dispose: vi.fn(),
+    });
+    cleanup = startAppShell(root);
+
+    for (const action of ['modes', 'start', 'launch-solo']) {
+      const button = root.querySelector<HTMLButtonElement>(`button[data-action="${action}"]`);
+      expect(button).not.toBeNull();
+      button?.click();
+    }
+
+    expect(bootstrap).toHaveBeenCalledOnce();
+    expect(bootstrap).toHaveBeenCalledWith(expect.any(HTMLElement), expect.objectContaining({
+      runtimeOptions: expect.objectContaining({ newGame: true }),
+    }));
   });
 
   it('renders universal placeholders in login modal without personal identifiers', async () => {

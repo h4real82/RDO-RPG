@@ -1,13 +1,9 @@
-import {
-  Group,
-  Scene,
-  Vector3
-} from 'three';
+import { Group, Scene, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { BuildingSystemState } from '@rdo-rpg/shared';
 import { groundAndScaleModel } from '../world/GroundedModel';
 import { disposeObjectResources } from '../world/ResourceDisposer';
 import { TownSimulationManager } from './TownSimulationManager';
-import type { TownSimulationState, PoliceOfficerState } from '@rdo-rpg/shared';
 
 export interface GroundHeightProvider {
   heightAt: (x: number, z: number, searchFrom?: number) => number | undefined;
@@ -25,29 +21,76 @@ interface Waypoint {
   z: number;
 }
 
+// Authored gameplay placements in Valentine world coordinates, beside the
+// registered buildings and terrain roads.
+const OFFICER_PATROLS = [
+  { id: 'officer-malloy-sr', url: '/runtime/NPC/police_deputy_01.glb', speed: 1.1,
+    waypoints: [{ x: -277, z: -794.5 }, { x: -280, z: -794.1 }, { x: -285, z: -793.5 }] },
+  { id: 'officer-miller', url: '/runtime/NPC/police_deputy_02.glb', speed: 1.0,
+    waypoints: [{ x: -196, z: -646 }, { x: -192.5, z: -642 }, { x: -190, z: -639 }] },
+  { id: 'officer-cooper', url: '/runtime/NPC/police_deputy_03.glb', speed: 1.15,
+    waypoints: [{ x: -303, z: -792.8 }, { x: -299, z: -793.4 }, { x: -294, z: -794 }] },
+  { id: 'officer-barnes', url: '/runtime/NPC/police_deputy_04.glb', speed: 1.05,
+    waypoints: [{ x: -318, z: -790.9 }, { x: -314, z: -791.5 }, { x: -310, z: -792 }] },
+];
+
+const WORKER_BASE = { x: -336, z: -794 };
+const REPAIR_SITES: Readonly<Record<string, Waypoint>> = {
+  'smithfields-saloon': { x: -302.5, z: -795.3 },
+  'general-store': { x: -319.6, z: -790.5 },
+  station: { x: -188, z: -647 },
+};
+
+const WORKERS = [
+  { role: 'carpenter', url: '/runtime/NPC/worker_carpenter.glb', offset: { x: 0, z: 0 } },
+  { role: 'foreman', url: '/runtime/NPC/worker_foreman.glb', offset: { x: -1.2, z: -0.5 } },
+  { role: 'helper', url: '/runtime/NPC/worker_helper.glb', offset: { x: 1.1, z: 0.6 } },
+];
+
+const DELIVERY_BAY = { x: -317, z: -785.5 };
+const DELIVERY_ROUTE = [
+  { x: -198.4, z: -665.4 },
+  { x: -225.1, z: -708.7 },
+  { x: -247.7, z: -747.9 },
+  { x: -259.3, z: -793.7 },
+  { x: -270.9, z: -794.7 },
+  { x: -289.5, z: -791.2 },
+  { x: -310.1, z: -788.7 },
+  DELIVERY_BAY,
+];
+
+const CARGO_PROPS = [
+  { url: '/runtime/interiors/props/prop_cargo_crate_wood.glb', height: 0.85, pos: { x: -184, z: -646.8 } },
+  { url: '/runtime/interiors/props/prop_cargo_barrel_whiskey.glb', height: 0.95, pos: { x: -304.6, z: -796 } },
+  { url: '/runtime/interiors/props/prop_cargo_sack_flour.glb', height: 0.55, pos: { x: -183, z: -646.3 } },
+  { url: '/runtime/interiors/props/prop_cargo_parcel_medicine.glb', height: 0.45, pos: { x: -281.6, z: -800 } },
+  { url: '/runtime/interiors/props/prop_cargo_crate_contraband.glb', height: 0.80, pos: { x: -227, z: -748.5 } },
+];
+
 interface OfficerActor {
   id: string;
-  mesh?: Group;
+  url: string;
   waypoints: Waypoint[];
+  speed: number;
+  mesh?: Group;
   currentWaypointIndex: number;
   progress: number;
-  speed: number;
 }
 
 export class TownSimulationVisualBridge {
-  private scene: Scene;
-  private ground: GroundHeightProvider;
-  private signal?: AbortSignal;
-  private simManager: TownSimulationManager;
-  private rootGroup = new Group();
-  private disposed = false;
-
-  private loader = new GLTFLoader();
-  private officerActors: OfficerActor[] = [];
-  private workerMeshes: Group[] = [];
+  private readonly scene: Scene;
+  private readonly ground: GroundHeightProvider;
+  private readonly signal?: AbortSignal;
+  private readonly simManager: TownSimulationManager;
+  private readonly rootGroup = new Group();
+  private readonly loader = new GLTFLoader();
+  private readonly officerActors: OfficerActor[] = OFFICER_PATROLS.map(patrol => ({
+    ...patrol, currentWaypointIndex: 0, progress: 0,
+  }));
+  private readonly workerMeshes: Array<Group | undefined> = [];
+  private readonly pendingGround = new Map<Group, Waypoint>();
   private wagonMesh?: Group;
-  private undertakerMesh?: Group;
-  private cargoPropsGroup = new Group();
+  private disposed = false;
 
   constructor(options: TownSimulationVisualBridgeOptions) {
     this.scene = options.scene;
@@ -56,306 +99,140 @@ export class TownSimulationVisualBridge {
     this.simManager = options.simManager ?? TownSimulationManager.getInstance();
 
     this.rootGroup.name = 'town-simulation-visual-bridge';
+    this.rootGroup.userData.provenance = 'authored-gameplay';
     this.scene.add(this.rootGroup);
-    this.rootGroup.add(this.cargoPropsGroup);
-
-    this.initActors();
+    if (typeof window !== 'undefined') this.initActors();
   }
 
   private initActors(): void {
-    if (typeof window === 'undefined') return;
+    for (const actor of this.officerActors) {
+      this.loadModel(actor.url, `visual-actor-${actor.id}`, 1.82, mesh => {
+        actor.mesh = mesh;
+        this.updateOfficer(actor, 0);
+      });
+    }
 
-    // 1. Initialize Officer Actors with authored patrol waypoints
-    this.officerActors = [
-      {
-        id: 'officer-malloy-sr',
-        waypoints: [
-          { x: -28.0, z: 12.0 },
-          { x: -36.0, z: 15.0 },
-          { x: -44.0, z: 18.0 },
-          { x: -36.0, z: 15.0 }
-        ],
-        currentWaypointIndex: 0,
-        progress: 0,
-        speed: 1.1
-      },
-      {
-        id: 'officer-miller',
-        waypoints: [
-          { x: -65.0, z: 45.0 },
-          { x: -75.0, z: 48.0 },
-          { x: -82.0, z: 52.0 },
-          { x: -75.0, z: 48.0 }
-        ],
-        currentWaypointIndex: 0,
-        progress: 0,
-        speed: 1.0
-      },
-      {
-        id: 'officer-cooper',
-        waypoints: [
-          { x: -10.0, z: -15.0 },
-          { x: -5.0, z: -24.0 },
-          { x: 4.0, z: -18.0 },
-          { x: -4.0, z: -12.0 }
-        ],
-        currentWaypointIndex: 0,
-        progress: 0,
-        speed: 1.15
-      },
-      {
-        id: 'officer-barnes',
-        waypoints: [
-          { x: 15.0, z: 30.0 },
-          { x: 24.0, z: 35.0 },
-          { x: 18.0, z: 44.0 },
-          { x: 10.0, z: 38.0 }
-        ],
-        currentWaypointIndex: 0,
-        progress: 0,
-        speed: 1.05
-      }
-    ];
-
-    // Load Officer Models
-    const officerModels = [
-      { id: 'officer-malloy-sr', url: '/runtime/NPC/police_deputy_01.glb' },
-      { id: 'officer-miller', url: '/runtime/NPC/police_deputy_02.glb' },
-      { id: 'officer-cooper', url: '/runtime/NPC/police_deputy_03.glb' },
-      { id: 'officer-barnes', url: '/runtime/NPC/police_deputy_04.glb' }
-    ];
-
-    officerModels.forEach((entry, idx) => {
-      this.loader.load(entry.url, (gltf) => {
-        if (this.disposed || this.signal?.aborted) {
-          disposeObjectResources(gltf.scene);
-          return;
-        }
-        const grounded = groundAndScaleModel(gltf.scene, 1.82);
-        grounded.name = `visual-actor-${entry.id}`;
-        grounded.userData.isSimActor = true;
-
-        const actor = this.officerActors[idx];
-        if (actor) {
-          actor.mesh = grounded;
-          const wp = actor.waypoints[0];
-          const y = this.ground.heightAt(wp.x, wp.z) ?? 118;
-          grounded.position.set(wp.x, y, wp.z);
-          this.rootGroup.add(grounded);
-        }
-      }, undefined, (err) => {
-        console.warn(`[TownSimulationVisualBridge] Could not load ${entry.url}:`, err);
+    WORKERS.forEach((worker, index) => {
+      this.loadModel(worker.url, `visual-worker-${worker.role}`, 1.80, mesh => {
+        this.workerMeshes[index] = mesh;
+        this.updateWorker(mesh, worker.offset, this.repairSite(this.simManager.getState().buildings));
       });
     });
 
-    // 2. Load Construction Workers (3-man repair team)
-    const workerModels = [
-      { name: 'Jack Zimmermann', role: 'carpenter', url: '/runtime/NPC/worker_carpenter.glb', offset: { x: -44, z: -18 } },
-      { name: 'Arthur Vance', role: 'foreman', url: '/runtime/NPC/worker_foreman.glb', offset: { x: -46, z: -19 } },
-      { name: 'Ned Higgins', role: 'helper', url: '/runtime/NPC/worker_helper.glb', offset: { x: -45, z: -21 } }
-    ];
-
-    workerModels.forEach((w) => {
-      this.loader.load(w.url, (gltf) => {
-        if (this.disposed || this.signal?.aborted) {
-          disposeObjectResources(gltf.scene);
-          return;
-        }
-        const grounded = groundAndScaleModel(gltf.scene, 1.80);
-        grounded.name = `visual-worker-${w.role}`;
-        grounded.userData.isSimActor = true;
-        const y = this.ground.heightAt(w.offset.x, w.offset.z) ?? 118;
-        grounded.position.set(w.offset.x, y, w.offset.z);
-        this.rootGroup.add(grounded);
-        this.workerMeshes.push(grounded);
-      }, undefined, (err) => {
-        console.warn(`[TownSimulationVisualBridge] Could not load ${w.url}:`, err);
-      });
+    this.loadModel('/runtime/vehicles/vehicle_delivery_wagon_1899.glb', 'visual-vehicle-delivery-wagon', 2.35, mesh => {
+      this.wagonMesh = mesh;
+      this.updateWagon(mesh);
     });
 
-    // 3. Load Delivery Wagon (1899 Delivery Wagon)
-    this.loader.load('/runtime/vehicles/vehicle_delivery_wagon_1899.glb', (gltf) => {
+    this.loadModel('/runtime/NPC/undertaker_silas.glb', 'visual-actor-undertaker-silas', 1.84, mesh => {
+      this.placeStaticModel(mesh, { x: -240.3, z: -807.5 });
+    });
+
+    CARGO_PROPS.forEach((prop, index) => {
+      this.loadModel(prop.url, `visual-prop-cargo-${index}`, prop.height, mesh => {
+        this.placeStaticModel(mesh, prop.pos);
+      }, false);
+    });
+  }
+
+  private loadModel(url: string, name: string, height: number, place: (mesh: Group) => void, isActor = true): void {
+    this.loader.load(url, gltf => {
       if (this.disposed || this.signal?.aborted) {
         disposeObjectResources(gltf.scene);
         return;
       }
-      const grounded = groundAndScaleModel(gltf.scene, 2.35);
-      grounded.name = 'visual-vehicle-delivery-wagon';
-      grounded.userData.isSimActor = true;
-      const wx = -72.0;
-      const wz = 48.0;
-      const wy = this.ground.heightAt(wx, wz) ?? 118;
-      grounded.position.set(wx, wy, wz);
-      grounded.rotation.y = Math.PI / 4;
-      this.rootGroup.add(grounded);
-      this.wagonMesh = grounded;
-    }, undefined, (err) => {
-      console.warn('[TownSimulationVisualBridge] Could not load delivery wagon:', err);
-    });
-
-    // 4. Load Undertaker Silas Graves
-    this.loader.load('/runtime/NPC/undertaker_silas.glb', (gltf) => {
-      if (this.disposed || this.signal?.aborted) {
-        disposeObjectResources(gltf.scene);
-        return;
+      const mesh = groundAndScaleModel(gltf.scene, height);
+      mesh.name = name;
+      if (isActor) mesh.userData.isSimActor = true;
+      place(mesh);
+      this.rootGroup.add(mesh);
+    }, undefined, error => {
+      if (!this.disposed && !this.signal?.aborted) {
+        console.warn(`[TownSimulationVisualBridge] Could not load ${url}:`, error);
       }
-      const grounded = groundAndScaleModel(gltf.scene, 1.84);
-      grounded.name = 'visual-actor-undertaker-silas';
-      grounded.userData.isSimActor = true;
-      const ux = 22.0;
-      const uz = -38.0;
-      const uy = this.ground.heightAt(ux, uz) ?? 118;
-      grounded.position.set(ux, uy, uz);
-      this.rootGroup.add(grounded);
-      this.undertakerMesh = grounded;
-    }, undefined, (err) => {
-      console.warn('[TownSimulationVisualBridge] Could not load undertaker:', err);
     });
+  }
 
-    // 5. Load Cargo Props (Dock & Shop Delivery Props)
-    const cargoProps = [
-      { url: '/runtime/interiors/props/prop_cargo_crate_wood.glb', height: 0.85, pos: { x: -78.0, z: 52.0 } },
-      { url: '/runtime/interiors/props/prop_cargo_barrel_whiskey.glb', height: 0.95, pos: { x: -24.0, z: 14.5 } },
-      { url: '/runtime/interiors/props/prop_cargo_sack_flour.glb', height: 0.55, pos: { x: -77.0, z: 53.5 } },
-      { url: '/runtime/interiors/props/prop_cargo_parcel_medicine.glb', height: 0.45, pos: { x: -18.5, z: 9.5 } },
-      { url: '/runtime/interiors/props/prop_cargo_crate_contraband.glb', height: 0.80, pos: { x: -33.0, z: 28.0 } }
-    ];
+  private placeOnGround(mesh: Group, x: number, z: number): void {
+    const y = this.ground.heightAt(x, z);
+    mesh.visible = y !== undefined;
+    mesh.position.set(x, y ?? mesh.position.y, z);
+  }
 
-    cargoProps.forEach((prop, idx) => {
-      this.loader.load(prop.url, (gltf) => {
-        if (this.disposed || this.signal?.aborted) {
-          disposeObjectResources(gltf.scene);
-          return;
-        }
-        const grounded = groundAndScaleModel(gltf.scene, prop.height);
-        grounded.name = `visual-prop-cargo-${idx}`;
-        const y = this.ground.heightAt(prop.pos.x, prop.pos.z) ?? 118;
-        grounded.position.set(prop.pos.x, y, prop.pos.z);
-        this.cargoPropsGroup.add(grounded);
-      }, undefined, (err) => {
-        console.warn(`[TownSimulationVisualBridge] Could not load prop ${prop.url}:`, err);
-      });
-    });
+  private placeStaticModel(mesh: Group, position: Waypoint): void {
+    this.placeOnGround(mesh, position.x, position.z);
+    // A model can load before its terrain chunk. Retry when the world streams it in.
+    if (mesh.visible) this.pendingGround.delete(mesh);
+    else this.pendingGround.set(mesh, position);
+  }
+
+  private updateOfficer(actor: OfficerActor, deltaSeconds: number): void {
+    if (!actor.mesh) return;
+    const officer = this.simManager.getState().police.officers.find(entry => entry.id === actor.id);
+    if (officer?.status !== 'active') {
+      actor.mesh.visible = false;
+      return;
+    }
+
+    const current = actor.waypoints[actor.currentWaypointIndex];
+    const nextIndex = (actor.currentWaypointIndex + 1) % actor.waypoints.length;
+    const next = actor.waypoints[nextIndex];
+    const dx = next.x - current.x;
+    const dz = next.z - current.z;
+    actor.progress = Math.min(1, actor.progress + actor.speed * deltaSeconds / Math.hypot(dx, dz));
+    this.placeOnGround(actor.mesh, current.x + dx * actor.progress, current.z + dz * actor.progress);
+    actor.mesh.rotation.y = Math.atan2(dx, dz);
+    if (actor.progress === 1) {
+      actor.currentWaypointIndex = nextIndex;
+      actor.progress = 0;
+    }
+  }
+
+  private repairSite(buildings: BuildingSystemState): Waypoint {
+    const team = buildings.repairTeam;
+    if (team.status !== 'repairing') return WORKER_BASE;
+    const ticket = buildings.repairQueue.find(entry => entry.ticketId === team.activeTicketId);
+    return (ticket && REPAIR_SITES[ticket.buildingId]) ?? WORKER_BASE;
+  }
+
+  private updateWorker(mesh: Group, offset: Waypoint, site: Waypoint): void {
+    this.placeOnGround(mesh, site.x + offset.x, site.z + offset.z);
+  }
+
+  private updateWagon(mesh: Group): void {
+    const wagon = this.simManager.getState().trade.deliveryWagon;
+    if (wagon.status !== 'en_route') {
+      this.placeOnGround(mesh, DELIVERY_BAY.x, DELIVERY_BAY.z);
+      mesh.rotation.y = -Math.PI / 2;
+      return;
+    }
+
+    const segment = (1 - Math.min(1, Math.max(0, wagon.nextDeliverySeconds / 180))) * (DELIVERY_ROUTE.length - 1);
+    const index = Math.min(Math.floor(segment), DELIVERY_ROUTE.length - 2);
+    const progress = segment - index;
+    const start = DELIVERY_ROUTE[index];
+    const end = DELIVERY_ROUTE[index + 1];
+    this.placeOnGround(mesh, start.x + (end.x - start.x) * progress, start.z + (end.z - start.z) * progress);
+    mesh.rotation.y = Math.atan2(end.x - start.x, end.z - start.z);
   }
 
   public update(deltaSeconds: number): void {
     if (this.disposed || !Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
 
-    const state = this.simManager.getState();
-
-    // 1. Update Officer Actors (Visibility & Patrol Walk)
-    for (const actor of this.officerActors) {
-      const officerState = state.police.officers.find(o => o.id === actor.id);
-      if (!actor.mesh) continue;
-
-      if (!officerState || officerState.status !== 'active') {
-        actor.mesh.visible = false;
-        continue;
-      }
-
-      actor.mesh.visible = true;
-
-      // Waypoint Patrol Animation
-      if (actor.waypoints.length >= 2) {
-        const currentWp = actor.waypoints[actor.currentWaypointIndex];
-        const nextIdx = (actor.currentWaypointIndex + 1) % actor.waypoints.length;
-        const nextWp = actor.waypoints[nextIdx];
-
-        const dx = nextWp.x - currentWp.x;
-        const dz = nextWp.z - currentWp.z;
-        const segDist = Math.hypot(dx, dz);
-
-        if (segDist > 0.01) {
-          actor.progress += (actor.speed * deltaSeconds) / segDist;
-          if (actor.progress >= 1.0) {
-            actor.progress = 0;
-            actor.currentWaypointIndex = nextIdx;
-          }
-
-          const curX = currentWp.x + dx * actor.progress;
-          const curZ = currentWp.z + dz * actor.progress;
-          const curY = this.ground.heightAt(curX, curZ) ?? actor.mesh.position.y;
-
-          actor.mesh.position.set(curX, curY, curZ);
-          actor.mesh.rotation.y = Math.atan2(dx, dz);
-        }
-      }
-    }
-
-    // 2. Update Construction Workers (Idle base vs active repair site)
-    if (this.workerMeshes.length >= 3) {
-      const isRepairing = state.buildings.repairTeam.status === 'repairing';
-      const activeTicket = state.buildings.repairTeam.activeTicketId;
-
-      // Coordinates for repair locations
-      let targetX = -45.0;
-      let targetZ = -19.0;
-
-      if (isRepairing && activeTicket) {
-        if (activeTicket.includes('saloon')) {
-          targetX = -26.0;
-          targetZ = 16.0;
-        } else if (activeTicket.includes('store') || activeTicket.includes('general')) {
-          targetX = -19.0;
-          targetZ = 12.0;
-        } else if (activeTicket.includes('station')) {
-          targetX = -70.0;
-          targetZ = 45.0;
-        }
-      }
-
-      const offsets = [
-        { dx: 0, dz: 0 },
-        { dx: -1.2, dz: -0.5 },
-        { dx: 1.1, dz: 0.6 }
-      ];
-
-      this.workerMeshes.forEach((mesh, idx) => {
-        const off = offsets[idx % offsets.length];
-        const wx = targetX + off.dx;
-        const wz = targetZ + off.dz;
-        const wy = this.ground.heightAt(wx, wz) ?? mesh.position.y;
-        mesh.position.set(wx, wy, wz);
-      });
-    }
-
-    // 3. Update Delivery Wagon
-    if (this.wagonMesh) {
-      const wagonState = state.trade.deliveryWagon;
-      // Slight motion or positioning along delivery route
-      const t = Math.max(0, wagonState.nextDeliverySeconds % 180) / 180;
-      const startX = -82.0;
-      const endX = -30.0;
-      const curX = startX + (endX - startX) * (1 - t);
-      const curZ = 48.0 - (1 - t) * 32.0;
-      const curY = this.ground.heightAt(curX, curZ) ?? this.wagonMesh.position.y;
-
-      this.wagonMesh.position.set(curX, curY, curZ);
-      this.wagonMesh.visible = wagonState.status !== 'idle';
-    }
-
-    // 4. Update Undertaker Silas Graves
-    if (this.undertakerMesh) {
-      const undertakerState = state.cleanliness.undertaker;
-      if (undertakerState.status === 'hauling') {
-        this.undertakerMesh.visible = true;
-        // Positioned en route or at cleanup
-      } else {
-        // Graveyard baseline
-        this.undertakerMesh.visible = true;
-        const gy = this.ground.heightAt(22.0, -38.0) ?? 118;
-        this.undertakerMesh.position.set(22.0, gy, -38.0);
-      }
-    }
+    for (const [mesh, position] of this.pendingGround) this.placeStaticModel(mesh, position);
+    for (const actor of this.officerActors) this.updateOfficer(actor, deltaSeconds);
+    const repairSite = this.repairSite(this.simManager.getState().buildings);
+    this.workerMeshes.forEach((mesh, index) => {
+      if (mesh) this.updateWorker(mesh, WORKERS[index].offset, repairSite);
+    });
+    if (this.wagonMesh) this.updateWagon(this.wagonMesh);
   }
 
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-
     disposeObjectResources(this.rootGroup);
     this.scene.remove(this.rootGroup);
-    this.officerActors = [];
-    this.workerMeshes = [];
+    this.pendingGround.clear();
   }
 }
