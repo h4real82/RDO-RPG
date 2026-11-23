@@ -27,7 +27,7 @@ async function waitForServer() {
 }
 
 try {
-  const poses = JSON.parse(await readFile(path.join(root, 'data/runtime/valentine/reference-camera-poses.json'), 'utf8'));
+  const poses = JSON.parse(await readFile(path.join(root, 'data/reference/valentine/reference-camera-poses.json'), 'utf8'));
   if (poses.version !== 1 || poses.world !== 'valentine') throw new Error('Unsupported reference-pose contract.');
   await mkdir(output, { recursive: true });
   const command = process.platform === 'win32' ? process.env.ComSpec : 'pnpm';

@@ -17,7 +17,15 @@ export interface ShootoutResult {
   message: string;
 }
 
+export function deliveryTransition(status: TownSimulationState['trade']['deliveryWagon']['status'], drivable: boolean) {
+  if (status === 'unloading') return 'idle';
+  if (status === 'idle' && drivable) return 'en_route';
+  return 'unloading';
+}
+
 export class TownSimulationEngine {
+  public wagonDrivable = false;
+  public repairWorkersReady = true;
   private state: TownSimulationState;
 
   constructor(initialState?: TownSimulationState) {
@@ -256,7 +264,7 @@ export class TownSimulationEngine {
     }
 
     // 2. Work on active ticket
-    if (team.activeTicketId && team.status === 'repairing') {
+    if (team.activeTicketId && team.status === 'repairing' && this.repairWorkersReady) {
       const ticket = this.state.buildings.repairQueue.find(t => t.ticketId === team.activeTicketId);
       if (ticket) {
         team.workProgressSeconds += deltaSeconds;
@@ -378,8 +386,8 @@ export class TownSimulationEngine {
     // Wagon delivery loop: 180s (3 minutes)
     wagon.nextDeliverySeconds -= deltaSeconds;
     if (wagon.nextDeliverySeconds <= 0) {
-      wagon.status = wagon.status === 'unloading' ? 'idle' : 'unloading';
-      wagon.nextDeliverySeconds = 180;
+      wagon.status = deliveryTransition(wagon.status, this.wagonDrivable);
+      wagon.nextDeliverySeconds = DEFAULT_TOWN_SIMULATION_STATE.trade.deliveryWagon.nextDeliverySeconds;
     }
 
     // Train delivery loop: 600s (10 minutes) with 45s unloading
@@ -402,6 +410,14 @@ export class TownSimulationEngine {
     }
 
     this.recalculatePrices();
+  }
+
+  public dispatchWagon(): boolean {
+    const wagon = this.state.trade.deliveryWagon;
+    if (!this.wagonDrivable || wagon.status !== 'idle') return false;
+    wagon.status = 'en_route';
+    wagon.nextDeliverySeconds = DEFAULT_TOWN_SIMULATION_STATE.trade.deliveryWagon.nextDeliverySeconds;
+    return true;
   }
 
   private recalculatePrices(): void {

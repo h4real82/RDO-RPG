@@ -42,7 +42,7 @@ async function main() {
     await page.goto(url, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => document.querySelector('#game-container')?.getAttribute('data-game-ready') === 'true');
     const before = await page.evaluate(() => window.__rdoPreview?.getState());
-    const screenshots = path.join(root, 'data/runtime/valentine/test-artifacts/zoom');
+    const screenshots = path.join(root, 'data/reference/test-artifacts/zoom');
     await mkdir(screenshots, { recursive: true });
     await page.screenshot({ path: path.join(screenshots, 'default.png') });
     await page.locator('canvas').hover();

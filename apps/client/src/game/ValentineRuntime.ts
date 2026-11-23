@@ -1,7 +1,7 @@
 import { FOOT_KEYS } from './input/FootControls';
 import { HotelScene, findHotelWalk, hotelBedMarks, type HotelAction } from './venues/HotelScene';
 import type { Position } from './buildings/BuildingTypes';
-import{CowboyAvatar}from'./player/CowboyAvatar';
+import{CowboyAvatar,COWBOY_ASSET}from'./player/CowboyAvatar';
 import{planEntryRoute,planExitRoute,WaypointMovement}from'./interiors/ExitRoute';
 import{prepareDrawableMaterialPreview}from'./world/DrawableMaterialPreview';
 import levelDesign from '../../../../data/reference/valentine/level-design.json';
@@ -25,7 +25,9 @@ import { ACESFilmicToneMapping, Box3, Color, DirectionalLight, Group, Hemisphere
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { WorldManifest, WorldPlacement } from '@rdo-rpg/world-contracts';
 import { createPlayableBoundary, VALENTINE_BOUNDARY } from '@rdo-rpg/world-contracts';
-import { exportDraftRevisionToLegacyRoomDraft } from '@rdo-rpg/shared';
+import { exportDraftRevisionToLegacyRoomDraft, VALENTINE_SCENE_TARGET, VALENTINE_TARGETS,
+  type DraftRevision, type TownSceneChanges } from '@rdo-rpg/shared';
+import { inspectSceneObject, inspectionRoot, type SceneInspectionOptions } from './SceneInspection';
 import { PublishedVenueLoader } from './venues/PublishedVenueLoader';
 import { applyRoomDraft } from './dev/RoomDraft';
 import { TownSimulationManager } from './simulation/TownSimulationManager';
@@ -52,7 +54,7 @@ import { placementRoles } from './world/PlacementRoles';
 import {prepareSourceAppearance} from './world/SourceAppearance';
 import { SourceTraversal } from './world/SourceTraversal';
 import { createAuthoredRoom } from './world/AuthoredBank';
-import { BUILDINGS } from './buildings/BuildingRegistry';
+import { BUILDINGS, createBuildingRegistry } from './buildings/BuildingRegistry';
 import type { BuildingDefinition } from './buildings/BuildingTypes';
 import { SpatialContextResolver } from './interiors/SpatialContext';
 import { containsRoomPoint, toRoom, toWorld } from './buildings/RoomTransform';
@@ -306,6 +308,10 @@ async function loadMissingModelCount(): Promise<number> {
 export interface ValentineRuntimeOptions {
   startPointId?: string;
   newGame?: boolean;
+  isolatedSimulation?: boolean;
+  sceneRevision?: DraftRevision | null;
+  sceneChanges?: TownSceneChanges;
+  inspection?: SceneInspectionOptions;
   devRoomPreview?: { registry: typeof BUILDINGS; position: Position };
   onAccountChanged?:()=>void;
   signal?: AbortSignal;
@@ -317,8 +323,33 @@ export interface ValentineRuntimeOptions {
 
 export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRenderer, options: ValentineRuntimeOptions = {}): Promise<() => void> {
   const roomPreview = import.meta.env.DEV ? options.devRoomPreview : undefined;
-  const buildings = roomPreview?.registry ?? BUILDINGS;
-  const manifest = await loadValentineManifest(sceneManifestUrl());
+  const inspection = options.inspection;
+  const isolatedSimulation = options.isolatedSimulation || Boolean(inspection) || Boolean(roomPreview);
+  const [manifest, revisions] = await Promise.all([
+    loadValentineManifest(sceneManifestUrl()),
+    roomPreview ? Promise.resolve(new Map<string, DraftRevision>()) : PublishedVenueLoader.forSession(options.signal),
+  ]);
+  const sceneRevision = options.sceneRevision !== undefined ? options.sceneRevision : revisions.get(VALENTINE_SCENE_TARGET);
+  const sceneChanges = options.sceneChanges ?? sceneRevision?.changes.scene;
+  const appliedVenueRevisions = new Map<string, string>();
+  const buildings = roomPreview?.registry ?? createBuildingRegistry(BUILDINGS.all.map(original => {
+    let building = original;
+    for (const target of VALENTINE_TARGETS) {
+      const buildingId = target.buildingId === 'saloon' ? 'smithfields-saloon' : target.buildingId;
+      const revision = revisions.get(target.id);
+      if (!revision || !target.floorId || buildingId !== building.id) continue;
+      try {
+        const localDraft = exportDraftRevisionToLegacyRoomDraft(revision);
+        const updated = applyRoomDraft(building, { ...localDraft, buildingId });
+        createBuildingRegistry([updated]);
+        building = updated;
+        appliedVenueRevisions.set(`${buildingId}/${target.floorId}`, revision.id);
+      } catch (error) {
+        console.warn('Valentine venue revision could not be loaded.', target.id, error);
+      }
+    }
+    return building;
+  }));
   options.signal?.throwIfAborted();
   const [pois, missingModelCount, roadTargets] = await Promise.all([loadPois(), loadMissingModelCount(),
     fetch('/runtime/valentine/local-preview/ground-truth-traces.json').then(async response=>response.ok?parseSourceRoadTargets(await response.json()):[]).catch(()=>[]),
@@ -354,47 +385,6 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   ] as const)));
   const cinemaSurface=authoredRooms.get('val-07-magiclantern-ext/ground')?.interior.getObjectByName('woven-projection-cloth');
 
-  const applyPublishedOverride = async (buildingId: string, floorId: string): Promise<boolean> => {
-    let targetId = `valentine:${buildingId}:${floorId}`;
-    if (buildingId === 'hotel' && floorId === 'upper') targetId = 'valentine:hotel:upper';
-    else if ((buildingId === 'saloon' || buildingId === 'smithfields-saloon') && floorId === 'ground') targetId = 'valentine:saloon:ground';
-    else if (buildingId === 'hotel' && floorId === 'veranda') targetId = 'valentine:hotel:veranda';
-
-    const rev = await PublishedVenueLoader.loadPublishedRevision(targetId);
-    if (!rev) return false;
-
-    const building = buildings.byId.get(buildingId);
-    if (!building) return false;
-
-    try {
-      const legacy = exportDraftRevisionToLegacyRoomDraft(rev);
-      const updatedBuilding = applyRoomDraft(building, legacy as any);
-      const updatedFloor = updatedBuilding.floors.find(f => f.id === floorId);
-      if (!updatedFloor) return false;
-
-      const key: `${string}/${string}` = `${buildingId}/${floorId}`;
-      const existing = authoredRooms.get(key);
-      if (existing) {
-        existing.interior.removeFromParent();
-        existing.support.removeFromParent();
-        existing.dispose();
-
-        const replacement = {
-          ...createAuthoredRoom(updatedFloor.layout),
-          floorY: updatedFloor.layout.floorY,
-          x: updatedFloor.layout.x,
-          z: updatedFloor.layout.z,
-          key,
-        };
-        authoredRooms.set(key, replacement);
-        scene.add(replacement.support, replacement.interior);
-        return true;
-      }
-    } catch {
-      // Keep static authored room on mismatch
-    }
-    return false;
-  };
   const roomsForPlacement=(id:string)=>{
     const building=buildings.byPlacement.get(id);
     // Supporting shell/detail aliases share collision ownership but must not
@@ -413,7 +403,6 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   let player: PlayerController | undefined;
   let blockedReason: 'terrain' | 'obstacle' | 'boundary' | undefined;
   let disposed=false,recovering=false;
-  let lastIndoorKey: string | undefined;
   let recoveryResult:RoadRecoveryResult|undefined;
   let lastBlock: {reason?:string;from:{x:number;y:number;z:number};attempt:{x:number;y:number;z:number};hit?:{asset:string;mesh:string}}|undefined;
   const canOccupy = (position: { x: number; y: number; z: number }): boolean => {
@@ -429,7 +418,15 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     travelMode=movementMode.resolve(restricted,false,movePath.target?pathMode:undefined);
     return restricted?levelDesign.access.restrictedSpeedScale:travelMode==='run'?1.5:1;
   });
-  const avatar=new CowboyAvatar(async url=>(await new GLTFLoader().loadAsync(url)).scene);
+  const avatar=new CowboyAvatar(async url => {
+    const gltf = await new GLTFLoader().loadAsync(url);
+    if (inspection) avatar.root.userData.sceneInspection.clips = gltf.animations.map(clip => clip.name);
+    return gltf.scene;
+  });
+  if (inspection) avatar.root.userData.sceneInspection = {
+    id: avatar.root.name, name: 'Spieler-Cowboy', assetUrl: COWBOY_ASSET,
+    provenance: avatar.root.userData.provenance,
+  };
   avatar.setPosition(spawn);scene.add(avatar.root);
   void avatar.ready.then(()=>{if(!avatar.state.disposed)root.dataset.playerAvatar=avatar.state.sourceLoaded?'cowboy-01':'cowboy-fallback';});
   const cameraController = new OrthographicFollowCamera(Math.max(root.clientWidth, 1) / Math.max(root.clientHeight, 1));
@@ -464,6 +461,10 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     }
     if (options.signal?.aborted) {lease.dispose();return {dispose() {}};}
     const instance = lease.instance;
+    if (inspection) instance.userData.sceneInspection = {
+      id: placement.id, name: placement.asset, assetUrl: sceneAssetUrl(placement.asset),
+      provenance: placement.tags?.find(tag => tag.startsWith('source:')), clips: lease.animations.map(clip => clip.name),
+    };
     prepareSourceRaycasts(instance);
     instance.userData.sourceAsset = placement.asset;
     instance.userData.placementId = placement.id;
@@ -527,22 +528,22 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   const menu = new FallbackMenu();
   const darts = new MinigameHost(root,MINIGAMES,message=>menu.open(message));
 
-  const hud = new Hud(root);
+  const hud = inspection ? undefined : new Hud(root);
   const artworkStore = new ArtworkStore();
   const artwork = (['smithfields-saloon/ground', 'hotel/ground', 'hotel/upper'] as const).map(room =>
     bindSaloonArtwork(authoredRooms.get(room)?.interior, artworkStore));
-  const venues=new VenueActivities(root,()=>{options.onAccountChanged?.();hud.setWallet(WalletService.getSyncBalance());},()=>{darts.close();menu.close();},artworkStore);
+  const venues=new VenueActivities(root,()=>{options.onAccountChanged?.();hud?.setWallet(WalletService.getSyncBalance());},()=>{darts.close();menu.close();},artworkStore);
 
   const atmModel = authoredRooms.get('hotel/ground')?.interior.getObjectByName('hotel-atm');
-  const hotelAtm = atmModel instanceof Group ? new HotelAtm(root, atmModel, () => {
+  const hotelAtm = !inspection && atmModel instanceof Group ? new HotelAtm(root, atmModel, () => {
     options.onAccountChanged?.();
-    hud.setWallet(WalletService.getSyncBalance());
+    hud?.setWallet(WalletService.getSyncBalance());
   }) : undefined;
   venues.hotelAtm = hotelAtm;
   const gunsmithFallback = authoredRooms.get('gunsmith/ground')?.interior.getObjectByName('gunsmith-npc');
   const gunsmith = gunsmithFallback ? new GunsmithActor(gunsmithFallback, assets) : undefined;
   venues.onGunsmithPurchase = () => gunsmith?.passGoods();
-  hud.setWallet(WalletService.getSyncBalance());
+  hud?.setWallet(WalletService.getSyncBalance());
   const minimap = new Minimap();
   const interiorActors = new InteriorActors();
   const flirtShot = new SaloonFlirtShot();
@@ -602,7 +603,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       const candidate = { ...to };
       return traversal.resolve(from, candidate) ? candidate.y : undefined;
     }, hotelClerk instanceof Group ? hotelClerk : undefined,
-    () => { options.onAccountChanged?.(); hud.setWallet(WalletService.getSyncBalance()); },
+    () => { options.onAccountChanged?.(); hud?.setWallet(WalletService.getSyncBalance()); },
     avatar.root, (target, via) => walkPlayer?.(target, via) ?? false, hotelUpper?.interior);
   const occlusion = new OcclusionController(occluders);
   const shoulderSightline = new Raycaster();
@@ -724,13 +725,14 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   });
 
   // Authentic 3D hitched horses around Valentine hitching posts
-  const hitchedHorsesList = (mapCompletion as any).decorativeWorldObjects?.animals?.hitchedHorses ?? [];
+  const hitchedHorsesList = mapCompletion.decorativeWorldObjects.animals.hitchedHorses;
   const horseFolders = ['horse-01', 'horse-02', 'horse-03', 'horse-04', 'horse-05'];
   const horseMeshes: Group[] = [];
   if (typeof window !== 'undefined') {
-    hitchedHorsesList.forEach((h: any, idx: number) => {
+    hitchedHorsesList.forEach((h, idx) => {
       const folder = horseFolders[idx % horseFolders.length];
-      loader.load(`/runtime/player-models/horses/${folder}/model.glb`, (gltf) => {
+      const url = `/runtime/player-models/horses/${folder}/model.glb`;
+      loader.load(url, (gltf) => {
         if (disposed || options.signal?.aborted) { disposeObjectResources(gltf.scene); return; }
         // Imported horse models keep a centred origin (~5 m raw height), so
         // ground them first; otherwise they sink about half their body into the terrain.
@@ -747,6 +749,10 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         const hy = ground.heightAt(hx, hz, terrain + 0.8) ?? terrain;
         horse.position.set(hx, hy, hz);
         horse.userData.keepOpaque = true;
+        if (inspection) horse.userData.sceneInspection = {
+          id: h.id, name: h.coat, assetUrl: url, state: 'hitched',
+          clips: gltf.animations.map(clip => clip.name), provenance: 'authored-gameplay',
+        };
         horse.updateMatrixWorld(true);
         const horseBounds = new Box3().setFromObject(horse);
         if (Number.isFinite(horseBounds.min.y)) horse.position.y += hy - horseBounds.min.y;
@@ -756,12 +762,20 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     });
   }
 
-  const townSimulation = TownSimulationManager.getInstance();
+  const townSimulation = new TownSimulationManager(undefined, { isolated: true });
+  const simulationControls = {
+    damageBuilding: (id: string, amount: number) => townSimulation.damageBuilding(id, amount),
+    reset: () => townSimulation.resetToNewGame(),
+    dispatchWagon: () => townSimulation.dispatchWagon(),
+  };
   const townSimBridge = new TownSimulationVisualBridge({
     scene,
     ground,
     signal: options.signal,
-    simManager: townSimulation
+    simManager: townSimulation,
+    changes: sceneChanges,
+    canMove: (from, to) => Boolean(traversal.resolve(from, to)),
+    onDiagnostics: inspection?.onDiagnostics,
   });
   const indoorPlacements=new Set(buildings.playable.flatMap(b=>b.sourcePlacementIds));
   const activeHints=()=>resolveProximityHints(spatial.current,player.position,(from,to)=>!collision.blocksTransition(from,to),action=>{
@@ -931,6 +945,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     },
   });
   const openPoi = (actionId?: string, conversation?: 'sheriff' | 'hotel_guest' | 'hotel_bed' | 'bartender_flirt'): void => {
+    if (isolatedSimulation && inspection) return;
     movePath.target=undefined;pressed.clear();movementMode.cancel();gestures?.cancel();
     if (coffeeUse?.active) return;
     if (lobbySeating.active) {
@@ -1124,7 +1139,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       }
     })();return pendingRecovery;
   }};
-  const previewApi: Window['__rdoPreview'] = import.meta.env.DEV ? {
+  const previewApi: Window['__rdoPreview'] = import.meta.env.DEV && !inspection ? {
     teleport(position): void {
       movePath.target=undefined;
       player.position.x = position.x;
@@ -1214,7 +1229,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       });
       return transforms;
     },
-    loadPublishedVenue: applyPublishedOverride,
+    loadPublishedVenue: async (buildingId, floorId) => appliedVenueRevisions.has(`${buildingId}/${floorId}`),
     getState: () => ({ frame: frameCount, player: { ...player.position }, cameraType: cameraController.activeCamera.type,context:{mode:spatial.current.mode,buildingId:spatial.current.building?.id,floorId:spatial.current.floor?.id},travelMode,speed:player.speedPerSecond,visibleSources:occluders.filter(g=>g.visible).length,
       cameraPosition:{...cameraController.activeCamera.position},moveTarget:movePath.target,
       viewHeight: (cameraController.camera.top - cameraController.camera.bottom) / cameraController.camera.zoom }),
@@ -1264,14 +1279,27 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     }, spatial.current.mode !== 'indoor');
     return point?{point,route,message:'Direkter Weg ist frei.'}:{message};
   };
+  let inspectedObject: import('three').Object3D | undefined;
+  const inspectionRay = new Raycaster();
+  const inspectionPoint = new Vector2();
   const gestures=new CanvasPointerGestures(renderer.domElement,{
-    isCaptured: () => inputCaptured() || mazdaController.isDriving || hotel.active || lobbySeating.active || Boolean(coffeeUse?.active),
+    isCaptured: () => inspection ? disposed || !root.isConnected : inputCaptured() || mazdaController.isDriving || hotel.active || lobbySeating.active || Boolean(coffeeUse?.active),
     onCancel:()=>{movementMode.cancel();pressed.clear();if (!hotel.active) movePath.target=undefined;},
-    onRotate:delta=>cameraController.rotate(delta),
-    onTilt:delta=>cameraController.tilt(delta),
+    onRotate:delta=>{if (!inspection?.fixedCamera) cameraController.rotate(delta);},
+    onTilt:delta=>{if (!inspection?.fixedCamera) cameraController.tilt(delta);},
     onOrbitStart:()=>{renderer.domElement.style.cursor='grabbing';},
     onOrbitEnd:()=>{renderer.domElement.style.cursor='';},
     onMoveClick:(x,y)=> {
+      if (inspection) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        inspectionPoint.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2);
+        inspectionRay.setFromCamera(inspectionPoint, cameraController.activeCamera);
+        inspectedObject = inspectionRay.intersectObjects(scene.children, true)
+          .map(hit => inspectionRoot(hit.object)).find(Boolean);
+        inspection.onSelection(inspectedObject ? inspectSceneObject(inspectedObject, sceneRevision?.id) : null);
+        return;
+      }
       const poi=nearbyPoi();
       if(poi && poi.category!=='building-action') {
         const rect=renderer.domElement.getBoundingClientRect();
@@ -1286,6 +1314,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       else menu.open(result.message);
     },
     onContext:(x,y)=> {
+      if (inspection) return;
       movePath.target=undefined;pressed.clear();
       const result=pickDestination(x,y), actions:ContextAction[]=[];
       if(result.point){const point={x:result.point.x,y:result.point.y,z:result.point.z};actions.push({label:'LAUFEN',run:()=>{pathMode='walk';if(result.route)movePath.start(result.route);else movePath.target=point;}});
@@ -1318,6 +1347,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         pressed.clear();movementMode.cancel();return;
       }
       const key = event.key.toLowerCase();
+      if (inspection && (inspection.fixedCamera || !walkKeys.includes(key) && !orbitKeys.includes(key) && !viewKeys.includes(event.key))) return;
       if (coffeeUse?.active) {
         if (event.key === FOOT_KEYS.menu || walkKeys.includes(key)) coffeeUse.cancel();
         pressed.clear();
@@ -1410,7 +1440,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     catch (error) { console.error('Could not process game keyup.', error); }
   };
   const clearMovement = (): void => {
-    try { movementMode.cancel();pressed.clear();movePath.target=undefined;gestures.cancel(); }
+    try { movementMode.cancel();pressed.clear();movePath.target=undefined;if (!inspection) gestures.cancel(); }
     catch (error) { console.error('Could not clear game movement.', error); }
   };
   const onVisibilityChange = (): void => {
@@ -1431,7 +1461,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   const onWheel = (event: WheelEvent): void => {
     try {
       if (!root.isConnected || isDetachedTarget(event) || event.defaultPrevented || isEditableTarget(document.activeElement)) return;
-      if (inputCaptured() || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (inspection?.fixedCamera || !inspection && inputCaptured() || event.ctrlKey || event.metaKey || event.altKey) return;
       if (!(event.target instanceof Element) || !event.target.closest('canvas')) return;
       event.preventDefault();
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(root.clientHeight, 1) : 1;
@@ -1444,7 +1474,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   document.addEventListener('visibilitychange', onVisibilityChange);
   const saveGameDay = (event: PageTransitionEvent) => {
     try {
-      if (event) hotelAtm?.save();
+      if (event && !isolatedSimulation) hotelAtm?.save();
     } catch (error) {
       console.warn('[HotelAtm] Could not checkpoint the game day.', error);
     }
@@ -1454,17 +1484,19 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   let frame = 0;
   let previous = performance.now();
   let frameCount = 0;
+  let lastInspectionSample = 0;
   let lastRoadObservation=0;
   const render = (now: number): void => {
     if (disposed) return;
     try {
-      const delta = Math.min((now - previous) / 1000, 0.5);
+      const frameMs = now - previous;
+      const delta = Math.min(frameMs / 1000, 0.5);
       const motionDelta=movementFrameDelta(delta);
       previous = now;
       const captured=inputCaptured() || isEditableTarget(document.activeElement) || frameFailed;
       if(captured) {
         if (hotel.cancel()) movePath.target = undefined;
-        movementMode.cancel();travelMode='stopped';pressed.clear();movePath.target=undefined;gestures.cancel();
+        movementMode.cancel();travelMode='stopped';pressed.clear();movePath.target=undefined;if (!inspection) gestures.cancel();
       }
       if(!captured)cameraController.rotate((Number(pressed.has(FOOT_KEYS.rotateRight))-Number(pressed.has(FOOT_KEYS.rotateLeft)))*Math.min(delta,0.1)*1.8);
       let movement=cameraController.getMovement(Number(pressed.has(FOOT_KEYS.forward))-Number(pressed.has(FOOT_KEYS.backward)),Number(pressed.has(FOOT_KEYS.right))-Number(pressed.has(FOOT_KEYS.left)));
@@ -1482,8 +1514,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         mazdaController.update(delta, pressed);
       }
       shedGarageDoor?.update(delta);
-      townSimulation.update(delta);
-      townSimBridge.update(delta);
+      if (!inspection || inspection.onSimulation) townSimulation.update(delta);
+      if (!inspection?.fixedCamera) townSimBridge.update(delta);
       const terrainHeight = ground.heightAt(player.position.x, player.position.z, player.position.y);
       // Floors select presentation and actions; physical support supplies height,
       // including the ramp between two registered floors.
@@ -1507,21 +1539,12 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       skyLight.intensity+=((inside?2.3:daylight.hemisphereIntensity)-skyLight.intensity)*lightingBlend;
       renderer.toneMappingExposure+=((inside?1.5:daylight.exposure)-renderer.toneMappingExposure)*lightingBlend;
       venues.setBuilding(spatial.current.mode==='indoor'?spatial.current.building?.id:undefined);
-      if (spatial.current.mode === 'indoor' && spatial.current.building && spatial.current.floor) {
-        const indoorKey = `${spatial.current.building.id}/${spatial.current.floor.id}`;
-        if (indoorKey !== lastIndoorKey) {
-          lastIndoorKey = indoorKey;
-          void applyPublishedOverride(spatial.current.building.id, spatial.current.floor.id);
-        }
-      } else {
-        lastIndoorKey = undefined;
-      }
       const systemPaused = Boolean(options.isInputCaptured?.());
       venues.setSystemPaused(systemPaused);
       hotelAtm?.tick(delta, inside && spatial.current.building?.id === 'hotel' && spatial.current.floor?.id === 'ground',
-        !systemPaused && !menu.isOpen && !document.hidden);
+        !isolatedSimulation && !systemPaused && !menu.isOpen && !document.hidden);
       if(spatial.current.mode==='indoor')pathMode='walk';
-      hud.update(player.position, nearbyPoi()?.name, minimap.project(player.position), missingModelCount, player.blocked ? blockedReason : undefined,spatial.current.mode==='indoor'?`${spatial.current.building?.name} · ${spatial.current.floor?.label}`:undefined);
+      hud?.update(player.position, nearbyPoi()?.name, minimap.project(player.position), missingModelCount, player.blocked ? blockedReason : undefined,spatial.current.mode==='indoor'?`${spatial.current.building?.name} · ${spatial.current.floor?.label}`:undefined);
       if(!recovering) {
         void world.update(player.position.x, player.position.z);
         if(!captured && !menu.isOpen && now-lastRoadObservation>=500) {lastRoadObservation=now;recovery.observe(player.position);}
@@ -1681,6 +1704,16 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         renderer.render(scene, mazdaController.isDriving ? mazdaController.camera : activeCamera);
         if (bedMarks) hotel.renderPrivacy(renderer.domElement, activeCamera, bedMarks.screenBounds);
       }
+      if (inspection && now - lastInspectionSample >= 250) {
+        lastInspectionSample = now;
+        if (inspectedObject && !inspectedObject.parent) inspectedObject = undefined;
+        if (inspectedObject) inspection.onSelection(inspectSceneObject(inspectedObject, sceneRevision?.id));
+        inspection.onSimulation?.(townSimulation.getState(), simulationControls);
+        inspection.onPerformance?.({
+          drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+          geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, frameMs,
+        });
+      }
       frameCount += 1;
       frameFailed = false;
     } catch (error) {
@@ -1694,7 +1727,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   if (options.newGame && !roomPreview) townSimulation.resetToNewGame();
   root.dataset.gameReady = 'true';
   options.onRoadRecovery?.(recoveryActions);
-  window.dispatchEvent(new Event('rdo-game-ready'));
+  if (!inspection) window.dispatchEvent(new Event('rdo-game-ready'));
   frame = requestAnimationFrame(render);
 
   return () => {
@@ -1731,7 +1764,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     lobbySeating.clear();
     hotel.dispose();
     interiorActors.dispose();
-    hud.dispose();
+    hud?.dispose();
     world.dispose();presentation.dispose();
     artwork.forEach(binding => binding.dispose());releaseAppearances();authoredRooms.forEach(room=>room.dispose());
     occlusion.dispose();

@@ -24,7 +24,6 @@ function installLocalRuntime(server: Pick<ViteDevServer, 'middlewares'>): void {
     server.middlewares.use(url, createLocalRuntimeMiddleware(directory, relativePath));
   };
   file('/runtime/valentine/pois.json', valentineRuntime, 'pois.json');
-  file('/runtime/valentine/reference-camera-poses.json', valentineRuntime, 'reference-camera-poses.json');
   file('/runtime/valentine/rdo_world_manifest.json', verifiedScene, 'rdo_world_manifest.json');
 }
 

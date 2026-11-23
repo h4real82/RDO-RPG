@@ -205,9 +205,9 @@ async function main() {
   }
 
   if (isSync) {
-    const runtimeDir = resolve(rootDir, 'data/runtime');
-    await mkdir(runtimeDir, { recursive: true });
-    const manifestPath = resolve(runtimeDir, 'admin-singleplayer-sync-manifest.json');
+    const manifestDir = resolve(rootDir, 'data/reference/admin-sync');
+    await mkdir(manifestDir, { recursive: true });
+    const manifestPath = resolve(manifestDir, 'admin-singleplayer-sync-manifest.json');
     const syncData = {
       timestamp: new Date().toISOString(),
       buildingCount: stats.buildingsCount,

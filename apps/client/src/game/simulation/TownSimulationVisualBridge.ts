@@ -1,9 +1,12 @@
-import { Group, Scene, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { BuildingSystemState } from '@rdo-rpg/shared';
+import { Group, Quaternion, Scene, Vector3, type Object3D } from 'three';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DELIVERY_WAGON_ID, TOWN_SCENE_MODELS, type TownSceneChanges } from '@rdo-rpg/world-contracts';
+import { DEFAULT_TOWN_SIMULATION_STATE, type BuildingSystemState } from '@rdo-rpg/shared';
 import { groundAndScaleModel } from '../world/GroundedModel';
 import { disposeObjectResources } from '../world/ResourceDisposer';
 import { TownSimulationManager } from './TownSimulationManager';
+import { updatePatrolProgress, type PatrolProgress, type Waypoint } from './SceneMotion';
+import { applyScenePreset, loadVerifiedModel, SceneActorMotion } from './SceneAssetAppearance';
 
 export interface GroundHeightProvider {
   heightAt: (x: number, z: number, searchFrom?: number) => number | undefined;
@@ -14,23 +17,20 @@ export interface TownSimulationVisualBridgeOptions {
   ground: GroundHeightProvider;
   signal?: AbortSignal;
   simManager?: TownSimulationManager;
+  changes?: TownSceneChanges;
+  onDiagnostics?: (messages: string[]) => void;
+  canMove?: (from: Vector3, to: Vector3) => boolean;
 }
 
-interface Waypoint {
-  x: number;
-  z: number;
-}
-
-// Authored gameplay placements in Valentine world coordinates, beside the
-// registered buildings and terrain roads.
+// Authored gameplay placements in Valentine world coordinates.
 const OFFICER_PATROLS = [
-  { id: 'officer-malloy-sr', url: '/runtime/NPC/police_deputy_01.glb', speed: 1.1,
+  { id: 'officer-malloy-sr', speed: 1.1,
     waypoints: [{ x: -277, z: -794.5 }, { x: -280, z: -794.1 }, { x: -285, z: -793.5 }] },
-  { id: 'officer-miller', url: '/runtime/NPC/police_deputy_02.glb', speed: 1.0,
+  { id: 'officer-miller', speed: 1.0,
     waypoints: [{ x: -196, z: -646 }, { x: -192.5, z: -642 }, { x: -190, z: -639 }] },
-  { id: 'officer-cooper', url: '/runtime/NPC/police_deputy_03.glb', speed: 1.15,
+  { id: 'officer-cooper', speed: 1.15,
     waypoints: [{ x: -303, z: -792.8 }, { x: -299, z: -793.4 }, { x: -294, z: -794 }] },
-  { id: 'officer-barnes', url: '/runtime/NPC/police_deputy_04.glb', speed: 1.05,
+  { id: 'officer-barnes', speed: 1.05,
     waypoints: [{ x: -318, z: -790.9 }, { x: -314, z: -791.5 }, { x: -310, z: -792 }] },
 ];
 
@@ -42,9 +42,9 @@ const REPAIR_SITES: Readonly<Record<string, Waypoint>> = {
 };
 
 const WORKERS = [
-  { role: 'carpenter', url: '/runtime/NPC/worker_carpenter.glb', offset: { x: 0, z: 0 } },
-  { role: 'foreman', url: '/runtime/NPC/worker_foreman.glb', offset: { x: -1.2, z: -0.5 } },
-  { role: 'helper', url: '/runtime/NPC/worker_helper.glb', offset: { x: 1.1, z: 0.6 } },
+  { id: 'worker-carpenter', offset: { x: 0, z: 0 } },
+  { id: 'worker-foreman', offset: { x: -1.2, z: -0.5 } },
+  { id: 'worker-helper', offset: { x: 1.1, z: 0.6 } },
 ];
 
 const DELIVERY_BAY = { x: -317, z: -785.5 };
@@ -60,179 +60,349 @@ const DELIVERY_ROUTE = [
 ];
 
 const CARGO_PROPS = [
-  { url: '/runtime/interiors/props/prop_cargo_crate_wood.glb', height: 0.85, pos: { x: -184, z: -646.8 } },
-  { url: '/runtime/interiors/props/prop_cargo_barrel_whiskey.glb', height: 0.95, pos: { x: -304.6, z: -796 } },
-  { url: '/runtime/interiors/props/prop_cargo_sack_flour.glb', height: 0.55, pos: { x: -183, z: -646.3 } },
-  { url: '/runtime/interiors/props/prop_cargo_parcel_medicine.glb', height: 0.45, pos: { x: -281.6, z: -800 } },
-  { url: '/runtime/interiors/props/prop_cargo_crate_contraband.glb', height: 0.80, pos: { x: -227, z: -748.5 } },
+  { id: 'prop-cargo-crate-wood', height: 0.85, pos: { x: -184, z: -646.8 } },
+  { id: 'prop-cargo-barrel-whiskey', height: 0.95, pos: { x: -304.6, z: -796 } },
+  { id: 'prop-cargo-sack-flour', height: 0.55, pos: { x: -183, z: -646.3 } },
+  { id: 'prop-cargo-parcel-medicine', height: 0.45, pos: { x: -281.6, z: -800 } },
+  { id: 'prop-cargo-crate-contraband', height: 0.80, pos: { x: -227, z: -748.5 } },
 ];
 
+interface LoadedModel { root: Group; motion?: SceneActorMotion }
+
+function sourceNode(root: Group, name: string): Object3D | undefined {
+  let match: Object3D | undefined;
+  root.traverse(node => {
+    if (!match && (node.userData.name ?? node.name) === name) match = node;
+  });
+  return match;
+}
 interface OfficerActor {
   id: string;
-  url: string;
   waypoints: Waypoint[];
   speed: number;
-  mesh?: Group;
-  currentWaypointIndex: number;
-  progress: number;
+  model?: LoadedModel;
+  patrol: PatrolProgress;
+}
+
+interface Wheel {
+  node: Object3D;
+  axis: Vector3;
+  radius: number;
+  rest: Quaternion;
 }
 
 export class TownSimulationVisualBridge {
-  private readonly scene: Scene;
-  private readonly ground: GroundHeightProvider;
-  private readonly signal?: AbortSignal;
-  private readonly simManager: TownSimulationManager;
   private readonly rootGroup = new Group();
   private readonly loader = new GLTFLoader();
+  private readonly lifetime = new AbortController();
+  private readonly simManager: TownSimulationManager;
+  private readonly motions: SceneActorMotion[] = [];
+  private readonly diagnostics = new Set<string>();
   private readonly officerActors: OfficerActor[] = OFFICER_PATROLS.map(patrol => ({
-    ...patrol, currentWaypointIndex: 0, progress: 0,
+    ...patrol, patrol: { segment: 0, distance: 0, idleSeconds: 0 },
   }));
-  private readonly workerMeshes: Array<Group | undefined> = [];
+  private readonly workerModels: Array<LoadedModel | undefined> = [];
   private readonly pendingGround = new Map<Group, Waypoint>();
+  private readonly workerStep = new Vector3();
+  private readonly workerCurrent = new Vector3();
+  private readonly wheelTurn = new Quaternion();
   private wagonMesh?: Group;
-  private disposed = false;
+  private wheels: Wheel[] = [];
+  private teamMotions: SceneActorMotion[] = [];
+  private wagonTravel = 0;
+  private wagonMoving = false;
+  private readonly onAbort = (event: Event): void => {
+    try {
+      if (event && !this.lifetime.signal.aborted) this.lifetime.abort();
+    } catch (error) {
+      console.error('Could not cancel Valentine scene assets.', error);
+    }
+  };
 
-  constructor(options: TownSimulationVisualBridgeOptions) {
-    this.scene = options.scene;
-    this.ground = options.ground;
-    this.signal = options.signal;
+  constructor(private readonly options: TownSimulationVisualBridgeOptions) {
     this.simManager = options.simManager ?? TownSimulationManager.getInstance();
-
     this.rootGroup.name = 'town-simulation-visual-bridge';
     this.rootGroup.userData.provenance = 'authored-gameplay';
-    this.scene.add(this.rootGroup);
-    if (typeof window !== 'undefined') this.initActors();
+    this.options.scene.add(this.rootGroup);
+    options.signal?.addEventListener('abort', this.onAbort, { once: true });
+    if (options.signal?.aborted) this.lifetime.abort();
+    else if (typeof window !== 'undefined') this.initActors();
+  }
+
+  private report(id: string, error: unknown): void {
+    if (this.lifetime.signal.aborted) return;
+    const message = `${id}: ${error instanceof Error ? error.message : String(error)}`;
+    if (this.diagnostics.has(message)) return;
+    this.diagnostics.add(message);
+    this.options.onDiagnostics?.([...this.diagnostics]);
+    console.warn(message);
   }
 
   private initActors(): void {
     for (const actor of this.officerActors) {
-      this.loadModel(actor.url, `visual-actor-${actor.id}`, 1.82, mesh => {
-        actor.mesh = mesh;
+      this.loadModel(actor.id, 1.82, model => {
+        actor.model = model;
+        model.root.userData.sceneInspection.route = actor.waypoints;
         this.updateOfficer(actor, 0);
       });
     }
-
     WORKERS.forEach((worker, index) => {
-      this.loadModel(worker.url, `visual-worker-${worker.role}`, 1.80, mesh => {
-        this.workerMeshes[index] = mesh;
-        this.updateWorker(mesh, worker.offset, this.repairSite(this.simManager.getState().buildings));
+      this.loadModel(worker.id, 1.80, model => {
+        this.workerModels[index] = model;
+        this.updateWorker(model, worker.offset, WORKER_BASE, 0);
       });
     });
-
-    this.loadModel('/runtime/vehicles/vehicle_delivery_wagon_1899.glb', 'visual-vehicle-delivery-wagon', 2.35, mesh => {
-      this.wagonMesh = mesh;
-      this.updateWagon(mesh);
+    this.loadModel(DELIVERY_WAGON_ID, 2.35, model => {
+      this.wagonMesh = model.root;
+      model.root.userData.sceneInspection.route = DELIVERY_ROUTE;
+      this.updateWagon(model.root);
+      if (this.options.changes?.wagon) void this.attachWagonTeam(model.root);
     });
-
-    this.loadModel('/runtime/NPC/undertaker_silas.glb', 'visual-actor-undertaker-silas', 1.84, mesh => {
-      this.placeStaticModel(mesh, { x: -240.3, z: -807.5 });
-    });
-
-    CARGO_PROPS.forEach((prop, index) => {
-      this.loadModel(prop.url, `visual-prop-cargo-${index}`, prop.height, mesh => {
-        this.placeStaticModel(mesh, prop.pos);
-      }, false);
-    });
+    this.loadModel('undertaker-silas', 1.84, model => this.placeStaticModel(model.root, { x: -240.3, z: -807.5 }));
+    for (const prop of CARGO_PROPS) {
+      this.loadModel(prop.id, prop.height, model => this.placeStaticModel(model.root, prop.pos), false);
+    }
   }
 
-  private loadModel(url: string, name: string, height: number, place: (mesh: Group) => void, isActor = true): void {
-    this.loader.load(url, gltf => {
-      if (this.disposed || this.signal?.aborted) {
+  private loadModel(id: string, height: number, place: (model: LoadedModel) => void, isActor = true): void {
+    const binding = this.options.changes?.models?.[id];
+    const preset = binding?.materialPresetId && this.options.changes?.presets?.[binding.materialPresetId];
+    const install = (gltf: GLTF, url: string, motion?: SceneActorMotion) => {
+      if (this.lifetime.signal.aborted) {
+        motion?.dispose();
         disposeObjectResources(gltf.scene);
         return;
       }
-      const mesh = groundAndScaleModel(gltf.scene, height);
-      mesh.name = name;
-      if (isActor) mesh.userData.isSimActor = true;
-      place(mesh);
-      this.rootGroup.add(mesh);
-    }, undefined, error => {
-      if (!this.disposed && !this.signal?.aborted) {
-        console.warn(`[TownSimulationVisualBridge] Could not load ${url}:`, error);
+      if (motion) this.motions.push(motion);
+      const root = groundAndScaleModel(gltf.scene, height);
+      root.name = `visual-${id}`;
+      if (isActor) root.userData.isSimActor = true;
+      root.userData.sceneInspection = {
+        id, name: id, assetUrl: url, clips: (gltf.animations ?? []).map(clip => clip.name),
+        provenance: 'authored-gameplay',
+      };
+      place({ root, motion });
+      this.rootGroup.add(root);
+    };
+    const loadBase = () => this.loader.load(TOWN_SCENE_MODELS[id], gltf => {
+      if (!preset || this.lifetime.signal.aborted) {
+        install(gltf, TOWN_SCENE_MODELS[id]);
+        return;
       }
+      void applyScenePreset(gltf.scene, preset, binding.materialPresetId!, this.lifetime.signal)
+        .catch(error => this.report(id, error))
+        .then(() => install(gltf, TOWN_SCENE_MODELS[id]));
+    }, undefined, error => this.report(id, error));
+
+    if (!binding?.asset) {
+      loadBase();
+      return;
+    }
+    const asset = binding.asset;
+    void loadVerifiedModel(this.loader, asset, this.lifetime.signal).then(async gltf => {
+      try {
+        if (preset) await applyScenePreset(gltf.scene, preset, binding.materialPresetId!, this.lifetime.signal);
+        install(gltf, asset.url, binding.clips ? new SceneActorMotion(gltf, binding.clips) : undefined);
+      } catch (error) {
+        disposeObjectResources(gltf.scene);
+        throw error;
+      }
+    }).catch(error => {
+      this.report(id, error);
+      if (!this.lifetime.signal.aborted) loadBase();
     });
   }
 
+  private async attachWagonTeam(root: Group): Promise<void> {
+    const wagon = this.options.changes?.wagon;
+    if (!wagon || root.userData.sceneInspection.assetUrl !== this.options.changes?.models?.[DELIVERY_WAGON_ID]?.asset?.url) return;
+    const signal = this.lifetime.signal;
+    const loaded: Array<{ anchor: Object3D; wrapper: Group; model: GLTF; motion?: SceneActorMotion }> = [];
+    try {
+      // Load into a temporary collection before attaching any part of the team.
+      const wheels = wagon.wheels.map(({ node, radius, axis }) => {
+        const wheel = sourceNode(root, node);
+        if (!wheel) throw new Error(`Radknoten fehlt: ${node}`);
+        const direction = new Vector3();
+        direction[axis] = 1;
+        return { node: wheel, radius, axis: direction, rest: wheel.quaternion.clone() };
+      });
+      for (const component of wagon.components) {
+        const anchor = sourceNode(root, component.anchor);
+        if (!anchor) throw new Error(`Gespann-Anker fehlt: ${component.anchor}`);
+        const model = await loadVerifiedModel(this.loader, component.asset, signal);
+        const wrapper = new Group();
+        const part: typeof loaded[number] = { anchor, wrapper, model };
+        loaded.push(part);
+        signal.throwIfAborted();
+        part.motion = new SceneActorMotion(model, component.clips);
+        wrapper.position.copy(component.offset);
+        wrapper.rotation.y = component.yaw;
+        wrapper.userData.sceneInspection = {
+          id: `${DELIVERY_WAGON_ID}/${component.anchor}`, name: component.role, assetUrl: component.asset.url,
+          clips: model.animations.map(clip => clip.name), provenance: 'authored-gameplay',
+          attachments: [{ anchor: component.anchor, role: component.role, offset: component.offset }],
+        };
+        wrapper.add(model.scene);
+      }
+      for (const { anchor, wrapper } of loaded) anchor.add(wrapper);
+      root.userData.sceneInspection.attachments = wagon.components.map(({ anchor, role, offset }) => ({ anchor, role, offset }));
+      root.userData.sceneInspection.wheels = wagon.wheels;
+      this.wheels = wheels;
+      this.teamMotions = loaded.flatMap(part => part.motion ? [part.motion] : []);
+      this.motions.push(...this.teamMotions);
+      this.simManager.setWagonDrivable(true);
+    } catch (error) {
+      for (const part of loaded) {
+        part.motion?.dispose();
+        disposeObjectResources(part.model.scene);
+      }
+      this.report(DELIVERY_WAGON_ID, error);
+    }
+  }
+
   private placeOnGround(mesh: Group, x: number, z: number): void {
-    const y = this.ground.heightAt(x, z);
+    const y = this.options.ground.heightAt(x, z);
     mesh.visible = y !== undefined;
     mesh.position.set(x, y ?? mesh.position.y, z);
   }
 
   private placeStaticModel(mesh: Group, position: Waypoint): void {
     this.placeOnGround(mesh, position.x, position.z);
-    // A model can load before its terrain chunk. Retry when the world streams it in.
+    // The model can load before its terrain chunk.
     if (mesh.visible) this.pendingGround.delete(mesh);
     else this.pendingGround.set(mesh, position);
   }
 
-  private updateOfficer(actor: OfficerActor, deltaSeconds: number): void {
-    if (!actor.mesh) return;
+  private updateOfficer(actor: OfficerActor, delta: number): void {
+    const { model, patrol, waypoints } = actor;
+    if (!model) return;
     const officer = this.simManager.getState().police.officers.find(entry => entry.id === actor.id);
+    const data = model.root.userData.sceneInspection;
+    data.state = officer?.status;
     if (officer?.status !== 'active') {
-      actor.mesh.visible = false;
+      model.root.visible = false;
+      return;
+    }
+    if (model.motion) {
+      const repeat = this.options.changes?.models?.[actor.id]?.repeatAfterSeconds;
+      const position = updatePatrolProgress(waypoints, patrol, actor.speed * delta, repeat, delta);
+      this.placeOnGround(model.root, position.x, position.z);
+      if (position.heading !== undefined) model.root.rotation.y = position.heading;
+      data.state = position.moving ? 'walk' : 'idle';
+      model.motion.play(position.moving ? 'walk' : 'idle');
       return;
     }
 
-    const current = actor.waypoints[actor.currentWaypointIndex];
-    const nextIndex = (actor.currentWaypointIndex + 1) % actor.waypoints.length;
-    const next = actor.waypoints[nextIndex];
-    const dx = next.x - current.x;
-    const dz = next.z - current.z;
-    actor.progress = Math.min(1, actor.progress + actor.speed * deltaSeconds / Math.hypot(dx, dz));
-    this.placeOnGround(actor.mesh, current.x + dx * actor.progress, current.z + dz * actor.progress);
-    actor.mesh.rotation.y = Math.atan2(dx, dz);
-    if (actor.progress === 1) {
-      actor.currentWaypointIndex = nextIndex;
-      actor.progress = 0;
+    const current = waypoints[patrol.segment];
+    const nextIndex = (patrol.segment + 1) % waypoints.length;
+    const next = waypoints[nextIndex];
+    const dx = next.x - current.x, dz = next.z - current.z, length = Math.hypot(dx, dz);
+    patrol.distance = Math.min(length, patrol.distance + actor.speed * delta);
+    const t = patrol.distance / length;
+    this.placeOnGround(model.root, current.x + dx * t, current.z + dz * t);
+    model.root.rotation.y = Math.atan2(dx, dz);
+    if (t === 1) {
+      patrol.segment = nextIndex;
+      patrol.distance = 0;
     }
   }
 
-  private repairSite(buildings: BuildingSystemState): Waypoint {
+  private repairSite(buildings: BuildingSystemState): Waypoint | undefined {
     const team = buildings.repairTeam;
-    if (team.status !== 'repairing') return WORKER_BASE;
+    if (team.status !== 'repairing') return undefined;
     const ticket = buildings.repairQueue.find(entry => entry.ticketId === team.activeTicketId);
-    return (ticket && REPAIR_SITES[ticket.buildingId]) ?? WORKER_BASE;
+    return ticket ? REPAIR_SITES[ticket.buildingId] : undefined;
   }
 
-  private updateWorker(mesh: Group, offset: Waypoint, site: Waypoint): void {
-    this.placeOnGround(mesh, site.x + offset.x, site.z + offset.z);
+  private updateWorker(model: LoadedModel, offset: Waypoint, site: Waypoint | undefined, delta: number): boolean {
+    const { root, motion } = model;
+    const target = site ?? WORKER_BASE;
+    const x = target.x + offset.x, z = target.z + offset.z;
+    const data = root.userData.sceneInspection;
+    const speed = this.options.changes?.models?.[data.id]?.walkMetersPerSecond;
+    if (!motion || !speed || !delta) {
+      this.placeOnGround(root, x, z);
+      data.state = site ? 'repairing' : 'idle';
+      return true;
+    }
+    const dx = x - root.position.x, dz = z - root.position.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance === 0) {
+      this.placeOnGround(root, x, z);
+      const state = site ? 'work' : 'idle';
+      data.state = state;
+      motion.play(state);
+      return true;
+    }
+    const t = Math.min(1, speed * delta / distance);
+    const nextX = root.position.x + dx * t, nextZ = root.position.z + dz * t;
+    const fromY = this.options.ground.heightAt(root.position.x, root.position.z);
+    const nextY = this.options.ground.heightAt(nextX, nextZ);
+    const canMove = fromY !== undefined && nextY !== undefined &&
+      (this.options.canMove?.(this.workerCurrent.set(root.position.x, fromY, root.position.z),
+        this.workerStep.set(nextX, nextY, nextZ)) ?? true);
+    if (!canMove) {
+      data.state = 'blocked';
+      motion.play('idle');
+      if (fromY !== undefined && nextY !== undefined) this.report(data.id, new Error('Kollisionsfreier Reparaturweg fehlt'));
+      return false;
+    }
+    this.placeOnGround(root, nextX, nextZ);
+    root.rotation.y = Math.atan2(dx, dz);
+    data.state = 'walk';
+    data.route = [WORKER_BASE, target];
+    motion.play('walk');
+    return t === 1;
   }
 
   private updateWagon(mesh: Group): void {
     const wagon = this.simManager.getState().trade.deliveryWagon;
-    if (wagon.status !== 'en_route') {
+    const moving = wagon.status === 'en_route';
+    mesh.userData.sceneInspection.state = wagon.status;
+    for (const motion of this.teamMotions) motion.play(moving ? 'walk' : 'idle');
+    if (!moving) {
       this.placeOnGround(mesh, DELIVERY_BAY.x, DELIVERY_BAY.z);
       mesh.rotation.y = -Math.PI / 2;
+      this.wagonMoving = false;
       return;
     }
-
-    const segment = (1 - Math.min(1, Math.max(0, wagon.nextDeliverySeconds / 180))) * (DELIVERY_ROUTE.length - 1);
+    const duration = DEFAULT_TOWN_SIMULATION_STATE.trade.deliveryWagon.nextDeliverySeconds;
+    const segment = (1 - Math.min(1, Math.max(0, wagon.nextDeliverySeconds / duration))) * (DELIVERY_ROUTE.length - 1);
     const index = Math.min(Math.floor(segment), DELIVERY_ROUTE.length - 2);
     const progress = segment - index;
-    const start = DELIVERY_ROUTE[index];
-    const end = DELIVERY_ROUTE[index + 1];
-    this.placeOnGround(mesh, start.x + (end.x - start.x) * progress, start.z + (end.z - start.z) * progress);
+    const start = DELIVERY_ROUTE[index], end = DELIVERY_ROUTE[index + 1];
+    const x = start.x + (end.x - start.x) * progress, z = start.z + (end.z - start.z) * progress;
+    this.wagonTravel = this.wagonMoving ? this.wagonTravel + Math.hypot(x - mesh.position.x, z - mesh.position.z) : 0;
+    this.wagonMoving = true;
+    this.placeOnGround(mesh, x, z);
     mesh.rotation.y = Math.atan2(end.x - start.x, end.z - start.z);
+    for (const wheel of this.wheels) {
+      wheel.node.quaternion.copy(wheel.rest).multiply(this.wheelTurn.setFromAxisAngle(wheel.axis, this.wagonTravel / wheel.radius));
+    }
   }
 
   public update(deltaSeconds: number): void {
-    if (this.disposed || !Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
-
+    if (this.lifetime.signal.aborted || !Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
     for (const [mesh, position] of this.pendingGround) this.placeStaticModel(mesh, position);
     for (const actor of this.officerActors) this.updateOfficer(actor, deltaSeconds);
-    const repairSite = this.repairSite(this.simManager.getState().buildings);
-    this.workerMeshes.forEach((mesh, index) => {
-      if (mesh) this.updateWorker(mesh, WORKERS[index].offset, repairSite);
+    const site = this.repairSite(this.simManager.getState().buildings);
+    let ready = true;
+    this.workerModels.forEach((model, index) => {
+      if (model) ready = this.updateWorker(model, WORKERS[index].offset, site, deltaSeconds) && ready;
     });
+    this.simManager.setRepairWorkersReady(!site || ready);
     if (this.wagonMesh) this.updateWagon(this.wagonMesh);
+    for (const motion of this.motions) motion.update(deltaSeconds);
   }
 
   public dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
+    this.options.signal?.removeEventListener('abort', this.onAbort);
+    this.lifetime.abort();
+    for (const motion of this.motions) motion.dispose();
+    this.motions.length = 0;
     disposeObjectResources(this.rootGroup);
-    this.scene.remove(this.rootGroup);
+    this.rootGroup.removeFromParent();
     this.pendingGround.clear();
   }
 }

@@ -20,20 +20,22 @@ export class TownSimulationManager {
   private engine: TownSimulationEngine;
   private listeners: TownSimulationListener[] = [];
   private syncWithStore = true;
+  private readonly store?: AdminLogicStore;
+  private secondsSinceCheckpoint = 0;
 
-  constructor(initialState?: TownSimulationState) {
-    const store = AdminLogicStore.getInstance();
-    const storedSim = store.getTownSimulation();
+  constructor(initialState?: TownSimulationState, options: { isolated?: boolean } = {}) {
+    const store = options.isolated ? undefined : AdminLogicStore.getInstance();
+    this.store = store;
+    const storedSim = store?.getTownSimulation();
     this.engine = new TownSimulationEngine(initialState ?? storedSim ?? DEFAULT_TOWN_SIMULATION_STATE);
 
     // Sync changes from AdminLogicStore if store changes
-    store.subscribe(() => {
+    store?.subscribe(() => {
       if (this.syncWithStore) {
         const updated = store.getTownSimulation();
         // If external store state changed, update engine if timestamp is newer
         if (updated && updated.timestamp > this.engine.getState().timestamp) {
-          this.engine = new TownSimulationEngine(updated);
-          this.notify();
+          this.replaceState(updated);
         }
       }
     });
@@ -63,13 +65,8 @@ export class TownSimulationManager {
 
   public update(deltaSeconds: number): TownSimulationState {
     const updated = this.engine.tick(deltaSeconds);
-    // Push updated state to AdminLogicStore silently
-    this.syncWithStore = false;
-    try {
-      AdminLogicStore.getInstance().setTownSimulation(updated);
-    } finally {
-      this.syncWithStore = true;
-    }
+    this.secondsSinceCheckpoint += deltaSeconds;
+    if (this.secondsSinceCheckpoint >= 1) this.checkpoint();
     this.notify();
     return updated;
   }
@@ -152,13 +149,40 @@ export class TownSimulationManager {
     return res;
   }
 
-  private syncToStore(): void {
+  public replaceState(state: TownSimulationState): void {
+    const drivable = this.engine.wagonDrivable;
+    this.engine = new TownSimulationEngine(state);
+    this.engine.wagonDrivable = drivable;
+    this.notify();
+  }
+
+  public setWagonDrivable(drivable: boolean): void {
+    this.engine.wagonDrivable = drivable;
+  }
+
+  public setRepairWorkersReady(ready: boolean): void {
+    this.engine.repairWorkersReady = ready;
+  }
+
+  public dispatchWagon(): boolean {
+    const dispatched = this.engine.dispatchWagon();
+    if (dispatched) this.syncToStore();
+    return dispatched;
+  }
+
+  public checkpoint(): void {
+    this.secondsSinceCheckpoint = 0;
+    if (!this.store) return;
     this.syncWithStore = false;
     try {
-      AdminLogicStore.getInstance().setTownSimulation(this.engine.getState());
+      this.store.setTownSimulation(this.engine.getState());
     } finally {
       this.syncWithStore = true;
     }
+  }
+
+  private syncToStore(): void {
+    this.checkpoint();
     this.notify();
   }
 }
