@@ -103,22 +103,27 @@ gameServer.define('private_session', PrivateSessionRoom);
 gameServer.define('horse_race', HorseRaceRoom);
 
 // Start server
-server.listen(config.port, () => {
-  console.log(`[RDO-RPG Server] Listening on http://localhost:${config.port}`);
-  console.log(`[Colyseus] Room 'world_room' registered and ready.`);
-
-  if (accounts.store) {
-    accounts.ready
-      .then(() => seedInitialOwner(accounts.store!.db))
-      .then((res) => {
-        if (res.seeded) {
-          console.log(`[RDO-RPG Server] Initial owner account seeded: ${INITIAL_OWNER_CONFIG.email} (${res.accountId})`);
-        } else {
-          console.log(`[RDO-RPG Server] Initial owner verified: ${INITIAL_OWNER_CONFIG.email}`);
-        }
-      })
-      .catch((err) => {
-        console.error('[RDO-RPG Server] Failed to seed initial owner:', err);
+void accounts.ready
+  .then(async () => {
+    if (accounts.store) {
+      const res = await seedInitialOwner(accounts.store.db);
+      if (res.seeded) {
+        console.log(`[RDO-RPG Server] Initial owner account seeded: ${INITIAL_OWNER_CONFIG.email} (${res.accountId})`);
+      } else {
+        console.log(`[RDO-RPG Server] Initial owner verified: ${INITIAL_OWNER_CONFIG.email}`);
+      }
+    }
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(config.port, () => {
+        server.off('error', reject);
+        console.log(`[RDO-RPG Server] Listening on http://localhost:${config.port}`);
+        console.log(`[Colyseus] Room 'world_room' registered and ready.`);
+        resolve();
       });
-  }
-});
+    });
+  })
+  .catch((err) => {
+    console.error('[RDO-RPG Server] Failed to initialize account database:', err);
+    process.exitCode = 1;
+  });

@@ -107,7 +107,9 @@ export function accountRuntime(options?: { devMode?: boolean; dataDir?: string }
         } else {
           let dataDir = options?.dataDir ?? process.env.PGLITE_DATA_DIR;
           const repoRoot = resolve(__dirname, '../../../..');
-          if (!dataDir) dataDir = resolve(repoRoot, 'data/runtime/pglite');
+          // Keep the embedded dev database separate from PostgreSQL data and any
+          // other local PGlite runtime using the legacy shared path.
+          if (!dataDir) dataDir = resolve(repoRoot, 'data/runtime/pglite-dev');
           else if (!isAbsolute(dataDir)) dataDir = resolve(repoRoot, dataDir);
           mkdirSync(dataDir, { recursive: true });
           const pglite = new PGlite(dataDir, { extensions: { pgcrypto } });
@@ -121,8 +123,10 @@ export function accountRuntime(options?: { devMode?: boolean; dataDir?: string }
 
   let ready: Promise<void> = Promise.resolve();
   if (db && (options?.devMode || dbUrl === 'pglite' || dbUrl === 'memory' || process.argv.some(a => a.includes('tsx') || a.includes('src/index.ts')))) {
+    // Serialize schema and seed writes on the single embedded PGlite instance.
     ready = seedDevUsers(db).catch(err => {
       console.error('[RDO-RPG Server] Failed to seed dev users in PGlite:', err);
+      throw err;
     });
   }
 
