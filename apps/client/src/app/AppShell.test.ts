@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startAppShell } from './AppShell';
 import { EditorAccessController } from './EditorAccessController';
 import { bootstrapGame } from '../game/bootstrap';
+import { UserSessionStore } from './UserSessionStore';
 
 vi.mock('../game/bootstrap', () => ({ bootstrapGame: vi.fn() }));
 
@@ -34,6 +35,8 @@ describe('AppShell Login Modal & Universal Placeholders', () => {
     root.remove();
     document.body.replaceChildren();
     EditorAccessController.setShared(null);
+    UserSessionStore.setUser(null);
+    window.history.replaceState(null, '', '/');
     vi.restoreAllMocks();
   });
 
@@ -84,5 +87,18 @@ describe('AppShell Login Modal & Universal Placeholders', () => {
     // Ensure hardcoded personal hints are not present
     expect(identifierInput?.placeholder).not.toContain('h4real');
     expect(identifierInput?.placeholder).not.toContain('h4real82@gmail.com');
+  });
+
+  it('waits for server-confirmed permission on the direct administration route', async () => {
+    UserSessionStore.setUser({ id: 'local-session', username: 'Local session', role: 'ADMIN', isOwner: true });
+    window.history.replaceState(null, '', '/?view=app-concept&screen=admin');
+    const request = vi.spyOn(window, 'fetch').mockImplementation(async input =>
+      String(input).endsWith('/auth/capabilities')
+        ? Response.json({ accounts: true })
+        : new Response(null, { status: 401 })
+    );
+    cleanup = startAppShell(root);
+    await vi.waitFor(() => expect(request).toHaveBeenCalledWith('/api/me', expect.anything()));
+    expect(root.querySelector('#admin-scene-mount')).toBeNull();
   });
 });

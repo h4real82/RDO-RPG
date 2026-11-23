@@ -10,6 +10,101 @@
   margin-top: 16px;
 }
 
+.app-admin-scene {
+  display: grid;
+  gap: .75rem;
+}
+
+.app-admin-scene-toolbar,
+.app-admin-scene-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .5rem;
+}
+
+.app-admin-scene-toolbar button {
+  min-height: 0;
+  padding: .45rem .75rem;
+}
+
+.app-admin-scene-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(12rem, 1fr);
+  gap: .75rem;
+}
+
+.app-admin-scene-canvas {
+  position: relative;
+  height: clamp(22rem, 56vh, 42rem);
+  overflow: hidden;
+  background: #17110e;
+  border: 1px solid var(--line);
+}
+
+.app-admin-scene-canvas > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.app-admin-scene-canvas > aside,
+.app-admin-scene-canvas > .rdo-hud-wallet,
+.app-admin-scene-canvas > .rdo-minimap {
+  display: none !important;
+}
+
+.app-admin-scene-panel,
+.app-admin-scene-test {
+  border: 1px solid var(--line);
+  background: #17110e;
+  padding: .75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-admin-scene :where(h3, p, dl) {
+  margin: 0 0 .5rem;
+}
+
+.app-admin-scene dt {
+  color: var(--muted);
+  font-size: .85em;
+}
+
+.app-admin-scene dd {
+  margin: 0 0 .45rem;
+}
+
+.app-admin-scene :where(form, textarea, details) {
+  margin-block: .5rem;
+}
+
+.app-admin-scene :where(label, textarea) {
+  display: block;
+}
+
+.app-admin-scene :where(input, select, textarea) {
+  box-sizing: border-box;
+  max-width: 100%;
+  color: var(--ink);
+  background: #241a12;
+  border: 1px solid var(--line);
+  padding: .35rem .45rem;
+}
+
+.app-admin-scene-json textarea {
+  width: 100%;
+  font: .85rem/1.4 ui-monospace, monospace;
+}
+
+@media (max-width: 840px) {
+  .app-admin-scene-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .app-admin-card {
   background: rgba(22, 16, 12, 0.85);
   border: 1px solid rgba(186, 150, 105, 0.25);

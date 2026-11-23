@@ -603,7 +603,7 @@ describe('AdminLogicConsole (H4R-248 Logic-Management Console)', () => {
       expect(state.chaos.chaosLevel).toBe(0);
       expect(state.cleanliness.dirtyDishesCount).toBe(0);
       expect(state.buildings.repairQueue.length).toBe(0);
-      expect(container.innerHTML).toContain('Spielwelt vollständig auf New Game Zustand zurückgesetzt');
+      expect(container.innerHTML).toContain('Stadt-Simulation auf den Startzustand zurückgesetzt');
     });
   });
 });

@@ -10,12 +10,10 @@ import {
   type NpcSceneDef,
   type NpcSpecialSceneDef,
   type TownSimulationState,
-  DEFAULT_GAME_OBJECTS,
-  DEFAULT_GAME_LOGIC_NODES,
-  DEFAULT_NPC_SPAWNS,
   findCyclePath
 } from '@rdo-rpg/shared';
 import { AdminLogicStore } from './AdminLogicStore';
+import { isSavedLogicNodeList } from './AdminLogicDraftValidation';
 import { TownSimulationManager } from '../game/simulation/TownSimulationManager';
 
 export function escapeHtml(str: unknown): string {
@@ -73,8 +71,9 @@ export class AdminLogicConsole {
   private disposed: boolean = false;
   private cleanupFns: (() => void)[] = [];
 
-  private store: AdminLogicStore = AdminLogicStore.getInstance();
-  private simManager: TownSimulationManager = TownSimulationManager.getInstance();
+  private store: AdminLogicStore;
+  private simManager: TownSimulationManager;
+  private restoringSimulation = false;
   private activeModal: {
     type: 'node' | 'object' | 'npc';
     id: string;
@@ -88,19 +87,13 @@ export class AdminLogicConsole {
     this.onNavigate = options.onNavigate;
     this.apiBaseUrl = options.apiBaseUrl ?? '/api/admin/logic';
 
+    this.store = options.store ?? AdminLogicStore.getInstance();
+    this.simManager = new TownSimulationManager(this.store.getTownSimulation(), { isolated: true });
     const draft = this.store.getDraftData();
-    this.nodes = JSON.parse(JSON.stringify(options.initialNodes ?? (draft.nodes?.length ? draft.nodes : DEFAULT_GAME_LOGIC_NODES)));
-    this.objects = JSON.parse(JSON.stringify(options.initialObjects ?? (draft.objects?.length ? draft.objects : DEFAULT_GAME_OBJECTS)));
-    this.npcSpawns = JSON.parse(JSON.stringify(options.initialNpcSpawns ?? (draft.npcSpawns?.length ? draft.npcSpawns : DEFAULT_NPC_SPAWNS)));
-    this.snapshots = options.initialSnapshots ? [...options.initialSnapshots] : (draft.snapshots?.length ? [...draft.snapshots] : [
-      {
-        id: 'snp-default-01',
-        graphId: 'main_game_loop',
-        versionTag: 'v1.0-release-baseline',
-        snapshotData: { nodeCount: this.nodes.length, nodes: this.nodes },
-        createdAt: '2026-11-18T12:00:00.000Z'
-      }
-    ]);
+    this.nodes = JSON.parse(JSON.stringify(options.initialNodes ?? draft.nodes));
+    this.objects = JSON.parse(JSON.stringify(options.initialObjects ?? draft.objects));
+    this.npcSpawns = JSON.parse(JSON.stringify(options.initialNpcSpawns ?? draft.npcSpawns));
+    this.snapshots = structuredClone(options.initialSnapshots ?? draft.snapshots ?? []);
 
     if (options.initialTab) {
       this.activeTab = options.initialTab;
@@ -132,7 +125,8 @@ export class AdminLogicConsole {
 
     this.validateCycleState();
 
-    const unsubSim = this.simManager.subscribe(() => {
+    const unsubSim = this.simManager.subscribe(state => {
+      if (!this.restoringSimulation && !this.store.getRecovery()) this.store.setTownSimulation(state);
       if (!this.disposed && this.activeTab === 'town-sim') {
         this.render();
       }
@@ -145,6 +139,7 @@ export class AdminLogicConsole {
   }
 
   public async loadBackendData(preserveAssetId?: string | null, preserveNodeId?: string | null): Promise<void> {
+    if (this.store.hasLocalDraft() || this.store.getRecovery()) return;
     try {
       const [nodesRes, objectsRes, npcsRes, snapsRes] = await Promise.all([
         fetch(`${this.apiBaseUrl}/nodes?graphId=main_game_loop`, { credentials: 'same-origin' }).catch(() => null),
@@ -153,6 +148,7 @@ export class AdminLogicConsole {
         fetch(`${this.apiBaseUrl}/snapshots?graphId=main_game_loop`, { credentials: 'same-origin' }).catch(() => null)
       ]);
 
+      if (this.disposed || this.store.getIsDirty() || this.store.hasLocalDraft() || this.store.getRecovery()) return;
       if (nodesRes && nodesRes.ok) {
         const data = await nodesRes.json().catch(() => null);
         if (data && Array.isArray(data.nodes) && data.nodes.length > 0) {
@@ -285,7 +281,7 @@ export class AdminLogicConsole {
     const prop = obj.properties.find(p => p.key === propertyKey);
     if (!prop) return false;
 
-    if (min > max) {
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) {
       this.errorMessage = `Ungültige Grenzwerte: Min (${min}) darf nicht größer sein als Max (${max})!`;
       if (!this.disposed) this.render();
       return false;
@@ -298,8 +294,8 @@ export class AdminLogicConsole {
       if (prop.currentValue > max) prop.currentValue = max;
     }
 
-    this.store.markDirty();
-    this.store.saveDraft({ objects: this.objects });
+    this.store.stageDraft({ nodes: this.nodes, objects: this.objects, npcSpawns: this.npcSpawns });
+    this.store.saveDraft();
 
     this.feedbackMessage = `Grenzwerte für "${prop.label}" erfolgreich aktualisiert: [${min} .. ${max}].`;
     this.errorMessage = null;
@@ -408,11 +404,11 @@ export class AdminLogicConsole {
     const target = this.snapshots.find(s => s.versionTag === versionTag);
     if (!target) return;
 
-    const data = target.snapshotData as any;
-    if (Array.isArray(data?.nodes)) {
-      this.nodes = JSON.parse(JSON.stringify(data.nodes));
-      this.store.markDirty();
-      this.store.saveDraft({ nodes: this.nodes });
+    const data = target.snapshotData as { nodes?: unknown } | null;
+    if (isSavedLogicNodeList(data?.nodes)) {
+      this.nodes = structuredClone(data.nodes);
+      this.store.stageDraft({ nodes: this.nodes });
+      this.store.saveDraft();
       this.validateCycleState();
       this.feedbackMessage = `Stand auf Version "${versionTag}" (${this.nodes.length} Knoten) zurückgesetzt.`;
 
@@ -428,12 +424,13 @@ export class AdminLogicConsole {
   }
 
   public async resetToDefaults(): Promise<void> {
-    this.store.resetToDefaults();
-    this.nodes = JSON.parse(JSON.stringify(this.store.getNodes()));
-    this.objects = JSON.parse(JSON.stringify(this.store.getObjects()));
-    this.npcSpawns = JSON.parse(JSON.stringify(this.store.getNpcSpawns()));
-    this.snapshots = JSON.parse(JSON.stringify(this.store.getSnapshots()));
-    this.validateCycleState();
+    if (!this.store.resetToDefaults()) {
+      this.errorMessage = 'Der lokale Entwurf konnte nicht zurückgesetzt werden.';
+      this.render();
+      return;
+    }
+    this.restoreDraftView();
+    this.restoreTownSimulation();
     this.feedbackMessage = 'Alle Spielregeln, Grenzwerte und NPC-Matrizen auf die Werkseinstellungen zurückgesetzt.';
 
     void fetch(`${this.apiBaseUrl}/reset`, {
@@ -645,7 +642,7 @@ export class AdminLogicConsole {
       }
     }
 
-    this.store.markDirty();
+    this.store.stageDraft({ nodes: this.nodes, objects: this.objects, npcSpawns: this.npcSpawns });
 
     this.activeModal = null;
     this.feedbackMessage = 'Änderungen erfolgreich gespeichert und im lokalen Entwurf gesichert.';
@@ -678,12 +675,64 @@ export class AdminLogicConsole {
   // ==========================================
   // Render Pipeline
   // ==========================================
+  private restoreDraftView(): void {
+    const draft = this.store.getDraftData();
+    this.nodes = structuredClone(draft.nodes);
+    this.objects = structuredClone(draft.objects);
+    this.npcSpawns = structuredClone(draft.npcSpawns);
+    this.snapshots = structuredClone(draft.snapshots ?? []);
+    this.selectedNodeId = this.nodes.find(node => node.id === this.selectedNodeId)?.id ?? this.nodes[0]?.id ?? null;
+    this.selectedObjectId = this.objects.find(object => object.id === this.selectedObjectId)?.id ?? this.objects[0]?.id ?? null;
+    this.selectedNpcKey = this.npcSpawns.find(spawn => spawn.npcKey === this.selectedNpcKey)?.npcKey ?? this.npcSpawns[0]?.npcKey ?? null;
+    this.activeModal = null;
+    this.validateCycleState();
+  }
+
+  private restoreTownSimulation(): void {
+    this.restoringSimulation = true;
+    try {
+      this.simManager.replaceState(this.store.getTownSimulation());
+    } finally {
+      this.restoringSimulation = false;
+    }
+  }
+
+  private recoverDraft(action: 'restore' | 'restart'): void {
+    if (this.store.recoverDraft(action)) {
+      this.restoreDraftView();
+      this.restoreTownSimulation();
+      this.feedbackMessage = action === 'restore' ? 'Letzter gültiger Entwurf wiederhergestellt.' : 'Neuer lokaler Entwurf gestartet.';
+      this.errorMessage = null;
+    } else {
+      this.errorMessage = 'Wiederherstellung fehlgeschlagen. Der gespeicherte Entwurf bleibt erhalten.';
+    }
+    this.render();
+  }
+
+  private exportRecoveredDrafts(): void {
+    const drafts = this.store.getRecoveryArchive();
+    if (!drafts.length) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(drafts, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'valentine-admin-entwuerfe-wiederherstellung.json';
+    try {
+      document.body.append(link);
+      link.click();
+    } finally {
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
+
   private render(): void {
     if (this.disposed) return;
 
     const implementedNodesCount = this.nodes.filter(n => n.implementationStatus === 'implemented').length;
     const implementedObjectsCount = this.objects.filter(o => o.implementationStatus === 'implemented').length;
     const isCycle = this.cycleWarning !== null;
+    const recovery = this.store.getRecovery();
+    const haveRecoveryArchive = this.store.getRecoveryArchive().length > 0;
 
     this.container.innerHTML = `
       <div class="rdo-logic-console">
@@ -704,14 +753,27 @@ export class AdminLogicConsole {
           </div>
           <div style="display: flex; gap: 8px; align-items: center;">
             <span class="rdo-logic-dirty-badge ${this.store.getIsDirty() ? 'dirty' : 'clean'}">
-              ${this.store.getIsDirty() ? '● Entwurf ungespeichert' : '✓ Entwurf synchron'}
+              ${recovery ? 'Wiederherstellung ausstehend' : this.store.getIsDirty() ? '● Entwurf ungespeichert' : '✓ Entwurf lokal gespeichert'}
             </span>
-            <button type="button" class="small ${this.store.getIsDirty() ? 'primary' : ''}" data-action="logic-save-draft">
+            <button type="button" class="small" data-action="logic-undo" ${!recovery && this.store.canUndo() ? '' : 'disabled'}>Rückgängig</button>
+            <button type="button" class="small" data-action="logic-redo" ${!recovery && this.store.canRedo() ? '' : 'disabled'}>Wiederholen</button>
+            <button type="button" class="small ${this.store.getIsDirty() ? 'primary' : ''}" data-action="logic-save-draft" ${recovery ? 'disabled' : ''}>
               Entwurf speichern
             </button>
-            <button type="button" data-action="logic-reset-defaults" class="small">Auf Standard zurücksetzen</button>
+            <button type="button" data-action="logic-reset-defaults" class="small" ${recovery ? 'disabled' : ''}>Auf Standard zurücksetzen</button>
           </div>
         </div>
+
+        ${recovery || haveRecoveryArchive ? `
+          <section class="app-admin-subview" aria-label="Entwurfswiederherstellung">
+            ${recovery ? `
+              <p role="alert">Beschädigter oder unbekannter lokaler Entwurf. Wähle einen gültigen Stand.</p>
+              ${recovery.canRestore ? '<button type="button" data-action="logic-recover-restore">Letzten gültigen Stand laden</button>' : ''}
+              <button type="button" data-action="logic-recover-restart">Neuen Entwurf starten</button>
+            ` : ''}
+            <button type="button" data-action="logic-export-recovery">Gesicherte Originaldaten exportieren</button>
+          </section>
+        ` : ''}
 
         <!-- Metric Badges Row -->
         <div class="app-admin-metrics-row">
@@ -1586,8 +1648,7 @@ export class AdminLogicConsole {
           <div>
             <h2 class="rdo-town-sim-title">🏛️ Valentine Spielwelt-Initialisierung &amp; Subsystem-Simulation</h2>
             <p class="rdo-town-sim-desc">
-              Deterministischer Single Source of Truth (SSOT) State für den Spielstart (New Game).
-              Steuert Polizei-Schutz, Chaos-Dynamik, 39 Gebäude-Zustände, Reparatur-Team, Handelspreise, Sozialverhalten und Stadthygiene.
+              Lokaler Teststand für Polizeischutz, Chaos, Gebäudezustand, Handel, Besucher und Sauberkeit.
             </p>
           </div>
           <div class="rdo-town-sim-actions">
@@ -1615,8 +1676,7 @@ export class AdminLogicConsole {
               <div class="rdo-sim-bar-fill" style="width: ${police.protectionLevel}%; background: ${policeColor};"></div>
             </div>
             <div class="gauge-detail">
-              <span>Deputies: ${police.officers.filter(o => o.status === 'active').length} / 4 aktiv (+25% je Streife)</span>
-              <span>Friedensradius: 45m</span>
+              <span>Deputys: ${police.officers.filter(o => o.status === 'active').length} / ${police.officers.length} aktiv</span>
             </div>
           </div>
 
@@ -1631,7 +1691,7 @@ export class AdminLogicConsole {
             </div>
             <div class="gauge-detail">
               <span>Schutz-Defizit: +${chaos.penalties.policePenalty}%</span>
-              <span>Gremlin: ${isGremlinActive ? '+25%' : '0%'}</span>
+              <span>Sonderfiguren: +${chaos.penalties.specialFiguresPenalty}%</span>
             </div>
           </div>
 
@@ -1645,7 +1705,7 @@ export class AdminLogicConsole {
               <div class="rdo-sim-bar-fill" style="width: ${avgBuildingHealth}%; background: ${buildingColor};"></div>
             </div>
             <div class="gauge-detail">
-              <span>39 Gebäude (Auto-Reparatur bei &le; 80%)</span>
+              <span>${bHealthValues.length} Gebäude im Zustandsregister</span>
               <span>Queue: ${buildings.repairQueue.length} Tickets</span>
             </div>
           </div>
@@ -1675,7 +1735,7 @@ export class AdminLogicConsole {
               <div class="rdo-sim-bar-fill" style="width: ${social.socialHarmony}%; background: #34d399;"></div>
             </div>
             <div class="gauge-detail">
-              <span>Saloons: 3 Smithfield's, 2 Keane's, 3 Kino</span>
+              <span>Besucher: ${social.venueVisitors.smithfieldsSaloon} Smithfield's, ${social.venueVisitors.keanesSaloon} Keane's, ${social.venueVisitors.cinemaTent} Kino</span>
               <span>Betrunkene: ${social.drunkCount} | Aggressive: ${social.aggressiveCount}</span>
             </div>
           </div>
@@ -1701,7 +1761,7 @@ export class AdminLogicConsole {
           <!-- Subsystem A: Polizei & Respawn Leiter -->
           <div class="rdo-town-sim-panel">
             <div class="rdo-town-sim-panel-header">
-              <h3>👮 1. Polizei-Streife &amp; Respawn-Leiter (1, 2, 4, 8, 16, 32, 64 Min)</h3>
+              <h3>👮 1. Polizei-Streife &amp; Respawn-Leiter (${police.respawnLadderMinutes.join(', ')} Min)</h3>
             </div>
             <div class="rdo-town-sim-panel-body">
               <p class="panel-hint">Jeder lebende Streifenpolizist sichert +25% Schutz. Bei Tod greift die exponentielle Respawn-Leiter. 10 Min unfallfreier Dienst deeskalieren eine Stufe.</p>
@@ -1718,12 +1778,12 @@ export class AdminLogicConsole {
                 <tbody>
                   ${police.officers.map(o => {
                     const isAlive = o.status === 'active';
-                    const intervalMin = [1, 2, 4, 8, 16, 32, 64][o.currentLadderIndex] ?? 64;
+                    const intervalMin = police.respawnLadderMinutes[o.currentLadderIndex];
                     return `
                       <tr>
                         <td>
                           <strong>${escapeHtml(o.name)}</strong>
-                          <div class="dim-text">${escapeHtml(o.badgeNumber)} · ${escapeHtml(o.routeId)}</div>
+                          <div class="dim-text">${escapeHtml(o.badgeNumber)} · ${escapeHtml(o.routeId)} · Friedensradius ${o.peaceRadiusMeters} m</div>
                         </td>
                         <td>
                           <span class="rdo-sim-badge ${isAlive ? 'green' : 'red'}">${isAlive ? 'Aktiv im Dienst' : 'Gefallen'}</span>
@@ -1753,11 +1813,11 @@ export class AdminLogicConsole {
             <div class="rdo-town-sim-panel-body">
               <div class="team-status-banner">
                 <div>
-                  <strong>Bau-Team:</strong> Jack Zimmermann, Arthur Vance, Ned Higgins
+                  <strong>Bau-Team:</strong> ${buildings.repairTeam.workers.map(worker => escapeHtml(worker.name)).join(', ')}
                 </div>
                 <div>
                   <strong>Status:</strong> <span class="rdo-sim-badge ${buildings.repairTeam.status === 'repairing' ? 'yellow' : 'green'}">
-                    ${buildings.repairTeam.status === 'repairing' ? `Repariert: ${escapeHtml(buildings.repairTeam.activeTicketId ?? '')}` : 'Bereit / Patrouille'}
+                    ${escapeHtml(buildings.repairTeam.status)}${buildings.repairTeam.activeTicketId ? ` · ${escapeHtml(buildings.repairTeam.activeTicketId)}` : ''}
                   </span>
                 </div>
               </div>
@@ -1772,7 +1832,7 @@ export class AdminLogicConsole {
               <div class="repair-queue-box">
                 <h4>Aktive Reparatur-Warteschlange (${buildings.repairQueue.length})</h4>
                 ${buildings.repairQueue.length === 0 ? `
-                  <div class="empty-hint">Keine beschädigten Gebäude. Alle 39 Valentine-Bauwerke intakt.</div>
+                  <div class="empty-hint">Keine offenen Reparaturtickets.</div>
                 ` : `
                   <ul class="queue-list">
                     ${buildings.repairQueue.map(q => {
@@ -1808,13 +1868,14 @@ export class AdminLogicConsole {
                   <h4>🚚 Western Delivery Wagon</h4>
                   <div>Status: <strong>${escapeHtml(trade.deliveryWagon.status)}</strong></div>
                   <div>Nächste Tour: <strong>${Math.round(trade.deliveryWagon.nextDeliverySeconds)}s</strong></div>
-                  <div class="dim-text">Liefert Waren an Gemischtwaren, Büchsenmacher &amp; Saloon</div>
+                  <div class="dim-text">Ziel ${escapeHtml(trade.deliveryWagon.destinationShop)} · Route ${escapeHtml(trade.deliveryWagon.currentRoute)}</div>
+                  <div class="dim-text">Fracht ${trade.deliveryWagon.cargoTypes.map(escapeHtml).join(', ')}</div>
                 </div>
                 <div class="trade-card">
                   <h4>🚂 Valentine Station Güterzug</h4>
                   <div>Status: <strong>${escapeHtml(trade.trainDelivery.status)}</strong></div>
                   <div>Nächster Zug: <strong>${Math.round(trade.trainDelivery.nextTrainSeconds)}s</strong></div>
-                  <div class="dim-text">Ablade-Sequenz: 45s mit Holzkisten, Fässern, Mehl- &amp; Medizinsäcken</div>
+                  <div class="dim-text">Abladezeit ${trade.trainDelivery.unloadingDurationSeconds}s · Fracht ${trade.trainDelivery.cargoManifest.map(escapeHtml).join(', ')}</div>
                 </div>
               </div>
               <h4 style="margin-top: 12px; margin-bottom: 6px;">Dynamische Preis-Matrix (Schutz &harr; Schmuggel)</h4>
@@ -1865,9 +1926,7 @@ export class AdminLogicConsole {
                       <button type="button" class="rdo-sim-btn-mini" data-action="town-sim-remove-aggressive">-1</button>
                     </div>
                   </div>
-                  <div class="dim-text" style="margin-top: 6px;">
-                    Start-Belegung: 3 Großer Saloon, 2 Kleiner Saloon, 3 Kinozelt.
-                  </div>
+
                 </div>
 
                 <div class="clean-controls-box">
@@ -1886,8 +1945,7 @@ export class AdminLogicConsole {
                     </div>
                   </div>
                   <div class="dim-text" style="margin-top: 6px;">
-                    Bestatter Silas Graves: <strong>${cleanliness.undertaker.status}</strong>
-                    ${isVerminActive ? '<br><span style="color:#ef4444">⚠️ Sauberkeit &lt; 60%: Ratten &amp; Aasvögel angelockt!</span>' : ''}
+                    ${escapeHtml(cleanliness.undertaker.name)} · <strong>${escapeHtml(cleanliness.undertaker.status)}</strong>
                   </div>
                 </div>
               </div>
@@ -2068,6 +2126,7 @@ export class AdminLogicConsole {
         const target = (e.target as HTMLElement)?.closest('[data-action]') as HTMLElement | null;
         if (!target) return;
         const action = target.dataset.action;
+        if (action?.startsWith('town-sim-') && this.store.getRecovery()) return;
 
         switch (action) {
           case 'admin':
@@ -2089,6 +2148,20 @@ export class AdminLogicConsole {
             break;
           case 'logic-save-draft':
             this.saveDraft();
+            break;
+          case 'logic-undo':
+          case 'logic-redo':
+            if (!this.store.getRecovery() && (action === 'logic-undo' ? this.store.undo() : this.store.redo())) {
+              this.restoreDraftView();
+              this.render();
+            }
+            break;
+          case 'logic-recover-restore':
+          case 'logic-recover-restart':
+            this.recoverDraft(action === 'logic-recover-restore' ? 'restore' : 'restart');
+            break;
+          case 'logic-export-recovery':
+            this.exportRecoveredDrafts();
             break;
           case 'edit-node': {
             const nodeId = target.dataset.nodeId;
@@ -2178,7 +2251,7 @@ export class AdminLogicConsole {
           }
           case 'town-sim-reset-new-game':
             this.simManager.resetToNewGame();
-            this.feedbackMessage = 'Spielwelt vollständig auf New Game Zustand zurückgesetzt (Polizei 100%, Chaos 0%, Gebäude 100%, Handel 100%, Sozial 100%, Sauberkeit 100%).';
+            this.feedbackMessage = 'Stadt-Simulation auf den Startzustand zurückgesetzt.';
             this.render();
             break;
           case 'town-sim-simulate-shootout': {

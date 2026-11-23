@@ -229,38 +229,6 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     updatedAt: '2026-11-18T18:30:00.000Z'
   },
   {
-    id: 'ast-006',
-    slug: 'veh_stagecoach_western',
-    name: 'Overland Stagecoach Postkutsche',
-    category: 'vehicles_mounts',
-    assetType: 'model',
-    tags: ['vehicle', 'carriage', 'mount', 'transport', 'wood'],
-    lodClass: 'med',
-    modelPath: '/assets/vehicles/mazda_323_faded_red.glb',
-    thumbnailUrl: '/assets/vehicles/mazda_323_faded_red.png',
-    sha256: '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918',
-    textureMaps: {
-      albedo: '/assets/vehicles/mazda_323_faded_red.png'
-    },
-    vertexCount: 6400,
-    polyCount: 12800,
-    boundingBox: {
-      min: [-1.2, 0.0, -2.4],
-      max: [1.2, 2.6, 2.4],
-      size: [2.4, 2.6, 4.8]
-    },
-    fileSizeBytes: 4200000,
-    status: 'active',
-    gameplayProperties: {
-      rideable: true,
-      seatsCount: 6,
-      trunkStorage: true,
-      soundMaterial: 'wood_iron'
-    },
-    createdAt: '2026-11-17T08:00:00.000Z',
-    updatedAt: '2026-11-18T18:30:00.000Z'
-  },
-  {
     id: 'ast-007',
     slug: 'npc_sheriff_malloy',
     name: 'Sheriff Curtis Malloy',

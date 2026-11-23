@@ -409,3 +409,99 @@ test('RBAC Authorization Matrix: Modeler/Decorator/Guest blocked (403), Owner sc
     await new Promise<void>(r => ctx.server.close(() => r()));
   }
 });
+
+test('Valentine scene requires explicit edit scope and owner-only release', async () => {
+  const ctx = await setupTestApp();
+  try {
+    const target = 'valentine:scene';
+    const draftId = 'draft-valentine-scene';
+    const owner = await ctx.getCookie('owner@valentine.local', 'SecretOwner123!');
+    const editor = await ctx.getCookie('modeler@valentine.local', 'SecretModeler123!');
+    const guest = await ctx.getCookie('guest@valentine.local', 'SecretGuest123!');
+    const profileId = 'a0000000-0000-4000-8000-000000000003';
+    const get = (path: string, cookie?: string) => fetch(`${ctx.baseUrl}/api/editor/${path}`, {
+      headers: cookie ? { cookie } : undefined,
+    });
+    const send = (path: string, cookie: string, body: object = {}, method = 'POST', revisionId?: string) => fetch(
+      `${ctx.baseUrl}/api/editor/${path}`, {
+        method,
+        headers: { cookie, origin: ctx.origin, 'x-rdo-request': '1', 'content-type': 'application/json',
+          ...(revisionId ? { 'x-rdo-revision': revisionId } : {}) },
+        body: JSON.stringify(body),
+      }
+    );
+    const draftPath = `drafts/${draftId}`;
+    const publishedPath = `targets/${encodeURIComponent(target)}/published`;
+    const changes = { scene: { presets: { 'iron-preview': { color: '#474747', roughness: 0.8, metalness: 0.4 } } } };
+    const initial = { baseRevision: 'initial', changes };
+
+    assert.deepEqual(await (await get(`targets/${encodeURIComponent(target)}/permissions`, owner)).json(),
+      { canRead: true, canEdit: true, canRelease: true });
+    assert.equal((await send(draftPath, editor, initial, 'PUT')).status, 403);
+    await ctx.db.query('update public.player_profiles set role = $2 where account_id = $1', [profileId, 'gamemaster']);
+    assert.equal((await send(draftPath, editor, initial, 'PUT')).status, 403);
+    await ctx.db.query('insert into public.editor_assignments (account_id, role, target_id) values ($1, $2, $3)',
+      [profileId, 'modeler', target]);
+
+    const results = await Promise.all([
+      send(draftPath, editor, initial, 'PUT'), send(draftPath, editor, initial, 'PUT'),
+    ]);
+    assert.deepEqual(results.map(res => res.status).sort(), [200, 409]);
+    const saved = await results.find(res => res.status === 200)!.json() as any;
+    assert.equal(saved.draft.targetId, target);
+    assert.equal(saved.draft.author.role, 'gamemaster');
+    assert.equal((await get(draftPath, guest)).status, 403);
+    assert.equal((await get(`${draftPath}/audit-log`, guest)).status, 403);
+    assert.equal((await send('drafts/draft-hotel-outside-scope', owner, initial, 'PUT')).status, 400);
+
+    assert.equal((await send(`${draftPath}/publish`, owner, { force: true, comment: 'Bypass' })).status, 409);
+    assert.equal((await send(`${draftPath}/submit`, editor, { comment: 'Ready' })).status, 200);
+    assert.equal((await send(`${draftPath}/approve`, editor)).status, 403);
+    assert.equal((await send(`${draftPath}/approve`, owner)).status, 200);
+    const wrongRevision = await send(`${draftPath}/publish`, owner, { comment: 'Stale review' }, 'POST', 'stale');
+    assert.equal(wrongRevision.status, 409);
+    assert.equal((await wrongRevision.json() as any).error.details.currentRevisionId, saved.draft.id);
+
+    await ctx.db.query("ALTER TABLE public.editor_draft_audit_log ADD CONSTRAINT test_no_publish CHECK (event <> 'published')");
+    const failedRelease = await send(`${draftPath}/publish`, owner, { comment: 'Audit write fails' }, 'POST', saved.draft.id);
+    assert.equal(failedRelease.status, 500);
+    assert.equal((await (await get(publishedPath)).json() as any).published, false);
+    assert.equal((await (await get(draftPath, owner)).json() as any).draft.status, 'approved');
+    await ctx.db.query('ALTER TABLE public.editor_draft_audit_log DROP CONSTRAINT test_no_publish');
+
+    assert.equal((await send(`${draftPath}/publish`, owner, { comment: 'Scene review' }, 'POST', saved.draft.id)).status, 200);
+
+    const published = await (await get(publishedPath)).json() as any;
+    assert.equal(published.revision.id, saved.draft.id);
+    assert.deepEqual(published.revision.changes.scene, changes.scene);
+    const next = await send(draftPath, editor, { baseRevision: saved.draft.id, changes }, 'PUT');
+    assert.equal(next.status, 200);
+    const nextBody = await next.json() as any;
+    const missing = await send(draftPath, editor, {
+      baseRevision: nextBody.draft.id,
+      changes: { scene: { models: { 'worker-carpenter': {
+        asset: { url: '/runtime/NPC/nonexistent-verified-asset.glb', sha256: '0'.repeat(64) },
+      } } } },
+    }, 'PUT');
+    assert.equal(missing.status, 200);
+    assert.equal((await missing.json() as any).draft.validationResult.valid, false);
+    const validation = await send(`${draftPath}/validate`, editor);
+    assert.equal(validation.status, 200);
+    const diagnostics = await validation.json() as any;
+    assert.equal(diagnostics.valid, false);
+    assert.ok(diagnostics.errors.some((issue: any) => issue.code === 'asset_unavailable'));
+    assert.equal((await send(`${draftPath}/submit`, editor)).status, 400);
+    assert.equal((await (await get(publishedPath)).json() as any).revision.id, saved.draft.id);
+
+
+    assert.equal((await send(`${draftPath}/revert`, editor, { reason: 'Blocked' })).status, 403);
+    assert.equal((await send(`${draftPath}/revert`, owner, { reason: 'Candidate regression' })).status, 200);
+    assert.equal((await (await get(publishedPath)).json() as any).published, false);
+    assert.equal((await (await get(draftPath, owner)).json() as any).draft.status, 'draft');
+    assert.deepEqual((await (await get(`${draftPath}/audit-log`, owner)).json() as any)
+      .entries.map((entry: any) => [entry.event, entry.userRole]),
+    [['reverted', 'owner'], ['published', 'owner'], ['approved', 'owner'], ['submitted', 'gamemaster']]);
+  } finally {
+    await new Promise<void>(resolve => ctx.server.close(() => resolve()));
+  }
+});

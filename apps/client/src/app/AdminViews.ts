@@ -1,4 +1,5 @@
 import type { PlayerAccount } from '@rdo-rpg/shared';
+import { VALENTINE_SCENE_TARGET, VALENTINE_TARGETS } from '@rdo-rpg/world-contracts';
 import { UserSessionStore } from './UserSessionStore';
 import './AdminViews.css';
 
@@ -20,12 +21,15 @@ export function adminGatewayView(profile: PlayerAccount | null): string {
 
   return `
     <div class="app-admin-hub">
-      <div class="app-eyebrow">ADMIN-SYS · MANAGEMENT SUITE</div>
       <h1 class="app-ledger-title">Administrations-Zentrale</h1>
       <p class="app-lead">
         Autoritatives Backoffice für Level-Design, Asset-Kataloge, Regellogik und Betreiber-Dashboards.
         Angemeldet als <strong>${escapeAdmin(displayName)}</strong> (Rolle: <code>${escapeAdmin(role)}</code>${isOwner ? ', <em>Owner-Tag aktiv</em>' : ''}).
       </p>
+
+      <div id="admin-scene-mount" role="region" aria-label="Valentine-Szene">
+        <p role="status">Der Szeneninspektor wird geladen …</p>
+      </div>
 
       <div class="app-admin-grid">
         <!-- Tool 1: Hotel- and Valentine-Worldeditor (H4R-246) -->
@@ -119,72 +123,21 @@ export function adminGatewayView(profile: PlayerAccount | null): string {
 }
 
 export function adminWorldeditorView(): string {
+  const targets = VALENTINE_TARGETS.filter(target => target.id !== VALENTINE_SCENE_TARGET);
   return `
     <div class="app-admin-subview">
       <div class="app-admin-subview-nav">
         <button type="button" data-action="admin">← Zurück zur Administration</button>
-        <span class="app-admin-badge">TOOL-ED-02</span>
-        <span class="app-admin-status-chip implemented">H4R-246</span>
       </div>
-      <h2>Hotel- &amp; Valentine-Worldeditor (Spatial Layout Suite)</h2>
-      <p class="app-lead">Verwalte Raum-Layouts, Objekt-Platzierungen und persistente JSON-Diffs für Gebäude und Straßen.</p>
-
-      <div class="app-admin-metrics-row">
-        <div class="app-admin-metric-card">
-          <div class="app-admin-metric-label">Aktive Zonen</div>
-          <div class="app-admin-metric-value">2</div>
-        </div>
-        <div class="app-admin-metric-card">
-          <div class="app-admin-metric-label">Gespeicherte Diffs</div>
-          <div class="app-admin-metric-value">4</div>
-        </div>
-        <div class="app-admin-metric-card">
-          <div class="app-admin-metric-label">Format-Version</div>
-          <div class="app-admin-metric-value">v4</div>
-        </div>
+      <h2>Hotel- und Valentine-Welteditor</h2>
+      <div class="app-admin-grid">
+        ${targets.map(target => `
+          <article class="app-admin-card">
+            <h3>${escapeAdmin(target.metadata.name)}</h3>
+            ${target.metadata.description ? `<p>${escapeAdmin(target.metadata.description)}</p>` : ''}
+            <button type="button" data-action="admin-launch-worldeditor" data-target="${escapeAdmin(target.id)}">Im 3D-Editor öffnen</button>
+          </article>`).join('')}
       </div>
-
-      <table class="app-admin-table">
-        <thead>
-          <tr>
-            <th>Zone / Umgebung</th>
-            <th>Version</th>
-            <th>Status</th>
-            <th>Letzte Änderung</th>
-            <th>Aktionen</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>Saints Hotel · 1. OG</strong></td>
-            <td>v4.2</td>
-            <td><span class="app-admin-status-chip implemented">Aktiv</span></td>
-            <td>18.11.2026</td>
-            <td><button type="button" class="primary" data-action="admin-launch-worldeditor" data-target="valentine:hotel:upper">Im 3D-Editor bearbeiten</button></td>
-          </tr>
-          <tr>
-            <td><strong>Hotel-Veranda · Außenbereich</strong></td>
-            <td>v2.1</td>
-            <td><span class="app-admin-status-chip implemented">Aktiv</span></td>
-            <td>17.11.2026</td>
-            <td><button type="button" class="primary" data-action="admin-launch-worldeditor" data-target="valentine:hotel:veranda">Im 3D-Editor bearbeiten</button></td>
-          </tr>
-          <tr>
-            <td><strong>Smithfields Saloon · Erdgeschoss</strong></td>
-            <td>v1.5</td>
-            <td><span class="app-admin-status-chip implemented">Aktiv</span></td>
-            <td>15.11.2026</td>
-            <td><button type="button" class="primary" data-action="admin-launch-worldeditor" data-target="valentine:saloon:ground">Im 3D-Editor bearbeiten</button></td>
-          </tr>
-          <tr>
-            <td><strong>Saints Hotel · Erdgeschoss</strong></td>
-            <td>v1.0</td>
-            <td><span class="app-admin-status-chip planned">Entwurf</span></td>
-            <td>14.11.2026</td>
-            <td><button type="button" data-action="admin-launch-worldeditor" data-target="valentine:hotel:ground">Im 3D-Editor bearbeiten</button></td>
-          </tr>
-        </tbody>
-      </table>
     </div>
   `;
 }

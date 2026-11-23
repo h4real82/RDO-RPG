@@ -1,8 +1,9 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { EditorStore, EditorStoreError } from './EditorStore.js';
+import { EditorStore, EditorStoreError, isValentineSceneDraft } from './EditorStore.js';
 import { AccountError } from '../accounts/AccountStore.js';
 import {
   evaluateEditorPermission,
+  VALENTINE_SCENE_TARGET,
   getTargetsQuerySchema,
   updateDraftRequestSchema,
   validateDraftRequestSchema,
@@ -76,6 +77,28 @@ export function createEditorRouter(options: EditorHttpConfig): Router {
     return res.json(result);
   }));
 
+  router.get('/targets/:id/permissions', route(async (req, res) => {
+    if (req.params.id !== VALENTINE_SCENE_TARGET) {
+      throw new EditorStoreError('not_found', 404, 'Unbekanntes Szenenziel.');
+    }
+    const session = await options.requireSession(req);
+    const { canRead, canEdit, canRelease } = await store.getSceneAccess(session.account_id);
+    return res.json({ canRead, canEdit, canRelease });
+  }));
+
+  router.use('/drafts/:id', (req, res, next) => {
+    if (!isValentineSceneDraft(req.params.id)) return next();
+    void (async () => {
+      const session = await options.requireSession(req);
+      const access = await store.getSceneAccess(session.account_id);
+      const ownerAction = req.method === 'POST' && /^\/(approve|publish|revert)\/?$/i.test(req.path);
+      const allowed = ownerAction ? access.canRelease : req.method === 'GET' || req.method === 'HEAD' ? access.canRead : access.canEdit;
+      if (!allowed) throw new EditorStoreError('forbidden', 403, 'Für diese Aktion fehlt die Szenenberechtigung.');
+      res.locals.sceneAccess = access;
+      next();
+    })().catch(next);
+  });
+
   // --- GET /api/editor/targets/:id/published ---
   router.get('/targets/:id/published', route(async (req: Request, res: Response) => {
     try {
@@ -104,6 +127,10 @@ export function createEditorRouter(options: EditorHttpConfig): Router {
       });
     }
 
+    if (res.locals.sceneAccess) {
+      const { displayName, role } = res.locals.sceneAccess;
+      return res.json(await store.saveDraft(req.params.id, { id: session.account_id, name: displayName, role }, parsed.data));
+    }
     const perms = await store.getPermissions(session.account_id);
 
     // Determine targetId from existing draft or draft ID pattern
@@ -224,6 +251,10 @@ export function createEditorRouter(options: EditorHttpConfig): Router {
       });
     }
 
+    if (res.locals.sceneAccess) {
+      const { displayName, role } = res.locals.sceneAccess;
+      return res.json(await store.branchDraft(req.params.id, { id: session.account_id, name: displayName, role }, parsed.data));
+    }
     const perms = await store.getPermissions(session.account_id);
     let targetId = 'valentine:hotel:upper';
     try {
@@ -276,6 +307,9 @@ export function createEditorRouter(options: EditorHttpConfig): Router {
       });
     }
 
+    if (res.locals.sceneAccess) {
+      return res.json(await store.submitDraft(req.params.id, session.account_id, parsed.data.comment, req.get('x-rdo-revision')));
+    }
     const draft = await store.getDraft(req.params.id);
     const perms = await store.getPermissions(session.account_id);
     const canSubmit = evaluateEditorPermission({
@@ -304,6 +338,9 @@ export function createEditorRouter(options: EditorHttpConfig): Router {
       });
     }
 
+    if (res.locals.sceneAccess) {
+      return res.json(await store.approveDraft(req.params.id, session.account_id, parsed.data.comment, req.get('x-rdo-revision')));
+    }
     const draft = await store.getDraft(req.params.id);
     const perms = await store.getPermissions(session.account_id);
     const canApprove = evaluateEditorPermission({
@@ -332,6 +369,9 @@ export function createEditorRouter(options: EditorHttpConfig): Router {
       });
     }
 
+    if (res.locals.sceneAccess) {
+      return res.json(await store.publishDraft(req.params.id, session.account_id, parsed.data, req.get('x-rdo-revision')));
+    }
     const draft = await store.getDraft(req.params.id);
     const perms = await store.getPermissions(session.account_id);
     const canPublish = evaluateEditorPermission({
@@ -360,6 +400,9 @@ export function createEditorRouter(options: EditorHttpConfig): Router {
       });
     }
 
+    if (res.locals.sceneAccess) {
+      return res.json(await store.revertDraft(req.params.id, session.account_id, parsed.data, req.get('x-rdo-revision')));
+    }
     const draft = await store.getDraft(req.params.id);
     const perms = await store.getPermissions(session.account_id);
     const canRevert = evaluateEditorPermission({

@@ -76,12 +76,14 @@ export function startAppShell(root: HTMLElement): ()=>void {
   let activitiesFromManual = false;
   let selectedStart: ValentineStartPointId = DEFAULT_VALENTINE_START_POINT.id;
   let stopModelSelectors:(()=>void)|undefined;
+  let stopSceneInspector:(()=>void)|undefined;
   let stopAssetManager:(()=>void)|undefined;
   let stopLogicConsole:(()=>void)|undefined;
   let stopLiveOpsDashboard:(()=>void)|undefined;
   let stopAdsManager:(()=>void)|undefined;
   let activeAssetId: string | null = null;
   let activeNodeId: string | null = null;
+  let pendingAdminScreen: Screen | undefined;
   const app=document.createElement('div');app.className='app-concept';
   app.innerHTML=`<link rel="stylesheet" href="/runtime/valentine/frontier-ui/fonts.css"><div class="app-atmosphere" aria-hidden="true"></div><div class="app-world" aria-label="Valentine Solo-Vorschau"></div>
     <div class="app-concept-tag">VALENTINE <span>· ${import.meta.env.DEV ? 'ENTWICKLUNG' : 'LOKALE ERKUNDUNG'}</span></div>
@@ -93,6 +95,12 @@ export function startAppShell(root: HTMLElement): ()=>void {
   const menuButton=app.querySelector<HTMLButtonElement>('.app-system-toggle');
   if(!world || !overlay || !menuButton) {app.remove();throw new Error('App surfaces unavailable');}
   const accounts=new AccountController(()=>{if(!disposed)render();});
+  const canAccessAdmin = (): boolean => {
+    const profile = accounts.profile;
+    return accounts.state === 'authenticated' && Boolean(profile && (
+      profile.isOwner || profile.role === 'admin' || profile.role === 'gamemaster'
+    ));
+  };
   const editorAccess=EditorAccessController.getShared();
   const controller: AppSessionController=new AppSessionController(()=>bootstrapGame(world,{
     pixelRatioCap:settings.pixelRatioCap,runtimeOptions:{startPointId:selectedStart,newGame:true,onAccountChanged:()=>{void accounts.load();void editorAccess.load();},isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion},
@@ -138,9 +146,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
       <div class="app-start-actions">${button('spawn-back','Zurück')}${button('launch-solo','Singleplayer starten',true)}</div>`;
   };
   const ledgerFrame=(content:string):string=>{
-    const currentUser = UserSessionStore.getUser();
-    const userRole = (currentUser?.role ?? accounts.profile?.role ?? '').toUpperCase();
-    const isAdmin = userRole === 'ADMIN';
+    const isAdmin = canAccessAdmin();
     return `<div class="app-ledger"><header class="app-ledger-header"><img class="app-portrait" src="/runtime/valentine/frontier-ui/outlaw-portrait.png" alt="" width="512" height="512"><div><div class="app-eyebrow">The Valentine Chronicles</div><h1 class="app-wordmark">RDO <em>RPG</em></h1></div><div class="app-ledger-connection">${accountHeader(accounts)}</div></header><div class="app-ledger-body"><nav class="app-ledger-nav" aria-label="Hauptmenü"><div class="app-eyebrow">Hauptmenü</div>${button('modes','Spielen <span>→</span>',screen==='directory'||screen==='modes')}${button('character','Charakter <span>→</span>',screen==='character')}${editorAccess.canAccessEditor?button('world-editor','Welteditor <span>→</span>',screen==='world-editor'):''}${button('activities','Minigames <span>→</span>')}${button('settings','Einstellungen <span>→</span>')}${button('manual','Anleitung <span>→</span>')}${button('status','Projektstand <span>→</span>')}${isAdmin?button('admin','Administration <span>→</span>',screen.startsWith('admin')):''}</nav><section class="app-ledger-main" aria-label="${accountScreens.includes(screen)?'Spielerprofil und Anmeldung':screen.startsWith('admin')?'Administrations-Zentrale':'Spielmodus wählen'}">${content}</section></div></div>`;
   };
   const authModal=(): string=>{
@@ -188,6 +194,20 @@ export function startAppShell(root: HTMLElement): ()=>void {
   };
   function render(): void {
     if(disposed || !overlay || !world || !menuButton) return;
+    if (pendingAdminScreen && canAccessAdmin()) {
+      screen = pendingAdminScreen;
+      pendingAdminScreen = undefined;
+    }
+    if (screen.startsWith('admin') && !canAccessAdmin()) screen = 'directory';
+    const isOwner = Boolean(accounts.profile?.isOwner);
+    if ((screen === 'admin-liveops' || screen === 'admin-ads') && !isOwner) screen = 'admin';
+    const currentScene = screen === 'admin' && stopSceneInspector
+      ? overlay.querySelector<HTMLElement>('#admin-scene-mount')
+      : null;
+    if (!currentScene) {
+      stopSceneInspector?.();
+      stopSceneInspector = undefined;
+    }
     stopModelSelectors?.();stopModelSelectors=undefined;
     const generation=++renderGeneration;
     app.dataset.screen=screen;app.dataset.sessionState=controller.state;
@@ -227,6 +247,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
         default: content=`${title('','Ansicht nicht verfügbar','Kehre zum Menü zurück.')} ${back()}`;
       }
       overlay.innerHTML=`<div class="app-page">${!['directory','modes',...accountScreens].includes(screen)&&!screen.startsWith('admin')?'<div class="app-small-brand">RDO RPG <span>◆</span> Valentine</div>':''}${content}<footer><span>VALENTINE · NEW HANOVER</span><span>Lokale Erkundung · Welt im Aufbau</span></footer></div>${authModal()}`;
+      if (currentScene) overlay.querySelector('#admin-scene-mount')?.replaceWith(currentScene);
       const recoveryStatus=overlay.querySelector<HTMLElement>('[data-recovery-status]');
       if(recoveryStatus) recoveryStatus.textContent=controller.recovering?'Straßenpunkt und freier Weg werden geprüft …':controller.recoveryResult?.message ?? 'Wenn du festhängst, kannst du zu einem geprüften Straßenpunkt zurückkehren.';
       const errorDetail=overlay.querySelector<HTMLElement>('[data-error-detail]');
@@ -236,6 +257,18 @@ export function startAppShell(root: HTMLElement): ()=>void {
       if(disposed||generation!==renderGeneration||!overlay.isConnected)return;
       stopModelSelectors=module.mountModelSelectors(overlay,accounts.profile?.id??'guest',()=>settings.reducedMotion||Boolean(motionPreference?.matches));
     }).catch(()=>{/* Missing WebGL/module leaves unavailable tiles without breaking account forms. */});
+    if (screen === 'admin' && !currentScene) {
+      void import('./AdminSceneInspector').then(module => {
+        if (disposed || generation !== renderGeneration || !canAccessAdmin()) return;
+        const mount = overlay.querySelector<HTMLElement>('#admin-scene-mount');
+        if (mount) stopSceneInspector = module.mountAdminSceneInspector(mount, { isOwner, pixelRatioCap: settings.pixelRatioCap });
+      }).catch(error => {
+        if (disposed || generation !== renderGeneration) return;
+        const mount = overlay.querySelector<HTMLElement>('#admin-scene-mount');
+        if (mount) mount.textContent = 'Der Szeneninspektor konnte nicht geladen werden.';
+        console.error('Could not mount AdminSceneInspector.', error);
+      });
+    }
     if(screen==='admin-assets') {
       stopAssetManager?.();
       stopAssetManager = undefined;
@@ -341,19 +374,13 @@ export function startAppShell(root: HTMLElement): ()=>void {
     });
   }
   const open=(next: Screen): void=> {
-    if (next.startsWith('admin')) {
-      const u = UserSessionStore.getUser();
-      const role = (u?.role ?? accounts.profile?.role ?? '').toUpperCase();
-      if (role !== 'ADMIN') {
-        screen = 'directory';
-        render();
-        return;
-      }
+    if (next.startsWith('admin') && !canAccessAdmin()) {
+      screen = 'directory';
+      render();
+      return;
     }
     if (next === 'admin-liveops' || next === 'admin-ads') {
-      const u = UserSessionStore.getUser();
-      const isOwner = Boolean(u?.isOwner ?? accounts.profile?.isOwner);
-      if (!isOwner) {
+      if (!accounts.profile?.isOwner) {
         screen = 'admin';
         render();
         return;
@@ -409,9 +436,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     }
     else if(['settings','manual','status'].includes(action??'')) {returnFocusAction=action??'';open(action!);}
     else if(action==='admin') {
-      const u=UserSessionStore.getUser();
-      const role=(u?.role??accounts.profile?.role??'').toUpperCase();
-      if(role!=='ADMIN')return;
+      if(!canAccessAdmin())return;
       returnFocusAction=action;open('admin');
     }
     else if(action==='admin-tool-worldeditor') {returnFocusAction=action;open('admin-worldeditor');}
@@ -627,11 +652,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     }
     if(queryScreen) {
       if(queryScreen.startsWith('admin')) {
-        const u=UserSessionStore.getUser();
-        const role=(u?.role??accounts.profile?.role??'').toUpperCase();
-        if(role==='ADMIN' || import.meta.env.DEV) {
-          screen=queryScreen;
-        }
+        pendingAdminScreen=queryScreen;
       } else {
         screen=queryScreen;
       }
@@ -642,7 +663,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
   applySettings();render();void accounts.load();void editorAccess.load();
   return ()=> {
     if(disposed) return;
-    disposed=true;stopModelSelectors?.();stopAssetManager?.();stopLogicConsole?.();stopLiveOpsDashboard?.();stopAdsManager?.();accounts.dispose();editorAccess.dispose();verification=null;cleanup.forEach(stop=>stop());controller.leave();app.remove();
+    disposed=true;stopModelSelectors?.();stopSceneInspector?.();stopAssetManager?.();stopLogicConsole?.();stopLiveOpsDashboard?.();stopAdsManager?.();accounts.dispose();editorAccess.dispose();verification=null;cleanup.forEach(stop=>stop());controller.leave();app.remove();
     if(window.__rdoAppConcept===api) delete window.__rdoAppConcept;
   };
 }

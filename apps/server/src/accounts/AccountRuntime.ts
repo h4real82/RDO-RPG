@@ -1,5 +1,5 @@
-import { mkdirSync, existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { isAbsolute, resolve } from 'node:path';
 import { Pool } from 'pg';
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
@@ -106,14 +106,9 @@ export function accountRuntime(options?: { devMode?: boolean; dataDir?: string }
           db = wrapPglite(pglite);
         } else {
           let dataDir = options?.dataDir ?? process.env.PGLITE_DATA_DIR;
-          if (!dataDir) {
-            const repoData = resolve(__dirname, '../../../../data');
-            if (!existsSync(resolve(process.cwd(), 'data')) && existsSync(repoData)) {
-              dataDir = resolve(repoData, 'runtime/pgdata');
-            } else {
-              dataDir = './data/runtime/pgdata';
-            }
-          }
+          const repoRoot = resolve(__dirname, '../../../..');
+          if (!dataDir) dataDir = resolve(repoRoot, 'data/runtime/pglite');
+          else if (!isAbsolute(dataDir)) dataDir = resolve(repoRoot, dataDir);
           mkdirSync(dataDir, { recursive: true });
           const pglite = new PGlite(dataDir, { extensions: { pgcrypto } });
           db = wrapPglite(pglite);

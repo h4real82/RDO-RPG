@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { Database } from '../accounts/AccountStore.js';
+import type { Database, Db } from '../accounts/AccountStore.js';
+import { validateTownSceneAssets } from './SceneAssetValidation.js';
 import {
   type EditorRole,
   type EditorAction,
@@ -42,6 +43,9 @@ import {
   evaluateEditorPermission,
   draftRevisionSchema,
   VALENTINE_TARGETS,
+  VALENTINE_SCENE_DRAFT,
+  VALENTINE_SCENE_TARGET,
+  VALENTINE_BOUNDARY,
 } from '@rdo-rpg/world-contracts';
 
 export class EditorStoreError extends Error {
@@ -67,8 +71,88 @@ const ROLE_RANK: Record<EditorRole, number> = {
   guest: 10,
 };
 
+export function isValentineSceneDraft(draftId: string): boolean {
+  return draftId === VALENTINE_SCENE_DRAFT || draftId.startsWith(`${VALENTINE_SCENE_DRAFT}:`);
+}
+
+interface SceneAccess {
+  canRead: boolean;
+  canEdit: boolean;
+  canRelease: boolean;
+  displayName: string;
+  role: string;
+}
+
+const sceneFrame = (() => {
+  const xs = VALENTINE_BOUNDARY.polygon.map(([x]) => x);
+  const zs = VALENTINE_BOUNDARY.polygon.map(([, z]) => z);
+  return {
+    origin: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+    bounds: {
+      min: { x: Math.min(...xs), y: 0, z: Math.min(...zs) },
+      max: { x: Math.max(...xs), y: 0, z: Math.max(...zs) },
+    },
+  };
+})();
+
+interface DraftAuthor {
+  id: string;
+  name: string;
+  role: string;
+}
+
 export class EditorStore {
-  constructor(public readonly db: Database) {}
+  constructor(private readonly database: Database, public readonly db: Db = database) {}
+
+  public async getSceneAccess(accountId: string): Promise<SceneAccess> {
+    const result = await this.db.query(
+      `SELECT display_name, role, is_owner, is_banned, EXISTS (
+        SELECT 1 FROM public.editor_assignments
+        WHERE account_id = $1 AND target_id = $2 AND role IN ('modeler', 'decorator')
+      ) AS is_assigned FROM public.player_profiles WHERE account_id = $1`,
+      [accountId, VALENTINE_SCENE_TARGET]
+    );
+    const profile = result.rows[0];
+    const canRelease = Boolean(profile?.is_owner && !profile.is_banned);
+    const canEdit = canRelease || Boolean(profile?.is_assigned && !profile.is_banned &&
+      (profile.role === 'admin' || profile.role === 'gamemaster'));
+    return {
+      canRead: canEdit,
+      canEdit,
+      canRelease,
+      displayName: profile?.display_name ?? 'Outlaw',
+      role: canRelease ? 'owner' : profile?.role ?? 'user',
+    };
+  }
+
+  private inTransaction<T>(run: (store: EditorStore) => Promise<T>): Promise<T> {
+    return this.database.transaction(db => run(new EditorStore(this.database, db)));
+  }
+
+  private async requireSceneAccess(accountId: string, release = false): Promise<SceneAccess> {
+    const access = await this.getSceneAccess(accountId);
+    if (release ? !access.canRelease : !access.canEdit) {
+      throw new EditorStoreError('forbidden', 403, 'Für diese Aktion fehlt die Szenenberechtigung.');
+    }
+    return access;
+  }
+
+  private async lockDraft(draftId: string): Promise<void> {
+    await this.db.query('SELECT id FROM public.editor_drafts WHERE id = $1 FOR UPDATE', [draftId]);
+  }
+
+  private async lockPublication(targetId: string): Promise<{ active_revision_id: string | null; previous_revision_id: string | null }> {
+    await this.db.query(
+      'INSERT INTO public.editor_target_publications (target_id) VALUES ($1) ON CONFLICT (target_id) DO NOTHING',
+      [targetId]
+    );
+    const result = await this.db.query(
+      'SELECT active_revision_id, previous_revision_id FROM public.editor_target_publications WHERE target_id = $1 FOR UPDATE',
+      [targetId]
+    );
+    return result.rows[0];
+  }
 
   public async getPermissions(accountId: string): Promise<EditorPermissionsResponse> {
     const profileRes = await this.db.query(
@@ -174,13 +258,30 @@ export class EditorStore {
     };
   }
 
-  public async saveDraft(
+  public async saveDraft(draftId: string, author: DraftAuthor, req: UpdateDraftRequest): Promise<UpdateDraftResponse> {
+    return this.inTransaction(store => store.saveDraftRevision(draftId, author, req));
+  }
+
+  private async saveDraftRevision(
     draftId: string,
-    author: { id: string; name: string; role: EditorRole },
+    author: DraftAuthor,
     req: UpdateDraftRequest
   ): Promise<UpdateDraftResponse> {
+    const scene = isValentineSceneDraft(draftId);
+    if (req.changes.scene && !scene) {
+      throw new EditorStoreError('invalid_scope', 400, 'Szenenänderungen gehören zum Valentine-Szenenziel.');
+    }
+    if (scene) {
+      const access = await this.requireSceneAccess(author.id);
+      author = { id: author.id, name: access.displayName, role: access.role };
+      await this.db.query(
+        `INSERT INTO public.editor_drafts (id, target_id, status, created_by)
+         VALUES ($1, $2, 'draft', $3) ON CONFLICT (id) DO NOTHING`,
+        [draftId, VALENTINE_SCENE_TARGET, author.id]
+      );
+    }
     const existingDraft = await this.db.query(
-      'SELECT * FROM public.editor_drafts WHERE id = $1',
+      'SELECT * FROM public.editor_drafts WHERE id = $1 FOR UPDATE',
       [draftId]
     );
 
@@ -188,6 +289,20 @@ export class EditorStore {
     if (existingDraft.rows.length > 0) {
       targetId = existingDraft.rows[0].target_id;
       const currentRevisionId = existingDraft.rows[0].current_revision_id;
+      if (scene && targetId !== VALENTINE_SCENE_TARGET) {
+        throw new EditorStoreError('invalid_scope', 409, 'Die Entwurfs-ID ist bereits einem anderen Ziel zugeordnet.');
+      }
+      if (scene && !currentRevisionId) {
+        const publication = await this.lockPublication(targetId);
+        const expected = publication.active_revision_id ?? 'initial';
+        if (req.baseRevision !== expected) {
+          throw new EditorStoreError('revision_conflict', 409, 'Der Szenenstand wurde zwischenzeitlich veröffentlicht.',
+            {
+              currentRevisionId: expected, clientBaseRevision: req.baseRevision,
+              serverRevision: await this.sceneRevision(publication.active_revision_id),
+            });
+        }
+      }
 
       // OCC Guard: Strikte Verhinderung stiller Überschreibungen!
       if (currentRevisionId && req.baseRevision !== currentRevisionId) {
@@ -224,12 +339,9 @@ export class EditorStore {
     const revisionId = randomUUID();
     const nowIso = new Date().toISOString();
 
-    const validationResult = {
-      valid: true,
-      errors: [],
-      warnings: [],
-      checkedAt: nowIso,
-    };
+    const validationResult = scene
+      ? await this.validateSceneRevision(req.changes, nowIso)
+      : { valid: true, errors: [], warnings: [], checkedAt: nowIso };
 
     await this.db.query(
       `INSERT INTO public.editor_draft_revisions (
@@ -281,12 +393,14 @@ export class EditorStore {
   }
 
   public async validateDraft(draftId: string, req: ValidateDraftRequest): Promise<ValidateDraftResponse> {
-    let changes: any;
-    if (req.draftOverride?.changes) {
-      changes = req.draftOverride.changes;
-    } else {
-      const draftRes = await this.getDraft(draftId).catch(() => null);
-      changes = draftRes?.draft.changes ?? { placements: { added: [], updated: [], removed: [] } };
+    const draftRes = req.draftOverride?.changes ? undefined : await this.getDraft(draftId).catch(error => {
+      if (error instanceof EditorStoreError && error.status === 404) return undefined;
+      throw error;
+    });
+    const changes = req.draftOverride?.changes ?? draftRes?.draft.changes ?? { placements: { added: [], updated: [], removed: [] } };
+    if (isValentineSceneDraft(draftId)) {
+      const { valid, errors, warnings } = await this.validateSceneRevision(changes);
+      return { valid, errors, warnings };
     }
 
     const errors: ValidationDiagnostic[] = [];
@@ -297,7 +411,7 @@ export class EditorStore {
       ...(changes.placements?.updated ?? []),
     ];
 
-    const uniqueModels = new Set(placements.map((p: any) => p.modelId)).size;
+    const uniqueModels = new Set(placements.map(placement => placement.catalogId)).size;
     const wallSegmentsCount = changes.geometry?.walls?.length ?? 0;
     const interactionCount = changes.interactions?.added?.length ?? 0;
 
@@ -323,17 +437,31 @@ export class EditorStore {
     };
   }
 
-  public async submitDraft(draftId: string, authorId: string, comment?: string): Promise<SubmitDraftResponse> {
+  public async submitDraft(draftId: string, authorId: string, comment?: string, expectedRevisionId?: string): Promise<SubmitDraftResponse> {
+    return this.inTransaction(store => store.submitDraftLocked(draftId, authorId, comment, expectedRevisionId));
+  }
+
+  private async submitDraftLocked(draftId: string, authorId: string, comment?: string, expectedRevisionId?: string): Promise<SubmitDraftResponse> {
+    await this.lockDraft(draftId);
     const draftRes = await this.getDraft(draftId);
     const revisionId = draftRes.draft.id;
     const targetId = draftRes.draft.targetId;
     const nowIso = new Date().toISOString();
+    let validationResult = draftRes.draft.validationResult;
+    if (targetId === VALENTINE_SCENE_TARGET) {
+      await this.requireSceneAccess(authorId);
+      this.checkSceneRevision(draftRes.draft, expectedRevisionId);
+      if (draftRes.draft.status !== 'draft') {
+        throw new EditorStoreError('invalid_status', 409, 'Nur ein offener Entwurf kann eingereicht werden.');
+      }
+      validationResult = await this.requireValidScene(draftRes.draft);
+    }
 
     await this.db.query(
       `UPDATE public.editor_draft_revisions
-       SET status = 'submitted', submitted_at = now()
+       SET status = 'submitted', submitted_at = now(), validation_result = $2
        WHERE id = $1`,
-      [revisionId]
+      [revisionId, JSON.stringify(validationResult)]
     );
 
     await this.db.query(
@@ -343,17 +471,18 @@ export class EditorStore {
       [draftId]
     );
 
-    const perms = await this.getPermissions(authorId);
+    const role = await this.getAuditRole(targetId, authorId);
     await this.db.query(
       `INSERT INTO public.editor_draft_audit_log (
          draft_id, revision_id, target_id, event, user_id, user_role, comment, created_at
        ) VALUES ($1, $2, $3, 'submitted', $4, $5, $6, now())`,
-      [draftId, revisionId, targetId, authorId, perms.highestRole, comment ?? null]
+      [draftId, revisionId, targetId, authorId, role, comment ?? null]
     );
 
     const updated: DraftRevision = {
       ...draftRes.draft,
       status: 'submitted',
+      validationResult,
       submittedAt: nowIso,
     };
 
@@ -364,7 +493,18 @@ export class EditorStore {
     };
   }
 
-  public async approveDraft(draftId: string, approverId: string, comment?: string): Promise<ApproveDraftResponse> {
+  public async approveDraft(draftId: string, approverId: string, comment?: string, expectedRevisionId?: string): Promise<ApproveDraftResponse> {
+    return this.inTransaction(store => store.approveDraftLocked(draftId, approverId, comment, expectedRevisionId));
+  }
+
+  private async approveDraftLocked(draftId: string, approverId: string, comment?: string, expectedRevisionId?: string): Promise<ApproveDraftResponse> {
+    await this.lockDraft(draftId);
+    if (isValentineSceneDraft(draftId)) {
+      await this.requireSceneAccess(approverId, true);
+      const { draft } = await this.getDraft(draftId);
+      this.checkSceneRevision(draft, expectedRevisionId);
+      await this.requireValidScene(draft);
+    }
     const updateRes = await this.db.query(
       `UPDATE public.editor_drafts
        SET status = 'approved', updated_at = now()
@@ -397,13 +537,13 @@ export class EditorStore {
 
     const draftRes = await this.getDraft(draftId);
     const targetId = draftRes.draft.targetId;
-    const perms = await this.getPermissions(approverId);
+    const role = await this.getAuditRole(targetId, approverId);
 
     await this.db.query(
       `INSERT INTO public.editor_draft_audit_log (
          draft_id, revision_id, target_id, event, user_id, user_role, comment, created_at
        ) VALUES ($1, $2, $3, 'approved', $4, $5, $6, now())`,
-      [draftId, revisionId, targetId, approverId, perms.highestRole, comment ?? null]
+      [draftId, revisionId, targetId, approverId, role, comment ?? null]
     );
 
     return {
@@ -416,11 +556,28 @@ export class EditorStore {
   public async publishDraft(
     draftId: string,
     publisherId: string,
-    req: PublishDraftRequest
+    req: PublishDraftRequest,
+    expectedRevisionId?: string
   ): Promise<PublishDraftResponse> {
-    const draftRes = await this.getDraft(draftId);
+    return this.inTransaction(store => store.publishDraftLocked(draftId, publisherId, req, expectedRevisionId));
+  }
 
-    if (draftRes.draft.status !== 'approved' && !req.force) {
+  private async publishDraftLocked(
+    draftId: string,
+    publisherId: string,
+    req: PublishDraftRequest,
+    expectedRevisionId?: string
+  ): Promise<PublishDraftResponse> {
+    await this.lockDraft(draftId);
+    const draftRes = await this.getDraft(draftId);
+    const targetId = draftRes.draft.targetId;
+    const scene = targetId === VALENTINE_SCENE_TARGET;
+    if (scene) {
+      await this.requireSceneAccess(publisherId, true);
+      this.checkSceneRevision(draftRes.draft, expectedRevisionId);
+    }
+
+    if (draftRes.draft.status !== 'approved' && (scene || !req.force)) {
       throw new EditorStoreError(
         'invalid_status',
         409,
@@ -430,8 +587,13 @@ export class EditorStore {
     }
 
     const revisionId = draftRes.draft.id;
-    const targetId = draftRes.draft.targetId;
-    const perms = await this.getPermissions(publisherId);
+    const role = await this.getAuditRole(targetId, publisherId);
+    if (scene) {
+      if (!req.comment?.trim()) throw new EditorStoreError('missing_reason', 400, 'Veröffentlichungsgrund fehlt.');
+      await this.requireValidScene(draftRes.draft);
+      const publication = await this.lockPublication(targetId);
+      await this.requireCurrentSceneBasis(draftRes.draft, publication.active_revision_id);
+    }
 
     await this.db.query(
       `UPDATE public.editor_draft_revisions
@@ -466,7 +628,7 @@ export class EditorStore {
       `INSERT INTO public.editor_draft_audit_log (
          draft_id, revision_id, target_id, event, user_id, user_role, comment, created_at
        ) VALUES ($1, $2, $3, 'published', $4, $5, $6, now())`,
-      [draftId, revisionId, targetId, publisherId, perms.highestRole, req.comment ?? null]
+      [draftId, revisionId, targetId, publisherId, role, req.comment ?? null]
     );
 
     const summary = VALENTINE_TARGETS.find(t => t.id === targetId) ?? VALENTINE_TARGETS[0];
@@ -475,7 +637,7 @@ export class EditorStore {
       buildingId: summary.buildingId,
       floorId: summary.floorId,
       scope: summary.scope,
-      coordinateFrame: {
+      coordinateFrame: scene ? sceneFrame : {
         origin: { x: 0, y: 0, z: 0 },
         yaw: 0,
         bounds: {
@@ -499,13 +661,47 @@ export class EditorStore {
   public async revertDraft(
     draftId: string,
     reverterId: string,
-    req: RevertDraftRequest
+    req: RevertDraftRequest,
+    expectedRevisionId?: string
   ): Promise<RevertDraftResponse> {
-    const draftRes = await this.getDraft(draftId);
-    const revisionId = draftRes.draft.id;
-    const targetId = draftRes.draft.targetId;
+    return this.inTransaction(store => store.revertDraftLocked(draftId, reverterId, req, expectedRevisionId));
+  }
+
+  private async revertDraftLocked(draftId: string, reverterId: string, req: RevertDraftRequest, expectedRevisionId?: string): Promise<RevertDraftResponse> {
+    await this.lockDraft(draftId);
+    const { draft } = await this.getDraft(draftId);
+    const targetId = draft.targetId;
+    const scene = targetId === VALENTINE_SCENE_TARGET;
+    let revision = draft;
+    let rollbackTo: string | null;
+    if (scene) {
+      await this.requireSceneAccess(reverterId, true);
+      if (!req.reason.trim()) throw new EditorStoreError('missing_reason', 400, 'Grund für Rücknahme fehlt.');
+      const pubRow = await this.lockPublication(targetId);
+      const active = await this.sceneRevision(pubRow.active_revision_id);
+      if (!active || active.draftId !== draftId) {
+        throw new EditorStoreError('invalid_status', 409, 'Dieser Entwurf enthält keine aktive Veröffentlichung.');
+      }
+      this.checkSceneRevision(active, expectedRevisionId);
+      revision = active;
+      rollbackTo = req.rollbackToRevision ?? pubRow.previous_revision_id;
+      if (rollbackTo) {
+        const previous = await this.sceneRevision(rollbackTo);
+        if (!previous || previous.status !== 'published' || previous.id === active.id) {
+          throw new EditorStoreError('invalid_rollback_revision', 409, 'Die Revision ist kein gültiges veröffentlichtes Szenenziel.');
+        }
+        await this.requireValidScene(previous);
+      }
+    } else {
+      const pubRes = await this.db.query(
+        'SELECT active_revision_id, previous_revision_id FROM public.editor_target_publications WHERE target_id = $1',
+        [targetId]
+      );
+      rollbackTo = req.rollbackToRevision ?? pubRes.rows[0]?.previous_revision_id ?? null;
+    }
+    const revisionId = revision.id;
     const nowIso = new Date().toISOString();
-    const perms = await this.getPermissions(reverterId);
+    const role = await this.getAuditRole(targetId, reverterId);
 
     await this.db.query(
       `UPDATE public.editor_draft_revisions
@@ -517,37 +713,30 @@ export class EditorStore {
     await this.db.query(
       `UPDATE public.editor_drafts
        SET status = 'reverted', updated_at = now()
-       WHERE id = $1`,
-      [draftId]
+       WHERE id = $1 AND current_revision_id = $2`,
+      [draftId, revisionId]
     );
 
-    // Rollback active revision in editor_target_publications
-    const pubRes = await this.db.query(
-      'SELECT active_revision_id, previous_revision_id FROM public.editor_target_publications WHERE target_id = $1',
-      [targetId]
+    await this.db.query(
+      `UPDATE public.editor_target_publications
+       SET active_revision_id = $1, previous_revision_id = null,
+           published_at = CASE WHEN $1::text IS NULL THEN null ELSE now() END,
+           published_by = CASE WHEN $1::text IS NULL THEN null ELSE $3::uuid END,
+           updated_at = now()
+       WHERE target_id = $2`,
+      [rollbackTo, targetId, reverterId]
     );
-    const pubRow = pubRes.rows[0];
-    const rollbackTo = req.rollbackToRevision ?? pubRow?.previous_revision_id ?? null;
-
-    if (pubRow) {
-      await this.db.query(
-        `UPDATE public.editor_target_publications
-         SET active_revision_id = $1, previous_revision_id = null, updated_at = now()
-         WHERE target_id = $2`,
-        [rollbackTo, targetId]
-      );
-    }
 
     // Insert into editor_draft_audit_log
     await this.db.query(
       `INSERT INTO public.editor_draft_audit_log (
          draft_id, revision_id, target_id, event, user_id, user_role, comment, created_at
        ) VALUES ($1, $2, $3, 'reverted', $4, $5, $6, now())`,
-      [draftId, revisionId, targetId, reverterId, perms.highestRole, req.reason]
+      [draftId, revisionId, targetId, reverterId, role, req.reason]
     );
 
     const updated: DraftRevision = {
-      ...draftRes.draft,
+      ...revision,
       status: 'reverted',
       revertedAt: nowIso,
       revertedBy: reverterId,
@@ -562,12 +751,16 @@ export class EditorStore {
   }
 
   public async getTargetPublished(targetId: string): Promise<GetTargetPublishedResponse> {
-    const pubRes = await this.db.query(
-      'SELECT * FROM public.editor_target_publications WHERE target_id = $1',
+    const result = await this.db.query(
+      `SELECT revision.*, publication.published_at AS activated_at, publication.published_by AS activated_by
+       FROM public.editor_target_publications AS publication
+       JOIN public.editor_draft_revisions AS revision
+         ON revision.id = publication.active_revision_id AND revision.target_id = publication.target_id
+       WHERE publication.target_id = $1 AND revision.status = 'published'`,
       [targetId]
     );
-
-    if (pubRes.rows.length === 0 || !pubRes.rows[0].active_revision_id) {
+    const row = result.rows[0];
+    if (!row) {
       return {
         targetId,
         published: false,
@@ -578,32 +771,79 @@ export class EditorStore {
       };
     }
 
-    const pub = pubRes.rows[0];
-    const revRes = await this.db.query(
-      'SELECT * FROM public.editor_draft_revisions WHERE id = $1',
-      [pub.active_revision_id]
-    );
-
-    if (revRes.rows.length === 0) {
-      return {
-        targetId,
-        published: false,
-        activeRevisionId: null,
-        publishedAt: null,
-        publishedBy: null,
-        revision: null,
-      };
-    }
-
-    const revision = this.mapRevision(revRes.rows[0]);
+    const revision = this.mapRevision(row);
     return {
       targetId,
       published: true,
-      activeRevisionId: pub.active_revision_id,
-      publishedAt: pub.published_at ? new Date(pub.published_at).toISOString() : null,
-      publishedBy: pub.published_by ?? null,
+      activeRevisionId: revision.id,
+      publishedAt: row.activated_at ? new Date(row.activated_at).toISOString() : null,
+      publishedBy: row.activated_by ?? null,
       revision,
     };
+  }
+
+  private async getAuditRole(targetId: string, actorId: string): Promise<string> {
+    if (targetId === VALENTINE_SCENE_TARGET) return (await this.getSceneAccess(actorId)).role;
+    return (await this.getPermissions(actorId)).highestRole;
+  }
+
+  private async sceneRevision(id: string | null): Promise<DraftRevision | null> {
+    if (!id) return null;
+    const result = await this.db.query('SELECT * FROM public.editor_draft_revisions WHERE id = $1 AND target_id = $2',
+      [id, VALENTINE_SCENE_TARGET]);
+    return result.rows[0] ? this.mapRevision(result.rows[0]) : null;
+  }
+
+  private async requireCurrentSceneBasis(revision: DraftRevision, activeRevisionId: string | null): Promise<void> {
+    if (!activeRevisionId) return;
+    const ancestors = await this.db.query(
+      `WITH RECURSIVE basis(id, base_revision) AS (
+         SELECT id, base_revision FROM public.editor_draft_revisions WHERE id = $1 AND target_id = $2
+         UNION
+         SELECT parent.id, parent.base_revision FROM public.editor_draft_revisions AS parent
+         JOIN basis ON parent.id = basis.base_revision WHERE parent.target_id = $2
+       ) SELECT id FROM basis WHERE id = $3`,
+      [revision.id, VALENTINE_SCENE_TARGET, activeRevisionId]
+    );
+    if (!ancestors.rows.length) {
+      throw new EditorStoreError('revision_conflict', 409, 'Veröffentlichung basiert auf einem früheren Szenenstand.', {
+        currentRevisionId: activeRevisionId,
+        clientBaseRevision: revision.baseRevision,
+        serverRevision: await this.sceneRevision(activeRevisionId),
+      });
+    }
+  }
+
+  private async validateSceneRevision(changes: DraftRevision['changes'], checkedAt = new Date().toISOString()): Promise<DraftRevision['validationResult']> {
+    const errors: ValidationDiagnostic[] = [];
+    const scene = draftRevisionSchema.shape.changes.shape.scene.safeParse(changes.scene);
+    if (!scene.success) {
+      errors.push(...scene.error.issues.map(issue => ({
+        code: 'invalid_scene', severity: 'error' as const, message: issue.message, path: ['scene', ...issue.path].join('.'),
+      })));
+    } else if (scene.data) {
+      errors.push(...await validateTownSceneAssets(scene.data));
+    }
+    if (changes.geometry || changes.rooms || changes.materialAssignments ||
+        [changes.placements, changes.interactions, changes.functions].some(group =>
+          Object.values(group ?? {}).some(entries => entries.length > 0))) {
+      errors.push({ code: 'invalid_scope', severity: 'error', message: 'Raumänderungen benötigen das jeweilige Editorziel.' });
+    }
+    return { valid: errors.length === 0, errors, warnings: [], checkedAt };
+  }
+
+  private async requireValidScene(draft: DraftRevision): Promise<DraftRevision['validationResult']> {
+    const result = await this.validateSceneRevision(draft.changes);
+    if (!result.valid) throw new EditorStoreError('invalid_scene', 400, 'Die Szenenreferenzen sind ungültig.', result);
+    return result;
+  }
+
+  private checkSceneRevision(draft: DraftRevision, expectedRevisionId?: string): void {
+    if (expectedRevisionId !== undefined && draft.id !== expectedRevisionId) {
+      throw new EditorStoreError('revision_conflict', 409, 'Die Szenenrevision wurde zwischenzeitlich geändert.', {
+        currentRevisionId: draft.id, clientBaseRevision: expectedRevisionId, serverRevision: draft,
+      });
+    }
   }
 
   public async getDraftAuditLog(draftId: string): Promise<GetDraftAuditLogResponse> {
@@ -864,16 +1104,32 @@ export class EditorStore {
     );
   }
 
-  public async branchDraft(
+  public async branchDraft(originalDraftId: string, user: DraftAuthor, req: BranchDraftRequest): Promise<BranchDraftResponse> {
+    return this.inTransaction(store => store.branchDraftLocked(originalDraftId, user, req));
+  }
+
+  private async branchDraftLocked(
     originalDraftId: string,
-    user: { id: string; name: string; role: EditorRole },
+    user: DraftAuthor,
     req: BranchDraftRequest
   ): Promise<BranchDraftResponse> {
+    await this.lockDraft(originalDraftId);
     const origRes = await this.db.query('SELECT * FROM public.editor_drafts WHERE id = $1', [originalDraftId]);
     if (origRes.rows.length === 0) {
       throw new EditorStoreError('not_found', 404, `Entwurf '${originalDraftId}' nicht gefunden.`);
     }
     const targetId = origRes.rows[0].target_id;
+    const scene = targetId === VALENTINE_SCENE_TARGET;
+    if (scene !== isValentineSceneDraft(req.newDraftId) || (!scene && req.changes.scene)) {
+      throw new EditorStoreError('invalid_scope', 400, 'Der Entwurfszweig passt nicht zum Ziel.');
+    }
+    if (scene) {
+      const access = await this.requireSceneAccess(user.id);
+      user = { id: user.id, name: access.displayName, role: access.role };
+      if (!await this.sceneRevision(req.baseRevision)) {
+        throw new EditorStoreError('invalid_base_revision', 400, 'Szenenzweig benötigt eine bekannte Szenenrevision.');
+      }
+    }
 
     const checkExists = await this.db.query('SELECT id FROM public.editor_drafts WHERE id = $1', [req.newDraftId]);
     if (checkExists.rows.length > 0) {
@@ -888,7 +1144,8 @@ export class EditorStore {
 
     const revisionId = randomUUID();
     const nowIso = new Date().toISOString();
-    const validationResult = { valid: true, errors: [], warnings: [], checkedAt: nowIso };
+    const validationResult = scene ? await this.validateSceneRevision(req.changes, nowIso)
+      : { valid: true, errors: [], warnings: [], checkedAt: nowIso };
 
     await this.db.query(
       `INSERT INTO public.editor_draft_revisions (

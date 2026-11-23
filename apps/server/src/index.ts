@@ -108,7 +108,8 @@ server.listen(config.port, () => {
   console.log(`[Colyseus] Room 'world_room' registered and ready.`);
 
   if (accounts.store) {
-    seedInitialOwner(accounts.store.db)
+    accounts.ready
+      .then(() => seedInitialOwner(accounts.store!.db))
       .then((res) => {
         if (res.seeded) {
           console.log(`[RDO-RPG Server] Initial owner account seeded: ${INITIAL_OWNER_CONFIG.email} (${res.accountId})`);

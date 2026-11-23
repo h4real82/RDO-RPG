@@ -5,6 +5,7 @@ import { functionDefinitionSchema } from './functions.js';
 import { interactionDefinitionSchema } from './interactions.js';
 import { floorClassificationSchema, roomDefinitionSchema } from './rooms.js';
 import { materialAssignmentSchema } from './materials.js';
+import { townSceneChangesSchema } from './town-scene.js';
 
 export const draftStatusSchema = z.enum([
   'draft',
@@ -17,6 +18,7 @@ export const draftStatusSchema = z.enum([
 export type DraftStatus = z.infer<typeof draftStatusSchema>;
 
 export const draftChangeSetSchema = z.object({
+  scene: townSceneChangesSchema.optional(),
   placements: z.object({
     added: z.array(objectPlacementSchema).default([]),
     updated: z.array(objectPlacementSchema).default([]),

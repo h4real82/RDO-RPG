@@ -10,8 +10,22 @@ import {
   DEFAULT_TOWN_SIMULATION_STATE,
   findCyclePath,
 } from '@rdo-rpg/shared';
+import {
+  ADMIN_LOGIC_DRAFT_VERSION,
+  decodeAdminLogicDraft,
+  isSavedLogicNodeList,
+  readCorruptDrafts,
+} from './AdminLogicDraftValidation';
 
 export const ADMIN_LOGIC_STORAGE_KEY = 'rdo-admin-logic-draft-v1';
+const BACKUP_KEY = ADMIN_LOGIC_STORAGE_KEY + ':last-valid';
+const LEGACY_KEY = ADMIN_LOGIC_STORAGE_KEY + ':legacy';
+const QUARANTINE_KEY = ADMIN_LOGIC_STORAGE_KEY + ':quarantine';
+
+export interface AdminLogicRecovery {
+  raw: string;
+  canRestore: boolean;
+}
 
 export interface AdminLogicDraftPayload {
   version: number;
@@ -41,6 +55,8 @@ export class AdminLogicStore {
   private snapshots: LogicSnapshot[] = [];
   private townSimulation: TownSimulationState;
   private dirty = false;
+  private persistedDraft = false;
+  private recovery: AdminLogicRecovery | null = null;
   private listeners: AdminLogicStoreListener[] = [];
   private apiBaseUrl: string;
 
@@ -49,7 +65,7 @@ export class AdminLogicStore {
     nodes: GameLogicNode[];
     objects: GameObjectLogicDef[];
     npcSpawns: NpcSpawnConfig[];
-    townSimulation: TownSimulationState;
+    snapshots: LogicSnapshot[];
   }> = [];
   private historyIndex = -1;
 
@@ -93,10 +109,8 @@ export class AdminLogicStore {
   }
 
   public setTownSimulation(sim: TownSimulationState): void {
-    this.townSimulation = JSON.parse(JSON.stringify(sim));
-    this.dirty = true;
-    this.saveDraft();
-    this.notify();
+    this.townSimulation = structuredClone(sim);
+    if (this.dirty || !this.saveDraft()) this.notify();
   }
   public getNodes(): GameLogicNode[] {
     return this.nodes;
@@ -134,22 +148,25 @@ export class AdminLogicStore {
     return this.dirty;
   }
 
-  public getDraftData(): Partial<AdminLogicDraftPayload> {
+  public getDraftData(): AdminLogicDraftPayload {
+    return this.draftPayload();
+  }
+
+  public hasLocalDraft(): boolean {
+    return this.persistedDraft;
+  }
+
+  public getRecovery(): Readonly<AdminLogicRecovery> | null {
+    return this.recovery;
+  }
+
+  public getRecoveryArchive(): string[] {
+    const pending = this.recovery ? [this.recovery.raw] : [];
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        const raw = window.localStorage.getItem(ADMIN_LOGIC_STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      }
+      return [...new Set([...pending, ...readCorruptDrafts(window.localStorage, QUARANTINE_KEY)])];
     } catch {
-      // ignore
+      return pending;
     }
-    return {
-      nodes: this.nodes,
-      objects: this.objects,
-      npcSpawns: this.npcSpawns,
-      snapshots: this.snapshots,
-      townSimulation: this.townSimulation
-    };
   }
 
   // --- Subscriptions ---
@@ -170,76 +187,168 @@ export class AdminLogicStore {
     }
   }
 
-  // --- LocalStorage Draft Management ---
-  public loadDraft(): boolean {
-    try {
-      if (typeof window === 'undefined' || !window.localStorage) return false;
-      const raw = window.localStorage.getItem(ADMIN_LOGIC_STORAGE_KEY);
-      if (!raw) return false;
+  private draftPayload(data?: Partial<AdminLogicDraftPayload>): AdminLogicDraftPayload {
+    return {
+      version: ADMIN_LOGIC_DRAFT_VERSION,
+      timestamp: new Date().toISOString(),
+      nodes: data?.nodes ?? this.nodes,
+      objects: data?.objects ?? this.objects,
+      npcSpawns: data?.npcSpawns ?? this.npcSpawns,
+      snapshots: data?.snapshots ?? this.snapshots,
+      townSimulation: data?.townSimulation ?? this.townSimulation,
+    };
+  }
 
-      const payload = JSON.parse(raw) as AdminLogicDraftPayload;
-      if (payload && Array.isArray(payload.nodes) && Array.isArray(payload.objects) && Array.isArray(payload.npcSpawns)) {
-        this.nodes = payload.nodes;
-        this.objects = payload.objects;
-        this.npcSpawns = payload.npcSpawns;
-        if (Array.isArray(payload.snapshots) && payload.snapshots.length > 0) {
-          this.snapshots = payload.snapshots;
-        }
-        if (payload.townSimulation) {
-          this.townSimulation = JSON.parse(JSON.stringify(payload.townSimulation));
-        }
-        this.dirty = false;
-        this.notify();
-        return true;
+  private installDraft(payload: AdminLogicDraftPayload): void {
+    this.nodes = payload.nodes;
+    this.objects = payload.objects;
+    this.npcSpawns = payload.npcSpawns;
+    if (payload.snapshots) this.snapshots = payload.snapshots;
+    if (payload.townSimulation) this.townSimulation = payload.townSimulation;
+    this.persistedDraft = true;
+    this.recovery = null;
+    this.dirty = false;
+  }
+
+  private flagRecovery(storage: Storage, raw: string): void {
+    const backup = storage.getItem(BACKUP_KEY);
+    this.recovery = { raw, canRestore: backup !== null && decodeAdminLogicDraft(backup) !== null };
+  }
+
+  private quarantine(storage: Storage, ...rawDrafts: string[]): void {
+    const archive = readCorruptDrafts(storage, QUARANTINE_KEY);
+    if (rawDrafts.every(raw => archive.includes(raw))) return;
+    storage.setItem(QUARANTINE_KEY, JSON.stringify([...new Set([...archive, ...rawDrafts])]));
+  }
+
+  public loadDraft(): boolean {
+    if (typeof window === 'undefined') return false;
+    try {
+      const storage = window.localStorage;
+      const raw = storage.getItem(ADMIN_LOGIC_STORAGE_KEY);
+      if (raw === null) {
+        this.recovery = null;
+        this.persistedDraft = false;
+        return false;
       }
-    } catch (err) {
-      console.warn('[AdminLogicStore] Failed to read draft from localStorage:', err);
+      const payload = decodeAdminLogicDraft(raw);
+      if (!payload) {
+        this.flagRecovery(storage, raw);
+        return false;
+      }
+      this.installDraft(payload);
+      if (payload.version === 1) {
+        // The pre-simulation draft and the first town draft were both version 1.
+        if (storage.getItem(LEGACY_KEY) === null) storage.setItem(LEGACY_KEY, raw);
+        this.backUpDraft(storage, raw);
+        storage.setItem(ADMIN_LOGIC_STORAGE_KEY, JSON.stringify({ ...payload, version: ADMIN_LOGIC_DRAFT_VERSION }));
+      }
+      this.notify();
+      return true;
+    } catch (error) {
+      console.warn('[AdminLogicStore] Failed to load or migrate draft:', error);
+      return this.persistedDraft;
     }
-    return false;
   }
 
   public saveDraft(data?: Partial<AdminLogicDraftPayload>): boolean {
+    if (typeof window === 'undefined' || this.recovery) return false;
     try {
-      if (typeof window === 'undefined' || !window.localStorage) return false;
-      if (data) {
-        if (data.nodes) this.nodes = data.nodes;
-        if (data.objects) this.objects = data.objects;
-        if (data.npcSpawns) this.npcSpawns = data.npcSpawns;
-        if (data.snapshots) this.snapshots = data.snapshots;
-        if (data.townSimulation) this.townSimulation = data.townSimulation;
+      const storage = window.localStorage;
+      const current = storage.getItem(ADMIN_LOGIC_STORAGE_KEY);
+      if (current !== null && !decodeAdminLogicDraft(current)) {
+        this.flagRecovery(storage, current);
+        this.notify();
+        return false;
       }
-      const payload: AdminLogicDraftPayload = {
-        version: 1,
-        timestamp: new Date().toISOString(),
-        nodes: this.nodes,
-        objects: this.objects,
-        npcSpawns: this.npcSpawns,
-        snapshots: this.snapshots,
-        townSimulation: this.townSimulation,
-      };
-      window.localStorage.setItem(ADMIN_LOGIC_STORAGE_KEY, JSON.stringify(payload));
-      this.dirty = false;
+      const raw = JSON.stringify(this.draftPayload(data));
+      const payload = decodeAdminLogicDraft(raw);
+      if (!payload) return false;
+      if (current !== null) this.backUpDraft(storage, current);
+      storage.setItem(ADMIN_LOGIC_STORAGE_KEY, raw);
+      this.installDraft(payload);
       this.notify();
       return true;
-    } catch (err) {
-      console.error('[AdminLogicStore] Failed to save draft to localStorage:', err);
+    } catch (error) {
+      console.error('[AdminLogicStore] Failed to save draft:', error);
       return false;
     }
   }
 
-  public clearDraft(): void {
+  public recoverDraft(action: 'restore' | 'restart'): boolean {
+    const pending = this.recovery;
+    if (typeof window === 'undefined' || !pending) return false;
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.removeItem(ADMIN_LOGIC_STORAGE_KEY);
+      const storage = window.localStorage;
+      if (storage.getItem(ADMIN_LOGIC_STORAGE_KEY) !== pending.raw) {
+        this.loadDraft();
+        return false;
       }
-    } catch (err) {
-      console.warn('[AdminLogicStore] Failed to clear draft from localStorage:', err);
+      const rawBackup = storage.getItem(BACKUP_KEY);
+      const backup = rawBackup === null ? null : decodeAdminLogicDraft(rawBackup);
+      if (action === 'restore' && !backup) return false;
+      const fresh = this.draftPayload({
+        nodes: DEFAULT_GAME_LOGIC_NODES,
+        objects: DEFAULT_GAME_OBJECTS,
+        npcSpawns: DEFAULT_NPC_SPAWNS,
+        snapshots: [],
+        townSimulation: DEFAULT_TOWN_SIMULATION_STATE,
+      });
+      const raw = JSON.stringify({ ...(action === 'restore' ? backup : fresh), version: ADMIN_LOGIC_DRAFT_VERSION });
+      const payload = decodeAdminLogicDraft(raw);
+      if (!payload) return false;
+
+      this.quarantine(storage, pending.raw, ...(rawBackup !== null && !backup ? [rawBackup] : []));
+      storage.setItem(ADMIN_LOGIC_STORAGE_KEY, raw);
+      this.installDraft(payload);
+      this.history = [];
+      this.historyIndex = -1;
+      this.pushHistory();
+      this.notify();
+      return true;
+    } catch (error) {
+      console.warn('[AdminLogicStore] Failed to recover draft:', error);
+      return false;
+    }
+  }
+
+  private backUpDraft(storage: Storage, raw: string): void {
+    const backup = storage.getItem(BACKUP_KEY);
+    if (backup !== null && !decodeAdminLogicDraft(backup)) this.quarantine(storage, backup);
+    storage.setItem(BACKUP_KEY, raw);
+  }
+
+  public clearDraft(): boolean {
+    if (typeof window === 'undefined' || this.recovery) return false;
+    try {
+      const storage = window.localStorage;
+      const raw = storage.getItem(ADMIN_LOGIC_STORAGE_KEY);
+      if (raw !== null && !decodeAdminLogicDraft(raw)) {
+        this.flagRecovery(storage, raw);
+        this.notify();
+        return false;
+      }
+      if (raw !== null) this.backUpDraft(storage, raw);
+      storage.removeItem(ADMIN_LOGIC_STORAGE_KEY);
+      this.persistedDraft = false;
+    } catch (error) {
+      console.warn('[AdminLogicStore] Failed to clear draft:', error);
+      return false;
     }
     this.dirty = false;
     this.notify();
+    return true;
   }
 
   // --- State Mutators ---
+  public stageDraft(data: Partial<Pick<AdminLogicDraftPayload, 'nodes' | 'objects' | 'npcSpawns' | 'snapshots'>>): void {
+    if (data.nodes) this.nodes = structuredClone(data.nodes);
+    if (data.objects) this.objects = structuredClone(data.objects);
+    if (data.npcSpawns) this.npcSpawns = structuredClone(data.npcSpawns);
+    if (data.snapshots) this.snapshots = structuredClone(data.snapshots);
+    this.markDirty();
+  }
+
   public markDirty(): void {
     this.dirty = true;
     this.pushHistory();
@@ -287,13 +396,14 @@ export class AdminLogicStore {
     this.markDirty();
   }
 
-  public resetToDefaults(): void {
+  public resetToDefaults(): boolean {
+    if (!this.clearDraft()) return false;
     this.nodes = JSON.parse(JSON.stringify(DEFAULT_GAME_LOGIC_NODES));
     this.objects = JSON.parse(JSON.stringify(DEFAULT_GAME_OBJECTS));
     this.npcSpawns = JSON.parse(JSON.stringify(DEFAULT_NPC_SPAWNS));
     this.townSimulation = JSON.parse(JSON.stringify(DEFAULT_TOWN_SIMULATION_STATE));
-    this.clearDraft();
     this.markDirty();
+    return true;
   }
 
   // --- Cycle Detection & Validation ---
@@ -323,9 +433,9 @@ export class AdminLogicStore {
   public restoreSnapshot(versionTag: string): boolean {
     const target = this.snapshots.find(s => s.versionTag === versionTag);
     if (!target) return false;
-    const data = target.snapshotData as any;
-    if (Array.isArray(data?.nodes)) {
-      this.nodes = JSON.parse(JSON.stringify(data.nodes));
+    const data = target.snapshotData as { nodes?: unknown } | null;
+    if (isSavedLogicNodeList(data?.nodes)) {
+      this.nodes = structuredClone(data.nodes);
       this.markDirty();
       return true;
     }
@@ -341,7 +451,7 @@ export class AdminLogicStore {
       nodes: JSON.parse(JSON.stringify(this.nodes)),
       objects: JSON.parse(JSON.stringify(this.objects)),
       npcSpawns: JSON.parse(JSON.stringify(this.npcSpawns)),
-      townSimulation: JSON.parse(JSON.stringify(this.townSimulation))
+      snapshots: structuredClone(this.snapshots)
     });
     // Cap history length at 25
     if (this.history.length > 25) {
@@ -365,9 +475,7 @@ export class AdminLogicStore {
     this.nodes = JSON.parse(JSON.stringify(state.nodes));
     this.objects = JSON.parse(JSON.stringify(state.objects));
     this.npcSpawns = JSON.parse(JSON.stringify(state.npcSpawns));
-    if (state.townSimulation) {
-      this.townSimulation = JSON.parse(JSON.stringify(state.townSimulation));
-    }
+    this.snapshots = structuredClone(state.snapshots);
     this.dirty = true;
     this.notify();
     return true;
@@ -380,9 +488,7 @@ export class AdminLogicStore {
     this.nodes = JSON.parse(JSON.stringify(state.nodes));
     this.objects = JSON.parse(JSON.stringify(state.objects));
     this.npcSpawns = JSON.parse(JSON.stringify(state.npcSpawns));
-    if (state.townSimulation) {
-      this.townSimulation = JSON.parse(JSON.stringify(state.townSimulation));
-    }
+    this.snapshots = structuredClone(state.snapshots);
     this.dirty = true;
     this.notify();
     return true;

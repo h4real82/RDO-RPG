@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { coordinateFrameSchema } from './coordinates.js';
+import { VALENTINE_SCENE_TARGET } from './town-scene.js';
 
 export const targetScopeSchema = z.discriminatedUnion('type', [
   z.object({
@@ -67,6 +68,13 @@ export const worldTargetSummarySchema = z.object({
 export type WorldTargetSummary = z.infer<typeof worldTargetSummarySchema>;
 
 export const VALENTINE_TARGETS: WorldTargetSummary[] = [
+  {
+    id: VALENTINE_SCENE_TARGET,
+    buildingId: 'valentine',
+    scope: { type: 'exteriorArea', exteriorAreaId: 'valentine' },
+    activeRevision: 'rev-valentine-scene-base',
+    metadata: { name: 'Valentine · Stadt-Szene', tags: ['outdoor', 'simulation'] },
+  },
   {
     id: 'valentine:hotel:upper',
     buildingId: 'hotel',

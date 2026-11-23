@@ -64,6 +64,256 @@
         "changes": {
           "type": "object",
           "properties": {
+            "scene": {
+              "type": "object",
+              "properties": {
+                "presets": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "color": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$"
+                      },
+                      "roughness": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "metalness": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "albedo": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string",
+                            "maxLength": 400,
+                            "pattern": "^\\/runtime\\/(?:NPC|vehicles|interiors|player-models)\\/(?:[A-Za-z0-9_ -]+\\/)*[A-Za-z0-9_ .()-]+$"
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "sha256"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "color",
+                      "roughness",
+                      "metalness"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "propertyNames": {
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+                  }
+                },
+                "models": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "materialPresetId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "asset": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string",
+                            "maxLength": 400,
+                            "pattern": "^\\/runtime\\/(?:NPC|vehicles|interiors|player-models)\\/(?:[A-Za-z0-9_ -]+\\/)*[A-Za-z0-9_ .()-]+$"
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "sha256"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "clips": {
+                        "type": "object",
+                        "properties": {
+                          "idle": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "walk": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "work": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "idle"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "repeatAfterSeconds": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "walkMetersPerSecond": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "wagon": {
+                  "type": "object",
+                  "properties": {
+                    "components": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "horse",
+                              "driver"
+                            ]
+                          },
+                          "asset": {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": "string",
+                                "maxLength": 400,
+                                "pattern": "^\\/runtime\\/(?:NPC|vehicles|interiors|player-models)\\/(?:[A-Za-z0-9_ -]+\\/)*[A-Za-z0-9_ .()-]+$"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              }
+                            },
+                            "required": [
+                              "url",
+                              "sha256"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "anchor": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "offset": {
+                            "type": "object",
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "z": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "x",
+                              "y",
+                              "z"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "yaw": {
+                            "type": "number"
+                          },
+                          "clips": {
+                            "type": "object",
+                            "properties": {
+                              "idle": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "walk": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "work": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "idle"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "role",
+                          "asset",
+                          "anchor",
+                          "offset",
+                          "yaw",
+                          "clips"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 2
+                    },
+                    "wheels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "node": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "radius": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "axis": {
+                            "type": "string",
+                            "enum": [
+                              "x",
+                              "y",
+                              "z"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "node",
+                          "radius",
+                          "axis"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 2
+                    }
+                  },
+                  "required": [
+                    "components",
+                    "wheels"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
             "placements": {
               "type": "object",
               "properties": {
