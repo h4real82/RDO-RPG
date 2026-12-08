@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ground",
   "label": "Wartehalle & Fahrkartenschalter",
-  "status": "built-pilot",
+  "status": "built-authored",
   "layout": {
     "x": -177.84532831333587,
     "z": -632.4185626614704,

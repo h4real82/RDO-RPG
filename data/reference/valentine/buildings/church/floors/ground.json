@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ground",
   "label": "Kirchenschiff & Altarraum",
-  "status": "built-pilot",
+  "status": "built-authored",
   "layout": {
     "x": -225.30784904894685,
     "z": -804.7749571123651,

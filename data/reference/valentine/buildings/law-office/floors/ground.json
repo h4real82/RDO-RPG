@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "ground",
-  "label": "Erdgeschoss (Spielraum-Pilot)",
-  "status": "built-pilot",
+  "label": "Erdgeschoss",
+  "status": "built-authored",
   "provenance": "authored-gameplay",
   "layout": {
     "x": -290.6944150431293,
