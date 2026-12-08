@@ -54,13 +54,30 @@ try {
         )
         : api.probeMove(world(x - width / 2 + 0.6, floorY, z), world(x - width / 2 - 0.6, floorY, z));
       const landing = world(doorX, rampLow, rampStart + frontDirection * 0.6);
-      return { start, door, inside, wall, landing, openPerimeter: layout.openPerimeter };
+      return { start, door, inside, wall, landing, yaw, frontDirection, openPerimeter: layout.openPerimeter };
     }, id);
     assert.equal(room.wall.allowed, false, `${id} ${room.openPerimeter ? 'solid fixture' : 'side wall'} blocks movement`);
     await page.waitForFunction(point => {
       const { player } = window.__rdoPreview.getState();
       return Math.hypot(player.x - point.x, player.z - point.z) < 0.3;
     }, room.start, { timeout: 10000 });
+    // The default camera looks along Z. Orbit to the outside of an edge-on doorway
+    // using the same input a player would use to expose the entrance.
+    if (Math.abs(Math.cos(room.yaw)) < 0.35) {
+      const doorNormalX = Math.sin(room.yaw) * room.frontDirection;
+      const orbitKey = doorNormalX > 0 ? 'e' : 'q';
+      await page.keyboard.down(orbitKey);
+      try {
+        await page.waitForFunction(({ start, doorNormalX }) => {
+          const { cameraPosition } = window.__rdoPreview.getState();
+          const dx = cameraPosition.x - start.x;
+          const dz = cameraPosition.z - start.z;
+          return dx * doorNormalX > Math.hypot(dx, dz) * 0.5;
+        }, { start: room.start, doorNormalX }, { timeout: 20000 });
+      } finally {
+        await page.keyboard.up(orbitKey);
+      }
+    }
     const projection = await page.evaluateHandle(() => ({ stableFrames: 0 }));
     const door = await (await page.waitForFunction(({ door, inside, projection }) => {
       const api = window.__rdoPreview;
@@ -76,7 +93,7 @@ try {
       return point && Math.hypot(point.x - inside.x, point.z - inside.z) < 0.05
         ? { x: screen.x, y: screen.y }
         : false;
-    }, { door: room.door, inside: room.inside, projection }, { timeout: 20000 })).jsonValue();
+    }, { door: room.door, inside: room.inside, projection }, { timeout: 60000 })).jsonValue();
     await projection.dispose();
     await page.mouse.click(door.x, door.y);
     try {
