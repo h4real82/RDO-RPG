@@ -102,10 +102,18 @@
           ]
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
         },
         "wallpaper": {
-          "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
         },
         "furnitureWood": {
           "url": "textures/dressing/val_sal2_woodplank03_ab.png",
@@ -167,5 +175,10 @@
       "docs/TEMP/User-Intake/Investigation/18-10-26/P3/RDR2_BXN7KuLD87.jpg"
     ],
     "note": "Own mangers, rails, bales and feed barrel using existing source wood/straw/barrel albedo. Photo-guided material and object vocabulary, not original MLO furniture or surveyed placement. Existing centres and room geometry retained; pen collision narrowed to visible solid rails."
+  },
+  "materialEvidence": {
+    "classification": "authored-gameplay",
+    "note": "Existing timber albedo reused on authored stall walls. Donor material, with no claim of original stall finishes.",
+    "source": "scripts/repair-loft-storage.mjs"
   }
 }

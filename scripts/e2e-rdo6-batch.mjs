@@ -5,7 +5,9 @@ import { chromium } from 'playwright';
 
 const screenshotDir = process.argv[2];
 const baseUrl = process.argv[3] ?? 'http://127.0.0.1:4178';
-if (!screenshotDir) throw new Error('Usage: node scripts/e2e-rdo6-batch.mjs <screenshot-directory> [client-url]');
+const requestedIds = process.argv.slice(4);
+const buildingIds = requestedIds.length ? requestedIds : ['bank', 'val-01-aucbarns-barn2'];
+if (!screenshotDir) throw new Error('Usage: node scripts/e2e-rdo6-batch.mjs <screenshot-directory> [client-url] [building-id ...]');
 
 await mkdir(screenshotDir, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -18,19 +20,21 @@ try {
   await page.locator('[data-game-ready=true]').waitFor({ timeout: 90000 });
 
   const exit = page.getByRole('button', { name: 'Gebäude verlassen' });
-  for (const id of ['bank', 'val-01-aucbarns-barn2']) {
+  for (const id of buildingIds) {
     console.log(`Checking ${id}`);
     const room = await page.evaluate(async id => {
       const api = window.__rdoPreview;
       const building = api.getBuildingLayouts().find(candidate => candidate.id === id);
-      const { layout } = building.floors.find(floor => floor.id === 'ground');
+      const ground = building?.floors.find(floor => floor.id === 'ground');
+      if (!ground) throw new Error(`${id} has no registered ground floor`);
+      const { layout } = ground;
       const { x, z, width, floorY, front, frontDirection, doorX, rampLow, rampStart, yaw = 0 } = layout;
       const world = (px, y, pz) => ({
         x: x + (px - x) * Math.cos(yaw) + (pz - z) * Math.sin(yaw),
         y,
         z: z - (px - x) * Math.sin(yaw) + (pz - z) * Math.cos(yaw),
       });
-      // The porch floor puts the click within direct reach of the doorway.
+      // Start on the porch or ramp within reach of the doorway.
       const start = world(doorX, floorY, front + frontDirection * 0.85);
       const door = world(doorX, floorY + 1, front);
       const inside = world(doorX, floorY, front - frontDirection * 0.85);
@@ -51,20 +55,39 @@ try {
       const { player } = window.__rdoPreview.getState();
       return Math.hypot(player.x - point.x, player.z - point.z) < 0.3;
     }, room.start, { timeout: 10000 });
-    const door = await (await page.waitForFunction(({ door, inside }) => {
+    const projection = await page.evaluateHandle(() => ({ stableFrames: 0 }));
+    const door = await (await page.waitForFunction(({ door, inside, projection }) => {
       const api = window.__rdoPreview;
       const screen = api.project(door);
+      // The approach camera can still be moving after the player reaches the porch.
+      const previous = projection.previous;
+      const stable = previous && Math.hypot(previous.x - screen.x, previous.y - screen.y) <= 0.5;
+      projection.previous = { x: screen.x, y: screen.y };
+      projection.stableFrames = stable ? projection.stableFrames + 1 : 0;
+      if (projection.stableFrames < 3) return false;
       if (document.elementFromPoint(screen.x, screen.y)?.tagName !== 'CANVAS') return false;
       const { point } = api.probeClick(screen.x, screen.y);
-      return point && Math.hypot(point.x - inside.x, point.z - inside.z) < 0.05 ? screen : false;
-    }, room, { timeout: 10000 })).jsonValue();
+      return point && Math.hypot(point.x - inside.x, point.z - inside.z) < 0.05
+        ? { x: screen.x, y: screen.y }
+        : false;
+    }, { door: room.door, inside: room.inside, projection }, { timeout: 20000 })).jsonValue();
+    await projection.dispose();
     await page.mouse.click(door.x, door.y);
-    await page.waitForFunction(({ id, inside }) => {
-      const { context, player, moveTarget } = window.__rdoPreview.getState();
-      return context.mode === 'indoor' && context.buildingId === id && context.floorId === 'ground'
-        && !moveTarget && Math.hypot(player.x - inside.x, player.z - inside.z) < 0.3
-        && Math.abs(player.y - inside.y) < 0.08;
-    }, { id, inside: room.inside }, { timeout: 20000 });
+    try {
+      await page.waitForFunction(({ id, inside }) => {
+        const { context, player, moveTarget } = window.__rdoPreview.getState();
+        return context.mode === 'indoor' && context.buildingId === id && context.floorId === 'ground'
+          && !moveTarget && Math.hypot(player.x - inside.x, player.z - inside.z) < 0.3
+          && Math.abs(player.y - inside.y) < 0.08;
+      }, { id, inside: room.inside }, { timeout: 20000 });
+    } catch (error) {
+      const observed = await page.evaluate(() => {
+        const api = window.__rdoPreview;
+        const { context, player, moveTarget } = api.getState();
+        return { context, player, moveTarget, collision: api.getCollisionHit() };
+      });
+      throw new Error(`${id} entrance had target ${JSON.stringify(room.inside)} and observed ${JSON.stringify(observed)}`, { cause: error });
+    }
 
     console.log(`${id}: reached the interior`);
     await exit.waitFor({ timeout: 10000 });
