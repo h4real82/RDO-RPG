@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ground",
   "label": "Begehbares Erdgeschoss",
-  "status": "built-pilot",
+  "status": "built-authored",
   "layout": {
     "x": -297.4836377286913,
     "z": -821.7294443144482,

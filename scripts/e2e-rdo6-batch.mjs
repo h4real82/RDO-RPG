@@ -61,6 +61,15 @@ try {
       const { player } = window.__rdoPreview.getState();
       return Math.hypot(player.x - point.x, player.z - point.z) < 0.3;
     }, room.start, { timeout: 10000 });
+    if (id === 'doctor-yard-map-shed') {
+      const doorway = async () => page.evaluate(({ start, inside }) => {
+        const api = window.__rdoPreview;
+        return api.probeMove({ ...start, y: api.getState().player.y }, inside);
+      }, room);
+      assert.equal((await doorway()).allowed, false, `${id} closed roller door blocks movement`);
+      await page.keyboard.press('f');
+      assert.equal((await doorway()).allowed, true, `${id} F opens the roller door`);
+    }
     // The default camera looks along Z. Orbit to the outside of an edge-on doorway
     // using the same input a player would use to expose the entrance.
     if (Math.abs(Math.cos(room.yaw)) < 0.35) {

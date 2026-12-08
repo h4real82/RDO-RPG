@@ -51,7 +51,7 @@
       "textured timber exterior",
       "registered map outline"
     ],
-    "coverage": "ground-floor-pilot",
+    "coverage": "built-authored",
     "floorDefinitions": [
       {
         "id": "ground",
