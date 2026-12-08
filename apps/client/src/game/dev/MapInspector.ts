@@ -70,7 +70,7 @@ export async function startMapInspector(root: HTMLElement): Promise<() => void> 
   ui.querySelector('nav')?.append(boundaryButton);
   const roomEditor = document.createElement('a');
   roomEditor.href = '/?view=room-editor';
-  roomEditor.textContent = 'Raumeditor';
+  roomEditor.textContent = 'World-Editor';
   ui.querySelector('nav')?.append(roomEditor);
   const status = ui.querySelector<HTMLOutputElement>('[data-status]')!;
   const coordinates = ui.querySelector<HTMLOutputElement>('[data-coordinates]')!;

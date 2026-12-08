@@ -166,10 +166,10 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
   editor.className = 'rdo-room-editor';
   editor.innerHTML =
     '<section class="rdo-room-stage" aria-label="Raumansicht"></section>' +
-    '<section class="rdo-room-tools" aria-label="Raumeditor">' +
+    '<section class="rdo-room-tools" aria-label="World-Editor">' +
     '<div class="rdo-editor-header">' +
     '<div class="rdo-title-row">' +
-    '<h1>Raumeditor</h1>' +
+    '<h1>World-Editor</h1>' +
     '<span class="rdo-dirty-badge clean">✓ Gespeichert</span>' +
     '</div>' +
     '<button type="button" class="rdo-exit-btn" data-exit-btn>Verlassen</button>' +
@@ -1118,7 +1118,7 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
           'X-RDO-Request': '1',
           Origin: window.location.origin,
         },
-        body: JSON.stringify({ comment: 'Eingereicht über Raumeditor' }),
+        body: JSON.stringify({ comment: 'Eingereicht über World-Editor' }),
       });
 
       if (subRes.ok) {
@@ -1158,7 +1158,7 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
           'X-RDO-Request': '1',
           Origin: window.location.origin,
         },
-        body: JSON.stringify({ comment: 'Genehmigt über Raumeditor' }),
+        body: JSON.stringify({ comment: 'Genehmigt über World-Editor' }),
       });
       if (res.ok) {
         report('Entwurf erfolgreich genehmigt! (Status: approved)');
@@ -1187,7 +1187,7 @@ export function startRoomEditor(root: HTMLElement, options?: { targetId?: string
           'X-RDO-Request': '1',
           Origin: window.location.origin,
         },
-        body: JSON.stringify({ comment: 'Veröffentlicht über Raumeditor' }),
+        body: JSON.stringify({ comment: 'Veröffentlicht über World-Editor' }),
       });
       if (res.ok) {
         PublishedVenueLoader.clearCache(targetId);
