@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ground",
   "label": "Werkstatt & Esse",
-  "status": "built-pilot",
+  "status": "built-authored",
   "layout": {
     "x": -370.0417123955457,
     "z": -802.8671146785076,
@@ -97,6 +97,9 @@
         },
         "wood": {
           "url": "textures/authored/livery-siding.png"
+        },
+        "stone": {
+          "url": "interiors/authored-reference/textures/val_ew_rbrick01_ab.png"
         },
         "wallpaper": {
           "url": "textures/authored/livery-siding.png"
