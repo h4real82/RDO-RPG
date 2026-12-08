@@ -23,7 +23,8 @@ try {
   const exit = page.getByRole('button', { name: 'Gebäude verlassen' });
   for (const id of buildingIds) {
     console.log(`Checking ${id}`);
-    const room = await page.evaluate(async id => {
+    const useWasd = id === 'val-07-resf-ext';
+    const room = await page.evaluate(async ({ id, useWasd }) => {
       const api = window.__rdoPreview;
       const building = api.getBuildingLayouts().find(candidate => candidate.id === id);
       const ground = building?.floors.find(floor => floor.id === 'ground');
@@ -36,7 +37,9 @@ try {
         z: z - (px - x) * Math.sin(yaw) + (pz - z) * Math.cos(yaw),
       });
       // Start on the porch or ramp within reach of the doorway.
-      const start = world(doorX, floorY, front + frontDirection * 0.85);
+      const start = useWasd
+        ? world(doorX, rampLow, rampStart + frontDirection * 0.6)
+        : world(doorX, floorY, front + frontDirection * 0.85);
       const door = world(doorX, floorY + 1, front);
       const inside = world(doorX, floorY, front - frontDirection * 0.85);
       api.teleport(start);
@@ -70,7 +73,7 @@ try {
           throw new Error(`${id} has no valid terrain landing`);
         }
       }
-    }, id);
+    }, { id, useWasd });
     assert.equal(room.wall.allowed, false, `${id} ${room.openPerimeter ? 'solid fixture' : 'side wall'} blocks movement`);
     await page.waitForFunction(point => {
       const { player } = window.__rdoPreview.getState();
@@ -85,41 +88,49 @@ try {
       await page.keyboard.press('f');
       assert.equal((await doorway()).allowed, true, `${id} F opens the roller door`);
     }
-    // The default camera looks along Z. Orbit to the outside of an edge-on doorway
-    // using the same input a player would use to expose the entrance.
-    if (Math.abs(Math.cos(room.yaw)) < 0.35) {
-      const doorNormalX = Math.sin(room.yaw) * room.frontDirection;
-      const orbitKey = doorNormalX > 0 ? 'e' : 'q';
-      await page.keyboard.down(orbitKey);
-      try {
-        await page.waitForFunction(({ start, doorNormalX }) => {
-          const { cameraPosition } = window.__rdoPreview.getState();
-          const dx = cameraPosition.x - start.x;
-          const dz = cameraPosition.z - start.z;
-          return dx * doorNormalX > Math.hypot(dx, dz) * 0.5;
-        }, { start: room.start, doorNormalX }, { timeout: 20000 });
-      } finally {
-        await page.keyboard.up(orbitKey);
-      }
+    if (useWasd) {
+      await walkKeys(page, { ...room.inside, lookAhead: 0.16 });
+    } else {
+      await clickEntrance();
     }
-    const projection = await page.evaluateHandle(() => ({ stableFrames: 0 }));
-    const door = await (await page.waitForFunction(({ door, inside, projection }) => {
-      const api = window.__rdoPreview;
-      const screen = api.project(door);
-      // The approach camera can still be moving after the player reaches the porch.
-      const previous = projection.previous;
-      const stable = previous && Math.hypot(previous.x - screen.x, previous.y - screen.y) <= 0.5;
-      projection.previous = { x: screen.x, y: screen.y };
-      projection.stableFrames = stable ? projection.stableFrames + 1 : 0;
-      if (projection.stableFrames < 3) return false;
-      if (document.elementFromPoint(screen.x, screen.y)?.tagName !== 'CANVAS') return false;
-      const { point } = api.probeClick(screen.x, screen.y);
-      return point && Math.hypot(point.x - inside.x, point.z - inside.z) < 0.05
-        ? { x: screen.x, y: screen.y }
-        : false;
-    }, { door: room.door, inside: room.inside, projection }, { timeout: 60000 })).jsonValue();
-    await projection.dispose();
-    await page.mouse.click(door.x, door.y);
+
+    async function clickEntrance() {
+      // The default camera looks along Z. Orbit to the outside of an edge-on doorway
+      // using the same input a player would use to expose the entrance.
+      if (Math.abs(Math.cos(room.yaw)) < 0.35) {
+        const doorNormalX = Math.sin(room.yaw) * room.frontDirection;
+        const orbitKey = doorNormalX > 0 ? 'e' : 'q';
+        await page.keyboard.down(orbitKey);
+        try {
+          await page.waitForFunction(({ start, doorNormalX }) => {
+            const { cameraPosition } = window.__rdoPreview.getState();
+            const dx = cameraPosition.x - start.x;
+            const dz = cameraPosition.z - start.z;
+            return dx * doorNormalX > Math.hypot(dx, dz) * 0.5;
+          }, { start: room.start, doorNormalX }, { timeout: 20000 });
+        } finally {
+          await page.keyboard.up(orbitKey);
+        }
+      }
+      const projection = await page.evaluateHandle(() => ({ stableFrames: 0 }));
+      const door = await (await page.waitForFunction(({ door, inside, projection }) => {
+        const api = window.__rdoPreview;
+        const screen = api.project(door);
+        // The approach camera can still be moving after the player reaches the porch.
+        const previous = projection.previous;
+        const stable = previous && Math.hypot(previous.x - screen.x, previous.y - screen.y) <= 0.5;
+        projection.previous = { x: screen.x, y: screen.y };
+        projection.stableFrames = stable ? projection.stableFrames + 1 : 0;
+        if (projection.stableFrames < 3) return false;
+        if (document.elementFromPoint(screen.x, screen.y)?.tagName !== 'CANVAS') return false;
+        const { point } = api.probeClick(screen.x, screen.y);
+        return point && Math.hypot(point.x - inside.x, point.z - inside.z) < 0.05
+          ? { x: screen.x, y: screen.y }
+          : false;
+      }, { door: room.door, inside: room.inside, projection }, { timeout: 60000 })).jsonValue();
+      await projection.dispose();
+      await page.mouse.click(door.x, door.y);
+    }
     try {
       await page.waitForFunction(({ id, inside }) => {
         const { context, player, moveTarget } = window.__rdoPreview.getState();
@@ -206,7 +217,7 @@ try {
         return context.buildingId === id && context.floorId === floorId && Math.abs(player.y - y) < 0.1;
       }, { id, floorId, y }, { timeout: 5000 });
     }
-    console.log(`${id}: click entrance, collision, floor and F exit passed (${visuals.texturedMeshes} textured meshes).`);
+    console.log(`${id}: ${useWasd ? 'WASD' : 'click'} entrance, collision, floor and F exit passed (${visuals.texturedMeshes} textured meshes).`);
   }
   assert.deepEqual(errors, []);
 } finally {
