@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "ground",
-  "label": "Erdgeschoss (Spielraum-Pilot)",
-  "status": "built-pilot",
+  "label": "Erdgeschoss",
+  "status": "built-authored",
   "provenance": "authored-gameplay",
   "layout": {
     "x": -260.24759207859694,
@@ -67,7 +67,7 @@
     "source": "browser TerrainGround.sampleGround without structural floors",
     "notes": "Ramp foot 0.035m under sampled terrain for a continuous approach. Texture selection, UV tiling and room outline authored; original access unknown."
   },
-  "acceptance": "Configured pilot awaiting dedicated real-input entrance/exit and visual checks. No original interior or upper-floor coverage claimed.",
+  "acceptance": "Authored single-room ground floor. Original interior and upper-floor layout remain unknown.",
   "accessDesign": {
     "classification": "authored-gameplay",
     "rules": "data/reference/valentine/level-design.json",
