@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ground",
   "label": "Verkaufsraum & Lager",
-  "status": "built-pilot",
+  "status": "built-authored",
   "layout": {
     "x": -323.0455,
     "z": -799.5194,

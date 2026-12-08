@@ -53,8 +53,22 @@ try {
           world(fixture.position.x, floorY, fixture.position.z),
         )
         : api.probeMove(world(x - width / 2 + 0.6, floorY, z), world(x - width / 2 - 0.6, floorY, z));
-      const landing = world(doorX, rampLow, rampStart + frontDirection * 0.6);
-      return { start, door, inside, wall, landing, yaw, frontDirection, openPerimeter: layout.openPerimeter };
+      const landings = layout.porch
+        ? layout.porch.stairs.filter(stair => !stair.role).map(({ from, to }) => {
+          const dx = from.x - to.x;
+          const dz = from.z - to.z;
+          const length = Math.hypot(dx, dz);
+          return world(from.x + dx / length * 0.6, from.y, from.z + dz / length * 0.6);
+        })
+        : [world(doorX, rampLow, rampStart + frontDirection * 0.6)];
+      assertLandings(landings);
+      return { start, door, inside, wall, landings, yaw, frontDirection, openPerimeter: layout.openPerimeter };
+
+      function assertLandings(points) {
+        if (!points.length || points.some(point => !Number.isFinite(point.x) || !Number.isFinite(point.z))) {
+          throw new Error(`${id} has no valid terrain landing`);
+        }
+      }
     }, id);
     assert.equal(room.wall.allowed, false, `${id} ${room.openPerimeter ? 'solid fixture' : 'side wall'} blocks movement`);
     await page.waitForFunction(point => {
@@ -132,11 +146,19 @@ try {
     await page.screenshot({ path: join(screenshotDir, `${id}-door-exit-hud.png`) });
 
     await page.keyboard.press('f');
-    await page.waitForFunction(point => {
-      const { context, player, moveTarget } = window.__rdoPreview.getState();
-      return context.mode !== 'indoor' && !moveTarget
-        && Math.hypot(player.x - point.x, player.z - point.z) < 0.4;
-    }, room.landing, { timeout: 20000 });
+    try {
+      await page.waitForFunction(landings => {
+        const { context, player, moveTarget } = window.__rdoPreview.getState();
+        return context.mode !== 'indoor' && !moveTarget
+          && landings.some(point => Math.hypot(player.x - point.x, player.z - point.z) < 0.4);
+      }, room.landings, { timeout: 20000 });
+    } catch (error) {
+      const observed = await page.evaluate(() => {
+        const { context, player, moveTarget } = window.__rdoPreview.getState();
+        return { context, player, moveTarget, collision: window.__rdoPreview.getCollisionHit() };
+      });
+      throw new Error(`${id} exit expected a landing at ${JSON.stringify(room.landings)} and observed ${JSON.stringify(observed)}`, { cause: error });
+    }
     console.log(`${id}: click entrance, collision, floor and F exit passed (${visuals.texturedMeshes} textured meshes).`);
   }
   assert.deepEqual(errors, []);
