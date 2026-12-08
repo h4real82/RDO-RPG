@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { walkKeys } from './lib/wasd-input-driver.mjs';
 
 const screenshotDir = process.argv[2];
 const baseUrl = process.argv[3] ?? 'http://127.0.0.1:4178';
@@ -158,6 +159,52 @@ try {
         return { context, player, moveTarget, collision: window.__rdoPreview.getCollisionHit() };
       });
       throw new Error(`${id} exit expected a landing at ${JSON.stringify(room.landings)} and observed ${JSON.stringify(observed)}`, { cause: error });
+    }
+    const stairs = await page.evaluate(id => {
+      const building = window.__rdoPreview.getBuildingLayouts().find(candidate => candidate.id === id);
+      const { layout } = building.floors.find(floor => floor.id === 'ground');
+      const yaw = layout.yaw ?? 0;
+      const toWorld = ({ x, y, z }) => ({
+        x: layout.x + (x - layout.x) * Math.cos(yaw) + (z - layout.z) * Math.sin(yaw),
+        y,
+        z: layout.z - (x - layout.x) * Math.sin(yaw) + (z - layout.z) * Math.cos(yaw),
+      });
+      return (layout.stairs ?? []).filter(stair => stair.toFloorId).map(stair => ({
+        from: toWorld(stair.from),
+        to: toWorld(stair.to),
+        floorId: stair.toFloorId,
+      }));
+    }, id);
+    for (const { from, to, floorId } of stairs) {
+      const length = Math.hypot(to.x - from.x, to.z - from.z);
+      const dx = (to.x - from.x) / length;
+      const dz = (to.z - from.z) / length;
+      const approach = { x: from.x - dx * 0.6, y: from.y, z: from.z - dz * 0.6 };
+      const landing = { x: to.x + dx * 0.35, y: to.y, z: to.z + dz * 0.35 };
+      // Isolate the stair from lobby furniture. Both floor transitions use WASD.
+      await page.evaluate(async approach => {
+        const api = window.__rdoPreview;
+        api.teleport(approach);
+        await api.waitForChunks();
+      }, approach);
+      await walkKeys(page, { ...landing, lookAhead: 0.16 });
+      await expectFloor(floorId, to.y);
+      const upperVisuals = await (await page.waitForFunction(roomId => {
+        const room = window.__rdoPreview.getInteriorVisuals().find(room => room.room === roomId);
+        return room?.texturedMeshes ? room : false;
+      }, `${id}/${floorId}`, { timeout: 20000 })).jsonValue();
+      assert.deepEqual(upperVisuals.missing, []);
+      await page.screenshot({ path: join(screenshotDir, `${id}-${floorId}.png`) });
+      await walkKeys(page, { ...approach, lookAhead: 0.16 });
+      await expectFloor('ground', from.y);
+      console.log(`${id}: WASD stairs to ${floorId} and back passed.`);
+    }
+
+    async function expectFloor(floorId, y) {
+      await page.waitForFunction(({ id, floorId, y }) => {
+        const { context, player } = window.__rdoPreview.getState();
+        return context.buildingId === id && context.floorId === floorId && Math.abs(player.y - y) < 0.1;
+      }, { id, floorId, y }, { timeout: 5000 });
     }
     console.log(`${id}: click entrance, collision, floor and F exit passed (${visuals.texturedMeshes} textured meshes).`);
   }

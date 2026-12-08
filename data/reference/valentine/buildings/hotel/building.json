@@ -32,7 +32,7 @@
       "Zimmerflur und einfache Zimmer"
     ],
     "detailBudget": "retain a few defining layout/features; no decorative clutter requirement",
-    "coverage": "built-pilot",
+    "coverage": "built-authored",
     "floorDefinitions": [
       {
         "id": "ground",

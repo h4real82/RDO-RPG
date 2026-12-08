@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "upper",
   "label": "1. Obergeschoss & Zimmer",
-  "status": "built-pilot",
+  "status": "built-authored",
   "layout": {
     "x": -322.7087,
     "z": -767.6314,
