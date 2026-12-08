@@ -46,10 +46,21 @@
           ]
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
         },
         "furnitureWood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
+        },
+        "wallpaper": {
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png"
         }
       }
     }
@@ -69,5 +80,10 @@
     "generator": "scripts/repair-grounded-access.mjs",
     "date": "2026-10-29",
     "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  },
+  "materialEvidence": {
+    "classification": "authored-gameplay",
+    "source": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+    "note": "Existing timber albedo reused on authored interior surfaces as donor material."
   }
 }

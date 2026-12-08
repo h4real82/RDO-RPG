@@ -40,10 +40,16 @@ try {
       const inside = world(doorX, floorY, front - frontDirection * 0.85);
       api.teleport(start);
       await api.waitForChunks();
-      const fixture = layout.openPerimeter && layout.fixtures.find(item => item.collision && !item.yaw);
+      // Open barns have no perimeter walls. Test an upright fixture that cannot
+      // be stepped over, accounting for its orientation within the room.
+      const fixture = layout.openPerimeter && layout.fixtures.find(item => item.collision && item.size.y >= 0.5);
+      if (layout.openPerimeter && !fixture) throw new Error(`${id} has no upright collision fixture`);
+      const fixtureHalfWidth = fixture
+        ? (fixture.size.x * Math.abs(Math.cos(fixture.yaw ?? 0)) + fixture.size.z * Math.abs(Math.sin(fixture.yaw ?? 0))) / 2
+        : 0;
       const wall = fixture
         ? api.probeMove(
-          world(fixture.position.x - fixture.size.x / 2 - 0.6, floorY, fixture.position.z),
+          world(fixture.position.x - fixtureHalfWidth - 0.6, floorY, fixture.position.z),
           world(fixture.position.x, floorY, fixture.position.z),
         )
         : api.probeMove(world(x - width / 2 + 0.6, floorY, z), world(x - width / 2 - 0.6, floorY, z));
