@@ -1,4 +1,4 @@
-import { FOOT_KEYS } from './input/FootControls';
+import { FOOT_KEYS, keyLabel } from './input/FootControls';
 import { HotelScene, findHotelWalk, hotelBedMarks, type HotelAction } from './venues/HotelScene';
 import type { Position } from './buildings/BuildingTypes';
 import{CowboyAvatar,COWBOY_ASSET}from'./player/CowboyAvatar';
@@ -984,6 +984,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     }
   };
   const interactions = new InteractionRuntime({
+    isExitPriority: () => spatial.current.mode === 'indoor' && activeHints().some(hint => hint.kind === 'exit'),
+    onExit: () => startInteriorExit(),
     getActivePoi: () => {
       const poi = nearbyPoi();
       const conversation = nearbyConversation();
@@ -999,6 +1001,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         if (conversation?.kind === poi.id) openPoi(undefined, conversation.kind);
       } else openPoi();
     },
+    onUnclaimedInteract: () => startInteriorExit(),
   });
   const dartsPrompt=document.createElement('button');
   dartsPrompt.type='button';dartsPrompt.className='rdo-activity-prompt';dartsPrompt.textContent='Darts spielen · F';
@@ -1102,11 +1105,21 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   npcPrompt.addEventListener('click', onNpcPrompt);
   const exitPrompt=document.createElement('button');exitPrompt.type='button';exitPrompt.className='rdo-activity-prompt';exitPrompt.textContent='↗ Draußen';exitPrompt.setAttribute('aria-label','Gebäude verlassen');
   exitPrompt.hidden=true;root.append(exitPrompt);
+  const startInteriorExit = (): void => {
+    const {mode, floor} = spatial.current;
+    if (inputCaptured() || hotel.active || mode !== 'indoor' || !floor || !activeHints().some(hint => hint.kind === 'exit')) return;
+    const route = planExitRoute(floor.layout, player.position, (x,z,y) => ground.heightAt(x,z,y), (from,to) => traversal.resolve(from,to));
+    if (!route) return;
+    movementMode.cancel();
+    pressed.clear();
+    gestures.cancel();
+    pathMode = 'walk';
+    movePath.start(route);
+  };
   const onExitPrompt=(event:MouseEvent)=>{try{
-    if(!event || event.defaultPrevented || !exitPrompt.isConnected || inputCaptured() || hotel.active || spatial.current.mode!=='indoor' || !spatial.current.floor)return;
-    const route=planExitRoute(spatial.current.floor.layout,player.position,(x,z,y)=>ground.heightAt(x,z,y),(from,to)=>traversal.resolve(from,to));
-    if(!route)return;
-    event.preventDefault();movementMode.cancel();pressed.clear();gestures.cancel();pathMode='walk';movePath.start(route);
+    if(!event || event.defaultPrevented || !exitPrompt.isConnected)return;
+    event.preventDefault();
+    startInteriorExit();
   }catch(error){console.error('Could not leave interior.',error);}};
   exitPrompt.addEventListener('click',onExitPrompt);
   const validateRoadTarget=(target:RoadTarget)=>validateRoadSurface(target.position,ground,collision,boundary);
@@ -1639,6 +1652,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       const exitHint=activeHints().find(h=>h.kind==='exit');
       exitPrompt.hidden=captured || hotel.active || !exitHint;
       if(!exitPrompt.hidden && exitHint){const p=new Vector3(exitHint.position.x,exitHint.position.y,exitHint.position.z).project(activeCamera);
+      const exitKeyAvailable = Boolean(exitHint) && !lobbySeating.active && !coffeeUse?.active;
+        exitPrompt.textContent = exitKeyAvailable ? `${exitHint.label} · ${keyLabel(FOOT_KEYS.interact)}` : exitHint.label;
         exitPrompt.hidden=Math.abs(p.x)>1||Math.abs(p.y)>1||Math.abs(p.z)>1;
         exitPrompt.style.left=`${(p.x+1)*root.clientWidth/2}px`;exitPrompt.style.top=`${(1-p.y)*root.clientHeight/2}px`;exitPrompt.style.opacity=String(exitHint.opacity);}
       // Restore the additive actor poses before applying the baked idle.

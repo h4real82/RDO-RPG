@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+
+const screenshotDir = process.argv[2];
+const baseUrl = process.argv[3] ?? 'http://127.0.0.1:4178';
+if (!screenshotDir) throw new Error('Usage: node scripts/e2e-rdo6-batch.mjs <screenshot-directory> [client-url]');
+
+await mkdir(screenshotDir, { recursive: true });
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/api/editor/targets/*/published', route => route.fulfill({ json: { published: false } }));
+  await page.goto(new URL('/map-preview.html', baseUrl).href);
+  await page.locator('[data-game-ready=true]').waitFor({ timeout: 90000 });
+
+  const exit = page.getByRole('button', { name: 'Gebäude verlassen' });
+  for (const id of ['bank', 'val-01-aucbarns-barn2']) {
+    console.log(`Checking ${id}`);
+    const room = await page.evaluate(async id => {
+      const api = window.__rdoPreview;
+      const building = api.getBuildingLayouts().find(candidate => candidate.id === id);
+      const { layout } = building.floors.find(floor => floor.id === 'ground');
+      const { x, z, width, floorY, front, frontDirection, doorX, rampLow, rampStart, yaw = 0 } = layout;
+      const world = (px, y, pz) => ({
+        x: x + (px - x) * Math.cos(yaw) + (pz - z) * Math.sin(yaw),
+        y,
+        z: z - (px - x) * Math.sin(yaw) + (pz - z) * Math.cos(yaw),
+      });
+      // The porch floor puts the click within direct reach of the doorway.
+      const start = world(doorX, floorY, front + frontDirection * 0.85);
+      const door = world(doorX, floorY + 1, front);
+      const inside = world(doorX, floorY, front - frontDirection * 0.85);
+      api.teleport(start);
+      await api.waitForChunks();
+      const fixture = layout.openPerimeter && layout.fixtures.find(item => item.collision && !item.yaw);
+      const wall = fixture
+        ? api.probeMove(
+          world(fixture.position.x - fixture.size.x / 2 - 0.6, floorY, fixture.position.z),
+          world(fixture.position.x, floorY, fixture.position.z),
+        )
+        : api.probeMove(world(x - width / 2 + 0.6, floorY, z), world(x - width / 2 - 0.6, floorY, z));
+      const landing = world(doorX, rampLow, rampStart + frontDirection * 0.6);
+      return { start, door, inside, wall, landing, openPerimeter: layout.openPerimeter };
+    }, id);
+    assert.equal(room.wall.allowed, false, `${id} ${room.openPerimeter ? 'solid fixture' : 'side wall'} blocks movement`);
+    await page.waitForFunction(point => {
+      const { player } = window.__rdoPreview.getState();
+      return Math.hypot(player.x - point.x, player.z - point.z) < 0.3;
+    }, room.start, { timeout: 10000 });
+    const door = await (await page.waitForFunction(({ door, inside }) => {
+      const api = window.__rdoPreview;
+      const screen = api.project(door);
+      if (document.elementFromPoint(screen.x, screen.y)?.tagName !== 'CANVAS') return false;
+      const { point } = api.probeClick(screen.x, screen.y);
+      return point && Math.hypot(point.x - inside.x, point.z - inside.z) < 0.05 ? screen : false;
+    }, room, { timeout: 10000 })).jsonValue();
+    await page.mouse.click(door.x, door.y);
+    await page.waitForFunction(({ id, inside }) => {
+      const { context, player, moveTarget } = window.__rdoPreview.getState();
+      return context.mode === 'indoor' && context.buildingId === id && context.floorId === 'ground'
+        && !moveTarget && Math.hypot(player.x - inside.x, player.z - inside.z) < 0.3
+        && Math.abs(player.y - inside.y) < 0.08;
+    }, { id, inside: room.inside }, { timeout: 20000 });
+
+    console.log(`${id}: reached the interior`);
+    await exit.waitFor({ timeout: 10000 });
+    assert.match(await exit.textContent(), /· F$/);
+    const visuals = await (await page.waitForFunction(id => {
+      const room = window.__rdoPreview.getInteriorVisuals().find(room => room.room === `${id}/ground`);
+      return room?.texturedMeshes ? room : false;
+    }, id, { timeout: 20000 })).jsonValue();
+    assert.deepEqual(visuals.missing, []);
+    await page.screenshot({ path: join(screenshotDir, `${id}-door-exit-hud.png`) });
+
+    await page.keyboard.press('f');
+    await page.waitForFunction(point => {
+      const { context, player, moveTarget } = window.__rdoPreview.getState();
+      return context.mode !== 'indoor' && !moveTarget
+        && Math.hypot(player.x - point.x, player.z - point.z) < 0.4;
+    }, room.landing, { timeout: 20000 });
+    console.log(`${id}: click entrance, collision, floor and F exit passed (${visuals.texturedMeshes} textured meshes).`);
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

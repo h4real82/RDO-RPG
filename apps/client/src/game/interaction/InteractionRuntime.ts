@@ -12,8 +12,12 @@ export interface InteractionMenu {
 
 export interface InteractionRuntimeOptions {
   getActivePoi(): ActivePoi | undefined;
+  /** True when F is currently bound to a reachable indoor exit. */
+  isExitPriority?: () => boolean;
+  onExit?: () => void;
   menu: InteractionMenu | undefined;
   onInteract?: (poi: ActivePoi) => void;
+  onUnclaimedInteract?: () => void;
 }
 
 export class InteractionRuntime {
@@ -34,8 +38,15 @@ export class InteractionRuntime {
       }
       if (event.key.toLowerCase() !== FOOT_KEYS.interact) return;
       event.preventDefault?.();
+      if (this.options.isExitPriority?.()) {
+        this.options.onExit?.();
+        return;
+      }
       const poi = this.options.getActivePoi();
-      if (!poi) return;
+      if (!poi) {
+        this.options.onUnclaimedInteract?.();
+        return;
+      }
       if (this.options.onInteract) { this.options.onInteract(poi); return; }
       this.options.menu?.open(`Interaktion für „${poi.id}“ ist noch nicht verfügbar.`);
     } catch (error) {
