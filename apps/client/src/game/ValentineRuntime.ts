@@ -37,10 +37,10 @@ import { findPlayerPairSpawn } from './sessions/PlayerPairSpawn';
 import type { PlayerPairConnection } from './sessions/PlayerPairConnection';
 import { interpolatePairPose } from './sessions/PairPoseInterpolation';
 import { applyPlayerClothingColor } from './player/PlayerClothingColor';
-import { MountPilot } from './player/MountPilot';
+import { mountApproachFraction, MountPilot, mountSeatBlend } from './player/MountPilot';
 import { mountAnimationProfiles } from '@rdo-rpg/shared';
 import { bindActivePlayerModels } from './player/ActivePlayerModels';
-import { MountPilotRig } from './player/MountPilotRig';
+import { createPlayerMountRig, type MountRig } from './player/MountPilotRig';
 import { horseIdleActions, IdleActionLoop, riderIdleActions } from './player/IdleActionLoop';
 import { SMOKING_PROPS_ASSET, SmokingProps } from './player/SmokingProps';
 import { MOUNTED_REINS_ASSET, MountedReins } from './player/MountedReins';
@@ -283,11 +283,13 @@ declare global {
         service?:ReturnType<InteriorActors['getServiceState']>}[];
       getLoadedTransforms(): { asset: string; determinant: number }[];
       getAvatarState():CowboyAvatar['state'];
-      getMountPilot(): { state: string; gait: string; speed: number; stamina: number; calling: boolean; phase: number; yaw: number; position: Position; saddle: Position; notice: string } | undefined;
+      getMountPilot(): { state: string; gait: string; speed: number; stamina: number; calling: boolean; phase: number; yaw: number; position: Position; saddle: Position; notice: string;
+        animation?: string; reins: { left: Position; right: Position } } | undefined;
+      probeMountMove(from: Position, to: Position, yaw: number): Position | undefined;
       getSessionPairs(): {
         localId?: string; revisionId?: string; chunk: string; ready: boolean;
         local: { player: Position; yaw: number; mount?: Position; state?: string };
-        peers: { id: string; player: Position; mount: Position; saddle?: Position; yaw: number; state: string; blend: number }[];
+        peers: { id: string; player: Position; mount: Position; saddle?: Position; yaw: number; state: string; blend: number; animation?: string }[];
       };
       getIdleActions(): { rider?: string; horse?: string; lastWaste?: MountWasteMarker; propsVisible: boolean };
       getMountWaste(): { count: number; hygiene: number; worker?: string; cleaning: boolean };
@@ -619,7 +621,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   let restored = false;
   let playerMount: Group | undefined;
   let mountPilot: MountPilot | undefined;
-  let mountRig: MountPilotRig | undefined;
+  let mountRig: MountRig | undefined;
+  let validateMountMove: ((from: Position, to: Position, yaw: number) => Position | undefined) | undefined;
   let mountHalfWidth = 0;
   let smokingProps: SmokingProps | undefined;
   let mountedReins: MountedReins | undefined;
@@ -640,8 +643,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     options.onMountWasteMarker?.(marker);
   }) : undefined;
   const saved = options.initialPlayerState;
-  const mountAsset = playable ? loader.loadAsync(mount.url).then(
-    ({ scene: model }) => model,
+  const mountAsset = playable ? loader.loadAsync(mount.url).catch(
     cause => new Error(`Das Reittier „${mount.label}“ konnte nicht geladen werden. Versuche es erneut.`, { cause }),
   ) : undefined;
   try {
@@ -674,11 +676,11 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     options.signal?.throwIfAborted();
     if (mountAsset) {
       if (!avatar.state.sourceLoaded) throw new Error(`Die Spielfigur „${character.label}“ konnte nicht geladen werden. Versuche es erneut.`);
-      const model = await mountAsset;
-      if (model instanceof Error) throw model;
-      playerMount = model;
+      const gltf = await mountAsset;
+      if (gltf instanceof Error) throw gltf;
+      playerMount = gltf.scene;
       options.signal?.throwIfAborted();
-      playerMount = groundAndScaleModel(model, 2.05);
+      playerMount = groundAndScaleModel(playerMount, 2.05);
       const size = new Box3().setFromObject(playerMount).getSize(new Vector3());
       if (![size.x, size.y, size.z].every(value => Number.isFinite(value) && value > 0)) {
         throw new Error(`Das Reittier „${mount.label}“ hat keine gültige Standfläche.`);
@@ -731,7 +733,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       avatar.root.userData.ownerId = playerMount.userData.ownerId;
       if (withMountPilot) {
         mountHalfWidth = footprint.halfWidth;
-        const validateMountMove = (from: Position, to: Position, yaw: number): Position | undefined => {
+        validateMountMove = (from, to, yaw) => {
           const candidate = { ...to };
           if (!world.isRegionReady(to.x, to.z) || spatial.restrictsRunning(to) || !traversal.resolve(from, candidate)) return undefined;
           const sx = Math.sin(yaw), cx = Math.cos(yaw);
@@ -754,6 +756,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
           }
           return candidate;
         };
+        mountRig = createPlayerMountRig(playerMount, mount.id, gltf.animations);
         mountPilot = new MountPilot(pair.mount, 0, footprint.halfWidth + .38, {
           prepareSide(from, to) {
             const side = { ...to };
@@ -765,8 +768,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
             return side;
           },
           move: validateMountMove,
-        });
-        mountRig = new MountPilotRig(playerMount, mountAnimationProfiles[mount.id]);
+        }, mountRig.strideAtSpeed);
       }
       scene.add(playerMount);
       root.dataset.playerMount = mount.id;
@@ -778,9 +780,10 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   }
   catch(error) {
     world.dispose();releaseAppearances();authoredRooms.forEach(room=>room.dispose());avatar.dispose();
+    mountRig?.dispose?.();
     if (playerMount) disposeObjectResources(playerMount);
-    else void mountAsset?.then(model => {
-      if (!(model instanceof Error)) disposeObjectResources(model);
+    else void mountAsset?.then(gltf => {
+      if (!(gltf instanceof Error)) disposeObjectResources(gltf.scene);
     }).catch(cause => console.warn('Could not dispose the canceled player mount.', cause));
     wasteLayer?.dispose();
     MemorialStore.endVolatileSession();throw error;
@@ -1048,7 +1051,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     mountState: 'standing', seatBlend: 0,
   });
   type RemotePair = {
-    avatar: CowboyAvatar; mount?: Group; rig?: MountPilotRig; halfWidth: number;
+    avatar: CowboyAvatar; mount?: Group; rig?: MountRig; halfWidth: number;
     start: PlayerPairPose; current: PlayerPairPose; target: PlayerPairPose; interpolation: number;
   };
   const remotePairs = new Map<string, RemotePair>();
@@ -1057,6 +1060,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     if (!remote) return;
     remotePairs.delete(id);
     remote.avatar.dispose();
+    remote.rig?.dispose?.();
     if (remote.mount) {
       remote.mount.removeFromParent();
       disposeObjectResources(remote.mount);
@@ -1100,7 +1104,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
           if (remotePairs.get(pair.ownerId) !== remote) return;
           if (!remote.avatar.state.sourceLoaded) throw new Error('Remote player model failed to load.');
           const profile = mountAnimationProfiles[models.mount.id];
-          if (profile) remote.rig = new MountPilotRig(remote.mount, profile);
+          if (profile) remote.rig = createPlayerMountRig(remote.mount, models.mount.id, gltf.animations);
           remote.current = remote.start = remote.target;
           remote.interpolation = 1;
           remote.avatar.setPosition(remote.current.player);
@@ -1141,7 +1145,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       }
       const blend = pose.seatBlend;
       remote.rig.update({ position: pose.mount, yaw: pose.mount.yaw, speed: pose.mount.speed, phase: pose.mount.phase,
-        state: pose.mountState, progress: pose.mountState === 'dismounting' ? 1 - blend : blend }, delta);
+        state: pose.mountState, progress: pose.mountState === 'dismounting' ? 1 - blend : blend, seatBlend: blend }, delta);
       if (blend > 0) remote.avatar.applyMountedPose({
         contacts: remote.rig.contacts, ground: pose.player, saddle: remote.rig.saddleWorld,
         yaw: pose.mount.yaw, weight: blend * blend * (3 - 2 * blend), rise: Math.sin(blend * Math.PI) * .26,
@@ -1616,10 +1620,12 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     getRecoveryState:()=>({result:recoveryResult,lastSafe:recovery.lastSafeTarget,lastBlock,recovering}),
     getOcclusionState:()=>occlusion.getState(),
     getAvatarState:()=>avatar.state,
+    probeMountMove: (from, to, yaw) => validateMountMove?.(from, to, yaw),
     getMountPilot: () => mountPilot && mountRig ? {
       state: mountPilot.state, gait: mountPilot.gait.name, speed: mountPilot.speed, phase: mountPilot.phase,
       stamina: mountPilot.stamina, calling: mountPilot.calling,
       yaw: mountPilot.yaw, position: { ...mountPilot.position }, saddle: { ...mountRig.saddleWorld }, notice: mountPilot.notice,
+      animation: mountRig.animation, reins: { left: { ...mountRig.reinOrigins.left }, right: { ...mountRig.reinOrigins.right } },
     } : undefined,
     getSessionPairs: () => ({
       localId: options.pairConnection?.localId, revisionId: options.profileRevision?.id,
@@ -1627,7 +1633,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       local: { player: avatar.root.position, yaw: avatar.root.rotation.y, mount: playerMount?.position, state: mountPilot?.state },
       peers: Array.from(remotePairs).flatMap(([id, remote]) => remote.mount?.parent === scene ? [{
         id, player: remote.avatar.root.position, mount: remote.mount.position, saddle: remote.rig?.saddleWorld,
-        yaw: remote.avatar.root.rotation.y, state: remote.current.mountState, blend: remote.current.seatBlend,
+        yaw: remote.avatar.root.rotation.y, state: remote.current.mountState, blend: remote.current.seatBlend, animation: remote.rig?.animation,
       }] : []),
     }),
     getIdleActions: () => ({
@@ -2118,11 +2124,11 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       if (mountPilot?.active && mountRig) {
         const progress = mountPilot.state === 'riding' ? 1
           : mountPilot.state === 'mounting' ? mountPilot.progress : 1 - mountPilot.progress;
-        const approach = Math.max(0, Math.min(1, progress / .24));
-        const entered = mountPilot.state === 'mounting' && progress < .24;
+        const approach = Math.max(0, Math.min(1, progress / mountApproachFraction));
+        const entered = mountPilot.state === 'mounting' && progress < mountApproachFraction;
         const from = entered ? mountPilot.transferStart : mountPilot.riderGround;
         const to = mountPilot.riderGround;
-        const weight = Math.max(0, Math.min(1, (progress - .24) / .76));
+        const weight = mountSeatBlend(progress);
         const eased = weight * weight * (3 - 2 * weight);
         const riderGround = { x: from.x + (to.x - from.x) * approach, y: from.y + (to.y - from.y) * approach, z: from.z + (to.z - from.z) * approach };
         pairRiderGround = mountPilot.state === 'riding' ? mountPilot.position : riderGround;
@@ -2370,6 +2376,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     mountedReins?.dispose();
     wasteLayer?.dispose();
     stopPairObservation?.();
+    mountRig?.dispose?.();
     for (const id of remotePairs.keys()) removeRemote(id);
     for (const horse of horseMeshes.splice(0)) {
       scene.remove(horse);

@@ -1,7 +1,19 @@
-import { Bone, MathUtils, Quaternion, Vector3, type Group, type Object3D } from 'three';
-import { mountGaitBlend, type MountPilot } from './MountPilot';
+import { Bone, MathUtils, Quaternion, Vector3, type AnimationClip, type Group, type Object3D } from 'three';
+import { mountGaitBlend, type MountRigPose } from './MountPilot';
 import { mountAnimationProfiles, type MountAnimationProfile } from '@rdo-rpg/shared';
 import type { HorseIdleAction, IdleActionFrame } from './IdleActionLoop';
+import { ShireMountRig } from './ShireMountRig';
+
+export type MountRig = Pick<MountPilotRig, 'contacts' | 'saddleWorld' | 'reinOrigins' | 'riderLean' | 'riderBounce' | 'update'> & {
+  readonly animation?: string;
+  strideAtSpeed?(speed: number): number;
+  dispose?(): void;
+};
+
+export function createPlayerMountRig(root: Group, id: string, animations: AnimationClip[]): MountRig {
+  const contacts = mountAnimationProfiles[id];
+  return id === 'horse-04' ? new ShireMountRig(root, contacts, animations) : new MountPilotRig(root, contacts);
+}
 
 const legNames = [
   ['upperarm_l', 'lowerarm_l', 'hand_l'], ['upperarm_r', 'lowerarm_r', 'hand_r'],
@@ -69,7 +81,7 @@ export class MountPilotRig {
     });
   }
 
-  update(pilot: Pick<MountPilot, 'position' | 'yaw' | 'speed' | 'phase' | 'state' | 'progress'>,
+  update(pilot: MountRigPose,
     delta: number, idle?: IdleActionFrame<HorseIdleAction>): void {
     this.breathTime += delta;
     const { position, yaw, speed, phase, state, progress } = pilot;

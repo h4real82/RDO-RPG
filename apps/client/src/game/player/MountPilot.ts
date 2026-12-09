@@ -28,6 +28,14 @@ export function mountGaitBlend(speed: number) {
 }
 
 export type MountState = PlayerMountState;
+export const mountApproachFraction = .24;
+export function mountSeatBlend(progress: number): number {
+  return Math.max(0, Math.min(1, (progress - mountApproachFraction) / (1 - mountApproachFraction)));
+}
+
+export type MountRigPose = Pick<MountPilot, 'position' | 'yaw' | 'speed' | 'phase' | 'state' | 'progress'> & {
+  seatBlend?: number;
+};
 type Interaction = 'mounting' | 'dismounting' | 'stopping' | 'blocked' | 'none';
 
 interface MountTerrain {
@@ -42,6 +50,10 @@ const staminaDrain = .10;
 const staminaRecovery = .12;
 const lerp = (from: number, to: number, alpha: number) => from + (to - from) * alpha;
 const signedAngle = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+const blendedStride = (speed: number) => {
+  const { lower, upper, blend } = mountGaitBlend(speed);
+  return lerp(lower.stride, upper.stride, blend);
+};
 
 /** Ground and collision constrain the simulation. The model consumes its pose and phase separately. */
 export class MountPilot {
@@ -60,7 +72,8 @@ export class MountPilot {
   private endurance = 1;
   private exhausted = false;
 
-  constructor(position: PlayerPosition, public yaw: number, private readonly sideClearance: number, private readonly terrain: MountTerrain) {
+  constructor(position: PlayerPosition, public yaw: number, private readonly sideClearance: number,
+    private readonly terrain: MountTerrain, private readonly strideAtSpeed = blendedStride) {
     this.position = { ...position };
     this.riderGround = { ...position };
     this.transferStart = { ...position };
@@ -187,8 +200,7 @@ export class MountPilot {
   }
 
   private advancePhase(dt: number): void {
-    const { lower, upper, blend } = mountGaitBlend(this.speed);
-    this.phase = (this.phase + this.speed * dt / lerp(lower.stride, upper.stride, blend)) % 1;
+    this.phase = (this.phase + this.speed * dt / this.strideAtSpeed(this.speed)) % 1;
   }
 
   private sidePoint(side: -1 | 1): PlayerPosition {

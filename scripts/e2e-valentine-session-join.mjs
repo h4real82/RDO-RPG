@@ -118,6 +118,24 @@ async function privateSession() {
   assert.notEqual(hostVariant, guestVariant);
   console.log('Both players loaded.');
   assert.equal(await guest.locator('[data-player-mount]').getAttribute('data-player-mount'), 'horse-04');
+  if (process.env.RDO_SHIRE_REMOTE_SMOKE === '1') {
+    await guest.bringToFront();
+    await guest.evaluate(() => window.__rdoPreview.waitForChunks());
+    await guest.getByRole('button', { name: 'Aufsteigen · F', exact: true }).waitFor();
+    const observed = (state, animation) => host.waitForFunction(({ state, animation }) => {
+      const peer = window.__rdoPreview?.getSessionPairs().peers[0];
+      return peer?.state === state && peer.animation === animation && peer.saddle?.y > peer.mount.y + 1.4;
+    }, { state, animation }, { timeout: 35_000 });
+    await guest.keyboard.press('f');
+    await Promise.all([mountState(guest, 'riding'), observed('mounting', 'Mount')]).catch(async cause => {
+      throw new Error(JSON.stringify({ guest: await readMount(guest), host: await host.evaluate(() => window.__rdoPreview.getSessionPairs()) }), { cause });
+    });
+    await observed('riding', 'Idle');
+    await guest.keyboard.press('f');
+    await Promise.all([mountState(guest, 'standing'), observed('dismounting', 'Dismount')]);
+    await observed('standing', 'Idle');
+    console.log('Remote Shire: rig, saddle, mount and dismount verified through the private room.');
+  }
   if (evidence) await captureScene(guest, `${evidence}-before.png`);
   const timings = [];
   const readyAfterOpen = [];
@@ -293,6 +311,7 @@ async function soloSmoke() {
       await mountState(page, 'riding').catch(async cause => {
         throw new Error(`Mount transition stalled: ${JSON.stringify(await readMount(page))}`, { cause });
       });
+      await page.evaluate(() => window.__rdoPreview.waitForChunks());
       await page.keyboard.down('s');
       try {
         await page.waitForFunction(origin => {
