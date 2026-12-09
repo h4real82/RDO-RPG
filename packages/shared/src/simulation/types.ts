@@ -124,6 +124,7 @@ export interface UndertakerState {
   name: string;
   status: 'idle' | 'hauling' | 'disposing';
   activeTicketId: string | null;
+  haulingRemainingSeconds?: number;
 }
 
 export interface CleanlinessSystemState {

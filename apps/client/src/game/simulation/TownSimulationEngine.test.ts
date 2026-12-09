@@ -175,6 +175,26 @@ describe('TownSimulationEngine (SSOT New Game Initialization)', () => {
   });
 
   describe('5. Cleanliness, Dishes, Corpses & Vermin', () => {
+    it('replays queued repairs and sequential cleanup using only simulation time', () => {
+      const replay = () => {
+        const engine = new TownSimulationEngine();
+        engine.damageBuilding('general-store', 25);
+        const first = engine.registerCorpse({ x: 1, y: 0, z: 2 });
+        const second = engine.registerCorpse({ x: 3, y: 0, z: 4 });
+        expect(first).not.toBe(second);
+        engine.tick(11);
+        expect(engine.getState().cleanliness.corpseCount).toBe(2);
+        engine.tick(1);
+        expect(engine.getState().cleanliness.corpseCount).toBe(1);
+        const resumed = new TownSimulationEngine(engine.getState());
+        resumed.tick(12);
+        expect(resumed.getState().cleanliness.corpseCount).toBe(0);
+        return resumed.getState();
+      };
+
+      expect(replay()).toEqual(replay());
+    });
+
     it('lowers cleanliness with dirty dishes and corpses, spawning vermin below 60%', () => {
       const engine = new TownSimulationEngine();
       expect(engine.getState().cleanliness.townCleanliness).toBe(100);

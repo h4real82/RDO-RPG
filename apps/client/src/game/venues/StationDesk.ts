@@ -4,6 +4,7 @@ import { WalletService, formatCoins } from '../economy/WalletService';
 import { LocalAccountStore } from '../economy/LocalAccountStore';
 import { EditorAccessController } from '../../app/EditorAccessController';
 import { StationPlanningBoardDialog } from './StationPlanningBoardDialog';
+import type { TrainDeliveryState } from '@rdo-rpg/shared';
 import './Venues.css';
 
 export interface TrainTicket {
@@ -71,7 +72,10 @@ export async function purchaseTrainTicket(ticketId: string): Promise<{ success: 
 }
 
 export class StationDesk {
-  constructor(private changed: () => void = () => {}) {}
+  constructor(
+    private changed: () => void = () => {},
+    private trainStatus?: () => TrainDeliveryState['status'] | undefined,
+  ) {}
 
   open(parent: HTMLElement, initialKind: string = 'station'): VenueDialog {
     if (initialKind === 'station_planning_board') {
@@ -228,6 +232,17 @@ export class StationDesk {
       </p>
     `;
     box.append(intro);
+
+    const trainStatus = this.trainStatus?.();
+    if (trainStatus) {
+      const conductorReport: Record<TrainDeliveryState['status'], string> = {
+        waiting: 'Der Güterzug wird erwartet. Bis dahin bleibt der Fahrkartenschalter besetzt.',
+        arriving: 'Der Güterzug fährt ein. Bitte halte den Bahnsteig frei.',
+        unloading_station: 'Die Arbeiter entladen gerade den Güterzug am Bahnhof.',
+        departed: 'Der Güterzug ist abgefahren. Der Bahnsteig ist wieder frei.',
+      };
+      text('p', conductorReport[trainStatus], box);
+    }
 
     const recs = [
       {

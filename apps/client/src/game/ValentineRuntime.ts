@@ -10,6 +10,7 @@ import { HotelCoffeeUse } from './interiors/HotelCoffeeTable';
 import { LobbySeating } from './interiors/LobbySeating';
 import type { RoomLayout } from './buildings/BuildingTypes';
 import { GUNSMITH_ASSET, GunsmithActor } from './npcs/GunsmithActor';
+import { SaloonPatrons } from './npcs/SaloonPatrons';
 import { HotelAtm } from './venues/HotelAtm';
 import { MemorialStore } from './venues/MemorialStore';
 import {VenueActivities} from './venues/VenueActivities';
@@ -612,6 +613,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       .then(lease=>{
         if(disposed||appearancesClosed||options.signal?.aborted){lease.dispose();return;}
         appearanceLeases.push(lease);
+        if (key === 'val-03-jail-ext/ground' && sheriffOffice) interiorActors.bindVisitor('sheriff', sheriffOffice);
         if(lease.missing.length)console.warn('Interior source visuals missing; keeping fallback.',lease.missing);
       }).catch(error=>console.warn(`Could not load room appearance ${key}; keeping fallback.`,error));
     appearanceLoads.set(key,load);
@@ -812,6 +814,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   const artwork = (['smithfields-saloon/ground', 'hotel/ground', 'hotel/upper'] as const).map(room =>
     bindSaloonArtwork(authoredRooms.get(room)?.interior, artworkStore));
   const venues=new VenueActivities(root,()=>{options.onAccountChanged?.();hud?.setWallet(WalletService.getSyncBalance());},()=>{darts.close();menu.close();},artworkStore);
+  venues.readStationTrainStatus = () => townSimulation.getState().trade.trainDelivery.status;
 
   const atmModel = authoredRooms.get('hotel/ground')?.interior.getObjectByName('hotel-atm');
   const hotelAtm = !inspection && atmModel instanceof Group ? new HotelAtm(root, atmModel, () => {
@@ -868,9 +871,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     const posture = actor.userData.actorGesture;
     return posture === 'sitting' || posture === 'smoking' || posture === 'drinking' ? 'Danebensetzen' : label;
   };
-  if (!baseOnly && sheriffOffice) interiorActors.bindVisitor('sheriff', sheriffOffice);
   const sheriffChair = authoredRooms.get('val-03-jail-ext/ground')?.walls.getObjectByName('office-chair');
-  const blocksSheriffWalk = (from: Vector3, to: Vector3) =>
+  const blocksSheriffWalk = (from: Position, to: Position) =>
     collision.blocksTransition(from, to, sheriffChair instanceof Mesh ? sheriffChair : undefined);
   const hotelUpper = visitorRoom('hotel', 'upper');
   if (!baseOnly && hotelLobby) interiorActors.bindVisitor('hotel_guest', hotelLobby, hotelUpper);
@@ -878,6 +880,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   const hotelClerk = hotelLobby?.interior.getObjectByName('original-hotelier-clerk-npc')
     ?? hotelLobby?.interior.getObjectByName('hotelier-clerk-npc');
   const saloonRoom = visitorRoom('smithfields-saloon', 'ground');
+  const saloonPatrons = !baseOnly && saloonRoom
+    ? new SaloonPatrons(saloonRoom.interior, saloonRoom.layout.floorY) : undefined;
   const bedMarks = hotelUpper && hotelBedMarks(hotelUpper.layout);
   let walkPlayer: ((target: Position, via?: Position[]) => boolean) | undefined;
   const hotel = new HotelScene(root, hotelGuest, hotelLobby?.interior, scene,
@@ -1339,12 +1343,17 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       venues.close(false);
     },
   });
-  const openPoi = (actionId?: string, conversation?: 'sheriff' | 'hotel_guest' | 'hotel_bed' | 'bartender_flirt'): void => {
+  const openPoi = (actionId?: string, conversation?: 'sheriff' | 'hotel_guest' | 'hotel_bed' | 'bartender_flirt' | 'town-routine'): void => {
     if (isolatedSimulation && inspection) return;
     movePath.target=undefined;pressed.clear();movementMode.cancel();gestures?.cancel();
     if (coffeeUse?.active) return;
     if (lobbySeating.active) {
       lobbySeating.stand();
+      return;
+    }
+    if (conversation === 'town-routine') {
+      const current = nearbyConversation();
+      if (current?.kind === conversation) venues.openTownRoutine(current.name, current.line);
       return;
     }
     if (conversation === 'bartender_flirt') {
@@ -1490,14 +1499,30 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   root.append(npcPrompt);
   const npcPosition = new Vector3();
   const npcProjection = new Vector3();
+  const townConversation = (current: { actor: Group; name: string; line: string }) => {
+    current.actor.getWorldPosition(npcPosition);
+    const label = `Mit ${current.name} reden`;
+    return { ...current, kind: 'town-routine', label, greeting: label } as const;
+  };
   const nearbyConversation = () => {
     const context = spatial.current;
-    if (context.mode !== 'indoor' || !context.building || !context.floor) return;
+    if (context.mode !== 'indoor') {
+      if (inspection || nearbyPoi() || mountPilot?.active || (canUseMount() && mountPilot?.canInteract(player.position))) return;
+      const current = townSimBridge?.nearbyTownActor(player.position, (from, to) => !collision.blocksTransition(from, to));
+      return current && townConversation(current);
+    }
+    if (!context.building || !context.floor) return;
     const room = authoredRooms.get(`${context.building.id}/${context.floor.id}`)?.interior;
     if (!room?.visible) return;
+    if (!inspection && room === saloonRoom?.interior && !nearbyAction() && !activeHints().some(hint => hint.kind === 'exit')) {
+      const patron = saloonPatrons?.nearby(player.position, (from, to) => collision.blocksTransition(from, to));
+      if (patron) return townConversation(patron);
+    }
     const kind = context.building.id === 'hotel' ? 'hotel_guest'
-      : context.building.id === 'smithfields-saloon' ? 'bartender_flirt' : undefined;
+      : context.building.id === 'smithfields-saloon' ? 'bartender_flirt'
+      : context.building.id === 'val-03-jail-ext' && context.floor.id === 'ground' ? 'sheriff' : undefined;
     if (!kind || kind === 'hotel_guest' && hotel.controlsGuest) return;
+    if (kind === 'sheriff' && activeHints().some(hint => hint.kind === 'action' || hint.kind === 'exit')) return;
     if (kind === 'hotel_guest' && context.floor.id === 'upper') {
       const actor = hotelGuest?.actor;
       if (!hotelGuest?.resting || !actor || actor.parent !== room || !bedMarks) return;
@@ -1507,18 +1532,22 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       actor.getWorldPosition(npcPosition);
       return { kind: 'hotel_bed', actor, label: 'In das Bett steigen', greeting: 'In das Bett steigen' } as const;
     }
-    const actor = kind === 'bartender_flirt' ? room.getObjectByName('original-bartender-npc') : interiorActors.visitor(kind);
-    if (!actor || actor.parent !== room || !actor.visible || !String(actor.userData.sourceAsset).includes('smart-mesh-')) return;
+    const actor = kind === 'bartender_flirt' ? room.getObjectByName('original-bartender-npc')
+      : kind === 'sheriff' ? room.getObjectByName('original-sheriff-npc') ?? room.getObjectByName('sheriff-npc')
+      : interiorActors.visitor(kind);
+    if (!actor || actor.parent !== room || !actor.visible
+      || kind !== 'sheriff' && !String(actor.userData.sourceAsset).includes('smart-mesh-')) return;
     actor.getWorldPosition(npcPosition);
     const position = player.position;
     const distance = Math.hypot(npcPosition.x - position.x, npcPosition.z - position.z);
     if (distance > (kind === 'bartender_flirt' ? 3 : 2.55) || Math.abs(npcPosition.y - position.y) > .75) return;
-    if (kind === 'hotel_guest' && distance > .8) {
+    if (kind !== 'bartender_flirt' && distance > .8) {
       const fraction = (distance - .8) / distance;
       const nearActor = { x: position.x + (npcPosition.x - position.x) * fraction, y: position.y,
         z: position.z + (npcPosition.z - position.z) * fraction };
-      if (collision.blocksTransition(position, nearActor)) return;
+      if (kind === 'sheriff' ? blocksSheriffWalk(position, nearActor) : collision.blocksTransition(position, nearActor)) return;
     }
+    if (kind === 'sheriff') return { kind, actor, label: 'Mit der Polizistin reden', greeting: 'Mit der Polizistin reden' } as const;
     return { kind, actor, label: kind === 'hotel_guest' ? 'Mit der Hotelbesucherin reden' : 'Mit der Barkeeperin flirten',
       greeting: kind === 'hotel_guest'
         ? '„Leistest du mir Gesellschaft?“' : '„Für dich ist ein Platz frei.“' } as const;
@@ -2228,6 +2257,10 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         }
       }
       const activeBuilding = spatial.current.mode === 'indoor' ? spatial.current.building?.id : undefined;
+      if (activeBuilding === 'smithfields-saloon') {
+        saloonPatrons?.update(townSimulation.getState().social.venueVisitors.smithfieldsSaloon,
+          captured ? 0 : delta, (from, to) => !traversal.resolve(from, to));
+      }
       if (!hotel.controlsGuest && (activeBuilding === 'hotel' || hotelGuest?.actor.parent === hotelUpper?.interior)) {
         if (coffeeUse?.actor === 'guest' && coffeeGrip) {
           hotelGuest?.reachLobbyProp(coffeeGrip);
@@ -2245,7 +2278,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         npcProjection.copy(npcPosition).add(new Vector3(0, height, 0)).project(activeCamera);
         if (Math.abs(npcProjection.x) < .95 && Math.abs(npcProjection.y) < .93 && Math.abs(npcProjection.z) <= 1) {
           npcPrompt.hidden = false;
-          const message = gesture === 'flirting' || gesture === 'greeting' ? conversation.greeting : conversation.label;
+          const message = conversation.kind === 'town-routine' || conversation.kind === 'sheriff' ? `${conversation.label} · F`
+            : gesture === 'flirting' || gesture === 'greeting' ? conversation.greeting : conversation.label;
           if (npcPrompt.textContent !== message) npcPrompt.textContent = message;
           if (npcPrompt.getAttribute('aria-label') !== conversation.label) npcPrompt.setAttribute('aria-label', conversation.label);
           const point = placeActivityPrompt({ x: (npcProjection.x + 1) * root.clientWidth / 2,
@@ -2366,6 +2400,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     window.removeEventListener('pagehide', saveGameDay);
     hotelAtm?.dispose();
     gunsmith?.dispose();
+    saloonPatrons?.dispose();
     menu.close();
     escort.dispose();
     mazdaController.dispose();

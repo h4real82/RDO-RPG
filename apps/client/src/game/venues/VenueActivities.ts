@@ -17,6 +17,7 @@ import { TownNpcs } from '../npcs/TownNpcs';
 import { CemeteryModal } from './CemeteryModal';
 import { ShootingRangeModal } from '../gunplay/ShootingRangeModal';
 import type { ScreenCorners } from './CinemaScreen';
+import type { TrainDeliveryState } from '@rdo-rpg/shared';
 
 export class VenueActivities {
   private dialog?: VenueDialog;
@@ -45,6 +46,7 @@ export class VenueActivities {
   onBartenderDuel?: () => void;
   onQuakeArena?: () => void;
   onGunsmithPurchase?: () => void;
+  readStationTrainStatus?: () => TrainDeliveryState['status'];
 
   constructor(
     private parent: HTMLElement,
@@ -56,7 +58,7 @@ export class VenueActivities {
     this.bar = new SaloonBar(changed);
     this.cinema = new CinemaPlayer(parent, changed);
     this.memorial = new MemorialRoom(changed);
-    this.station = new StationDesk(changed);
+    this.station = new StationDesk(changed, () => this.readStationTrainStatus?.());
     this.artwork = new ArtworkViewer({ store: artworkStore });
     this.cemetery = new CemeteryModal(parent, changed);
     this.shootingRange = new ShootingRangeModal(parent, changed);
@@ -178,6 +180,11 @@ export class VenueActivities {
       kind === 'garage_door' ||
       kind === 'mazda'
     );
+  }
+
+  openTownRoutine(name: string, line: string): void {
+    this.close();
+    this.dialog = this.townNpcs.openRoutine(name, line);
   }
 
   open(kind?: string, artworkSlot?: SaloonArtworkSlotId, buildingId?: string) {

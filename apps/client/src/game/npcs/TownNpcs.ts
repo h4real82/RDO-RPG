@@ -32,6 +32,15 @@ export class TownNpcs {
     }
   }
 
+  openRoutine(name: string, line: string): VenueDialog {
+    this.close();
+    const dialog = new VenueDialog(this.parent, name);
+    dialog.panel.dataset.venue = 'town-routine';
+    text('p', line, dialog.content);
+    this.activeDialog = dialog;
+    return dialog;
+  }
+
   /**
    * Sheriffbüro: Steckbriefe und Waffenregeln.
    */

@@ -235,9 +235,9 @@ export class TownSimulationEngine {
     );
     if (!existing) {
       const ticket: BuildingRepairTicket = {
-        ticketId: `rep-${Date.now()}-${buildingId}`,
+        ticketId: `rep-${this.state.timestamp}-${buildingId}`,
         buildingId,
-        queuedAtTimestamp: Date.now(),
+        queuedAtTimestamp: this.state.timestamp,
         healthWhenQueued: currentHealth,
         targetHealth: 100,
         status: 'queued'
@@ -315,15 +315,20 @@ export class TownSimulationEngine {
   }
 
   public registerCorpse(location: { x: number; y: number; z: number }): string {
-    const ticketId = `corpse-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const queue = this.state.cleanliness.corpseQueue;
+    let sequence = 0;
+    let ticketId: string;
+    do {
+      ticketId = `corpse-${this.state.timestamp}-${sequence++}`;
+    } while (queue.some(ticket => ticket.ticketId === ticketId));
     const ticket: CorpseCleanupTicket = {
       ticketId,
       corpseId: ticketId,
       location: { ...location },
-      queuedAtTimestamp: Date.now(),
+      queuedAtTimestamp: this.state.timestamp,
       status: 'pending'
     };
-    this.state.cleanliness.corpseQueue.push(ticket);
+    queue.push(ticket);
     this.state.cleanliness.corpseCount++;
     this.recalculateCleanliness();
     return ticketId;
@@ -350,35 +355,38 @@ export class TownSimulationEngine {
   }
 
   private tickCleanlinessAndCorpseCleanup(deltaSeconds: number): void {
-    const undertaker = this.state.cleanliness.undertaker;
-
-    // Assign undertaker to first pending corpse ticket
-    if (!undertaker.activeTicketId && this.state.cleanliness.corpseQueue.length > 0) {
-      const nextTicket = this.state.cleanliness.corpseQueue.find(t => t.status === 'pending');
-      if (nextTicket) {
-        nextTicket.status = 'in_transit';
-        undertaker.activeTicketId = nextTicket.ticketId;
-        undertaker.status = 'hauling';
-      }
-    }
-
-    // Process corpse hauling (simulated 12s per corpse cleanup)
-    if (undertaker.activeTicketId && undertaker.status === 'hauling') {
-      const ticket = this.state.cleanliness.corpseQueue.find(t => t.ticketId === undertaker.activeTicketId);
-      if (ticket) {
-        const timeInTransit = (Date.now() - ticket.queuedAtTimestamp) / 1000;
-        if (timeInTransit >= 12) {
-          ticket.status = 'collected';
-          this.state.cleanliness.corpseQueue = this.state.cleanliness.corpseQueue.filter(t => t.ticketId !== ticket.ticketId);
-          this.state.cleanliness.corpseCount = Math.max(0, this.state.cleanliness.corpseCount - 1);
-          undertaker.activeTicketId = null;
-          undertaker.status = 'idle';
-          this.recalculateCleanliness();
-        }
-      } else {
+    const cleanliness = this.state.cleanliness;
+    const { undertaker, corpseQueue } = cleanliness;
+    let time = deltaSeconds;
+    while (time > 0) {
+      const activeIndex = undertaker.activeTicketId
+        ? corpseQueue.findIndex(ticket => ticket.ticketId === undertaker.activeTicketId && ticket.status === 'in_transit')
+        : -1;
+      const index = activeIndex >= 0 ? activeIndex : corpseQueue.findIndex(ticket => ticket.status === 'pending');
+      const ticket = corpseQueue[index];
+      if (!ticket) {
         undertaker.activeTicketId = null;
         undertaker.status = 'idle';
+        delete undertaker.haulingRemainingSeconds;
+        return;
       }
+
+      // Older saves have no partial hauling timer. Resume their active job with a full interval.
+      const remaining = activeIndex >= 0 ? undertaker.haulingRemainingSeconds ?? 12 : 12;
+      if (time < remaining) {
+        ticket.status = 'in_transit';
+        undertaker.activeTicketId = ticket.ticketId;
+        undertaker.status = 'hauling';
+        undertaker.haulingRemainingSeconds = remaining - time;
+        return;
+      }
+      time -= remaining;
+      corpseQueue.splice(index, 1);
+      cleanliness.corpseCount = Math.max(0, cleanliness.corpseCount - 1);
+      undertaker.activeTicketId = null;
+      undertaker.status = 'idle';
+      delete undertaker.haulingRemainingSeconds;
+      this.recalculateCleanliness();
     }
   }
 

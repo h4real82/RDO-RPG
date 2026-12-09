@@ -46,6 +46,7 @@ const WORKERS = [
   { id: 'worker-foreman', offset: { x: -1.2, z: -0.5 } },
   { id: 'worker-helper', offset: { x: 1.1, z: 0.6 } },
 ];
+const WORKER_IDLE_SECONDS = 12;
 
 const DELIVERY_BAY = { x: -317, z: -785.5 };
 const DELIVERY_ROUTE = [
@@ -68,6 +69,13 @@ const CARGO_PROPS = [
 ];
 
 interface LoadedModel { root: Group; motion?: SceneActorMotion }
+type ActorPosition = Readonly<{ x: number; y: number; z: number }>;
+
+interface TownActorConversation {
+  actor: Group;
+  name: string;
+  line: string;
+}
 
 function sourceNode(root: Group, name: string): Object3D | undefined {
   let match: Object3D | undefined;
@@ -102,9 +110,12 @@ export class TownSimulationVisualBridge {
     ...patrol, patrol: { segment: 0, distance: 0, idleSeconds: 0 },
   }));
   private readonly workerModels: Array<LoadedModel | undefined> = [];
+  private workerIdleTime = 0;
   private readonly pendingGround = new Map<Group, Waypoint>();
   private readonly workerStep = new Vector3();
   private readonly workerCurrent = new Vector3();
+  private readonly patrolStep = new Vector3();
+  private readonly nextPatrol: PatrolProgress = { segment: 0, distance: 0, idleSeconds: 0 };
   private readonly wheelTurn = new Quaternion();
   private wagonMesh?: Group;
   private wheels: Wheel[] = [];
@@ -284,28 +295,69 @@ export class TownSimulationVisualBridge {
       model.root.visible = false;
       return;
     }
-    if (model.motion) {
-      const repeat = this.options.changes?.models?.[actor.id]?.repeatAfterSeconds;
-      const position = updatePatrolProgress(waypoints, patrol, actor.speed * delta, repeat, delta);
-      this.placeOnGround(model.root, position.x, position.z);
-      if (position.heading !== undefined) model.root.rotation.y = position.heading;
-      data.state = position.moving ? 'walk' : 'idle';
-      model.motion.play(position.moving ? 'walk' : 'idle');
+    const root = model.root;
+    const currentY = this.options.ground.heightAt(root.position.x, root.position.z);
+    if (!delta || currentY === undefined || !root.visible) {
+      const current = updatePatrolProgress(waypoints, { ...patrol }, 0, 5, 0);
+      this.placeOnGround(root, current.x, current.z);
+      return;
+    }
+    root.position.y = currentY;
+    const next = Object.assign(this.nextPatrol, patrol);
+    next.direction = patrol.direction;
+    const repeat = this.options.changes?.models?.[actor.id]?.repeatAfterSeconds ?? 5;
+    const position = updatePatrolProgress(waypoints, next, actor.speed * delta, repeat, delta);
+    const y = this.options.ground.heightAt(position.x, position.z);
+    const changed = position.x !== root.position.x || position.z !== root.position.z;
+    if (y === undefined || changed && this.options.canMove?.(root.position, this.patrolStep.set(position.x, y, position.z)) === false) {
+      data.state = 'blocked';
+      model.motion?.play('idle');
+      // Retreat to the last waypoint if a loaded obstruction cuts the current leg short.
+      if (y !== undefined && patrol.distance > 0) {
+        const direction = patrol.direction ?? 1;
+        const from = waypoints[patrol.segment];
+        patrol.segment += direction;
+        const to = waypoints[patrol.segment];
+        patrol.distance = Math.hypot(to.x - from.x, to.z - from.z) - patrol.distance;
+        patrol.direction = direction === 1 ? -1 : 1;
+      }
       return;
     }
 
-    const current = waypoints[patrol.segment];
-    const nextIndex = (patrol.segment + 1) % waypoints.length;
-    const next = waypoints[nextIndex];
-    const dx = next.x - current.x, dz = next.z - current.z, length = Math.hypot(dx, dz);
-    patrol.distance = Math.min(length, patrol.distance + actor.speed * delta);
-    const t = patrol.distance / length;
-    this.placeOnGround(model.root, current.x + dx * t, current.z + dz * t);
-    model.root.rotation.y = Math.atan2(dx, dz);
-    if (t === 1) {
-      patrol.segment = nextIndex;
-      patrol.distance = 0;
+    Object.assign(patrol, next);
+    root.position.set(position.x, y, position.z);
+    if (position.heading !== undefined) root.rotation.y = position.heading;
+    data.state = position.moving ? 'walk' : 'idle';
+    model.motion?.play(position.moving ? 'walk' : 'idle');
+  }
+
+  public nearbyTownActor(
+    position: ActorPosition,
+    reachable: (from: ActorPosition, to: ActorPosition) => boolean,
+  ): TownActorConversation | undefined {
+    const state = this.simManager.getState();
+    let nearest: TownActorConversation | undefined;
+    let radius = 2.4;
+    const consider = (actor: Group | undefined, name: string, line: string) => {
+      if (!actor?.visible || Math.abs(actor.position.y - position.y) > .75) return;
+      const distance = Math.hypot(actor.position.x - position.x, actor.position.z - position.z);
+      if (distance > radius || !reachable(position, actor.position)) return;
+      radius = distance;
+      nearest = { actor, name, line };
+    };
+    for (const actor of this.officerActors) {
+      const officer = state.police.officers.find(entry => entry.id === actor.id);
+      if (officer?.status === 'active') {
+        consider(actor.model?.root, officer.name, 'Ich gehe meine Runde. Wenn du Hilfe brauchst, melde dich im Sheriffbüro.');
+      }
     }
+    const repairing = state.buildings.repairTeam.status === 'repairing';
+    for (const [index, worker] of WORKERS.entries()) {
+      const definition = state.buildings.repairTeam.workers[index];
+      consider(this.workerModels[index]?.root, definition?.name ?? worker.id,
+        repairing ? 'Wir kümmern uns gerade um einen Reparaturauftrag.' : 'Das Werkzeug ist bereit. Jetzt warten wir auf den nächsten Auftrag.');
+    }
+    return nearest;
   }
 
   private repairSite(buildings: BuildingSystemState): Waypoint | undefined {
@@ -317,11 +369,15 @@ export class TownSimulationVisualBridge {
 
   private updateWorker(model: LoadedModel, offset: Waypoint, site: Waypoint | undefined, delta: number): boolean {
     const { root, motion } = model;
-    const target = site ?? WORKER_BASE;
+    const time = this.workerIdleTime;
+    // At camp the crew checks its supplies between jobs. Keep the routes parallel.
+    const campDistance = Math.max(0, Math.min(1.5, 1.5 - Math.abs(time - 3)));
+    const target = site ?? { x: WORKER_BASE.x, z: WORKER_BASE.z + campDistance };
     const x = target.x + offset.x, z = target.z + offset.z;
     const data = root.userData.sceneInspection;
-    const speed = this.options.changes?.models?.[data.id]?.walkMetersPerSecond;
-    if (!motion || !speed || !delta) {
+    const speed = this.options.changes?.models?.[data.id]?.walkMetersPerSecond ?? 1.15;
+    // The static fallback keeps the existing repair-site placement. Rigged overrides travel to jobs.
+    if ((!motion && (site || data.state === 'repairing')) || !delta || !root.visible) {
       this.placeOnGround(root, x, z);
       data.state = site ? 'repairing' : 'idle';
       return true;
@@ -332,7 +388,7 @@ export class TownSimulationVisualBridge {
       this.placeOnGround(root, x, z);
       const state = site ? 'work' : 'idle';
       data.state = state;
-      motion.play(state);
+      motion?.play(state);
       return true;
     }
     const t = Math.min(1, speed * delta / distance);
@@ -344,7 +400,7 @@ export class TownSimulationVisualBridge {
         this.workerStep.set(nextX, nextY, nextZ)) ?? true);
     if (!canMove) {
       data.state = 'blocked';
-      motion.play('idle');
+      motion?.play('idle');
       if (fromY !== undefined && nextY !== undefined) this.report(data.id, new Error('Kollisionsfreier Reparaturweg fehlt'));
       return false;
     }
@@ -352,7 +408,7 @@ export class TownSimulationVisualBridge {
     root.rotation.y = Math.atan2(dx, dz);
     data.state = 'walk';
     data.route = [WORKER_BASE, target];
-    motion.play('walk');
+    motion?.play('walk');
     return t === 1;
   }
 
@@ -387,6 +443,7 @@ export class TownSimulationVisualBridge {
     for (const [mesh, position] of this.pendingGround) this.placeStaticModel(mesh, position);
     for (const actor of this.officerActors) this.updateOfficer(actor, deltaSeconds);
     const site = this.repairSite(this.simManager.getState().buildings);
+    this.workerIdleTime = site ? 0 : (this.workerIdleTime + deltaSeconds) % WORKER_IDLE_SECONDS;
     let ready = true;
     this.workerModels.forEach((model, index) => {
       if (model) ready = this.updateWorker(model, WORKERS[index].offset, site, deltaSeconds) && ready;
