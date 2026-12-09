@@ -50,6 +50,7 @@ export class Player extends Schema {
   @type([ItemStack]) inventory: ArraySchema<ItemStack> = new ArraySchema<ItemStack>();
   @type('boolean') isOnline: boolean = true;
   @type('number') lastActionTimestamp: number = Date.now();
+  @type('string') characterVariantUrl: string = '';
 }
 
 export class WorldState extends Schema {

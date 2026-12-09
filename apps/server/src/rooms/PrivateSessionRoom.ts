@@ -1,16 +1,26 @@
+import { RoomSessionLifecycle } from './RoomSessionLifecycle';
 import { Room, Client, ServerError } from 'colyseus';
+import { randomBytes, randomUUID } from 'node:crypto';
 import {
   PrivateSessionState,
-  Player,
-  Position,
-  Stats,
   Direction,
   SessionRole,
   RoomMessage,
   DEFAULT_SPAWN_X,
   DEFAULT_SPAWN_Y,
-  DEFAULT_MAP_ID
+  DEFAULT_MAP_ID,
+  canReachMountWaste,
+  type MountWasteCleanup,
+  type PlayerPairSelection,
+  type PlayerPairSpawn,
+  type PlayerPairPose,
+  type SessionProfileRevision,
 } from '@rdo-rpg/shared';
+import { createPlayableBoundary, VALENTINE_BOUNDARY } from '@rdo-rpg/world-contracts';
+import { PlayerPairReservations } from './PlayerPairReservations';
+import { closeValentineAppearanceRoom, openValentineAppearanceRoom } from './ValentineAppearanceRuntime';
+import { discordActivityAdmission, isDiscordActivityId } from '../accounts/DiscordActivityAdmission';
+import { isMountWasteId, MountWasteStore, parseMountWasteMarker } from '../accounts/MountWasteStore';
 
 export function generateInviteCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -27,15 +37,32 @@ export interface PrivateSessionOptions {
   username?: string;
   discordId?: string;
   avatar?: string;
+  pairedJoin?: boolean;
+  activityId?: string;
+  sessionTicket?: string;
+  worldKey?: string;
 }
 
 export class PrivateSessionRoom extends Room<PrivateSessionState> {
+  static wasteStore?: MountWasteStore;
+  static loadProfileRevision?: (mode: 'multiplayer' | 'discord') => Promise<SessionProfileRevision>;
+  private static openWorlds = new Set<string>();
   maxClients = 8;
+  private readonly sessions = new RoomSessionLifecycle();
+  protected reconnectionTimeoutSeconds?: number;
+  private pairs?: PlayerPairReservations;
+  private appearances?: ReturnType<typeof openValentineAppearanceRoom>;
+  private activityId?: string;
+  private wasteScope?: string;
+  private wasteWork: Promise<void> = Promise.resolve();
+  private profileRevision?: SessionProfileRevision;
 
   onCreate(options: PrivateSessionOptions) {
     this.autoDispose = true;
     this.setState(new PrivateSessionState());
-    this.state.inviteCode = options?.inviteCode || generateInviteCode();
+    this.state.inviteCode = options?.pairedJoin === true
+      ? randomBytes(16).toString('hex').toUpperCase()
+      : options?.inviteCode || generateInviteCode();
     const capacity = options?.capacity && options.capacity >= 2 && options.capacity <= 8
       ? options.capacity
       : 4;
@@ -43,12 +70,50 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
     this.state.isLocked = false;
     this.maxClients = capacity;
 
-    console.log(`[PrivateSessionRoom] Room created with InviteCode: ${this.state.inviteCode}, capacity: ${capacity}`);
-
-    this.registerHandlers();
+    if (this.roomName === 'discord_valentine') {
+      if (options?.pairedJoin !== true || !isDiscordActivityId(options.activityId)) throw new ServerError(400, 'INVALID_ACTIVITY');
+      this.activityId = options.activityId;
+    }
+    const { loadProfileRevision } = this.constructor as typeof PrivateSessionRoom;
+    if (options?.pairedJoin === true && loadProfileRevision) return loadProfileRevision(this.activityId ? 'discord' : 'multiplayer')
+      .then(revision => {
+        this.profileRevision = revision;
+        return this.configureRoom(options);
+      }, () => { throw new ServerError(503, 'SESSION_PROFILE_UNAVAILABLE'); });
+    return this.configureRoom(options);
   }
 
-  onAuth(client: Client, options: PrivateSessionOptions): boolean {
+  private configureRoom(options: PrivateSessionOptions): void | Promise<void> {
+    if (options?.pairedJoin === true) {
+      const boundary = createPlayableBoundary(VALENTINE_BOUNDARY.polygon, VALENTINE_BOUNDARY.playerRadiusMetres);
+      this.appearances = openValentineAppearanceRoom(this.roomId);
+      this.pairs = new PlayerPairReservations(point => point.y >= 50 && point.y <= 250 && boundary.allowsMove(point, point), this.appearances?.registry);
+      this.registerPairJoin(this.pairs);
+      if (PrivateSessionRoom.wasteStore) {
+        if (options.worldKey !== undefined && !isMountWasteId(options.worldKey)) throw new ServerError(400, 'INVALID_WORLD');
+        const scope = this.activityId ? `discord:${this.activityId}` : `private:${options.worldKey?.toLowerCase() ?? randomUUID()}`;
+        if (PrivateSessionRoom.openWorlds.has(scope)) throw new ServerError(409, 'WORLD_ALREADY_OPEN');
+        PrivateSessionRoom.openWorlds.add(scope);
+        this.wasteScope = scope;
+        this.registerMountWaste(PrivateSessionRoom.wasteStore, scope);
+      }
+    }
+
+    console.log(`[PrivateSessionRoom] Room created, capacity: ${this.state.capacity}`);
+
+    this.registerHandlers();
+    if (this.pairs && !this.activityId) return this.setPrivate();
+  }
+
+  onDispose(): void {
+    closeValentineAppearanceRoom(this.roomId);
+    if (this.wasteScope) PrivateSessionRoom.openWorlds.delete(this.wasteScope);
+  }
+
+  onAuth(client: Client, options: PrivateSessionOptions): boolean | { id: string; username: string } {
+    if (Boolean(this.pairs) !== (options?.pairedJoin === true)) {
+      throw new ServerError(400, 'SESSION_MODE_MISMATCH');
+    }
     // 1. Check if room is locked
     if (this.state.isLocked) {
       throw new ServerError(403, 'ROOM_LOCKED');
@@ -60,7 +125,15 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
     }
 
     // 3. Verify invite code if player is joining an existing session
-    if (this.state.players.size > 0) {
+    if (this.activityId) {
+      if (options?.activityId !== this.activityId) throw new ServerError(401, 'INVALID_ACTIVITY');
+      const identity = discordActivityAdmission.consume(options.sessionTicket, this.activityId);
+      if (!identity) throw new ServerError(401, 'DISCORD_ACTIVITY_MEMBERSHIP_REQUIRED');
+      if (!this.sessions.duplicates(this.state.players.values(), identity.id, client.sessionId).next().done) {
+        throw new ServerError(409, 'PLAYER_ALREADY_JOINED');
+      }
+      return identity;
+    } else if (this.state.players.size > 0) {
       if (!options?.inviteCode || options.inviteCode.toUpperCase() !== this.state.inviteCode) {
         throw new ServerError(401, 'INVALID_INVITE_CODE');
       }
@@ -70,22 +143,21 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
   }
 
   onJoin(client: Client, options: PrivateSessionOptions) {
-    console.log(`[PrivateSessionRoom] Client joined: ${client.sessionId} (${options?.username || 'Outlaw'})`);
+    const discord = this.activityId && client.auth?.id ? client.auth as { id: string; username: string } : undefined;
+    if (this.activityId && (!discord || !this.sessions.duplicates(this.state.players.values(), discord.id, client.sessionId).next().done)) {
+      throw new ServerError(409, 'DISCORD_PLAYER_NOT_ADMITTED');
+    }
+    const player = this.sessions.createPlayer(client.sessionId, {
+      id: discord?.id || (this.pairs ? undefined : options?.discordId),
+      username: discord?.username || options?.username,
+      avatar: options?.avatar,
+    }, 'Outlaw_');
+    console.log(`[PrivateSessionRoom] Client joined: ${client.sessionId}`);
 
-    const player = new Player();
-    player.id = client.sessionId;
-    player.sessionId = client.sessionId;
-    player.username = options?.username || `Outlaw_${client.sessionId.substring(0, 4)}`;
-    player.discordId = options?.discordId || `anon_${client.sessionId.substring(0, 6)}`;
-    player.avatar = options?.avatar || '';
-
-    player.position = new Position();
     player.position.x = DEFAULT_SPAWN_X;
     player.position.y = DEFAULT_SPAWN_Y;
     player.position.mapId = DEFAULT_MAP_ID;
     player.position.direction = Direction.DOWN;
-
-    player.stats = new Stats();
 
     // First player is Host, others are Members
     if (!this.state.hostSessionId || !this.state.players.has(this.state.hostSessionId)) {
@@ -98,7 +170,7 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
     this.state.players.set(client.sessionId, player);
 
     // Send authoritative session info to joined client
-    client.send('session_info', {
+    if (!this.pairs) client.send('session_info', {
       inviteCode: this.state.inviteCode,
       capacity: this.state.capacity,
       activeCount: this.state.players.size,
@@ -109,6 +181,14 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
   }
 
   async onLeave(client: Client, consented?: boolean) {
+    const eligible = !consented && this.pairs?.isJoined(client.sessionId) === true;
+    if (eligible && await this.sessions.reconnect(this, client, this.reconnectionTimeoutSeconds)) return;
+    if (!this.state.players.has(client.sessionId)) return;
+    if (this.pairs) {
+      this.pairs.release(client.sessionId);
+      this.appearances?.release(client.sessionId);
+      this.broadcast('player_pairs', this.pairs.active());
+    }
     const player = this.state.players.get(client.sessionId);
     const username = player?.username || client.sessionId;
     console.log(`[PrivateSessionRoom] Client left: ${client.sessionId} (${username})`);
@@ -132,6 +212,103 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
     } else if (this.state.players.size === 0) {
       this.state.hostSessionId = '';
     }
+  }
+
+  private registerPairJoin(pairs: PlayerPairReservations): void {
+    this.onMessage('reserve_npc_appearances', (client, requested: unknown) => {
+      try {
+        if (!client || !this.state.players.has(client.sessionId) || !Array.isArray(requested) || requested.length > 100) return;
+        const assigned = Object.create(null) as Record<string, string | null>;
+        for (const item of requested) {
+          if (!item || typeof item !== 'object' || typeof item.id !== 'string') continue;
+          const result = this.appearances?.reserveNpc(client.sessionId, item.id, item.baseUrl);
+          if (result !== undefined) assigned[item.id] = result;
+        }
+        client.send('npc_appearances', assigned);
+      } catch (error) { console.error('NPC appearance reservation failed.', error); }
+    });
+    this.onMessage('request_pair_profile', client => {
+      try {
+        if (!client || !this.state.players.has(client.sessionId)) return;
+        client.send('pair_profile', this.profileRevision);
+      } catch (error) { console.error('Room profile request failed.', error); }
+    });
+    this.onMessage('request_pair_invite', client => {
+      try {
+        if (!client || !this.state.players.has(client.sessionId)) return;
+        client.send('pair_invite', this.state.inviteCode);
+      } catch (error) { console.error('Player pair invite request failed.', error); }
+    });
+    this.onMessage<Partial<PlayerPairSelection> | null>('reserve_player_pair', (client, message) => {
+      try {
+        if (!client || !this.state.players.has(client.sessionId)) return;
+        client.send('player_pair_result', pairs.reserve(client.sessionId, message));
+      } catch (error) { console.error('Player model reservation failed.', error); }
+    });
+    this.onMessage<Partial<PlayerPairSpawn> | null>('commit_player_pair', (client, message) => {
+      try {
+        if (!client || !this.state.players.has(client.sessionId)) return;
+        const result = pairs.commit(client.sessionId, message);
+        client.send('player_pair_result', result);
+        if (result.status === 'joined') this.broadcast('player_pairs', pairs.active());
+      } catch (error) { console.error('Player pair spawn commit failed.', error); }
+    });
+    this.onMessage('request_player_pairs', client => {
+      try {
+        if (!client || !this.state.players.has(client.sessionId)) return;
+        client.send('player_pair_snapshot', pairs.active());
+      } catch (error) { console.error('Player pair snapshot failed.', error); }
+    });
+    this.onMessage<Partial<PlayerPairPose> | null>('update_player_pair_pose', (client, message) => {
+      try {
+        if (!client || !this.state.players.has(client.sessionId)) return;
+        const update = pairs.updatePose(client.sessionId, message, performance.now());
+        if (update) this.broadcast('player_pair_pose', update, { except: client });
+      } catch (error) { console.error('Player pair pose failed.', error); }
+    });
+  }
+
+  private registerMountWaste(store: MountWasteStore, scope: string): void {
+    this.onMessage('request_mount_waste', client => {
+      this.withWasteAccess(client, 'mount_waste_snapshot', async () => {
+        client.send('mount_waste_snapshot', { objects: await store.list(scope) });
+      });
+    });
+    this.onMessage('add_mount_waste', (client, message: unknown) => {
+      this.withWasteAccess(client, 'mount_waste_result', async () => {
+        const marker = parseMountWasteMarker(message, client.sessionId);
+        if (!marker) throw new Error('INVALID_MOUNT_WASTE');
+        const changed = await store.add(scope, marker);
+        const objects = await store.list(scope);
+        client.send('mount_waste_result', { changed, objects });
+        if (changed) this.broadcast('mount_waste_changed', { objects });
+      });
+    });
+    this.onMessage<MountWasteCleanup>('clean_mount_waste', (client, message) => {
+      this.withWasteAccess(client, 'mount_waste_result', async () => {
+        const at = parseMountWasteMarker(message, client.sessionId);
+        if (!at || !['player', 'town'].includes(message?.actor)
+          || message.actor === 'town' && client.sessionId !== this.state.hostSessionId) throw new Error('INVALID_MOUNT_WASTE_CLEANUP');
+        const existing = (await store.list(scope)).find(item => item.id === at.id);
+        if (existing && !canReachMountWaste(at.position, existing)) throw new Error('MOUNT_WASTE_OUT_OF_REACH');
+        const changed = await store.clean(scope, at.id);
+        const objects = await store.list(scope);
+        client.send('mount_waste_result', { changed, objects });
+        if (changed) this.broadcast('mount_waste_changed', { objects });
+      });
+    });
+  }
+
+  private withWasteAccess(client: Client, reply: string, operation: () => Promise<void>): void {
+    this.wasteWork = this.wasteWork.then(async () => {
+      try {
+        if (!client || !this.pairs?.isJoined(client.sessionId)) return;
+        await operation();
+      } catch (error) {
+        client?.send(reply, { error: 'mount_waste_unavailable' });
+        console.error('Mount waste operation failed.', error);
+      }
+    });
   }
 
   private registerHandlers() {

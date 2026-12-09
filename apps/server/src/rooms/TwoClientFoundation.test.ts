@@ -3,14 +3,108 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import express from 'express';
-import { Server } from 'colyseus';
+import { Server, matchMaker } from 'colyseus';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { WorldRoom } from './WorldRoom';
-import { RoomMessage, PLAYER_WALK_SPEED, TICK_INTERVAL_MS } from '@rdo-rpg/shared';
+import { PrivateSessionRoom } from './PrivateSessionRoom';
+import { RoomMessage, PLAYER_WALK_SPEED, TICK_INTERVAL_MS, type JoinedPlayerPair, type PlayerPairJoinResult, type SessionProfileRevision } from '@rdo-rpg/shared';
 
 const requireClient = createRequire(path.resolve(__dirname, '../../../client/package.json'));
 const { Client: ColyseusClient } = requireClient('colyseus.js');
+
+test('paired room pins the world and keeps live committed poses through a real transport reconnect', { timeout: 12000 }, async () => {
+  const httpServer = createServer(express());
+  const server = new Server({ transport: new WebSocketTransport({ server: httpServer }), greet: false });
+  const revision = (id: string): SessionProfileRevision => ({
+    id, profileId: id, number: 1, baseRevision: 'test', configRevision: 'test', createdAt: new Date().toISOString(),
+    content: { kind: 'base-only', manifestUrl: '/manifest', manifestSha256: null, publishedRevisions: {} },
+  });
+  let current = revision('first-world');
+  class TestPrivateSessionRoom extends PrivateSessionRoom {
+    static loadProfileRevision = async () => current;
+
+  }
+  server.define('private_session', TestPrivateSessionRoom);
+  await new Promise<void>(resolve => httpServer.listen(0, '127.0.0.1', resolve));
+  const address = httpServer.address();
+  assert.ok(address && typeof address !== 'string');
+  const host = new ColyseusClient(`ws://127.0.0.1:${address.port}/colyseus`);
+  const guest = new ColyseusClient(`ws://127.0.0.1:${address.port}/colyseus`);
+  const request = <T>(room: { onMessage(name: string, callback: (data: T) => void): () => void; send(name: string, body?: unknown): void },
+    name: string, reply: string, body?: unknown): Promise<T> =>
+    new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => { off(); reject(new Error(`Missing ${reply}`)); }, 2000);
+      const off = room.onMessage(reply, data => { clearTimeout(timeout); off(); resolve(data); });
+      room.send(name, body);
+    });
+  const spawn = (x: number) => ({
+    player: { x, y: 115, z: -788 }, mount: { x: x + 2, y: 115, z: -788 },
+    footprint: { halfWidth: .5, halfLength: 1, height: 2 },
+  });
+  try {
+    const room = await host.create('private_session', { pairedJoin: true, capacity: 2 });
+    room.onMessage('player_pairs', () => {});
+    const pinned = current;
+    current = revision('second-world');
+    const inviteCode = await request<string>(room, 'request_pair_invite', 'pair_invite');
+    let peer = await guest.joinById(room.id, { pairedJoin: true, inviteCode });
+    const option = { characterId: 'cowboy-03', horseId: 'horse-03', characterColor: 'original' };
+    peer.onMessage('player_pairs', () => {});
+    assert.equal((await request<PlayerPairJoinResult>(peer, 'reserve_player_pair', 'player_pair_result', option)).status, 'reserved');
+    await peer.leave();
+    peer = await guest.joinById(room.id, { pairedJoin: true, inviteCode });
+    peer.onMessage('player_pairs', () => {});
+    const owner = peer.sessionId;
+    for (const client of [room, peer]) assert.deepEqual(await request(client, 'request_pair_profile', 'pair_profile'), pinned);
+    const competing = await Promise.all([room, peer].map(client =>
+      request<PlayerPairJoinResult>(client, 'reserve_player_pair', 'player_pair_result', option)));
+    assert.deepEqual(competing.map(result => result.status).sort(), ['conflict', 'reserved']);
+    for (const [client, horseId, color, x] of [
+      [room, 'horse-01', 'original', -310],
+      [peer, 'horse-02', 'petrol', -317],
+    ] as const) {
+      assert.equal((await request<PlayerPairJoinResult>(client, 'reserve_player_pair', 'player_pair_result', {
+        characterId: 'cowboy-01', horseId, characterColor: color,
+      })).status, 'reserved');
+      assert.equal((await request<PlayerPairJoinResult>(client, 'commit_player_pair', 'player_pair_result', spawn(x))).status, 'joined');
+    }
+    const mount = { ...spawn(-317).mount, yaw: .8, speed: 3, phase: .25 };
+    const pose = { player: { x: mount.x, y: mount.y, z: mount.z, yaw: mount.yaw },
+      mount, mountState: 'riding', seatBlend: 1 };
+    let remotePose: unknown;
+    room.onMessage('player_pair_pose', (next: unknown) => { remotePose = next; });
+    peer.send('update_player_pair_pose', { ...pose, ownerId: room.sessionId });
+    await delay(120);
+    assert.deepEqual(remotePose, { ownerId: owner, pose });
+    peer.send('update_player_pair_pose', { ...pose, mount: { ...mount, x: 10000 } });
+    await delay(100);
+    assert.deepEqual(remotePose, { ownerId: owner, pose });
+    const locked = await request<{ isLocked: boolean }>(room, RoomMessage.LOCK_SESSION, 'session_lock_changed');
+    assert.equal(locked.isLocked, true);
+    const token = peer.reconnectionToken;
+    await peer.leave(false);
+    // The remote socket still has to process the close handshake.
+    await delay(100);
+    peer = await guest.reconnect(token);
+    assert.equal(peer.sessionId, owner);
+    const pairs = await request<JoinedPlayerPair[]>(peer, 'request_player_pairs', 'player_pair_snapshot');
+    assert.deepEqual(pairs.map(pair => pair.horseId).sort(), ['horse-01', 'horse-02']);
+    assert.deepEqual(pairs.find(pair => pair.ownerId === owner)?.pose, pose);
+    assert.deepEqual(await request(peer, 'request_pair_profile', 'pair_profile'), pinned);
+    await peer.leave();
+    const remaining = await request<JoinedPlayerPair[]>(room, 'request_player_pairs', 'player_pair_snapshot');
+    assert.equal(remaining.length, 1);
+    await room.leave();
+    const next = await host.create('private_session', { pairedJoin: true });
+    assert.deepEqual(await request(next, 'request_pair_profile', 'pair_profile'), current);
+    await next.leave();
+  } finally {
+    await server.gracefullyShutdown(false);
+    httpServer.close();
+  }
+});
 
 test('two clients join world_room, sync 20Hz authoritative state, exchange moves and chat', async () => {
   const app = express();
@@ -79,6 +173,16 @@ test('two clients join world_room, sync 20Hz authoritative state, exchange moves
     assert.equal(p2InRoom1.discordId, 'discord_john_1899');
 
     // 4. Verify 20Hz continuous server tick
+    assert.equal(TICK_INTERVAL_MS, 50);
+    const serverRoom = await matchMaker.getRoomById(room1.id) as WorldRoom;
+    if (process.env.RDO_ROOM_BENCHMARK === '1') {
+      const initialTick = serverRoom.state.tick;
+      const start = performance.now();
+      await delay(5_000);
+      const hz = (serverRoom.state.tick - initialTick) * 1_000 / (performance.now() - start);
+      console.log(`WorldRoom logical tick rate: ${hz.toFixed(2)} Hz`);
+      assert.ok(hz >= 18 && hz <= 22);
+    }
     const tick1 = room1.state.tick;
     await wait(150); // ~3 ticks
     const tick2 = room1.state.tick;

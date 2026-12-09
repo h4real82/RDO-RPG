@@ -1,9 +1,8 @@
-import { Room, Client } from 'colyseus';
+import { RoomSessionLifecycle } from './RoomSessionLifecycle';
+import { Room, Client, ServerError } from 'colyseus';
+import { closeValentineAppearanceRoom, openValentineAppearanceRoom } from './ValentineAppearanceRuntime';
 import {
   WorldState,
-  Player,
-  Position,
-  Stats,
   ItemStack,
   Direction,
   RoomMessage,
@@ -14,6 +13,7 @@ import {
   validateChatMessage,
   checkChatRateLimit,
   canPerformModerationAction,
+  SESSION_DUPLICATE_CLOSE_CODE,
   TICK_INTERVAL_MS,
   DEFAULT_SPAWN_X,
   DEFAULT_SPAWN_Y,
@@ -26,7 +26,8 @@ import {
   WORLD_MAP_HEIGHT,
   VALENTINE_OBSTACLES,
   TimeOfDay,
-  WeatherState
+  WeatherState,
+  findPlayerModel
 } from '@rdo-rpg/shared';
 import { getMapById, getItemById } from '@rdo-rpg/content';
 
@@ -35,6 +36,7 @@ interface JoinOptions {
   username?: string;
   avatar?: string;
   role?: string;
+  characterId?: string;
 }
 
 interface StoredChatMessage {
@@ -48,8 +50,11 @@ interface StoredChatMessage {
 
 export class WorldRoom extends Room<WorldState> {
   maxClients = 64;
-  reconnectionTimeoutSeconds = 30;
+  private readonly sessions = new RoomSessionLifecycle();
+  private appearances?: ReturnType<typeof openValentineAppearanceRoom>;
+  protected reconnectionTimeoutSeconds?: number;
   private currentMapId = DEFAULT_MAP_ID;
+  private elapsedTickMs = 0;
 
   // Chat, Rate-Limiting & Moderation Store
   private chatRateLimits = new Map<string, number[]>();
@@ -58,12 +63,10 @@ export class WorldRoom extends Room<WorldState> {
   public moderationReports: ModerationReportPayload[] = [];
 
   onCreate(options: any) {
-    if (options && typeof options.reconnectionTimeout === 'number') {
-      this.reconnectionTimeoutSeconds = options.reconnectionTimeout;
-    }
     this.autoDispose = false;
     this.setState(new WorldState());
     this.state.mapId = this.currentMapId;
+    this.appearances = openValentineAppearanceRoom(this.roomId);
 
     console.log(`[WorldRoom] Initialized 20Hz continuous simulation loop (${TICK_INTERVAL_MS}ms).`);
 
@@ -79,32 +82,26 @@ export class WorldRoom extends Room<WorldState> {
   onJoin(client: Client, options: JoinOptions) {
     console.log(`[WorldRoom] Client joined: ${client.sessionId}, user: ${options?.username || 'Outlaw'}`);
 
-    // Duplicate session handling: if an authenticated account (non-anon) is already connected, drop older session
     if (options?.discordId && !options.discordId.startsWith('anon_')) {
-      for (const [existingSessionId, existingPlayer] of this.state.players.entries()) {
-        if (existingPlayer.discordId === options.discordId && existingSessionId !== client.sessionId) {
-          console.log(`[WorldRoom] Duplicate session detected for discordId ${options.discordId}. Disconnecting old session ${existingSessionId}.`);
-          const oldClient = this.clients.find((c) => c.sessionId === existingSessionId);
-          if (oldClient) {
-            try {
-              oldClient.leave(4002); // duplicate connection close code
-            } catch (err) {
-              console.warn('[WorldRoom] Error closing duplicate client session:', err);
-            }
-          }
-          this.state.players.delete(existingSessionId);
-          this.chatRateLimits.delete(existingSessionId);
-          this.mutedPlayers.delete(existingSessionId);
-        }
+      for (const existing of this.sessions.duplicates(this.state.players.values(), options.discordId, client.sessionId)) {
+        const oldClient = this.clients.find(peer => peer.sessionId === existing.sessionId);
+        this.sessions.terminate(existing.sessionId, oldClient, SESSION_DUPLICATE_CLOSE_CODE,
+          () => this.removePlayer(existing.sessionId, false));
       }
     }
 
-    const player = new Player();
-    player.id = client.sessionId;
-    player.sessionId = client.sessionId;
-    player.discordId = options?.discordId || `anon_${client.sessionId.substring(0, 6)}`;
-    player.username = options?.username || `Gunslinger_${client.sessionId.substring(0, 4)}`;
-    player.avatar = options?.avatar || '';
+    const player = this.sessions.createPlayer(client.sessionId, {
+      id: options?.discordId, username: options?.username, avatar: options?.avatar,
+    }, 'Gunslinger_');
+    if (this.appearances) {
+      const base = findPlayerModel('characters', options?.characterId) ?? findPlayerModel('characters', 'cowboy-01')!;
+      const appearance = this.appearances.registry.reserve('player:' + client.sessionId, base.url, 'player');
+      if (!appearance) {
+        console.warn('[Valentine] Player appearance pool exhausted', { roomId: this.roomId });
+        throw new ServerError(409, 'APPEARANCE_POOL_EXHAUSTED');
+      }
+      player.characterVariantUrl = appearance.url;
+    }
 
     // Assign Session Role (Exactly 1 Host per room; first player or designated host)
     if (!this.state.hostSessionId || !this.state.players.has(this.state.hostSessionId)) {
@@ -115,7 +112,6 @@ export class WorldRoom extends Room<WorldState> {
     }
 
     // Continuous world pixel coordinates
-    player.position = new Position();
     player.position.x = DEFAULT_SPAWN_X;
     player.position.y = DEFAULT_SPAWN_Y;
     player.position.targetX = DEFAULT_SPAWN_X;
@@ -127,9 +123,6 @@ export class WorldRoom extends Room<WorldState> {
     player.position.direction = Direction.DOWN;
     player.position.isMoving = false;
     player.position.isSprinting = false;
-
-    // Initial stats
-    player.stats = new Stats();
 
     // Starter items
     const starterPotion = new ItemStack();
@@ -152,27 +145,22 @@ export class WorldRoom extends Room<WorldState> {
   }
 
   async onLeave(client: Client, consented?: boolean) {
-    const player = this.state.players.get(client.sessionId);
-    const username = player?.username || client.sessionId;
+    const eligible = !consented && this.state.players.has(client.sessionId);
+    if (eligible && await this.sessions.reconnect(this, client, this.reconnectionTimeoutSeconds)) return;
+    this.removePlayer(client.sessionId);
+  }
 
-    if (!consented) {
-      try {
-        console.log('[WorldRoom] Client disconnected unexpectedly: ' + client.sessionId + ' (' + username + '). Waiting up to ' + this.reconnectionTimeoutSeconds + 's for reconnection...');
-        await this.allowReconnection(client, this.reconnectionTimeoutSeconds);
-        console.log('[WorldRoom] Client reconnected: ' + client.sessionId + ' (' + username + ')');
-        return;
-      } catch (e) {
-        console.log('[WorldRoom] Reconnection window expired for: ' + client.sessionId + ' (' + username + ')');
-      }
-    }
-
-    console.log('[WorldRoom] Client left: ' + client.sessionId + ' (' + username + ')');
-    this.state.players.delete(client.sessionId);
-    this.chatRateLimits.delete(client.sessionId);
-    this.mutedPlayers.delete(client.sessionId);
+  private removePlayer(sessionId: string, transferHost = true): void {
+    const player = this.state.players.get(sessionId);
+    if (!player) return;
+    const username = player.username;
+    this.state.players.delete(sessionId);
+    this.appearances?.release(sessionId);
+    this.chatRateLimits.delete(sessionId);
+    this.mutedPlayers.delete(sessionId);
 
     // Host transfer if leaving player was host
-    if (this.state.hostSessionId === client.sessionId) {
+    if (transferHost && this.state.hostSessionId === sessionId) {
       let candidateSessionId: string | null = null;
 
       // 1. First priority: any active Moderator
@@ -218,11 +206,17 @@ export class WorldRoom extends Room<WorldState> {
   }
 
   onDispose() {
+    closeValentineAppearanceRoom(this.roomId);
     console.log('[WorldRoom] Room disposed.');
   }
 
   private update(deltaTime: number) {
-    this.state.tick += 1;
+    this.elapsedTickMs += deltaTime;
+    // Delayed callbacks can cross several fixed simulation intervals.
+    const elapsedTicks = Math.floor(this.elapsedTickMs / TICK_INTERVAL_MS);
+    if (elapsedTicks === 0) return;
+    this.elapsedTickMs -= elapsedTicks * TICK_INTERVAL_MS;
+    this.state.tick += elapsedTicks;
     this.state.serverTime = Date.now();
   }
 
@@ -464,8 +458,8 @@ export class WorldRoom extends Room<WorldState> {
             action: 'kick',
             reason: data.reason || 'Kicked by session moderator'
           });
-          targetClient.leave(4001); // Kicked code
         }
+        this.sessions.terminate(target.sessionId, targetClient, 4001, () => this.removePlayer(target.sessionId));
       } catch (err) {
         console.error('[WorldRoom] Error handling KICK_PLAYER:', err);
       }

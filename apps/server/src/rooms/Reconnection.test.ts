@@ -12,7 +12,7 @@ import { RoomMessage } from '@rdo-rpg/shared';
 const requireClient = createRequire(path.resolve(__dirname, '../../../client/package.json'));
 const { Client: ColyseusClient } = requireClient('colyseus.js');
 
-test('30-second graceful reconnection preserves player state, position and prevents duplicate players/items', async () => {
+test('graceful reconnection preserves player state, position and prevents duplicate players/items', async () => {
   const app = express();
   const httpServer = createServer(app);
   const server = new Server({
@@ -20,7 +20,7 @@ test('30-second graceful reconnection preserves player state, position and preve
     greet: false
   });
 
-  server.define('world_room', WorldRoom);
+  server.define('world_room', class extends WorldRoom { protected override reconnectionTimeoutSeconds = 1; });
 
   await new Promise<void>((resolve) => {
     httpServer.listen(0, '127.0.0.1', () => resolve());
@@ -32,8 +32,7 @@ test('30-second graceful reconnection preserves player state, position and preve
   try {
     // 1. Join room with initial player state
     const room = await colyseusClient.joinOrCreate('world_room', {
-      username: 'ArthurMorgan',
-      reconnectionTimeout: 2 // 2 seconds timeout for test
+      username: 'ArthurMorgan'
     });
 
     const sessionId = room.sessionId;
@@ -112,7 +111,7 @@ test('unconsented disconnect expires and cleans up player when reconnection wind
     greet: false
   });
 
-  server.define('world_room', WorldRoom);
+  server.define('world_room', class extends WorldRoom { protected override reconnectionTimeoutSeconds = 1; });
 
   await new Promise<void>((resolve) => {
     httpServer.listen(0, '127.0.0.1', () => resolve());
@@ -155,6 +154,85 @@ test('unconsented disconnect expires and cleans up player when reconnection wind
       await colyseusClient.reconnect(token);
     }, 'Reconnection with expired token must reject');
 
+  } finally {
+    await server.gracefullyShutdown(false);
+    httpServer.close();
+  }
+});
+
+test('world replacement revokes a disconnected player token and preserves one host', async () => {
+  const httpServer = createServer(express());
+  const server = new Server({ transport: new WebSocketTransport({ server: httpServer }), greet: false });
+  server.define('world_room', WorldRoom);
+  await new Promise<void>(resolve => httpServer.listen(0, '127.0.0.1', resolve));
+  const address = httpServer.address();
+  assert.ok(address && typeof address !== 'string');
+  const client = new ColyseusClient(`ws://127.0.0.1:${address.port}`);
+  try {
+    const first = await client.joinOrCreate('world_room', { discordId: 'test-identity' });
+    const third = await client.joinById(first.id, { discordId: 'other-identity' });
+    const token = first.reconnectionToken;
+    const room = await matchMaker.getRoomById(first.id) as WorldRoom;
+    const original = room.allowReconnection.bind(room);
+    let resolveGrace!: (seconds: number | 'manual') => void;
+    const grace = new Promise<number | 'manual'>(resolve => { resolveGrace = resolve; });
+    room.allowReconnection = (peer, seconds) => {
+      resolveGrace(seconds);
+      return original(peer, seconds);
+    };
+    await first.leave(false);
+    assert.equal(await grace, 30);
+    const replacement = await client.joinById(third.id, { discordId: 'test-identity' });
+    await assert.rejects(client.reconnect(token));
+    assert.deepEqual([...room.state.players.keys()].sort(), [replacement.sessionId, third.sessionId].sort());
+    assert.equal([...room.state.players.values()].filter(player => player.role === 'host').length, 1);
+    assert.equal(room.state.hostSessionId, replacement.sessionId);
+    await replacement.leave();
+    await third.leave();
+  } finally {
+    await server.gracefullyShutdown(false);
+    httpServer.close();
+  }
+});
+
+test('production reconnect accepts at 29s and expires by 31s', {
+  skip: process.env.RDO_REALTIME_RECONNECT !== '1',
+  timeout: 40_000,
+}, async () => {
+  const httpServer = createServer(express());
+  const server = new Server({ transport: new WebSocketTransport({ server: httpServer }), greet: false });
+  server.define('world_room', WorldRoom);
+  await new Promise<void>(resolve => httpServer.listen(0, '127.0.0.1', resolve));
+  const address = httpServer.address();
+  assert.ok(address && typeof address !== 'string');
+  const client = new ColyseusClient(`ws://127.0.0.1:${address.port}`);
+  try {
+    const first = await client.joinOrCreate('world_room', { reconnectionTimeout: 1 });
+    const second = await client.joinById(first.id);
+    const room = await matchMaker.getRoomById(first.id) as WorldRoom;
+    const original = room.allowReconnection.bind(room);
+    const waiting = new Map<string, () => void>();
+    room.allowReconnection = (peer, seconds) => {
+      assert.equal(seconds, 30);
+      const pending = original(peer, seconds);
+      waiting.get(peer.sessionId)?.();
+      return pending;
+    };
+    await Promise.all([first, second].map(async (peer, index) => {
+      const grace = new Promise<void>(resolve => waiting.set(peer.sessionId, resolve));
+      const token = peer.reconnectionToken;
+      await peer.leave(false);
+      await grace;
+      await new Promise(resolve => setTimeout(resolve, index === 0 ? 29_000 : 31_000));
+      if (index === 0) {
+        const recovered = await client.reconnect(token);
+        assert.equal(recovered.sessionId, peer.sessionId);
+        await recovered.leave();
+      } else {
+        await assert.rejects(client.reconnect(token));
+        assert.equal(room.state.players.has(peer.sessionId), false);
+      }
+    }));
   } finally {
     await server.gracefullyShutdown(false);
     httpServer.close();
