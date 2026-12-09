@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   AdminAssetManager,
   mountAssetManager
@@ -7,10 +7,13 @@ import {
 import { DEFAULT_ADMIN_ASSETS, type AdminAssetRecord } from '@rdo-rpg/shared';
 
 describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
+  const vehicle: AdminAssetRecord = { ...DEFAULT_ADMIN_ASSETS[0], id: 'test-vehicle', slug: 'test-vehicle', category: 'vehicles_mounts' };
+  const fixtures = [...DEFAULT_ADMIN_ASSETS.filter(asset => !asset.id.startsWith('V_GEN_')), vehicle];
   let container: HTMLElement;
   let manager: AdminAssetManager;
 
   beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 })));
     container = document.createElement('div');
     document.body.appendChild(container);
   });
@@ -18,6 +21,7 @@ describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
   afterEach(() => {
     manager?.dispose();
     container.remove();
+    vi.unstubAllGlobals();
   });
 
   describe('Initialization & Deep-Link Preselection', () => {
@@ -37,7 +41,7 @@ describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
 
     it('preselects and highlights referenced assetId from deep-link', () => {
       manager = mountAssetManager(container, {
-        initialAssetId: 'prop_hotel_bed_double'
+        initialAssets: fixtures, initialAssetId: 'prop_hotel_bed_double'
       });
 
       const selected = manager.getSelectedAsset();
@@ -56,7 +60,7 @@ describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
     });
 
     it('supports selecting another asset by slug or id dynamically', () => {
-      manager = mountAssetManager(container);
+      manager = mountAssetManager(container, { initialAssets: fixtures });
       manager.selectAsset('npc_sheriff_malloy');
 
       const selected = manager.getSelectedAsset();
@@ -68,7 +72,7 @@ describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
 
   describe('Categories & Filtering', () => {
     beforeEach(() => {
-      manager = mountAssetManager(container);
+      manager = mountAssetManager(container, { initialAssets: fixtures });
     });
 
     it('filters assets by category "furniture_rooms"', () => {
@@ -80,7 +84,7 @@ describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
         expect(['furniture_rooms', 'furniture', 'fixture']).toContain(item.category);
       }
       expect(filtered.some(a => a.slug === 'prop_hotel_bed_double')).toBe(true);
-      expect(filtered.some(a => a.slug === 'veh_stagecoach_western')).toBe(false);
+      expect(filtered.some(a => a.id === vehicle?.id)).toBe(false);
     });
 
     it('filters assets by category "vehicles_mounts"', () => {
@@ -89,7 +93,7 @@ describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
 
       expect(filtered.length).toBeGreaterThan(0);
       expect(filtered.every(a => a.category === 'vehicles_mounts' || a.category === 'vehicle')).toBe(true);
-      expect(filtered.some(a => a.slug === 'veh_stagecoach_western')).toBe(true);
+      expect(filtered.some(a => a.id === vehicle?.id)).toBe(true);
       expect(filtered.some(a => a.slug === 'prop_hotel_bed_double')).toBe(false);
     });
 
@@ -143,7 +147,7 @@ describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
   describe('Detail View & PBR Channel Inspection', () => {
     beforeEach(() => {
       manager = mountAssetManager(container, {
-        initialAssetId: 'prop_hotel_bed_double'
+        initialAssets: fixtures, initialAssetId: 'prop_hotel_bed_double'
       });
     });
 
@@ -183,7 +187,7 @@ describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
 
   describe('Multi-Select & Group Comparison View', () => {
     beforeEach(() => {
-      manager = mountAssetManager(container);
+      manager = mountAssetManager(container, { initialAssets: fixtures });
     });
 
     it('allows toggling items for comparison and updates counter', () => {
@@ -239,7 +243,7 @@ describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
 
   describe('CRUD Operations & Tagging', () => {
     beforeEach(() => {
-      manager = mountAssetManager(container);
+      manager = mountAssetManager(container, { initialAssets: fixtures });
     });
 
     it('creates a new asset and adds it to the catalog', async () => {
@@ -312,7 +316,7 @@ describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
 
   describe('Cross-Tool Deep-Links', () => {
     beforeEach(() => {
-      manager = mountAssetManager(container);
+      manager = mountAssetManager(container, { initialAssets: fixtures });
     });
 
     it('generates correct Worldeditor handoff URL with referenced assetId', () => {
@@ -336,7 +340,7 @@ describe('AdminAssetManager (H4R-247 Graphical Object & PBR Hub)', () => {
 
   describe('DOM User Interactions', () => {
     beforeEach(() => {
-      manager = mountAssetManager(container);
+      manager = mountAssetManager(container, { initialAssets: fixtures });
     });
 
     it('filters when category pills are clicked in the DOM', () => {

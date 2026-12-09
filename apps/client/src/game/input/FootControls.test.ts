@@ -22,7 +22,7 @@ it('uses a changed interaction binding for input, HUD and the guide', () => {
     expect(root.querySelector('aside')?.textContent).toContain('J: Interagieren');
     expect(footControlGuide()).toContainEqual({
       keys: 'J',
-      description: 'Mit Figuren, Gegenständen und Spielorten in Reichweite interagieren.',
+      description: 'Mit Figuren, Gegenständen und Spielorten interagieren. Am eigenen Pferd auf- oder absteigen.',
     });
   } finally {
     hud.dispose();

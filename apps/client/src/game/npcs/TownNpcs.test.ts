@@ -113,7 +113,7 @@ describe('TownNpcs', () => {
     buy.click();
     buy.click();
 
-    const saved = JSON.parse(localStorage.getItem('rdo_local_player_account_v1')!);
+    const saved = LocalAccountStore.getProfile();
     expect(saved.coins).toBe('25');
     expect(saved.inventory.find((item: { itemId: string }) => item.itemId === 'dynamite')?.quantity).toBe(1);
     expect(changedCount).toBe(1);

@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 describe('Saints Hotel ATM', () => {
-  it('consumes one purchased charge and persists the balance and daily limit together', () => {
+  it('consumes one purchased charge and updates the guest balance and daily limit together', () => {
     expect(WalletService.detonateLocalHotelAtm(0)).toBe(false);
     for (let i = 0; i < 3; i++) {
       expect(WalletService.purchaseLocalItem(DYNAMITE.itemId, DYNAMITE.price)).toBe(true);
@@ -22,15 +22,16 @@ describe('Saints Hotel ATM', () => {
     expect(WalletService.detonateLocalHotelAtm(0)).toBe(true);
     expect(WalletService.detonateLocalHotelAtm(0)).toBe(true);
     expect(WalletService.detonateLocalHotelAtm(0)).toBe(false);
-    const saved = JSON.parse(window.localStorage.getItem(ACCOUNT_KEY)!);
+    const saved = LocalAccountStore.getProfile();
     expect(saved).toMatchObject({ coins: '14925', hotelAtm: { day: 0, count: 2 } });
     expect(saved.inventory).toContainEqual(expect.objectContaining({ itemId: 'dynamite', quantity: 1 }));
+    expect(window.localStorage.getItem(ACCOUNT_KEY)).toBeNull();
     expect(WalletService.detonateLocalHotelAtm(1)).toBe(true);
     expect(WalletService.detonateLocalHotelAtm(0)).toBe(false);
     expect(WalletService.getSyncBalance()).toBe(19925n);
   });
 
-  it('retains dynamite and the wallet if the account cannot be committed', () => {
+  it('keeps guest transactions available when browser storage rejects writes', () => {
     expect(WalletService.purchaseLocalItem(DYNAMITE.itemId, DYNAMITE.price)).toBe(true);
     const saved = window.localStorage.getItem(ACCOUNT_KEY);
     const storage = window.localStorage;
@@ -43,10 +44,10 @@ describe('Saints Hotel ATM', () => {
       },
     });
     try {
-      expect(() => WalletService.detonateLocalHotelAtm(0)).toThrow('quota');
-      expect(LocalAccountStore.getItemCount(DYNAMITE.itemId)).toBe(1);
-      expect(LocalAccountStore.hotelAtmRemaining(0)).toBe(2);
-      expect(WalletService.getSyncBalance()).toBe(4975n);
+      expect(WalletService.detonateLocalHotelAtm(0)).toBe(true);
+      expect(LocalAccountStore.getItemCount(DYNAMITE.itemId)).toBe(0);
+      expect(LocalAccountStore.hotelAtmRemaining(0)).toBe(1);
+      expect(WalletService.getSyncBalance()).toBe(9975n);
       expect(window.localStorage.getItem(ACCOUNT_KEY)).toBe(saved);
     } finally {
       if (descriptor) Object.defineProperty(window, 'localStorage', descriptor);
