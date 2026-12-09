@@ -1,15 +1,17 @@
 import { FOOT_KEYS, keyLabel } from './input/FootControls';
 import { HotelScene, findHotelWalk, hotelBedMarks, type HotelAction } from './venues/HotelScene';
 import type { Position } from './buildings/BuildingTypes';
-import{CowboyAvatar,COWBOY_ASSET}from'./player/CowboyAvatar';
+import{CowboyAvatar,DEFAULT_COWBOY_ASSET}from'./player/CowboyAvatar';
+import{clone as cloneSkinned}from'three/examples/jsm/utils/SkeletonUtils.js';
 import{planEntryRoute,planExitRoute,WaypointMovement}from'./interiors/ExitRoute';
 import{prepareDrawableMaterialPreview}from'./world/DrawableMaterialPreview';
 import levelDesign from '../../../../data/reference/valentine/level-design.json';
 import { HotelCoffeeUse } from './interiors/HotelCoffeeTable';
 import { LobbySeating } from './interiors/LobbySeating';
 import type { RoomLayout } from './buildings/BuildingTypes';
-import { GunsmithActor } from './npcs/GunsmithActor';
+import { GUNSMITH_ASSET, GunsmithActor } from './npcs/GunsmithActor';
 import { HotelAtm } from './venues/HotelAtm';
+import { MemorialStore } from './venues/MemorialStore';
 import {VenueActivities} from './venues/VenueActivities';
 import { ArtworkStore, bindSaloonArtwork } from './venues/SaloonArtwork';
 import {cinemaScreenPose} from './venues/CinemaScreen';
@@ -24,12 +26,29 @@ import { disposeObjectResources } from './world/ResourceDisposer';
 import { ACESFilmicToneMapping, Box3, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, PointLight, Raycaster, RepeatWrapping, Scene, Texture, TextureLoader, Vector2, Vector3, Vector4, WebGLRenderer } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { WorldManifest, WorldPlacement } from '@rdo-rpg/world-contracts';
-import { createPlayableBoundary, VALENTINE_BOUNDARY } from '@rdo-rpg/world-contracts';
+import { createPlayableBoundary, getChunkId, VALENTINE_BOUNDARY } from '@rdo-rpg/world-contracts';
 import { exportDraftRevisionToLegacyRoomDraft, VALENTINE_SCENE_TARGET, VALENTINE_TARGETS,
   type DraftRevision, type TownSceneChanges } from '@rdo-rpg/shared';
 import { inspectSceneObject, inspectionRoot, type SceneInspectionOptions } from './SceneInspection';
 import { PublishedVenueLoader } from './venues/PublishedVenueLoader';
-import { applyRoomDraft } from './dev/RoomDraft';
+import { CharacterVariantRegistry, isCharacterVariantUrl, PAIR_POSE_INTERVAL_MS, playerPairSpawnsOverlap, resolvePlayerPair,
+  type CharacterVariant, type JoinedPlayerPair, type PlayerPairPose, type SessionProfileRevision, type SaveGameState, type MountWasteMarker } from '@rdo-rpg/shared';
+import { findPlayerPairSpawn } from './sessions/PlayerPairSpawn';
+import type { PlayerPairConnection } from './sessions/PlayerPairConnection';
+import { interpolatePairPose } from './sessions/PairPoseInterpolation';
+import { applyPlayerClothingColor } from './player/PlayerClothingColor';
+import { MountPilot } from './player/MountPilot';
+import { mountAnimationProfiles } from '@rdo-rpg/shared';
+import { bindActivePlayerModels } from './player/ActivePlayerModels';
+import { MountPilotRig } from './player/MountPilotRig';
+import { horseIdleActions, IdleActionLoop, riderIdleActions } from './player/IdleActionLoop';
+import { SMOKING_PROPS_ASSET, SmokingProps } from './player/SmokingProps';
+import { MOUNTED_REINS_ASSET, MountedReins } from './player/MountedReins';
+import { LocalMountWastePort, type MountWastePort } from './sessions/MountWastePort';
+import { MountWasteLayer, STREET_CLEANER_ASSET, STREET_CLEANING_ASSET } from './world/MountWasteLayer';
+import { isBasePlacement, selectBaseNodes } from './world/BaseWorld';
+import { loadProfileWorld } from './world/ProfileWorld';
+import { applyRoomDraft, draftFor } from './dev/RoomDraft';
 import { TownSimulationManager } from './simulation/TownSimulationManager';
 import { TownSimulationVisualBridge } from './simulation/TownSimulationVisualBridge';
 
@@ -37,6 +56,7 @@ import { FallbackMenu } from './interaction/FallbackMenu';
 import { InteractionRuntime } from './interaction/InteractionRuntime';
 import { isDetachedTarget, isEditableTarget } from './input/InputTarget';
 import { OrthographicFollowCamera } from './player/OrthographicFollowCamera';
+import { createQuakePortalBeacon } from '../minigames/quake-valentine/worldPortalTrigger';
 import { OcclusionController } from './player/OcclusionController';
 import { prepareSourceRaycasts } from './world/SourceRaycasts';
 import { PlayerController,movementFrameDelta } from './player/PlayerController';
@@ -72,7 +92,7 @@ import { resolveContextCamera } from './player/ContextCamera';
 import { MovementMode, type TravelMode } from './input/MovementMode';
 import { CanvasPointerGestures } from './input/CanvasPointerGestures';
 import { MinigameHost } from '../minigames/MinigameHost';
-import { MINIGAMES } from '../minigames/MinigameRegistry';
+import { isPlayableMinigame, MINIGAMES } from '../minigames/MinigameRegistry';
 import type { ContextAction } from './interaction/FallbackMenu';
 import { validateRoadSurface } from './world/RoadRecoverySurface';
 import { DEFAULT_VALENTINE_START_POINT, findValentineStartPoint } from './player/ValentineStartPoints';
@@ -85,6 +105,10 @@ export function selectSpawnPosition(manifest: WorldManifest, roadPoint?: { x: nu
   }
   const placement = manifest.placements.find((candidate) => candidate.layer !== 'terrain') ?? manifest.placements[0];
   return placement ? { ...placement.position } : { x: 0, y: 0, z: 0 };
+}
+
+export function initialSpawnPreloadRadius(playable: boolean): number | undefined {
+  return playable ? 10 : undefined;
 }
 
 export function placementBlocksPlayerAndCamera(placement: Pick<WorldPlacement, 'layer'>): boolean {
@@ -259,6 +283,14 @@ declare global {
         service?:ReturnType<InteriorActors['getServiceState']>}[];
       getLoadedTransforms(): { asset: string; determinant: number }[];
       getAvatarState():CowboyAvatar['state'];
+      getMountPilot(): { state: string; gait: string; speed: number; stamina: number; calling: boolean; phase: number; yaw: number; position: Position; saddle: Position; notice: string } | undefined;
+      getSessionPairs(): {
+        localId?: string; revisionId?: string; chunk: string; ready: boolean;
+        local: { player: Position; yaw: number; mount?: Position; state?: string };
+        peers: { id: string; player: Position; mount: Position; saddle?: Position; yaw: number; state: string; blend: number }[];
+      };
+      getIdleActions(): { rider?: string; horse?: string; lastWaste?: MountWasteMarker; propsVisible: boolean };
+      getMountWaste(): { count: number; hygiene: number; worker?: string; cleaning: boolean };
       getHotelTint(): { woman: boolean; man: boolean; womanAmount: number; manAmount: number };
       getPerformance(): {drawCalls:number;triangles:number;geometries:number;textures:number;programs:number};
       getSceneState(): { manifestUrl: string; placements: WorldPlacement[]; blockedReason?: string; blocked: boolean; boundary: typeof VALENTINE_BOUNDARY };
@@ -305,8 +337,16 @@ async function loadMissingModelCount(): Promise<number> {
   } catch { return 0; }
 }
 
+export type PlayerSaveState = Pick<SaveGameState, 'pose' | 'activeTimeMs'>;
+
 export interface ValentineRuntimeOptions {
+  profileRevision?: SessionProfileRevision;
+  initialPlayerState?: PlayerSaveState;
+  onRestoreNotice?: (notice: string) => void;
+  onPlayerCapture?: (capture: () => PlayerSaveState) => void;
   startPointId?: string;
+  /** Profile mode containing authored building shells and interiors only. */
+  emptyProfile?: boolean;
   newGame?: boolean;
   isolatedSimulation?: boolean;
   sceneRevision?: DraftRevision | null;
@@ -317,20 +357,35 @@ export interface ValentineRuntimeOptions {
   signal?: AbortSignal;
   isInputCaptured?: () => boolean;
   reducedMotion?: () => boolean;
+  mouseSensitivity?: () => number;
+  scrollSensitivity?: () => number;
   onInteractionMenu?: (menu: {readonly isOpen: boolean;close(): void}) => void;
   onRoadRecovery?: (actions:RoadRecoveryActions) => void;
+  /** Id of the player-character model folder (e.g. "cowboy-05"). Default: "cowboy-01". */
+  characterId?: string;
+  characterColor?: string;
+  characterVariantUrl?: string;
+  /** Id of the player-horse model folder (e.g. "horse-02"). Default: "horse-01". */
+  horseId?: string;
+  pairConnection?: PlayerPairConnection;
+  onMountWasteMarker?: (event: MountWasteMarker) => void;
+  mountWaste?: MountWastePort;
 }
 
 export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRenderer, options: ValentineRuntimeOptions = {}): Promise<() => void> {
   const roomPreview = import.meta.env.DEV ? options.devRoomPreview : undefined;
   const inspection = options.inspection;
   const isolatedSimulation = options.isolatedSimulation || Boolean(inspection) || Boolean(roomPreview);
-  const [manifest, revisions] = await Promise.all([
+  const baseOnly = options.profileRevision ? options.profileRevision.content.kind === 'base-only' : options.emptyProfile;
+  const { manifest, revisions } = options.profileRevision
+    ? await loadProfileWorld(options.profileRevision, options.signal)
+    : await Promise.all([
     loadValentineManifest(sceneManifestUrl()),
     roomPreview ? Promise.resolve(new Map<string, DraftRevision>()) : PublishedVenueLoader.forSession(options.signal),
-  ]);
-  const sceneRevision = options.sceneRevision !== undefined ? options.sceneRevision : revisions.get(VALENTINE_SCENE_TARGET);
-  const sceneChanges = options.sceneChanges ?? sceneRevision?.changes.scene;
+  ]).then(([manifest, revisions]) => ({ manifest, revisions }));
+  const sceneRevision = !options.profileRevision && options.sceneRevision !== undefined ? options.sceneRevision : revisions.get(VALENTINE_SCENE_TARGET);
+  const sceneChanges = (!options.profileRevision ? options.sceneChanges : undefined) ?? sceneRevision?.changes.scene;
+  MemorialStore.beginVolatileSession();
   const appliedVenueRevisions = new Map<string, string>();
   const buildings = roomPreview?.registry ?? createBuildingRegistry(BUILDINGS.all.map(original => {
     let building = original;
@@ -339,15 +394,21 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       const revision = revisions.get(target.id);
       if (!revision || !target.floorId || buildingId !== building.id) continue;
       try {
-        const localDraft = exportDraftRevisionToLegacyRoomDraft(revision);
+        const localDraft = exportDraftRevisionToLegacyRoomDraft({
+          targetId: revision.targetId, changes: revision.changes,
+          baseRevision: 'baseRevision' in revision && typeof revision.baseRevision === 'string'
+            ? revision.baseRevision : draftFor(building, target.floorId).baseRevision,
+        });
         const updated = applyRoomDraft(building, { ...localDraft, buildingId });
         createBuildingRegistry([updated]);
         building = updated;
         appliedVenueRevisions.set(`${buildingId}/${target.floorId}`, revision.id);
       } catch (error) {
+        if (options.profileRevision) throw new Error('Profiländerungen für ' + target.id + ' konnten nicht angewendet werden.', { cause: error });
         console.warn('Valentine venue revision could not be loaded.', target.id, error);
       }
     }
+    if (baseOnly) building = { ...building, actions: [], floors: building.floors.map(floor => ({ ...floor, layout: { ...floor.layout, fixtures: [], appearance: floor.layout.appearance && { textures: floor.layout.appearance.textures, models: [] } } })) };
     return building;
   }));
   options.signal?.throwIfAborted();
@@ -373,6 +434,28 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   scene.add(sunlight);
 
   const startPoint = findValentineStartPoint(options.startPointId) ?? DEFAULT_VALENTINE_START_POINT;
+  const playable = !roomPreview && !inspection;
+  const { character, mount, clothingColor } = resolvePlayerPair(options);
+  const npcRequests = buildings.playable.flatMap(building => building.floors.flatMap(floor =>
+    (floor.layout.appearance?.models ?? []).flatMap((model, index) =>
+      /^interiors\/(?:npcs\/|bank\/teller\.glb$|sheriff\/[^/]*prisoner)/.test(model.url)
+        ? [{ id: `${building.id}/${floor.id}/${index}`, baseUrl: sceneAssetUrl(model.url) }] : [])));
+  npcRequests.push({ id: 'gunsmith', baseUrl: sceneAssetUrl(GUNSMITH_ASSET) }, { id: 'street-cleaner', baseUrl: STREET_CLEANER_ASSET });
+  let localAppearance: string | undefined;
+  let npcAppearances: Record<string, string | null> = {};
+  if (playable) {
+    if (options.pairConnection) npcAppearances = await options.pairConnection.reserveNpcAppearances(npcRequests);
+    else {
+      const variants = await fetch('/api/character-variants', { signal: options.signal }).then(response =>
+        response.ok ? response.json() as Promise<CharacterVariant[]> : []).catch(() => []);
+      const appearances = new CharacterVariantRegistry(Array.isArray(variants) ? variants : []);
+      localAppearance = appearances.reserve('player:solo', character.url, 'player')?.url;
+      for (const npc of npcRequests) if (appearances.supports(npc.baseUrl, 'npc')) {
+        npcAppearances[npc.id] = appearances.reserve('npc:' + npc.id, npc.baseUrl, 'npc')?.url ?? null;
+      }
+    }
+  }
+  const variantUrl = (value: string | undefined) => isCharacterVariantUrl(value) ? value : undefined;
   const spawn = roomPreview?.position ?? selectSpawnPosition(manifest, startPoint.position);
   const collision = new VisibleMeshCollision();
   const ground = new TerrainGround();
@@ -418,24 +501,33 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     travelMode=movementMode.resolve(restricted,false,movePath.target?pathMode:undefined);
     return restricted?levelDesign.access.restrictedSpeedScale:travelMode==='run'?1.5:1;
   });
+  const withMountPilot = !inspection && !roomPreview && Boolean(mountAnimationProfiles[mount.id]);
+  const assignedAppearance = variantUrl(options.characterVariantUrl) ?? localAppearance;
+  const characterAsset = assignedAppearance ?? character.url;
   const avatar=new CowboyAvatar(async url => {
     const gltf = await new GLTFLoader().loadAsync(url);
+    if (!assignedAppearance && clothingColor.hex) applyPlayerClothingColor(gltf.scene, clothingColor.hex);
     if (inspection) avatar.root.userData.sceneInspection.clips = gltf.animations.map(clip => clip.name);
     return gltf.scene;
-  });
+  }, characterAsset, withMountPilot);
   if (inspection) avatar.root.userData.sceneInspection = {
-    id: avatar.root.name, name: 'Spieler-Cowboy', assetUrl: COWBOY_ASSET,
+    id: avatar.root.name, name: 'Spieler-Cowboy', assetUrl: characterAsset,
     provenance: avatar.root.userData.provenance,
   };
-  avatar.setPosition(spawn);scene.add(avatar.root);
-  void avatar.ready.then(()=>{if(!avatar.state.disposed)root.dataset.playerAvatar=avatar.state.sourceLoaded?'cowboy-01':'cowboy-fallback';});
+  avatar.setPosition(spawn);
   const cameraController = new OrthographicFollowCamera(Math.max(root.clientWidth, 1) / Math.max(root.clientHeight, 1));
+  const sensitivity = (read: (()=>number)|undefined):number=>{
+    try {const value=read?.()??1;return Number.isFinite(value)?Math.max(.5,Math.min(1.5,value)):1;}
+    catch(error){console.error('Could not read input sensitivity.',error);return 1;}
+  };
   cameraController.enableSmoothing(!options.reducedMotion?.());
   const cameraClearance = (from: Vector3, to: Vector3) => collision.cameraClearance(from, to);
   const loader = new GLTFLoader();
   const textureLoader = new TextureLoader();
   const assets = new ModelAssetCache(async (asset) => {
-    const gltf = await loader.loadAsync(sceneAssetUrl(asset));
+    const gunsmithAppearance = asset === GUNSMITH_ASSET ? npcAppearances.gunsmith : undefined;
+    if (gunsmithAppearance === null) throw new Error('NPC appearance pool exhausted: gunsmith');
+    const gltf = await loader.loadAsync(variantUrl(gunsmithAppearance) ?? variantUrl(asset) ?? sceneAssetUrl(asset));
     if (asset === BARTENDER_ASSET) prepareBartenderSkin(gltf.scene);
     if (asset === SHERIFF_ASSET) prepareSheriffSkin(gltf.scene);
     prepareDrawableMaterialPreview(gltf.scene);
@@ -445,7 +537,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     return { scene: gltf.scene, animations: gltf.animations ?? [] };
   });
   const occluders: Group[] = [];
-  const world = new WorldChunkManager(manifest, async (placement: WorldPlacement) => {
+  const profileManifest = baseOnly ? { ...manifest, placements: manifest.placements.filter(isBasePlacement) } : manifest;
+  const world = new WorldChunkManager(profileManifest, async (placement: WorldPlacement) => {
     if (options.signal?.aborted) return {dispose() {}};
     if (!isRenderablePlacement(placement)) return { dispose() {} };
     let lease;
@@ -465,6 +558,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       id: placement.id, name: placement.asset, assetUrl: sceneAssetUrl(placement.asset),
       provenance: placement.tags?.find(tag => tag.startsWith('source:')), clips: lease.animations.map(clip => clip.name),
     };
+    if (baseOnly) selectBaseNodes(placement.id, instance);
     prepareSourceRaycasts(instance);
     instance.userData.sourceAsset = placement.asset;
     instance.userData.placementId = placement.id;
@@ -499,28 +593,207 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     } };
   });
   const appearanceLeases:Awaited<ReturnType<typeof installRoomAppearance>>[]=[];
-  const releaseAppearances=()=>{appearanceLeases.splice(0).forEach(lease=>lease.dispose());};
+  const appearanceLoads=new Map<`${string}/${string}`,Promise<void>>();
+  let appearancesClosed=false;
+  const releaseAppearances=()=>{appearancesClosed=true;appearanceLeases.splice(0).forEach(lease=>lease.dispose());};
+  const ensureRoomAppearance=(buildingId:string,floorId:string):void=>{
+    const key:`${string}/${string}`=`${buildingId}/${floorId}`;
+    if(appearanceLoads.has(key))return;
+    const floor=buildings.playable.find(building=>building.id===buildingId)?.floors.find(item=>item.id===floorId);
+    const room=authoredRooms.get(key);
+    if(!floor?.layout.appearance||!room)return;
+    const load=installRoomAppearance(room,floor.layout.appearance,async (url,index)=>{
+      const assigned = npcAppearances[`${key}/${index}`];
+      if (assigned === null) throw new Error(`NPC appearance pool exhausted: ${key}/${index}`);
+      return assets.acquire(variantUrl(assigned) ?? url);
+    },url=>textureLoader.loadAsync(sceneAssetUrl(url)))
+      .then(lease=>{
+        if(disposed||appearancesClosed||options.signal?.aborted){lease.dispose();return;}
+        appearanceLeases.push(lease);
+        if(lease.missing.length)console.warn('Interior source visuals missing; keeping fallback.',lease.missing);
+      }).catch(error=>console.warn(`Could not load room appearance ${key}; keeping fallback.`,error));
+    appearanceLoads.set(key,load);
+  };
   const cancelStartup=(): void=> {try {world.dispose();}catch(error){console.error('Could not cancel source startup.',error);}};
   options.signal?.addEventListener('abort',cancelStartup,{once:true});
+  let restored = false;
+  let playerMount: Group | undefined;
+  let mountPilot: MountPilot | undefined;
+  let mountRig: MountPilotRig | undefined;
+  let mountHalfWidth = 0;
+  let smokingProps: SmokingProps | undefined;
+  let mountedReins: MountedReins | undefined;
+  let wasteLayer: MountWasteLayer | undefined;
+  const townSimulation = new TownSimulationManager(undefined, { isolated: true });
+  if (options.newGame && !roomPreview) townSimulation.resetToNewGame();
+  let lastMountWaste: MountWasteMarker | undefined;
+  const riderIdle = withMountPilot ? new IdleActionLoop(riderIdleActions) : undefined;
+  const mountIdle = withMountPilot ? new IdleActionLoop(horseIdleActions, undefined, undefined, ({ action, id }) => {
+    if (action !== 'waste' || !mountPilot || mountPilot.active) return;
+    const { position, yaw } = mountPilot;
+    const x = position.x - Math.sin(yaw) * 1.10, z = position.z - Math.cos(yaw) * 1.10;
+    const y = ground.heightAt(x, z, position.y);
+    if (y === undefined || !boundary.allowsMove(position, { x, z })) return;
+    const marker = { id, ownerId: options.pairConnection?.localId ?? 'local-player', position: { x, y, z } };
+    lastMountWaste = marker;
+    wasteLayer?.add(marker);
+    options.onMountWasteMarker?.(marker);
+  }) : undefined;
+  const saved = options.initialPlayerState;
+  const mountAsset = playable ? loader.loadAsync(mount.url).then(
+    ({ scene: model }) => model,
+    cause => new Error(`Das Reittier „${mount.label}“ konnte nicht geladen werden. Versuche es erneut.`, { cause }),
+  ) : undefined;
   try {
-    for(const building of buildings.playable)for(const floor of building.floors){
-      const appearance=floor.layout.appearance,room=authoredRooms.get(`${building.id}/${floor.id}`);if(!appearance || !room)continue;
-      const lease=await installRoomAppearance(room,appearance,url=>assets.acquire(url),url=>textureLoader.loadAsync(sceneAssetUrl(url)));
-      appearanceLeases.push(lease);if(lease.missing.length)console.warn('Interior source visuals missing; keeping fallback.',lease.missing);
-    }
     options.signal?.throwIfAborted();
-    await world.update(player.position.x, player.position.z);
+    if (saved) {
+      const pose = saved.pose;
+      if ([pose.x, pose.y, pose.z, pose.facing].every(Number.isFinite) && boundary.allowsMove(pose, pose)) {
+        await world.prepareSpawnRegion(pose.x, pose.z, initialSpawnPreloadRadius(playable));
+        options.signal?.throwIfAborted();
+        const height = ground.heightAt(pose.x, pose.z, pose.y);
+        const context = spatial.reset(pose);
+        const indoor = context.mode === 'indoor';
+        if (world.isRegionReady(pose.x, pose.z) && height !== undefined && Math.abs(height - pose.y) < .08
+          && !collision.overlapsBody(pose)
+          && (indoor ? context.building?.id : null) === pose.buildingId
+          && (indoor ? context.floor?.id : null) === pose.floorId) {
+          Object.assign(player.position, { x: pose.x, y: height, z: pose.z });
+          avatar.root.rotation.y = pose.facing;
+          restored = true;
+        }
+      }
+    }
+    if (!restored) await world.prepareSpawnRegion(spawn.x, spawn.z, initialSpawnPreloadRadius(playable));
+    options.signal?.throwIfAborted();
+    const startPosition = restored ? { ...player.position } : roomPreview?.position
+      ?? validateRoadSurface(startPoint.position, ground, collision, boundary);
+    if (!startPosition) throw new Error(`„${startPoint.label}“ ist zurzeit nicht begehbar. Bitte wähle einen anderen Startpunkt.`);
+    Object.assign(player.position, startPosition);
+    await avatar.ready;
+    options.signal?.throwIfAborted();
+    if (mountAsset) {
+      if (!avatar.state.sourceLoaded) throw new Error(`Die Spielfigur „${character.label}“ konnte nicht geladen werden. Versuche es erneut.`);
+      const model = await mountAsset;
+      if (model instanceof Error) throw model;
+      playerMount = model;
+      options.signal?.throwIfAborted();
+      playerMount = groundAndScaleModel(model, 2.05);
+      const size = new Box3().setFromObject(playerMount).getSize(new Vector3());
+      if (![size.x, size.y, size.z].every(value => Number.isFinite(value) && value > 0)) {
+        throw new Error(`Das Reittier „${mount.label}“ hat keine gültige Standfläche.`);
+      }
+      const footprint = { halfWidth: size.x / 2, halfLength: size.z / 2, height: size.y };
+      const pairConnection = options.pairConnection;
+      const search = (origin: typeof startPosition, exclude?: typeof startPosition) => {
+        const nearby = [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5], [3, 0], [-3, 0], [0, 3], [0, -3]]
+          .flatMap(([dx, dz]) => {
+            const point = { x: origin.x + dx, y: origin.y, z: origin.z + dz };
+            return traversal.resolve(origin, point) ? [point] : [];
+          });
+        return findPlayerPairSpawn([origin, ...nearby], footprint, {
+          stand: point => world.isPositionReady(point.x, point.z) && !collision.overlapsBody(point) ? point : undefined,
+          height: (x, z, y) => world.isPositionReady(x, z) && boundary.allowsMove(origin, { x, z })
+            ? ground.heightAt(x, z, y) : undefined,
+          clear: (point, volume) => !collision.overlapsBody(point, volume),
+          reachable: (from, to) => traversal.resolve(from, to),
+          available: pair => !pairConnection?.occupied.some(other => playerPairSpawnsOverlap(pair, other))
+            && !(exclude && Math.hypot(exclude.x - pair.mount.x, exclude.z - pair.mount.z) < .1),
+        });
+      };
+      let pair = search(startPosition);
+      if (!pair && restored) {
+        await world.prepareSpawnRegion(spawn.x, spawn.z);
+        options.signal?.throwIfAborted();
+        const road = validateRoadSurface(startPoint.position, ground, collision, boundary);
+        if (road) pair = search(road);
+      }
+      if (pair && pairConnection) {
+        let result = await pairConnection.commit(pair);
+        if (result.status === 'spawn_conflict') {
+          // A simultaneous join may reserve the first candidate while these models load.
+          await pairConnection.refresh();
+          pair = search(startPosition, pair.mount);
+          if (pair) result = await pairConnection.commit(pair);
+        }
+        if (result.status !== 'joined') pair = undefined;
+        else pair = result.pair;
+        options.signal?.throwIfAborted();
+      }
+      if (!pair) throw new Error(`Bei „${startPoint.label}“ wurde kein sicherer gemeinsamer Platz für Figur und Reittier gefunden. Wähle einen anderen Startpunkt oder versuche es erneut.`);
+      if (restored && (pair.player.x !== startPosition.x || pair.player.z !== startPosition.z)) restored = false;
+      Object.assign(player.position, pair.player);
+      playerMount.name = 'player-mount';
+      playerMount.position.set(pair.mount.x, pair.mount.y, pair.mount.z);
+      playerMount.userData.keepOpaque = true;
+      playerMount.userData.playerHorse = mount.id;
+      playerMount.userData.ownerId = pairConnection?.localId ?? 'local-player';
+      avatar.root.userData.ownerId = playerMount.userData.ownerId;
+      if (withMountPilot) {
+        mountHalfWidth = footprint.halfWidth;
+        const validateMountMove = (from: Position, to: Position, yaw: number): Position | undefined => {
+          const candidate = { ...to };
+          if (!world.isRegionReady(to.x, to.z) || spatial.restrictsRunning(to) || !traversal.resolve(from, candidate)) return undefined;
+          const sx = Math.sin(yaw), cx = Math.cos(yaw);
+          const rotated = {
+            halfWidth: Math.abs(cx) * footprint.halfWidth + Math.abs(sx) * footprint.halfLength,
+            halfLength: Math.abs(sx) * footprint.halfWidth + Math.abs(cx) * footprint.halfLength,
+            height: footprint.height + .95,
+          };
+          const steps = Math.max(1, Math.ceil(Math.hypot(candidate.x - from.x, candidate.z - from.z) / .22));
+          for (let index = 1; index <= steps; index++) {
+            const fraction = index / steps;
+            const point = { x: from.x + (candidate.x - from.x) * fraction, z: from.z + (candidate.z - from.z) * fraction, y: candidate.y };
+            if (collision.overlapsBody(point, rotated)) return undefined;
+          }
+          for (const side of [-1, 1]) for (const end of [-1, 1]) {
+            const x = candidate.x + side * footprint.halfWidth * cx + end * footprint.halfLength * sx;
+            const z = candidate.z - side * footprint.halfWidth * sx + end * footprint.halfLength * cx;
+            const height = ground.heightAt(x, z, candidate.y);
+            if (height === undefined || Math.abs(height - candidate.y) > .32 || !boundary.allowsMove(candidate, { x, z })) return undefined;
+          }
+          return candidate;
+        };
+        mountPilot = new MountPilot(pair.mount, 0, footprint.halfWidth + .38, {
+          prepareSide(from, to) {
+            const side = { ...to };
+            if (!world.isRegionReady(side.x, side.z) || !traversal.resolve(from, side)
+              || Math.abs(side.y - to.y) > .4 || collision.overlapsBody(side)) return undefined;
+            return side;
+          },
+          move: validateMountMove,
+        });
+        mountRig = new MountPilotRig(playerMount, mountAnimationProfiles[mount.id]);
+      }
+      scene.add(playerMount);
+      root.dataset.playerMount = mount.id;
+    }
+    avatar.setPosition(player.position);
+    scene.add(avatar.root);
+    root.dataset.playerAvatar = avatar.state.sourceLoaded ? character.id : 'cowboy-fallback';
+    root.dataset.playerClothingColor = clothingColor.id;
   }
-  catch(error) {world.dispose();releaseAppearances();authoredRooms.forEach(room=>room.dispose());avatar.dispose();throw error;}
-  finally { options.signal?.removeEventListener('abort',cancelStartup); }
-  const startPosition = roomPreview?.position ?? validateRoadSurface(startPoint.position, ground, collision, boundary);
-  if (options.signal?.aborted || !startPosition) {
+  catch(error) {
     world.dispose();releaseAppearances();authoredRooms.forEach(room=>room.dispose());avatar.dispose();
-    if(options.signal?.aborted) options.signal.throwIfAborted();
-    throw new Error(`„${startPoint.label}“ ist zurzeit nicht begehbar. Bitte wähle einen anderen Startpunkt.`);
+    if (playerMount) disposeObjectResources(playerMount);
+    else void mountAsset?.then(model => {
+      if (!(model instanceof Error)) disposeObjectResources(model);
+    }).catch(cause => console.warn('Could not dispose the canceled player mount.', cause));
+    wasteLayer?.dispose();
+    MemorialStore.endVolatileSession();throw error;
   }
-  player.position.y = startPosition.y;
-  avatar.setPosition(player.position);
+  finally { options.signal?.removeEventListener('abort',cancelStartup); }
+  if (saved && !restored) {
+    try { options.onRestoreNotice?.('Am gespeicherten Standort war kein sicherer Start mit Reittier möglich. Beide starten an einem geprüften Ersatzpunkt.'); }
+    catch (error) { console.error('Restore notice failed.', error); }
+  }
+  const quakeEnabled = isPlayableMinigame('quake-valentine', 'valentine-ffa');
+  const quakePoi = quakeEnabled ? pois.find((p) => p.category === 'quake-valentine') : undefined;
+  if (quakePoi && !baseOnly) {
+    const py = ground.heightAt(quakePoi.position.x, quakePoi.position.z, quakePoi.position.y + 4);
+    if (py !== undefined) quakePoi.position.y = py;
+  }
+  const quakePortal = quakePoi && !baseOnly ? createQuakePortalBeacon(scene, quakePoi.position, quakePoi.manifestRef ?? 'valentine:quake-arena-gate') : undefined;
 
   spatial.reset(player.position);presentation.apply(spatial.current,player.position);
   ground.setPickFilter(group=>group.visible);
@@ -548,13 +821,21 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   const interiorActors = new InteriorActors();
   const flirtShot = new SaloonFlirtShot();
   venues.onBartenderHonk = () => flirtShot.requestHonk();
-  venues.onBartenderDuel = () => {
-    if (venues.flirtLocation !== 'smithfields-saloon') return;
-    const action = buildings.byId.get('smithfields-saloon')?.actions.find(item => item.id === 'wettsaufen');
-    if (!action?.gameId || !action.variantId) return;
-    venues.close(false);
-    void darts.open(action.gameId, action.variantId, {buildingId:'smithfields-saloon',floorId:'ground',actionId:'bartender-duel'});
-  };
+  if (isPlayableMinigame('wettsaufen', 'counter-duel')) {
+    venues.onBartenderDuel = () => {
+      if (venues.flirtLocation !== 'smithfields-saloon') return;
+      const action = buildings.byId.get('smithfields-saloon')?.actions.find(item => item.id === 'wettsaufen');
+      if (!action?.gameId || !action.variantId) return;
+      venues.close(false);
+      void darts.open(action.gameId, action.variantId, {buildingId:'smithfields-saloon',floorId:'ground',actionId:'bartender-duel'});
+    };
+  }
+  if (quakeEnabled) {
+    venues.onQuakeArena = () => {
+      venues.close(false);
+      void darts.open('quake-valentine', 'valentine-ffa', { buildingId: 'bank', floorId: 'ground', actionId: 'bank-clerk' });
+    };
+  }
   const visitorRoom = (buildingId: string, floorId: string) => {
     const room = authoredRooms.get(`${buildingId}/${floorId}`);
     const layout = buildings.byId.get(buildingId)?.floors.find(floor => floor.id === floorId)?.layout;
@@ -581,12 +862,12 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     const posture = actor.userData.actorGesture;
     return posture === 'sitting' || posture === 'smoking' || posture === 'drinking' ? 'Danebensetzen' : label;
   };
-  if (sheriffOffice) interiorActors.bindVisitor('sheriff', sheriffOffice);
+  if (!baseOnly && sheriffOffice) interiorActors.bindVisitor('sheriff', sheriffOffice);
   const sheriffChair = authoredRooms.get('val-03-jail-ext/ground')?.walls.getObjectByName('office-chair');
   const blocksSheriffWalk = (from: Vector3, to: Vector3) =>
     collision.blocksTransition(from, to, sheriffChair instanceof Mesh ? sheriffChair : undefined);
   const hotelUpper = visitorRoom('hotel', 'upper');
-  if (hotelLobby) interiorActors.bindVisitor('hotel_guest', hotelLobby, hotelUpper);
+  if (!baseOnly && hotelLobby) interiorActors.bindVisitor('hotel_guest', hotelLobby, hotelUpper);
   const hotelGuest = interiorActors.visitorMotion('hotel_guest');
   const hotelClerk = hotelLobby?.interior.getObjectByName('original-hotelier-clerk-npc')
     ?? hotelLobby?.interior.getObjectByName('hotelier-clerk-npc');
@@ -725,32 +1006,28 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   });
 
   // Authentic 3D hitched horses around Valentine hitching posts
-  const hitchedHorsesList = mapCompletion.decorativeWorldObjects.animals.hitchedHorses;
-  const horseFolders = ['horse-01', 'horse-02', 'horse-03', 'horse-04', 'horse-05'];
+  // Standard ambient horses use the shared Animals model – never player-horse assets.
+  const hitchedHorsesList = baseOnly ? [] : mapCompletion.decorativeWorldObjects.animals.hitchedHorses;
+  const AMBIENT_HORSE_URL = '/runtime/animals/horse-3d-model_rigged.glb';
   const horseMeshes: Group[] = [];
   if (typeof window !== 'undefined') {
-    hitchedHorsesList.forEach((h, idx) => {
-      const folder = horseFolders[idx % horseFolders.length];
-      const url = `/runtime/player-models/horses/${folder}/model.glb`;
-      loader.load(url, (gltf) => {
-        if (disposed || options.signal?.aborted) { disposeObjectResources(gltf.scene); return; }
-        // Imported horse models keep a centred origin (~5 m raw height), so
-        // ground them first; otherwise they sink about half their body into the terrain.
-        const horse = groundAndScaleModel(gltf.scene, 2.05);
+    // Load the ambient horse GLB once, then clone for each hitching post.
+    loader.load(AMBIENT_HORSE_URL, (gltf) => {
+      if (disposed || options.signal?.aborted) { disposeObjectResources(gltf.scene); return; }
+      hitchedHorsesList.forEach((h) => {
+        if (disposed) return;
+        const horse = groundAndScaleModel(cloneSkinned(gltf.scene) as Group, 2.05);
         horse.rotation.y = h.yaw + Math.PI / 2;
-        // A hitched horse stands beside the rail, not straddling it.
         const offsetX = Math.sin(horse.rotation.y) * 0.75;
         const offsetZ = Math.cos(horse.rotation.y) * 0.75;
         const hx = h.position.x + offsetX;
         const hz = h.position.z + offsetZ;
-        // Probe from the town floor upwards so boardwalk/deck surfaces count, then
-        // drop the model until its own bounding box touches that surface.
         const terrain = ground.heightAt(hx, hz) ?? 118;
         const hy = ground.heightAt(hx, hz, terrain + 0.8) ?? terrain;
         horse.position.set(hx, hy, hz);
         horse.userData.keepOpaque = true;
         if (inspection) horse.userData.sceneInspection = {
-          id: h.id, name: h.coat, assetUrl: url, state: 'hitched',
+          id: h.id, name: h.coat, assetUrl: AMBIENT_HORSE_URL, state: 'hitched',
           clips: gltf.animations.map(clip => clip.name), provenance: 'authored-gameplay',
         };
         horse.updateMatrixWorld(true);
@@ -759,16 +1036,126 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         scene.add(horse);
         horseMeshes.push(horse);
       });
-    });
+    }, undefined, (err) => { console.warn('[ValentineRuntime] Could not load ambient horse:', err); });
   }
 
-  const townSimulation = new TownSimulationManager(undefined, { isolated: true });
+  if (playerMount) horseMeshes.push(playerMount);
+  const spawnPose = (pair: JoinedPlayerPair): PlayerPairPose => ({
+    player: { ...pair.player, yaw: 0 }, mount: { ...pair.mount, yaw: 0, speed: 0, phase: 0 },
+    mountState: 'standing', seatBlend: 0,
+  });
+  type RemotePair = {
+    avatar: CowboyAvatar; mount?: Group; rig?: MountPilotRig; halfWidth: number;
+    start: PlayerPairPose; current: PlayerPairPose; target: PlayerPairPose; interpolation: number;
+  };
+  const remotePairs = new Map<string, RemotePair>();
+  const removeRemote = (id: string) => {
+    const remote = remotePairs.get(id);
+    if (!remote) return;
+    remotePairs.delete(id);
+    remote.avatar.dispose();
+    if (remote.mount) {
+      remote.mount.removeFromParent();
+      disposeObjectResources(remote.mount);
+    }
+    root.dataset.remotePairs = String(Array.from(remotePairs.values()).filter(pair => pair.mount?.parent === scene).length);
+  };
+  const stopPairObservation = options.pairConnection?.observe(pairs => {
+    const owners = new Set(pairs.map(pair => pair.ownerId));
+    for (const id of remotePairs.keys()) if (!owners.has(id)) removeRemote(id);
+    for (const pair of pairs) {
+      const previous = remotePairs.get(pair.ownerId);
+      if (previous) {
+        if (pair.pose && previous.target !== pair.pose) {
+          previous.start = previous.current;
+          previous.target = pair.pose;
+          previous.interpolation = 0;
+        }
+        continue;
+      }
+      const models = resolvePlayerPair(pair);
+      const remoteAppearance = variantUrl(pair.characterVariantUrl);
+      const pose = pair.pose ?? spawnPose(pair);
+      const remote: RemotePair = {
+        start: pose, current: pose, target: pose, interpolation: 1, halfWidth: pair.footprint.halfWidth,
+        avatar: new CowboyAvatar(async url => {
+          const source = (await loader.loadAsync(url)).scene;
+          if (!remoteAppearance && models.clothingColor.hex) applyPlayerClothingColor(source, models.clothingColor.hex);
+          return source;
+        }, remoteAppearance ?? models.character.url),
+      };
+      remotePairs.set(pair.ownerId, remote);
+      void (async () => {
+        try {
+          const gltf = await loader.loadAsync(models.mount.url);
+          remote.mount = groundAndScaleModel(gltf.scene, 2.05);
+          if (remotePairs.get(pair.ownerId) !== remote) {
+            disposeObjectResources(remote.mount);
+            return;
+          }
+          await remote.avatar.ready;
+          if (remotePairs.get(pair.ownerId) !== remote) return;
+          if (!remote.avatar.state.sourceLoaded) throw new Error('Remote player model failed to load.');
+          const profile = mountAnimationProfiles[models.mount.id];
+          if (profile) remote.rig = new MountPilotRig(remote.mount, profile);
+          remote.current = remote.start = remote.target;
+          remote.interpolation = 1;
+          remote.avatar.setPosition(remote.current.player);
+          remote.mount.position.set(remote.current.mount.x, remote.current.mount.y, remote.current.mount.z);
+          remote.mount.userData.keepOpaque = true;
+          remote.mount.userData.ownerId = pair.ownerId;
+          scene.add(remote.avatar.root, remote.mount);
+          root.dataset.remotePairs = String(Array.from(remotePairs.values()).filter(pair => pair.mount?.parent === scene).length);
+        } catch (error) {
+          if (remotePairs.get(pair.ownerId) === remote) removeRemote(pair.ownerId);
+          console.error('Das Spielerpaar konnte nicht dargestellt werden.', error);
+        }
+      })();
+    }
+  });
+  let lastPairPoseAt = -Infinity;
+  const syncPlayerPairs = (now: number, delta: number, riderGround: Position, seatBlend: number) => {
+    if (options.pairConnection && playerMount && now - lastPairPoseAt >= PAIR_POSE_INTERVAL_MS) {
+      lastPairPoseAt = now;
+      const yaw = (value: number) => Math.atan2(Math.sin(value), Math.cos(value));
+      options.pairConnection.sendPose({
+        player: { ...riderGround, yaw: yaw(avatar.root.rotation.y) },
+        mount: { ...playerMount.position, yaw: yaw(playerMount.rotation.y), speed: mountPilot?.speed ?? 0, phase: mountPilot?.phase ?? 0 },
+        mountState: mountPilot?.state ?? 'standing', seatBlend,
+      });
+    }
+    for (const remote of remotePairs.values()) {
+      if (remote.mount?.parent !== scene) continue;
+      remote.interpolation = Math.min(1, remote.interpolation + delta * 1000 / PAIR_POSE_INTERVAL_MS);
+      const pose = interpolatePairPose(remote.start, remote.target, remote.interpolation);
+      remote.current = pose;
+      remote.avatar.update(pose.player, delta);
+      remote.avatar.root.rotation.y = pose.player.yaw;
+      if (!remote.rig) {
+        remote.mount.position.set(pose.mount.x, pose.mount.y, pose.mount.z);
+        remote.mount.rotation.y = pose.mount.yaw;
+        continue;
+      }
+      const blend = pose.seatBlend;
+      remote.rig.update({ position: pose.mount, yaw: pose.mount.yaw, speed: pose.mount.speed, phase: pose.mount.phase,
+        state: pose.mountState, progress: pose.mountState === 'dismounting' ? 1 - blend : blend }, delta);
+      if (blend > 0) remote.avatar.applyMountedPose({
+        contacts: remote.rig.contacts, ground: pose.player, saddle: remote.rig.saddleWorld,
+        yaw: pose.mount.yaw, weight: blend * blend * (3 - 2 * blend), rise: Math.sin(blend * Math.PI) * .26,
+        lean: remote.rig.riderLean, bounce: remote.rig.riderBounce, halfWidth: remote.halfWidth,
+      });
+    }
+  };
+
   const simulationControls = {
     damageBuilding: (id: string, amount: number) => townSimulation.damageBuilding(id, amount),
-    reset: () => townSimulation.resetToNewGame(),
+    reset: () => {
+      townSimulation.resetToNewGame();
+      if (wasteLayer) townSimulation.setMountWasteCount(wasteLayer.size);
+    },
     dispatchWagon: () => townSimulation.dispatchWagon(),
   };
-  const townSimBridge = new TownSimulationVisualBridge({
+  const townSimBridge = baseOnly ? undefined : new TownSimulationVisualBridge({
     scene,
     ground,
     signal: options.signal,
@@ -778,7 +1165,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     onDiagnostics: inspection?.onDiagnostics,
   });
   const indoorPlacements=new Set(buildings.playable.flatMap(b=>b.sourcePlacementIds));
-  const activeHints=()=>resolveProximityHints(spatial.current,player.position,(from,to)=>!collision.blocksTransition(from,to),action=>{
+  const activeHints=()=>baseOnly?[]:resolveProximityHints(spatial.current,player.position,(from,to)=>!collision.blocksTransition(from,to),action=>{
     if (action.id === 'hotel-guest-lady' && interiorActors.visitor('hotel_guest')) return false;
     if(isHotelSeat(action.kind) || action.kind === 'hotel_tv' && television || venues.supports(action.kind))return true;
     try{MINIGAMES.resolve(action.gameId!,action.variantId!);return true;}catch{return false;}
@@ -794,6 +1181,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   };
   const nearbyAction = () => nearbyActions()[0];
   const nearbyPoi = (): RuntimePoi | undefined => {
+    if (baseOnly) return undefined;
     const context=spatial.current;
     if(context.mode==='indoor'){const current=nearbyAction();return current?{id:'authored-'+current.building.id+'-'+current.action.id,name:lobbySeatLabel(current.action.kind,current.action.label)??current.action.id,
       category:'building-action',position:current.hint.position,radius:current.action.radius!}:undefined;}
@@ -979,7 +1367,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       if(venues.supports(action.kind))venues.open(action.kind,action.artworkSlot,building.id);else void darts.open(action.gameId!,action.variantId!,{buildingId:building.id,floorId:action.floorId!,actionId:action.id});}
     else if(poi) {
       if(venues.supports(poi.category))venues.open(poi.category);
-      else if(poi.category==='archery') void darts.open('archery','target-practice',{buildingId:'valentine-outdoors',floorId:'ground',actionId:poi.id});
+      else if(poi.category==='archery' && isPlayableMinigame('archery', 'target-practice')) void darts.open('archery','target-practice',{buildingId:'valentine-outdoors',floorId:'ground',actionId:poi.id});
+      else if(poi.category==='quake-valentine' && quakeEnabled) void darts.open('quake-valentine','valentine-ffa',{buildingId:'valentine-outdoors',floorId:'ground',actionId:poi.id});
       else menu.open(`Interaktion für „${poi.name}“ ist noch nicht verfügbar.`);
     }
   };
@@ -1007,7 +1396,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   dartsPrompt.type='button';dartsPrompt.className='rdo-activity-prompt';dartsPrompt.textContent='Darts spielen · F';
   dartsPrompt.setAttribute('aria-label','Saloon-Darts spielen');dartsPrompt.hidden=true;root.append(dartsPrompt);
   const onDartsPrompt=(event:MouseEvent):void=>{
-    try {if(!event || event.defaultPrevented || !dartsPrompt.isConnected || inputCaptured() || hotel.active || (!lobbySeating.active && !nearbyAction()))return;
+    try {const outdoorQuake = quakeEnabled && !nearbyAction() && nearbyPoi()?.category === 'quake-valentine';
+      if(!event || event.defaultPrevented || !dartsPrompt.isConnected || inputCaptured() || hotel.active || (!lobbySeating.active && !nearbyAction() && !outdoorQuake))return;
       event.preventDefault();openPoi();
     } catch(error){console.error('Could not open saloon activity.',error);}
   };
@@ -1045,12 +1435,47 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     mazdaController.enterVehicle();
     return true;
   };
+  const canUseMount = (): boolean => !inputCaptured() && !mazdaController.isDriving && !hotel.active
+    && !lobbySeating.active && !coffeeUse?.active && !wasteLayer?.cleaning && spatial.current.mode !== 'indoor';
+  const activateMount = (): boolean => {
+    if (!mountPilot || !canUseMount() || !mountPilot.canInteract(player.position)) return false;
+    mountPilot.interact(player.position);
+    pressed.clear();
+    movementMode.cancel();
+    movePath.target = undefined;
+    return true;
+  };
   const onReenterClick = (event: MouseEvent): void => {
     try {
-      if (event && !event.defaultPrevented && reenterPrompt.isConnected && reenterVehicle()) event.preventDefault();
+      if (event && !event.defaultPrevented && reenterPrompt.isConnected && !reenterPrompt.hidden
+        && (activateMount() || reenterVehicle())) event.preventDefault();
     } catch (error) { console.error('Could not re-enter the Mazda.', error); }
   };
   reenterPrompt.addEventListener('click', onReenterClick);
+  const staminaBar = document.createElement('progress');
+  staminaBar.className = 'rdo-mount-stamina';
+  staminaBar.setAttribute('aria-label', 'Pferdeausdauer');
+  staminaBar.max = 100;
+  staminaBar.hidden = true;
+  root.append(staminaBar);
+  const wastePrompt = document.createElement('button');
+  wastePrompt.type = 'button';
+  wastePrompt.textContent = 'Pferdeäpfel entfernen';
+  wastePrompt.className = 'rdo-activity-prompt';
+  wastePrompt.hidden = true;
+  root.append(wastePrompt);
+  const activateWaste = (): boolean => {
+    if (!wasteLayer || inputCaptured() || mountPilot?.active || mazdaController.isDriving || lobbySeating.active
+      || hotel.active || coffeeUse?.active || !wasteLayer.beginCleaning(player.position)) return false;
+    pressed.clear(); movePath.target = undefined;
+    return true;
+  };
+  const onWasteClick = (event: MouseEvent): void => {
+    try {
+      if (event && !event.defaultPrevented && wastePrompt.isConnected && !wastePrompt.hidden && activateWaste()) event.preventDefault();
+    } catch (error) { console.error('Straßenreinigung konnte nicht gestartet werden.', error); }
+  };
+  wastePrompt.addEventListener('click', onWasteClick);
   const npcPrompt = document.createElement('button');
   npcPrompt.type = 'button';
   npcPrompt.className = 'rdo-activity-prompt';
@@ -1143,6 +1568,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   const recoveryActions:RoadRecoveryActions={resetToRoad:()=>{
     if(pendingRecovery) return pendingRecovery;
     if(disposed || options.signal?.aborted || !root.isConnected) return Promise.resolve({status:'cancelled',message:'Die Szene ist beendet.'});
+    if(mountPilot?.active) return Promise.resolve({status:'unavailable',message:'Steige zum Zurücksetzen zuerst ab.'});
     hotel.cancel();recovering=true;movementMode.cancel();pressed.clear();movePath.target=undefined;gestures?.cancel();player.setMovement({forward:0,right:0});menu.close();darts.close();venues.close();
     pendingRecovery=(async()=>{
       try {recoveryResult=await recovery.reset();return recoveryResult;}
@@ -1152,7 +1578,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       }
     })();return pendingRecovery;
   }};
-  const previewApi: Window['__rdoPreview'] = import.meta.env.DEV && !inspection ? {
+  const evidenceBuild = import.meta.env.VITE_RDO_SESSION_EVIDENCE === '1';
+  const previewApi: Window['__rdoPreview'] = (import.meta.env.DEV || evidenceBuild) && !inspection ? {
     teleport(position): void {
       movePath.target=undefined;
       player.position.x = position.x;
@@ -1186,6 +1613,28 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     getRecoveryState:()=>({result:recoveryResult,lastSafe:recovery.lastSafeTarget,lastBlock,recovering}),
     getOcclusionState:()=>occlusion.getState(),
     getAvatarState:()=>avatar.state,
+    getMountPilot: () => mountPilot && mountRig ? {
+      state: mountPilot.state, gait: mountPilot.gait.name, speed: mountPilot.speed, phase: mountPilot.phase,
+      stamina: mountPilot.stamina, calling: mountPilot.calling,
+      yaw: mountPilot.yaw, position: { ...mountPilot.position }, saddle: { ...mountRig.saddleWorld }, notice: mountPilot.notice,
+    } : undefined,
+    getSessionPairs: () => ({
+      localId: options.pairConnection?.localId, revisionId: options.profileRevision?.id,
+      chunk: getChunkId(player.position.x, player.position.z), ready: world.isPositionReady(player.position.x, player.position.z),
+      local: { player: avatar.root.position, yaw: avatar.root.rotation.y, mount: playerMount?.position, state: mountPilot?.state },
+      peers: Array.from(remotePairs).flatMap(([id, remote]) => remote.mount?.parent === scene ? [{
+        id, player: remote.avatar.root.position, mount: remote.mount.position, saddle: remote.rig?.saddleWorld,
+        yaw: remote.avatar.root.rotation.y, state: remote.current.mountState, blend: remote.current.seatBlend,
+      }] : []),
+    }),
+    getIdleActions: () => ({
+      rider: riderIdle?.frame?.action, horse: mountIdle?.frame?.action,
+      lastWaste: lastMountWaste, propsVisible: smokingProps?.root.visible ?? false,
+    }),
+    getMountWaste: () => ({
+      count: wasteLayer?.size ?? 0, hygiene: townSimulation.getState().cleanliness.townCleanliness,
+      worker: wasteLayer?.workerPhase, cleaning: wasteLayer?.cleaning ?? false,
+    }),
     getHotelTint:()=>hotel.tintProbe(),
     getPerformance:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
       geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0}),
@@ -1298,7 +1747,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   const gestures=new CanvasPointerGestures(renderer.domElement,{
     isCaptured: () => inspection ? disposed || !root.isConnected : inputCaptured() || mazdaController.isDriving || hotel.active || lobbySeating.active || Boolean(coffeeUse?.active),
     onCancel:()=>{movementMode.cancel();pressed.clear();if (!hotel.active) movePath.target=undefined;},
-    onRotate:delta=>{if (!inspection?.fixedCamera) cameraController.rotate(delta);},
+    onRotate:delta=>{if (!inspection?.fixedCamera) cameraController.rotate(delta*sensitivity(options.mouseSensitivity));},
     onTilt:delta=>{if (!inspection?.fixedCamera) cameraController.tilt(delta);},
     onOrbitStart:()=>{renderer.domElement.style.cursor='grabbing';},
     onOrbitEnd:()=>{renderer.domElement.style.cursor='';},
@@ -1313,6 +1762,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         inspection.onSelection(inspectedObject ? inspectSceneObject(inspectedObject, sceneRevision?.id) : null);
         return;
       }
+      if (mountPilot?.active) return;
       const poi=nearbyPoi();
       if(poi && poi.category!=='building-action') {
         const rect=renderer.domElement.getBoundingClientRect();
@@ -1327,7 +1777,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       else menu.open(result.message);
     },
     onContext:(x,y)=> {
-      if (inspection) return;
+      if (inspection || mountPilot?.active) return;
       movePath.target=undefined;pressed.clear();
       const result=pickDestination(x,y), actions:ContextAction[]=[];
       if(result.point){const point={x:result.point.x,y:result.point.y,z:result.point.z};actions.push({label:'LAUFEN',run:()=>{pathMode='walk';if(result.route)movePath.start(result.route);else movePath.target=point;}});
@@ -1432,7 +1882,12 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
           return;
         }
       }
-      if (!event.repeat && event.key.toLowerCase() === FOOT_KEYS.interact && reenterVehicle()) {
+      if (!event.repeat && key === FOOT_KEYS.interact
+        && (activateMount() || !mountPilot?.active && !wasteLayer?.cleaning && (reenterVehicle() || activateWaste()))) {
+        event.preventDefault();
+        return;
+      }
+      if (!event.repeat && key === FOOT_KEYS.callMount && canUseMount() && mountPilot?.call(player.position)) {
         event.preventDefault();
         return;
       }
@@ -1442,7 +1897,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         pressed.add(event.key.toLowerCase());
         if(event.key===FOOT_KEYS.run)movementMode.setShift(true);
       }
-      interactions.handleKey(event);
+      if (!mountPilot?.active && !wasteLayer?.cleaning) interactions.handleKey(event);
       if (menu.isOpen) {pressed.clear();movementMode.cancel();}
     } catch (error) {
       console.error('Could not process game keydown.', error);
@@ -1478,7 +1933,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       if (!(event.target instanceof Element) || !event.target.closest('canvas')) return;
       event.preventDefault();
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(root.clientHeight, 1) : 1;
-      cameraController.adjustZoom(event.deltaY * scale);
+      cameraController.adjustZoom(event.deltaY * scale * sensitivity(options.scrollSensitivity));
     } catch (error) { console.error('Could not process camera zoom.', error); }
   };
   root.addEventListener('wheel', onWheel, { passive: false });
@@ -1497,16 +1952,33 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   let frame = 0;
   let previous = performance.now();
   let frameCount = 0;
+  let activeTimeMs = saved?.activeTimeMs ?? 0;
+  const capture = (): PlayerSaveState => {
+    if (disposed || recovering || frameFailed || !root.isConnected) throw new Error('Die Szene ist nicht speicherbereit.');
+    if (darts.isOpen || venues.isOpen || mazdaController.isDriving || mountPilot?.active || wasteLayer?.cleaning || lobbySeating.active || hotel.active || coffeeUse?.active)
+      throw new Error('Bitte beende die laufende Aktion und speichere zu Fuß.');
+    const context = spatial.current;
+    const facing = avatar.root.rotation.y;
+    return { activeTimeMs: Math.floor(activeTimeMs), pose: { ...player.position,
+      facing: Math.atan2(Math.sin(facing), Math.cos(facing)),
+      buildingId: context.mode === 'indoor' ? context.building!.id : null,
+      floorId: context.mode === 'indoor' ? context.floor!.id : null } };
+  };
+  try { options.onPlayerCapture?.(capture); } catch (error) { console.error('Capture binding failed.', error); }
   let lastInspectionSample = 0;
   let lastRoadObservation=0;
+  let renderWidth = 0;
+  let renderHeight = 0;
   const render = (now: number): void => {
     if (disposed) return;
     try {
+      if (darts.isOpen) { previous = now; return; }
       const frameMs = now - previous;
       const delta = Math.min(frameMs / 1000, 0.5);
       const motionDelta=movementFrameDelta(delta);
       previous = now;
       const captured=inputCaptured() || isEditableTarget(document.activeElement) || frameFailed;
+      if (!captured && !document.hidden) activeTimeMs += Math.max(0, delta * 1000);
       if(captured) {
         if (hotel.cancel()) movePath.target = undefined;
         movementMode.cancel();travelMode='stopped';pressed.clear();movePath.target=undefined;if (!inspection) gestures.cancel();
@@ -1518,17 +1990,35 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         if(length<0.12)movePath.advance();
         else {const speed=Math.min(1,length/Math.max(player.speedPerSecond*motionDelta,0.001));movement={forward:-dz/length*speed,right:dx/length*speed};}
       }
-      player.setMovement(captured || coffeeUse?.active ? {forward:0,right:0} : movement);
+      const requestingMove = Math.hypot(movement.forward, movement.right) >= .01;
+      player.setMovement(captured || coffeeUse?.active || wasteLayer?.cleaning ? {forward:0,right:0} : movement);
       blockedReason = undefined;
       const previousPosition={...player.position};
-      player.update(motionDelta);
+      if (mountPilot?.active) {
+        const state = mountPilot.state;
+        if (!captured) mountPilot.update(motionDelta, movement, pressed.has(FOOT_KEYS.run.toLowerCase()));
+        player.setMovement({ forward: 0, right: 0 });
+        if (mountPilot.state === 'riding') Object.assign(player.position, mountPilot.position);
+        else if (state === 'dismounting' && !mountPilot.active) Object.assign(player.position, mountPilot.riderGround);
+      } else {
+        player.update(motionDelta);
+        if (!captured) mountPilot?.update(motionDelta, movement, false, canUseMount() ? player.position : undefined);
+      }
+      if (mountRig && mountPilot) {
+        mountIdle?.update(Math.min(.25, delta), !captured && !document.hidden && !mountPilot.active && !mountPilot.calling);
+        mountRig.update(mountPilot, captured ? 0 : motionDelta, mountIdle?.pose);
+        staminaBar.hidden = captured || mountPilot.state !== 'riding';
+        const endurance = Math.round(mountPilot.stamina * 100);
+        if (staminaBar.value !== endurance) staminaBar.value = endurance;
+      }
+      wasteLayer?.update(motionDelta, player.position, !captured && !requestingMove && !mountPilot?.active, !document.hidden && !captured);
       if(player.blocked)movePath.target=undefined;
       if (mazdaController.isDriving) {
         mazdaController.update(delta, pressed);
       }
       shedGarageDoor?.update(delta);
       if (!inspection || inspection.onSimulation) townSimulation.update(delta);
-      if (!inspection?.fixedCamera) townSimBridge.update(delta);
+      if (!inspection?.fixedCamera) townSimBridge?.update(delta);
       const terrainHeight = ground.heightAt(player.position.x, player.position.z, player.position.y);
       // Floors select presentation and actions; physical support supplies height,
       // including the ramp between two registered floors.
@@ -1536,6 +2026,9 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         player.position.y = terrainHeight;
       }
       spatial.update(previousPosition,player.position,delta);presentation.apply(spatial.current,player.position);
+      if(spatial.current.mode==='indoor'&&spatial.current.building&&spatial.current.floor){
+        ensureRoomAppearance(spatial.current.building.id,spatial.current.floor.id);
+      }
       const inLobby = spatial.current.mode === 'indoor' && spatial.current.building?.id === 'hotel'
         && spatial.current.floor?.id === 'ground';
       lobbySeating.tick(player.position, delta, Boolean(movePath.target),
@@ -1557,13 +2050,18 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       hotelAtm?.tick(delta, inside && spatial.current.building?.id === 'hotel' && spatial.current.floor?.id === 'ground',
         !isolatedSimulation && !systemPaused && !menu.isOpen && !document.hidden);
       if(spatial.current.mode==='indoor')pathMode='walk';
-      hud?.update(player.position, nearbyPoi()?.name, minimap.project(player.position), missingModelCount, player.blocked ? blockedReason : undefined,spatial.current.mode==='indoor'?`${spatial.current.building?.name} · ${spatial.current.floor?.label}`:undefined);
+      const locationLabel = spatial.current.mode === 'indoor' ? `${spatial.current.building?.name} · ${spatial.current.floor?.label}` : undefined;
+      const cleanliness = wasteLayer ? `Hygiene ${townSimulation.getState().cleanliness.townCleanliness} %` : '';
+      hud?.update(player.position, nearbyPoi()?.name, minimap.project(player.position), missingModelCount, player.blocked ? blockedReason : undefined,
+        [locationLabel, cleanliness, mountPilot?.notice].filter(Boolean).join(' · ') || undefined);
       if(!recovering) {
         void world.update(player.position.x, player.position.z);
         if(!captured && !menu.isOpen && now-lastRoadObservation>=500) {lastRoadObservation=now;recovery.observe(player.position);}
       }
       const target = new Vector3(player.position.x, player.position.y, player.position.z);
-      const aspect=Math.max(root.clientWidth,1)/Math.max(root.clientHeight,1);
+      const width = Math.max(root.clientWidth, 1);
+      const height = Math.max(root.clientHeight, 1);
+      const aspect = width / height;
       cameraController.resize(aspect);
       const cinemaViewport=cinemaSurface instanceof Mesh&&spatial.current.mode==='indoor'&&spatial.current.building?.id==='val-07-magiclantern-ext'?renderer.domElement.getBoundingClientRect():undefined;
       const cinemaPose=cinemaViewport&&cinemaSurface instanceof Mesh?cinemaScreenPose(cinemaSurface,cameraController.camera,cinemaViewport):undefined;
@@ -1605,6 +2103,38 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         reach:flirt.role === 'bartender' ? flirt.reach : 0,reachTarget:flirt.reachTarget} : coffeeFacing,
         hotel.handTarget ?? (coffeeUse?.actor === 'player' ? coffeeGrip : undefined), hotel.bedSeat ?? lobbySeating.pose);
       if (flirt) flirtShot.confirmContact(contact);
+      const standingStill = !captured && !document.hidden && !mountPilot?.active && !wasteLayer?.cleaning && !mazdaController.isDriving
+        && !flirt && !hotel.active && !lobbySeating.active && !coffeeUse?.active && !movePath.target
+        && Math.hypot(movement.forward, movement.right) < .01
+        && Math.hypot(player.position.x - previousPosition.x, player.position.z - previousPosition.z) < .002;
+      riderIdle?.update(Math.min(.25, delta), standingStill);
+      avatar.applyIdleAction(riderIdle?.pose, smokingProps);
+      if (wasteLayer?.playerTarget) avatar.applyWasteCleanup(wasteLayer.playerTarget.position, wasteLayer.handContact, wasteLayer.playerProgress);
+      let pairRiderGround = player.position;
+      let pairSeatBlend = 0;
+      if (mountPilot?.active && mountRig) {
+        const progress = mountPilot.state === 'riding' ? 1
+          : mountPilot.state === 'mounting' ? mountPilot.progress : 1 - mountPilot.progress;
+        const approach = Math.max(0, Math.min(1, progress / .24));
+        const entered = mountPilot.state === 'mounting' && progress < .24;
+        const from = entered ? mountPilot.transferStart : mountPilot.riderGround;
+        const to = mountPilot.riderGround;
+        const weight = Math.max(0, Math.min(1, (progress - .24) / .76));
+        const eased = weight * weight * (3 - 2 * weight);
+        const riderGround = { x: from.x + (to.x - from.x) * approach, y: from.y + (to.y - from.y) * approach, z: from.z + (to.z - from.z) * approach };
+        pairRiderGround = mountPilot.state === 'riding' ? mountPilot.position : riderGround;
+        pairSeatBlend = weight;
+        avatar.applyMountedPose({
+          contacts: mountRig.contacts,
+          ground: riderGround,
+          saddle: mountRig.saddleWorld, yaw: mountPilot.yaw, weight: eased,
+          rise: Math.sin(weight * Math.PI) * .26, lean: mountRig.riderLean,
+          bounce: mountRig.riderBounce, halfWidth: mountHalfWidth,
+        });
+      }
+      syncPlayerPairs(now, Math.min(delta, .1), pairRiderGround, pairSeatBlend);
+      if (mountPilot?.state === 'riding' && mountRig) mountedReins?.update(mountRig.reinOrigins, avatar.getMountedHandContacts());
+      else mountedReins?.hide();
       const travelX = target.x - previousPosition.x, travelZ = target.z - previousPosition.z;
       const pathHeading = movePath.target && Math.hypot(travelX, travelZ) > .002
         ? Math.atan2(travelX, travelZ) : undefined;
@@ -1613,11 +2143,18 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       const shoulder = !flirt && activeCamera !== cameraController.camera;
       avatar.root.visible = !mazdaController.isDriving && (!shoulder || Math.hypot(activeCamera.position.x-target.x,activeCamera.position.z-target.z) > .45);
       venues.updateCinemaProjection(cinemaViewport&&cinemaSurface instanceof Mesh?cinemaScreenPose(cinemaSurface,cameraController.camera,cinemaViewport).corners:undefined);
-      const activityPoint=new Vector3(anchor.x,anchor.y,anchor.z).project(activeCamera);
-      dartsPrompt.hidden=captured || hotel.active || Boolean(coffeeUse?.active) || (!lobbySeating.active && !actionHint)
+      quakePortal?.update(delta, systemPaused);
+      const outdoorPoi = !actionHint && !lobbySeating.active && spatial.current.mode !== 'indoor' ? nearbyPoi() : undefined;
+      const outdoorQuakePoi = quakeEnabled && outdoorPoi?.category === 'quake-valentine' ? outdoorPoi : undefined;
+      const promptOrigin = outdoorQuakePoi
+        ? new Vector3(outdoorQuakePoi.position.x, outdoorQuakePoi.position.y + 1.5, outdoorQuakePoi.position.z)
+        : new Vector3(anchor.x, anchor.y, anchor.z);
+      const activityPoint=promptOrigin.project(activeCamera);
+      dartsPrompt.hidden=captured || hotel.active || Boolean(coffeeUse?.active) || (!lobbySeating.active && !actionHint && !outdoorQuakePoi)
         || Math.abs(activityPoint.x)>.95 || Math.abs(activityPoint.y)>.9 || Math.abs(activityPoint.z)>1;
       if(!dartsPrompt.hidden){
         const label = lobbySeating.active ? 'Aufstehen'
+          : outdoorQuakePoi ? 'Quake Arena (Sektor A+B)'
           : lobbySeatLabel(actionHint?.action.kind,actionHint?.action.label) ?? actionHint?.action.id ?? 'Interagieren';
         dartsPrompt.textContent = label + ' · F';
         dartsPrompt.setAttribute('aria-label',label);
@@ -1639,10 +2176,14 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
           }
         }
       }
-      reenterPrompt.hidden = captured || hotel.active || !mazdaController.canReenter(player.position);
+      const nearMount = !mazdaController.isDriving && spatial.current.mode !== 'indoor' && mountPilot?.canInteract(player.position);
+      const stableMount = mountPilot?.state === 'standing' || mountPilot?.state === 'riding';
+      reenterPrompt.hidden = captured || hotel.active || (nearMount ? !stableMount : !mazdaController.canReenter(player.position));
       if (!reenterPrompt.hidden) {
-        const car = mazdaController.vehiclePose;
-        const projected = new Vector3(car.x, car.y + 1.7, car.z).project(activeCamera);
+        const mount = nearMount ? mountPilot : undefined;
+        const anchor = mount?.position ?? mazdaController.vehiclePose;
+        reenterPrompt.textContent = mount?.notice || (mount ? mount.active ? 'Absteigen · F' : 'Aufsteigen · F' : 'Einsteigen · F');
+        const projected = new Vector3(anchor.x, anchor.y + (mount ? 2.3 : 1.7), anchor.z).project(activeCamera);
         const point = placeActivityPrompt(
           { x: (projected.x + 1) * root.clientWidth / 2, y: (1 - projected.y) * root.clientHeight / 2 },
           { width: root.clientWidth, height: root.clientHeight }, reenterPrompt.offsetWidth);
@@ -1650,6 +2191,16 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         reenterPrompt.style.top = point.y + 'px';
       }
       const exitHint=activeHints().find(h=>h.kind==='exit');
+      const wasteTarget = !captured && !mountPilot?.active && !wasteLayer?.cleaning && !mazdaController.isDriving
+        && !hotel.active && wasteLayer?.nearby(player.position);
+      wastePrompt.hidden = !wasteTarget;
+      if (wasteTarget) {
+        const { x, y, z } = wasteTarget.position;
+        const point = new Vector3(x, y + .42, z).project(activeCamera);
+        wastePrompt.hidden = Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || Math.abs(point.z) > 1;
+        wastePrompt.style.left = `${(point.x + 1) * root.clientWidth / 2}px`;
+        wastePrompt.style.top = `${(1 - point.y) * root.clientHeight / 2}px`;
+      }
       exitPrompt.hidden=captured || hotel.active || !exitHint;
       if(!exitPrompt.hidden && exitHint){const p=new Vector3(exitHint.position.x,exitHint.position.y,exitHint.position.z).project(activeCamera);
       const exitKeyAvailable = Boolean(exitHint) && !lobbySeating.active && !coffeeUse?.active;
@@ -1664,17 +2215,17 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         if(stripe){const position=new Vector3();stripe.getWorldPosition(position);stripe.visible=spatial.current.mode==='indoor' && room.interior.visible && position.distanceTo(new Vector3(player.position.x,player.position.y,player.position.z))<3.5;}
         if(room.interior.visible){
           updateInteriorWalls(room.interior,activeCamera.position,options.reducedMotion?.()?10:delta);
-          if (spatial.current.mode==='indoor') interiorActors.update(room.interior,player.position,delta,now,flirt);
+          if (spatial.current.mode==='indoor') interiorActors?.update(room.interior,player.position,delta,now,flirt);
         }
       }
       const activeBuilding = spatial.current.mode === 'indoor' ? spatial.current.building?.id : undefined;
       if (!hotel.controlsGuest && (activeBuilding === 'hotel' || hotelGuest?.actor.parent === hotelUpper?.interior)) {
         if (coffeeUse?.actor === 'guest' && coffeeGrip) {
           hotelGuest?.reachLobbyProp(coffeeGrip);
-        } else interiorActors.updateVisitor('hotel_guest', player.position, delta);
+        } else interiorActors?.updateVisitor('hotel_guest', player.position, delta);
       }
       if (activeBuilding === 'val-03-jail-ext' && (!captured || flirt?.role === 'sheriff')) {
-        if (interiorActors.updateVisitor('sheriff', player.position, delta, flirt, blocksSheriffWalk)) flirtShot.confirmShoulderTouch();
+        if (interiorActors?.updateVisitor('sheriff', player.position, delta, flirt, blocksSheriffWalk)) flirtShot.confirmShoulderTouch();
       }
       const conversation = captured || hotel.active || lobbySeating.active || coffeeUse?.active ? undefined : nearbyConversation();
       npcPrompt.hidden = true;
@@ -1708,14 +2259,19 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         ray = createOcclusionRay(activeCamera.position, target);
       }
       occlusion.update(ray,target,delta);
-      renderer.setSize(Math.max(root.clientWidth, 1), Math.max(root.clientHeight, 1), false);
-      cameraController.resize(Math.max(root.clientWidth, 1) / Math.max(root.clientHeight, 1));
+      // Setting the canvas dimensions reallocates its drawing buffer even when the size is unchanged.
+      if (width !== renderWidth || height !== renderHeight) {
+        renderer.setSize(width, height, false);
+        renderWidth = width;
+        renderHeight = height;
+      }
       // Venue overlays fully cover the world; avoid rendering two 3D scenes.
       if (mazdaController.isDriving) {
-        mazdaController.camera.aspect = Math.max(root.clientWidth, 1) / Math.max(root.clientHeight, 1);
+        mazdaController.camera.aspect = aspect;
         mazdaController.camera.updateProjectionMatrix();
       }
-      if (!darts.isOpen) {
+      // The software-rendered evidence build gives both fixture scenes time to simulate between full WebGL draws.
+      if (!darts.isOpen && (!evidenceBuild || frameCount % 8 === 0)) {
         renderer.render(scene, mazdaController.isDriving ? mazdaController.camera : activeCamera);
         if (bedMarks) hotel.renderPrivacy(renderer.domElement, activeCamera, bedMarks.screenBounds);
       }
@@ -1739,20 +2295,61 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       if (!disposed) frame = requestAnimationFrame(render);
     }
   };
-  if (options.newGame && !roomPreview) townSimulation.resetToNewGame();
+  if (assignedAppearance) root.dataset.playerCharacterVariant = assignedAppearance;
+  else delete root.dataset.playerCharacterVariant;
   root.dataset.gameReady = 'true';
+  if (mountRig) {
+    const loadAccessory = (url: string, install: (model: Group) => void): void => {
+      void loader.loadAsync(url).then(({ scene: model }) => {
+        if (disposed || options.signal?.aborted) {
+          disposeObjectResources(model);
+          return;
+        }
+        try { install(model); }
+        catch (error) { disposeObjectResources(model); throw error; }
+      }).catch(error => console.warn('Optional player accessory could not be loaded:', url, error));
+    };
+    loadAccessory(SMOKING_PROPS_ASSET, model => {
+      smokingProps = new SmokingProps(model);
+      scene.add(smokingProps.root);
+    });
+    loadAccessory(MOUNTED_REINS_ASSET, model => {
+      mountedReins = new MountedReins(model);
+      scene.add(mountedReins.root);
+    });
+  }
+  if(playable && npcAppearances['street-cleaner'] !== null){
+    void Promise.all([loader.loadAsync(STREET_CLEANING_ASSET),loader.loadAsync(variantUrl(npcAppearances['street-cleaner']) ?? STREET_CLEANER_ASSET)]).then(async ([wasteModel,workerModel])=>{
+      if(disposed||options.signal?.aborted){disposeObjectResources(wasteModel.scene);disposeObjectResources(workerModel.scene);return;}
+      const worker=groundAndScaleModel(workerModel.scene,1.8);
+      const layer=new MountWasteLayer(wasteModel.scene,worker,options.pairConnection?.mountWaste??options.mountWaste??new LocalMountWastePort(),
+        count=>townSimulation.setMountWasteCount(count),
+        (from,to)=>{const target={...to};return world.isRegionReady(to.x,to.z)&&traversal.resolve(from,target)&&!collision.overlapsBody(target)?target:undefined;},
+        ()=>{const from=player.position;for(const offset of [-6,6,-4,4])for(const point of [{x:from.x+offset,z:from.z},{x:from.x,z:from.z+offset}]){const start=validateRoadSurface(point,ground,collision,boundary);if(start&&!spatial.restrictsRunning(start))return start;}return undefined;});
+      await layer.initialize();
+      if(disposed||options.signal?.aborted){layer.dispose();return;}
+      wasteLayer=layer;scene.add(layer.root);
+    }).catch(error=>console.warn('Optional town cleanup assets could not be loaded.',error));
+  }
+  const releaseActiveModels = !inspection && !roomPreview
+    ? bindActivePlayerModels({ characterId: character.id, horseId: mount.id, characterColor: clothingColor.id })
+    : undefined;
   options.onRoadRecovery?.(recoveryActions);
   if (!inspection) window.dispatchEvent(new Event('rdo-game-ready'));
   frame = requestAnimationFrame(render);
 
   return () => {
     disposed = true;
+    releaseActiveModels?.();
     cancelAnimationFrame(frame);
     window.removeEventListener('keydown', onKeyDown);
     renderer.domElement.removeEventListener('pointermove', onVehicleLook);
     renderer.domElement.removeEventListener('pointerleave', onVehicleLook);
     reenterPrompt.removeEventListener('click', onReenterClick);
     reenterPrompt.remove();
+    staminaBar.remove();
+    wastePrompt.removeEventListener('click', onWasteClick);
+    wastePrompt.remove();
     root.removeEventListener('wheel', onWheel);
     window.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('blur', clearMovement);
@@ -1764,7 +2361,13 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     escort.dispose();
     mazdaController.dispose();
     shedGarageDoor?.dispose();
-    townSimBridge.dispose();
+    townSimBridge?.dispose();
+    quakePortal?.dispose();
+    smokingProps?.dispose();
+    mountedReins?.dispose();
+    wasteLayer?.dispose();
+    stopPairObservation?.();
+    for (const id of remotePairs.keys()) removeRemote(id);
     for (const horse of horseMeshes.splice(0)) {
       scene.remove(horse);
       disposeObjectResources(horse);
@@ -1778,14 +2381,18 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     coffeeUse?.cancel();
     lobbySeating.clear();
     hotel.dispose();
-    interiorActors.dispose();
+    interiorActors?.dispose();
     hud?.dispose();
-    world.dispose();presentation.dispose();
+    world.dispose();presentation.dispose();MemorialStore.endVolatileSession();
     artwork.forEach(binding => binding.dispose());releaseAppearances();authoredRooms.forEach(room=>room.dispose());
     occlusion.dispose();
     avatar.dispose();
     delete root.dataset.playerAvatar;
+    delete root.dataset.playerClothingColor;
+    delete root.dataset.playerMount;
+    delete root.dataset.remotePairs;
     delete root.dataset.gameReady;
+    delete root.dataset.playerCharacterVariant;
     if (previewApi && window.__rdoPreview === previewApi) delete window.__rdoPreview;
   };
 }
