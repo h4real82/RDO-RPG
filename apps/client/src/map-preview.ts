@@ -23,6 +23,7 @@ try{
   if(session.closeInteractionMenu())return;
   pause.open('Spielmenü · Valentine',[{label:'Fortsetzen',run:()=>pause.close()},{label:'Minigames & Spielorte',run:showActivities},{label:'Cowboy · Modellnachweis',run:()=>pause.open(COWBOY_CREDIT,[{label:'Quelle auf Sketchfab',run:()=>{window.open(COWBOY_SOURCE,'_blank','noopener,noreferrer');}}])}]);
  }catch(error){console.error('Could not process map menu input.',error);}};
- window.addEventListener('keydown',onMenuKey,true);
- window.addEventListener('pagehide',event=>{try{if(!event)return;window.removeEventListener('keydown',onMenuKey,true);pause.close();session.dispose();}catch(error){console.error('Could not close map preview.',error);}},{once:true});
+ // The tactical briefing owns Escape in window capture before it reaches the game menu.
+ document.addEventListener('keydown',onMenuKey,true);
+ window.addEventListener('pagehide',event=>{try{if(!event)return;document.removeEventListener('keydown',onMenuKey,true);pause.close();session.dispose();}catch(error){console.error('Could not close map preview.',error);}},{once:true});
 }catch(error){console.error('Valentine map startup failed.',error);}

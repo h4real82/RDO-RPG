@@ -1,0 +1,111 @@
+import type { WebGLRenderer } from 'three';
+import type { RoadTarget } from '../player/RoadRecovery';
+import type { ResolvedAtlas } from './TacticalMapGeometry';
+import { TacticalMapRenderer } from './TacticalMapRenderer';
+import { TacticalMapView } from './TacticalMapView';
+import type { TacticalSessionPort } from './TacticalSessionPort';
+
+interface TacticalOptions {
+  root: HTMLElement;
+  renderer: WebGLRenderer;
+  atlas?: ResolvedAtlas;
+  roadTargets: readonly RoadTarget[];
+  session: TacticalSessionPort;
+  canOpen(): boolean;
+  capture(): void;
+  reducedMotion(): boolean;
+}
+
+export class TacticalMapController {
+  private readonly view: TacticalMapView;
+  private readonly map?: TacticalMapRenderer;
+  private readonly briefing = { x: 0, z: 0, size: 560 };
+  private readonly compact = { x: 0, z: 0, size: 124 };
+  private readonly centre = { x: 0, z: 0 };
+  private readonly motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  private sampledAt = -Infinity;
+  private lastBriefing = false;
+  private readonly bounds?: { minX: number; minZ: number; maxX: number; maxZ: number };
+
+  constructor(private readonly options: TacticalOptions) {
+    const { root, renderer, atlas, roadTargets } = options;
+    if (atlas?.terrain) {
+      const { origin: [minX, minZ], step, columns, rows } = atlas.terrain;
+      const maxX = minX + (columns - 1) * step, maxZ = minZ + (rows - 1) * step;
+      this.bounds = { minX, minZ, maxX, maxZ };
+      this.centre.x = this.briefing.x = this.compact.x = (minX + maxX) / 2;
+      this.centre.z = this.briefing.z = this.compact.z = (minZ + maxZ) / 2;
+      this.map = new TacticalMapRenderer(renderer, { ...atlas, terrain: atlas.terrain }, roadTargets);
+    }
+    this.view = new TacticalMapView(root, renderer.domElement, {
+      canOpen: options.canOpen,
+      capture: options.capture,
+      pan: (x, y) => this.pan(x, y),
+      zoom: (factor, x, y) => this.zoom(factor, x, y),
+      pick: (x, y) => this.pick(x, y),
+      toggleLayer: (layer, visible) => this.map?.setLayer(layer, visible),
+    });
+    if (!this.map) this.view.setUnavailable();
+  }
+
+  get isOpen(): boolean { return this.view.isOpen; }
+
+  render(now: number): void {
+    const briefing = this.view.isOpen;
+    const reduced = this.options.reducedMotion() || !!this.motionPreference?.matches;
+    this.view.setReducedMotion(reduced);
+    const map = this.map;
+    if (!map) return;
+    map.setContextLost(this.view.graphicsLost);
+    if (this.view.graphicsLost) return;
+    if (briefing !== this.lastBriefing || now - this.sampledAt >= 100) {
+      const { players, generation } = this.options.session.read();
+      const local = players.find(pin => pin.local);
+      this.compact.x = local?.x ?? this.centre.x;
+      this.compact.z = local?.z ?? this.centre.z;
+      map.updatePlayers(players, generation);
+      this.lastBriefing = briefing;
+      this.sampledAt = now;
+    }
+    const rect = this.view.surface.getBoundingClientRect();
+    const focus = briefing ? { ...this.briefing, size: this.briefingHeight(rect) } : this.compact;
+    map.render(now, rect, focus, briefing, reduced);
+  }
+
+  dispose(): void {
+    try { this.view.dispose(); }
+    finally { this.map?.dispose(); }
+  }
+
+  private pan(dx: number, dy: number): void {
+    const bounds = this.bounds;
+    if (!this.map || !bounds) return;
+    const rect = this.view.surface.getBoundingClientRect();
+    const { x, z } = this.map.groundOffset(dx, dy, Math.max(rect.height, 1), this.briefingHeight(rect));
+    this.briefing.x = Math.min(bounds.maxX, Math.max(bounds.minX, this.briefing.x + x));
+    this.briefing.z = Math.min(bounds.maxZ, Math.max(bounds.minZ, this.briefing.z + z));
+  }
+
+  private briefingHeight(rect: DOMRect): number {
+    // Fit the atlas on narrow screens while retaining the user's zoom ratio on resize.
+    return this.briefing.size * Math.max(1, .83 * rect.height / Math.max(1, rect.width));
+  }
+
+  private zoom(factor: number, x?: number, y?: number): void {
+    const before = this.briefing.size;
+    this.briefing.size = Math.min(880, Math.max(50, before / factor));
+    if (x != null && y != null) {
+      const rect = this.view.surface.getBoundingClientRect();
+      const shift = before / this.briefing.size - 1;
+      this.pan((x - rect.left - rect.width / 2) * shift, (y - rect.top - rect.height / 2) * shift);
+    }
+  }
+
+  private pick(x: number, y: number): void {
+    const rect = this.view.surface.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const picked = this.map?.pick((x - rect.left) / rect.width, (y - rect.top) / rect.height);
+    this.map?.select(picked?.referenceId);
+    this.view.setSelection(picked ? `${picked.referenceId} · ${picked.label}` : '');
+  }
+}

@@ -72,6 +72,7 @@ import { TerrainGround } from './world/TerrainGround';
 import { VisibleMeshCollision } from './world/VisibleMeshCollision';
 import { sceneAssetUrl, sceneManifestUrl } from './world/SceneSource';
 import type { loadTacticalAtlas } from './tactical/TacticalAtlas';
+import type { TacticalMapController } from './tactical/TacticalMapController';
 import { bindTacticalSession, type TacticalSessionPort } from './tactical/TacticalSessionPort';
 import { TacticalSessionStore, tacticalGeometryKey, tacticalPlayerPin } from './tactical/TacticalSessionStore';
 import { placementRoles } from './world/PlacementRoles';
@@ -299,6 +300,10 @@ declare global {
       getPerformance(): {drawCalls:number;triangles:number;geometries:number;textures:number;programs:number};
       getSceneState(): { manifestUrl: string; placements: WorldPlacement[]; blockedReason?: string; blocked: boolean; boundary: typeof VALENTINE_BOUNDARY };
       getTacticalAtlas(): ReturnType<typeof loadTacticalAtlas>;
+      getTacticalRendererState(): {
+        viewport: number[]; scissor: number[]; scissorTest: boolean; target: boolean;
+        autoClear: boolean; toneMapping: number; exposure: number; clearColor: number; clearAlpha: number;
+      };
       getTacticalSession(): ReturnType<TacticalSessionPort['read']>;
       getTacticalGeometryKey(): ReturnType<TacticalSessionPort['geometryKey']>;
       sampleGround(x: number, z: number, referenceY?: number): number | undefined;
@@ -1636,6 +1641,13 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       }
     })();return pendingRecovery;
   }};
+  let tacticalMap: TacticalMapController | undefined;
+  const loadSessionAtlas = async () => {
+    const { loadTacticalAtlas } = await import('./tactical/TacticalAtlas');
+    return loadTacticalAtlas({ manifest: profileManifest, sourceManifest: manifest, buildings,
+      manifestSha256: options.profileRevision?.content.manifestSha256 ?? undefined,
+      pois: baseOnly ? [] : pois }, options.signal);
+  };
   const evidenceBuild = import.meta.env.VITE_RDO_SESSION_EVIDENCE === '1';
   const previewApi: Window['__rdoPreview'] = (import.meta.env.DEV || evidenceBuild) && !inspection ? {
     teleport(position): void {
@@ -1700,12 +1712,13 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0}),
     getSceneState: () => ({ manifestUrl: sceneManifestUrl(), placements: manifest.placements, blockedReason, blocked: player.blocked,
       boundary: VALENTINE_BOUNDARY }),
-    getTacticalAtlas: async () => {
-      const { loadTacticalAtlas } = await import('./tactical/TacticalAtlas');
-      return loadTacticalAtlas({ manifest: profileManifest, sourceManifest: manifest, buildings,
-        manifestSha256: options.profileRevision?.content.manifestSha256 ?? undefined,
-        pois: baseOnly ? [] : pois }, options.signal);
-    },
+    getTacticalAtlas: loadSessionAtlas,
+    getTacticalRendererState: () => ({
+      viewport: renderer.getViewport(new Vector4()).toArray(), scissor: renderer.getScissor(new Vector4()).toArray(),
+      scissorTest: renderer.getScissorTest(), target: Boolean(renderer.getRenderTarget()),
+      autoClear: renderer.autoClear, toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure,
+      clearColor: renderer.getClearColor(new Color()).getHex(), clearAlpha: renderer.getClearAlpha(),
+    }),
     getTacticalSession: () => tacticalStore.read(),
     getTacticalGeometryKey,
     sampleGround: (x, z, referenceY) => ground.heightAt(x, z, referenceY),
@@ -1768,7 +1781,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   } : undefined;
   if (previewApi) window.__rdoPreview = previewApi;
   const pressed = new Set<string>();
-  const inputCaptured=():boolean=>recovering || disposed || menu.isOpen || darts.isOpen || venues.isOpen || Boolean(options.isInputCaptured?.()) || !root.isConnected;
+  const inputCaptured=():boolean=>recovering || disposed || menu.isOpen || darts.isOpen || venues.isOpen
+    || Boolean(tacticalMap?.isOpen || options.isInputCaptured?.()) || !root.isConnected;
   const pickDestination=(x:number,y:number):{point?:Vector3;route?:{x:number;y:number;z:number}[];message:string}=> {
     const rect=renderer.domElement.getBoundingClientRect();
     if(rect.width<=0 || rect.height<=0)return {message:'Die Weltansicht ist noch nicht bereit.'};
@@ -2344,9 +2358,12 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         mazdaController.camera.updateProjectionMatrix();
       }
       // The software-rendered evidence build gives both fixture scenes time to simulate between full WebGL draws.
-      if (!darts.isOpen && (!evidenceBuild || frameCount % 8 === 0)) {
+      if (tacticalMap?.isOpen) {
+        tacticalMap.render(now);
+      } else if (!darts.isOpen && (!evidenceBuild || frameCount % 8 === 0)) {
         renderer.render(scene, mazdaController.isDriving ? mazdaController.camera : activeCamera);
         if (bedMarks) hotel.renderPrivacy(renderer.domElement, activeCamera, bedMarks.screenBounds);
+        tacticalMap?.render(now);
       }
       if (inspection && now - lastInspectionSample >= 250) {
         lastInspectionSample = now;
@@ -2413,11 +2430,25 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     geometryKey: getTacticalGeometryKey, connection: options.pairConnection, signal: options.signal,
   }) : undefined;
   if (tacticalSession) options.onTacticalSession?.(tacticalSession.port);
+  if (tacticalSession && renderer.domElement instanceof HTMLCanvasElement) {
+    void Promise.all([import('./tactical/TacticalMapController'), loadSessionAtlas()])
+      .then(([{ TacticalMapController }, atlas]) => {
+        if (disposed || options.signal?.aborted || !root.isConnected) return;
+        tacticalMap = new TacticalMapController({
+          root, renderer, atlas, roadTargets, session: tacticalSession.port,
+          canOpen: () => !inputCaptured() && !hotel.active && !lobbySeating.active && !coffeeUse?.active && !mazdaController.isDriving,
+          capture: clearMovement,
+          reducedMotion: () => options.reducedMotion?.() ?? false,
+        });
+      })
+      .catch(error => console.error('Die Taktikkarte konnte nicht initialisiert werden.', error));
+  }
   if (!inspection) window.dispatchEvent(new Event('rdo-game-ready'));
   frame = requestAnimationFrame(render);
 
   return () => {
     disposed = true;
+    tacticalMap?.dispose();
     tacticalSession?.dispose();
     releaseActiveModels?.();
     cancelAnimationFrame(frame);
