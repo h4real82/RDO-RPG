@@ -62,3 +62,6 @@
 ## Kooperative Editor-/Agentenübergabe
 - Vor Schreibarbeit `node scripts/gemini-handoff.mjs status` im betroffenen Checkout prüfen. Bei owner=gemini schreibt Codex dort erst nach Rückgabe weiter; Gemini analog nur bei eigener Zuständigkeit. Fehlender Marker bedeutet Codex, defekte Marker klären.
 - Vorbereitung ist keine Aktivierung. Vor Wechsel bisherigen Agenten stoppen; Details in docs/runbooks/agent-handoff.md. Die Markierung ist eine kooperative Absprache, keine Betriebssystem-Schreibsperre.
+
+## Linear-Abschlussdokumentation
+- Dokumentiere sichtbare Änderungen (UI, 3D, Welt, Karte) beim Abschluss in Linear immer mit Screenshots (bei rein internen Code-/Backend-Fixes kurz begründen).
