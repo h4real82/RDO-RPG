@@ -757,7 +757,10 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         mountPilot = new MountPilot(pair.mount, 0, footprint.halfWidth + .38, {
           prepareSide(from, to) {
             const side = { ...to };
-            if (!world.isRegionReady(side.x, side.z) || !traversal.resolve(from, side)
+            // A transfer within the preloaded spawn chunk only needs local terrain and collision.
+            const sameChunk = getChunkId(from.x, from.z) === getChunkId(side.x, side.z);
+            const ready = sameChunk ? world.isPositionReady(side.x, side.z) : world.isRegionReady(side.x, side.z);
+            if (!ready || !traversal.resolve(from, side)
               || Math.abs(side.y - to.y) > .4 || collision.overlapsBody(side)) return undefined;
             return side;
           },
