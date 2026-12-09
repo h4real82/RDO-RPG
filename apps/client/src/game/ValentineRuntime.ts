@@ -72,6 +72,8 @@ import { TerrainGround } from './world/TerrainGround';
 import { VisibleMeshCollision } from './world/VisibleMeshCollision';
 import { sceneAssetUrl, sceneManifestUrl } from './world/SceneSource';
 import type { loadTacticalAtlas } from './tactical/TacticalAtlas';
+import { bindTacticalSession, type TacticalSessionPort } from './tactical/TacticalSessionPort';
+import { TacticalSessionStore, tacticalGeometryKey, tacticalPlayerPin } from './tactical/TacticalSessionStore';
 import { placementRoles } from './world/PlacementRoles';
 import {prepareSourceAppearance} from './world/SourceAppearance';
 import { SourceTraversal } from './world/SourceTraversal';
@@ -297,6 +299,8 @@ declare global {
       getPerformance(): {drawCalls:number;triangles:number;geometries:number;textures:number;programs:number};
       getSceneState(): { manifestUrl: string; placements: WorldPlacement[]; blockedReason?: string; blocked: boolean; boundary: typeof VALENTINE_BOUNDARY };
       getTacticalAtlas(): ReturnType<typeof loadTacticalAtlas>;
+      getTacticalSession(): ReturnType<TacticalSessionPort['read']>;
+      getTacticalGeometryKey(): ReturnType<TacticalSessionPort['geometryKey']>;
       sampleGround(x: number, z: number, referenceY?: number): number | undefined;
       getBuildingLayouts():typeof BUILDINGS.playable;
       getSupportSurfaces(x:number,z:number):ReturnType<TerrainGround['inspectSupport']>;
@@ -371,6 +375,7 @@ export interface ValentineRuntimeOptions {
   /** Id of the player-horse model folder (e.g. "horse-02"). Default: "horse-01". */
   horseId?: string;
   pairConnection?: PlayerPairConnection;
+  onTacticalSession?: (port: TacticalSessionPort) => void;
   onMountWasteMarker?: (event: MountWasteMarker) => void;
   mountWaste?: MountWastePort;
 }
@@ -1136,10 +1141,10 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       });
     }
     for (const remote of remotePairs.values()) {
-      if (remote.mount?.parent !== scene) continue;
       remote.interpolation = Math.min(1, remote.interpolation + delta * 1000 / PAIR_POSE_INTERVAL_MS);
       const pose = interpolatePairPose(remote.start, remote.target, remote.interpolation);
       remote.current = pose;
+      if (remote.mount?.parent !== scene) continue;
       remote.avatar.update(pose.player, delta);
       remote.avatar.root.rotation.y = pose.player.yaw;
       if (!remote.rig) {
@@ -1157,6 +1162,23 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       });
     }
   };
+  const tacticalStore = new TacticalSessionStore(
+    () => tacticalPlayerPin(options.pairConnection?.localId ?? 'local-player',
+      { ...player.position, yaw: avatar.root.rotation.y }, mountPilot?.state ?? 'standing'),
+    () => Array.from(remotePairs, ([id, remote]) => tacticalPlayerPin(id, remote.current.player, remote.current.mountState)),
+  );
+  let geometryKey: Promise<string> | undefined;
+  const getTacticalGeometryKey = () => geometryKey ??= (async () => {
+    let digest = options.profileRevision?.content.manifestSha256;
+    if (!digest) {
+      const bytes = new TextEncoder().encode(JSON.stringify(manifest));
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      digest = Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+    const publications = Object.fromEntries(Array.from(revisions, ([target, revision]) => [target, revision.id]));
+    if (sceneRevision) publications[VALENTINE_SCENE_TARGET] = sceneRevision.id;
+    return tacticalGeometryKey(digest, publications, baseOnly);
+  })();
 
   const simulationControls = {
     damageBuilding: (id: string, amount: number) => townSimulation.damageBuilding(id, amount),
@@ -1684,6 +1706,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         manifestSha256: options.profileRevision?.content.manifestSha256 ?? undefined,
         pois: baseOnly ? [] : pois }, options.signal);
     },
+    getTacticalSession: () => tacticalStore.read(),
+    getTacticalGeometryKey,
     sampleGround: (x, z, referenceY) => ground.heightAt(x, z, referenceY),
     getBuildingLayouts:()=>buildings.playable,
     getSupportSurfaces:(x,z)=>ground.inspectSupport(x,z),
@@ -2384,11 +2408,17 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     ? bindActivePlayerModels({ characterId: character.id, horseId: mount.id, characterColor: clothingColor.id })
     : undefined;
   options.onRoadRecovery?.(recoveryActions);
+  const tacticalSession = !inspection && !roomPreview ? bindTacticalSession({
+    store: tacticalStore, profileRevisionId: options.profileRevision?.id ?? 'local-default',
+    geometryKey: getTacticalGeometryKey, connection: options.pairConnection, signal: options.signal,
+  }) : undefined;
+  if (tacticalSession) options.onTacticalSession?.(tacticalSession.port);
   if (!inspection) window.dispatchEvent(new Event('rdo-game-ready'));
   frame = requestAnimationFrame(render);
 
   return () => {
     disposed = true;
+    tacticalSession?.dispose();
     releaseActiveModels?.();
     cancelAnimationFrame(frame);
     window.removeEventListener('keydown', onKeyDown);

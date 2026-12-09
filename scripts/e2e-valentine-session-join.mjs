@@ -13,6 +13,16 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '-
 const action = (page, name) => page.locator(`[data-action="${name}"]`);
 const ready = page => page.locator('[data-game-ready=true]').waitFor({ state: 'attached', timeout: 90000 });
 const readMount = page => page.evaluate(() => window.__rdoPreview.getMountPilot());
+const tactical = async (page, count) => {
+  await page.waitForFunction(count => {
+    const state = window.__rdoPreview?.getTacticalSession();
+    return state?.status === 'ready' && state.players.length === count;
+  }, count, { timeout: 45_000 });
+  return page.evaluate(async () => ({
+    ...window.__rdoPreview.getTacticalSession(),
+    geometry: await window.__rdoPreview.getTacticalGeometryKey(),
+  }));
+};
 const mountState = (page, state) => page.waitForFunction(state => window.__rdoPreview?.getMountPilot()?.state === state, state, { timeout: 45000 });
 const remote = (page, count) => page.waitForFunction(
   count => Number(document.querySelector('[data-game-ready=true]')?.dataset.remotePairs ?? 0) === count,
@@ -106,11 +116,19 @@ async function privateSession() {
   await remote(host, 0);
   await join(guest, invite);
   const conflict = guest.locator('[data-pair-models]');
+  assert.equal(await guest.evaluate(() => window.__rdoPreview?.getTacticalSession()), undefined);
   await conflict.locator('[name=horses]').selectOption('horse-04');
   await conflict.getByRole('button', { name: 'OK', exact: true }).click();
   await ready(guest);
   console.log('Guest loaded.');
   await Promise.all([remote(host, 1), remote(guest, 1)]);
+  const [hostMap, guestMap] = await Promise.all([tactical(host, 2), tactical(guest, 2)]);
+  assert.deepEqual(hostMap.scope, guestMap.scope);
+  assert.equal(hostMap.geometry, guestMap.geometry);
+  assert.equal(hostMap.players.find(pin => !pin.local).id, guestMap.players.find(pin => pin.local).id);
+  assert.equal(hostMap.streams.npcs.seq, 0);
+  assert.equal(hostMap.streams.activities.seq, 0);
+  let guestGeneration = guestMap.generation;
   const hostVariant = await host.locator('[data-game-ready=true]').getAttribute('data-player-character-variant');
   const guestVariant = await guest.locator('[data-game-ready=true]').getAttribute('data-player-character-variant');
   assert.match(hostVariant ?? '', /character-variants.*_var_\d+\.glb$/);
@@ -131,6 +149,11 @@ async function privateSession() {
       throw new Error(JSON.stringify({ guest: await readMount(guest), host: await host.evaluate(() => window.__rdoPreview.getSessionPairs()) }), { cause });
     });
     await observed('riding', 'Idle');
+    await host.waitForFunction(() => {
+      const peer = window.__rdoPreview.getSessionPairs().peers[0];
+      const pin = window.__rdoPreview.getTacticalSession().players.find(pin => !pin.local);
+      return pin?.mountState === 'riding' && peer && Math.hypot(pin.x - peer.mount.x, pin.z - peer.mount.z) < .15;
+    }, null, { timeout: 20_000 });
     await guest.keyboard.press('f');
     await Promise.all([mountState(guest, 'standing'), observed('dismounting', 'Dismount')]);
     await observed('standing', 'Idle');
@@ -151,6 +174,11 @@ async function privateSession() {
     assert.ok(socketSessionIds[connectedBefore - 1]);
     assert.equal(socketSessionIds.at(-1), socketSessionIds[connectedBefore - 1]);
     await Promise.all([remote(host, 1), remote(guest, 1)]);
+    const recovered = await tactical(guest, 2);
+    assert.deepEqual(recovered.scope, guestMap.scope);
+    assert.equal(recovered.geometry, guestMap.geometry);
+    assert.ok(recovered.generation > guestGeneration);
+    guestGeneration = recovered.generation;
     timings.push(performance.now() - started);
     readyAfterOpen.push(await guest.evaluate(() => {
       const timings = window.sessionSocketTimings.get(window.sessionSockets.at(-1));
@@ -174,6 +202,7 @@ async function privateSession() {
     setTimeout(() => document.querySelector('[data-action="leave"]')?.click(), 0);
   });
   await remote(host, 0);
+  assert.equal((await tactical(host, 1)).players[0].local, true);
   await guest.close();
   await host.close();
   console.log('Private Session: Host, Join, Konflikt, Abbruch, Reconnect und Freigabe geprüft.');
@@ -280,6 +309,9 @@ async function soloSmoke() {
       }
 
       await ready(page);
+      const localMap = await tactical(page, 1);
+      assert.match(localMap.scope.roomId, /^local:/);
+      assert.equal(localMap.players[0].local, true);
       const player = await page.evaluate(() => window.__rdoPreview.getState().player);
       if (start === 'station-road') {
         assert.ok(Math.hypot(player.x + 199.9033, player.z + 651.4024) < .1);
@@ -311,6 +343,7 @@ async function soloSmoke() {
       await mountState(page, 'riding').catch(async cause => {
         throw new Error(`Mount transition stalled: ${JSON.stringify(await readMount(page))}`, { cause });
       });
+      assert.equal((await tactical(page, 1)).players[0].mountState, 'riding');
       await page.evaluate(() => window.__rdoPreview.waitForChunks());
       await page.keyboard.down('s');
       try {

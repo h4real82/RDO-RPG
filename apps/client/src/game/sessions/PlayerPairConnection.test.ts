@@ -18,6 +18,7 @@ function fakeRoom() {
     request_mount_waste: ['mount_waste_snapshot', { objects: [] }],
   };
   return {
+    id: 'admitted-room',
     sessionId: 'same-player', reconnectionToken: 'token',
     onLeave: Object.assign((fn: (code: number) => void) => leaves.add(fn), { remove: leaves.delete.bind(leaves) }),
     onMessage: (key: string, fn: (value: unknown) => void) => {
@@ -50,6 +51,27 @@ afterEach(() => {
 });
 
 describe('private pair reconnect', () => {
+  it('exposes an admitted transport only after commit and again after reconnect resynchronization', async () => {
+    vi.useFakeTimers();
+    const original = fakeRoom();
+    transport.open.mockResolvedValueOnce(original);
+    const connection = await PlayerPairConnection.connect({ mode: 'multiplayer' }, new AbortController().signal);
+    const observe = vi.fn();
+    connection.observeAdmittedRoom(observe);
+    expect(observe.mock.calls).toEqual([[undefined, false]]);
+    await connection.commit({ player: { x: 0, y: 0, z: 0 }, mount: { x: 2, y: 0, z: 0 },
+      footprint: { halfWidth: .5, halfLength: 1, height: 2 } });
+    expect(observe).toHaveBeenLastCalledWith(original, false);
+    const next = fakeRoom();
+    transport.reconnect.mockResolvedValueOnce(next);
+    original.drop(4001);
+    expect(observe).toHaveBeenLastCalledWith(undefined, true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(observe).toHaveBeenLastCalledWith(next, false);
+    connection.dispose();
+    expect(observe).toHaveBeenLastCalledWith(undefined, false);
+  });
+
   it('runs one recovery and synchronizes both snapshots before reopening input', async () => {
     vi.useFakeTimers();
     const { original, connection, status } = await connect();

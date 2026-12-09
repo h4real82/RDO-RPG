@@ -15,3 +15,4 @@ export * from './playerModels.js';
 export * from './characterVariants.js';
 export * from './mountWaste.js';
 export * from './quakeSchema.js';
+export * from './tactical-map.js';

@@ -10,6 +10,7 @@ import { WebSocketTransport } from '@colyseus/ws-transport';
 import { WorldRoom } from './WorldRoom';
 import { PrivateSessionRoom } from './PrivateSessionRoom';
 import { RoomMessage, PLAYER_WALK_SPEED, TICK_INTERVAL_MS, type JoinedPlayerPair, type PlayerPairJoinResult, type SessionProfileRevision } from '@rdo-rpg/shared';
+import { TACTICAL_REQUEST, TACTICAL_SNAPSHOT, TACTICAL_DELTA, type TacticalDelta, type TacticalSnapshot } from '@rdo-rpg/shared';
 
 const requireClient = createRequire(path.resolve(__dirname, '../../../client/package.json'));
 const { Client: ColyseusClient } = requireClient('colyseus.js');
@@ -25,6 +26,9 @@ test('paired room pins the world and keeps live committed poses through a real t
   class TestPrivateSessionRoom extends PrivateSessionRoom {
     static loadProfileRevision = async () => current;
 
+    publishBell(): void {
+      this.tactical?.publish('activities', { op: 'upsert', entry: { id: 'bell', position: { x: -310, y: 115, z: -788 } } });
+    }
   }
   server.define('private_session', TestPrivateSessionRoom);
   await new Promise<void>(resolve => httpServer.listen(0, '127.0.0.1', resolve));
@@ -44,7 +48,7 @@ test('paired room pins the world and keeps live committed poses through a real t
     footprint: { halfWidth: .5, halfLength: 1, height: 2 },
   });
   try {
-    const room = await host.create('private_session', { pairedJoin: true, capacity: 2 });
+    const room = await host.create('private_session', { pairedJoin: true, capacity: 3 });
     room.onMessage('player_pairs', () => {});
     const pinned = current;
     current = revision('second-world');
@@ -57,6 +61,15 @@ test('paired room pins the world and keeps live committed poses through a real t
     peer = await guest.joinById(room.id, { pairedJoin: true, inviteCode });
     peer.onMessage('player_pairs', () => {});
     const owner = peer.sessionId;
+    const isolated = await guest.create('private_session', { pairedJoin: true });
+    const pending = await guest.joinById(room.id, { pairedJoin: true, inviteCode });
+    let leaked = 0;
+    for (const name of [TACTICAL_SNAPSHOT, TACTICAL_DELTA, 'player_pairs', 'player_pair_pose']) {
+      pending.onMessage(name, () => { leaked++; });
+    }
+    isolated.onMessage(TACTICAL_DELTA, () => { leaked++; });
+    isolated.onMessage('player_pairs', () => {});
+    pending.send(TACTICAL_REQUEST);
     for (const client of [room, peer]) assert.deepEqual(await request(client, 'request_pair_profile', 'pair_profile'), pinned);
     const competing = await Promise.all([room, peer].map(client =>
       request<PlayerPairJoinResult>(client, 'reserve_player_pair', 'player_pair_result', option)));
@@ -70,6 +83,19 @@ test('paired room pins the world and keeps live committed poses through a real t
       })).status, 'reserved');
       assert.equal((await request<PlayerPairJoinResult>(client, 'commit_player_pair', 'player_pair_result', spawn(x))).status, 'joined');
     }
+    assert.equal((await request<PlayerPairJoinResult>(isolated, 'reserve_player_pair', 'player_pair_result', option)).status, 'reserved');
+    assert.equal((await request<PlayerPairJoinResult>(isolated, 'commit_player_pair', 'player_pair_result', spawn(-310))).status, 'joined');
+    const tactical = await Promise.all([room, peer, isolated].map(client => request<TacticalSnapshot>(client, TACTICAL_REQUEST, TACTICAL_SNAPSHOT)));
+    assert.deepEqual(tactical.map(value => value.scope), [
+      { mapId: 'valentine', roomId: room.id, profileRevisionId: pinned.id },
+      { mapId: 'valentine', roomId: room.id, profileRevisionId: pinned.id },
+      { mapId: 'valentine', roomId: isolated.id, profileRevisionId: current.id },
+    ]);
+    assert.ok(tactical.every(value => value.version === 1 && value.streams.activities.seq === 0));
+    const roomUpdates: TacticalDelta[] = [];
+    for (const client of [room, peer]) client.onMessage(TACTICAL_DELTA, (update: TacticalDelta) => roomUpdates.push(update));
+    const authoritative = await matchMaker.getRoomById(room.id) as TestPrivateSessionRoom;
+    authoritative.publishBell();
     const mount = { ...spawn(-317).mount, yaw: .8, speed: 3, phase: .25 };
     const pose = { player: { x: mount.x, y: mount.y, z: mount.z, yaw: mount.yaw },
       mount, mountState: 'riding', seatBlend: 1 };
@@ -78,6 +104,9 @@ test('paired room pins the world and keeps live committed poses through a real t
     peer.send('update_player_pair_pose', { ...pose, ownerId: room.sessionId });
     await delay(120);
     assert.deepEqual(remotePose, { ownerId: owner, pose });
+    assert.equal(leaked, 0);
+    assert.equal(roomUpdates.length, 2);
+    assert.ok(roomUpdates.every(update => update.scope.roomId === room.id && update.seq === 1 && update.patch.op === 'upsert'));
     peer.send('update_player_pair_pose', { ...pose, mount: { ...mount, x: 10000 } });
     await delay(100);
     assert.deepEqual(remotePose, { ownerId: owner, pose });
@@ -93,6 +122,12 @@ test('paired room pins the world and keeps live committed poses through a real t
     assert.deepEqual(pairs.map(pair => pair.horseId).sort(), ['horse-01', 'horse-02']);
     assert.deepEqual(pairs.find(pair => pair.ownerId === owner)?.pose, pose);
     assert.deepEqual(await request(peer, 'request_pair_profile', 'pair_profile'), pinned);
+    const renewed = await request<TacticalSnapshot>(peer, TACTICAL_REQUEST, TACTICAL_SNAPSHOT);
+    assert.equal(renewed.streams.activities.seq, 1);
+    assert.deepEqual(renewed.scope, tactical[0].scope);
+    assert.equal(renewed.streams.activities.entries[0].id, 'bell');
+    await pending.leave();
+    await isolated.leave();
     await peer.leave();
     const remaining = await request<JoinedPlayerPair[]>(room, 'request_player_pairs', 'player_pair_snapshot');
     assert.equal(remaining.length, 1);

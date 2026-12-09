@@ -1,4 +1,5 @@
 import { RoomSessionLifecycle } from './RoomSessionLifecycle';
+import { TacticalRoomStreams } from './TacticalRoomStreams';
 import { Room, Client, ServerError } from 'colyseus';
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
@@ -9,6 +10,10 @@ import {
   DEFAULT_SPAWN_X,
   DEFAULT_SPAWN_Y,
   DEFAULT_MAP_ID,
+  TACTICAL_MAP_ID,
+  TACTICAL_DELTA,
+  TACTICAL_REQUEST,
+  TACTICAL_SNAPSHOT,
   canReachMountWaste,
   type MountWasteCleanup,
   type PlayerPairSelection,
@@ -56,6 +61,7 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
   private wasteScope?: string;
   private wasteWork: Promise<void> = Promise.resolve();
   private profileRevision?: SessionProfileRevision;
+  protected tactical?: TacticalRoomStreams;
 
   onCreate(options: PrivateSessionOptions) {
     this.autoDispose = true;
@@ -89,6 +95,18 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
       this.appearances = openValentineAppearanceRoom(this.roomId);
       this.pairs = new PlayerPairReservations(point => point.y >= 50 && point.y <= 250 && boundary.allowsMove(point, point), this.appearances?.registry);
       this.registerPairJoin(this.pairs);
+      if (this.profileRevision) {
+        this.tactical = new TacticalRoomStreams(
+          { mapId: TACTICAL_MAP_ID, roomId: this.roomId, profileRevisionId: this.profileRevision.id },
+          delta => this.sendJoined(TACTICAL_DELTA, delta),
+        );
+        this.onMessage(TACTICAL_REQUEST, client => {
+          try {
+            if (!client || !this.pairs?.isJoined(client.sessionId) || !this.tactical) return;
+            client.send(TACTICAL_SNAPSHOT, this.tactical.snapshot());
+          } catch (error) { console.error('Tactical snapshot request failed.', error); }
+        });
+      }
       if (PrivateSessionRoom.wasteStore) {
         if (options.worldKey !== undefined && !isMountWasteId(options.worldKey)) throw new ServerError(400, 'INVALID_WORLD');
         const scope = this.activityId ? `discord:${this.activityId}` : `private:${options.worldKey?.toLowerCase() ?? randomUUID()}`;
@@ -187,7 +205,7 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
     if (this.pairs) {
       this.pairs.release(client.sessionId);
       this.appearances?.release(client.sessionId);
-      this.broadcast('player_pairs', this.pairs.active());
+      this.sendJoined('player_pairs', this.pairs.active());
     }
     const player = this.state.players.get(client.sessionId);
     const username = player?.username || client.sessionId;
@@ -250,22 +268,28 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
         if (!client || !this.state.players.has(client.sessionId)) return;
         const result = pairs.commit(client.sessionId, message);
         client.send('player_pair_result', result);
-        if (result.status === 'joined') this.broadcast('player_pairs', pairs.active());
+        if (result.status === 'joined') this.sendJoined('player_pairs', pairs.active());
       } catch (error) { console.error('Player pair spawn commit failed.', error); }
     });
     this.onMessage('request_player_pairs', client => {
       try {
         if (!client || !this.state.players.has(client.sessionId)) return;
-        client.send('player_pair_snapshot', pairs.active());
+        client.send('player_pair_snapshot', pairs.isJoined(client.sessionId) ? pairs.active() : pairs.occupancy());
       } catch (error) { console.error('Player pair snapshot failed.', error); }
     });
     this.onMessage<Partial<PlayerPairPose> | null>('update_player_pair_pose', (client, message) => {
       try {
         if (!client || !this.state.players.has(client.sessionId)) return;
         const update = pairs.updatePose(client.sessionId, message, performance.now());
-        if (update) this.broadcast('player_pair_pose', update, { except: client });
+        if (update) this.sendJoined('player_pair_pose', update, client);
       } catch (error) { console.error('Player pair pose failed.', error); }
     });
+  }
+
+  private sendJoined(type: string, value: unknown, except?: Client): void {
+    for (const client of this.clients) {
+      if (client !== except && this.pairs?.isJoined(client.sessionId)) client.send(type, value);
+    }
   }
 
   private registerMountWaste(store: MountWasteStore, scope: string): void {

@@ -14,6 +14,7 @@ const isTerminalClose = (code: number) =>
   code === SESSION_CONSENTED_CLOSE_CODE || code === SESSION_DUPLICATE_CLOSE_CODE;
 const abortError = () => new DOMException('Sessionbeitritt abgebrochen.', 'AbortError');
 const close = (room: Room) => { void room.leave().catch(() => {}); };
+type AdmittedRoomListener = (room: Room | undefined, reconnecting: boolean) => void;
 
 export class PlayerPairConnection {
   static async connect(options: PairConnectionOptions, signal: AbortSignal): Promise<PlayerPairConnection> {
@@ -40,6 +41,9 @@ export class PlayerPairConnection {
   private listeners = new Set<(pairs: readonly JoinedPlayerPair[]) => void>();
   private pairs: readonly JoinedPlayerPair[] = [];
   private connectionListeners = new Set<(status: 'connected' | 'reconnecting' | 'disconnected') => void>();
+  private admittedRoomListeners = new Set<AdmittedRoomListener>();
+  private admittedRoom?: Room;
+  private reconnecting = false;
   private stopped = false;
   private recoveryRoom?: { room: Room; disconnected: (code: number) => void };
   private recovery?: AbortController;
@@ -85,7 +89,10 @@ export class PlayerPairConnection {
 
   async commit(spawn: PlayerPairSpawn): Promise<PlayerPairJoinResult> {
     const reply = await this.request<PlayerPairJoinResult>('commit_player_pair', 'player_pair_result', spawn);
-    if (reply.status === 'joined') this.joined = true;
+    if (reply.status === 'joined' && !this.stopped && !this.joined) {
+      this.joined = true;
+      this.publishAdmittedRoom(this.room, false);
+    }
     return reply;
   }
 
@@ -109,9 +116,21 @@ export class PlayerPairConnection {
     return () => { this.connectionListeners.delete(listener); };
   }
 
+  observeAdmittedRoom(listener: AdmittedRoomListener): () => void {
+    if (this.stopped) {
+      listener(undefined, false);
+      return () => {};
+    }
+    this.admittedRoomListeners.add(listener);
+    listener(this.admittedRoom, this.reconnecting);
+    return () => { this.admittedRoomListeners.delete(listener); };
+  }
+
   dispose(): void {
     if (this.stopped) return;
     this.stopped = true;
+    this.publishAdmittedRoom(undefined, false);
+    this.admittedRoomListeners.clear();
     this.recovery?.abort();
     this.listeners.clear();
     this.connectionListeners.clear();
@@ -160,9 +179,19 @@ export class PlayerPairConnection {
 
   private publishConnection(status: 'connected' | 'reconnecting' | 'disconnected'): void {
     if (this.stopped || this.signal.aborted) return;
+    this.publishAdmittedRoom(status === 'connected' ? this.room : undefined, status === 'reconnecting');
     for (const listener of this.connectionListeners) {
       try { listener(status); }
       catch (error) { console.error('Der Verbindungsstatus konnte nicht aktualisiert werden.', error); }
+    }
+  }
+
+  private publishAdmittedRoom(room: Room | undefined, reconnecting: boolean): void {
+    this.admittedRoom = room;
+    this.reconnecting = reconnecting;
+    for (const listener of this.admittedRoomListeners) {
+      try { listener(room, reconnecting); }
+      catch (error) { console.error('Die Kartenbindung konnte nicht aktualisiert werden.', error); }
     }
   }
 

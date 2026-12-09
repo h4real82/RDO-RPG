@@ -32,7 +32,7 @@ export class PlayerPairReservations {
     }
     this.selections.set(ownerId, { characterId: character.id, horseId: mount.id, characterColor: clothingColor.id,
       ...(variant && { characterVariantUrl: variant.url }) });
-    return { status: 'reserved', occupied: this.active(), ...(variant && { characterVariantUrl: variant.url }) };
+    return { status: 'reserved', occupied: this.occupancy(), ...(variant && { characterVariantUrl: variant.url }) };
   }
 
   commit(ownerId: string, spawn: Partial<PlayerPairSpawn> | null): PlayerPairJoinResult {
@@ -88,6 +88,13 @@ export class PlayerPairReservations {
 
   active(): JoinedPlayerPair[] {
     return Array.from(this.joined.values());
+  }
+
+  /** Pre-commit collision information needed to pick a free spawn. */
+  occupancy(): JoinedPlayerPair[] {
+    const position = ({ x, y, z }: PairPosition) => ({ x, y, z });
+    return this.active().map(({ pose: _pose, player, mount, ...pair }) =>
+      ({ ...pair, player: position(player), mount: position(mount) }));
   }
 
   release(ownerId: string): void {

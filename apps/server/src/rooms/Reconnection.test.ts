@@ -7,10 +7,77 @@ import express from 'express';
 import { Server, matchMaker } from 'colyseus';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { WorldRoom } from './WorldRoom';
-import { RoomMessage } from '@rdo-rpg/shared';
+import { RoomMessage, TACTICAL_REQUEST, TACTICAL_SNAPSHOT, type TacticalSnapshot } from '@rdo-rpg/shared';
+import { PrivateSessionRoom } from './PrivateSessionRoom';
 
 const requireClient = createRequire(path.resolve(__dirname, '../../../client/package.json'));
 const { Client: ColyseusClient } = requireClient('colyseus.js');
+
+test('a reconnecting tactical client keeps its scope, and a fresh room on the same revision starts empty', async () => {
+  const httpServer = createServer(express());
+  const server = new Server({ transport: new WebSocketTransport({ server: httpServer }), greet: false });
+  class TacticalSessionRoom extends PrivateSessionRoom {
+    protected override reconnectionTimeoutSeconds = 1;
+    static loadProfileRevision = async () => ({
+      id: 'same-profile', profileId: 'default', number: 1, baseRevision: 'test', configRevision: 'test', createdAt: '',
+      content: { kind: 'base-only' as const, manifestUrl: '/manifest', manifestSha256: null, publishedRevisions: {} },
+    });
+  }
+  server.define('private_session', TacticalSessionRoom);
+  await new Promise<void>(resolve => httpServer.listen(0, '127.0.0.1', resolve));
+  const address = httpServer.address();
+  assert.ok(address && typeof address !== 'string');
+  const client = new ColyseusClient(`ws://127.0.0.1:${address.port}`);
+  const request = <T>(room: {
+    onMessage(type: string, handler: (value: T) => void): () => void;
+    send(type: string, body?: unknown): void;
+  }, name: string, reply: string, body?: unknown): Promise<T> => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { off(); reject(new Error(`Missing ${reply}`)); }, 2_000);
+    const off = room.onMessage(reply, value => { clearTimeout(timer); off(); resolve(value); });
+    room.send(name, body);
+  });
+  const create = async () => {
+    const room = await client.create('private_session', { pairedJoin: true });
+    room.onMessage('player_pairs', () => {});
+    assert.deepEqual((await request<{ status: string }>(room, 'reserve_player_pair', 'player_pair_result',
+      { characterId: 'cowboy-01', horseId: 'horse-01', characterColor: 'original' })).status, 'reserved');
+    assert.deepEqual((await request<{ status: string }>(room, 'commit_player_pair', 'player_pair_result', {
+      player: { x: -310, y: 115, z: -788 }, mount: { x: -308, y: 115, z: -788 },
+      footprint: { halfWidth: .5, halfLength: 1, height: 2 },
+    })).status, 'joined');
+    return room;
+  };
+  try {
+    const first = await create();
+    const initial = await request<TacticalSnapshot>(first, TACTICAL_REQUEST, TACTICAL_SNAPSHOT);
+    const room = await matchMaker.getRoomById(first.id);
+    const allow = room.allowReconnection.bind(room);
+    let enteredGrace!: () => void;
+    const grace = new Promise<void>(resolve => { enteredGrace = resolve; });
+    room.allowReconnection = (peer, seconds) => {
+      const result = allow(peer, seconds);
+      enteredGrace();
+      return result;
+    };
+    const token = first.reconnectionToken;
+    await first.leave(false);
+    await grace;
+    const reconnected = await client.reconnect(token);
+    assert.equal(reconnected.sessionId, first.sessionId);
+    assert.deepEqual((await request<TacticalSnapshot>(reconnected, TACTICAL_REQUEST, TACTICAL_SNAPSHOT)).scope, initial.scope);
+    await reconnected.leave();
+
+    const next = await create();
+    const fresh = await request<TacticalSnapshot>(next, TACTICAL_REQUEST, TACTICAL_SNAPSHOT);
+    assert.equal(fresh.scope.profileRevisionId, initial.scope.profileRevisionId);
+    assert.notEqual(fresh.scope.roomId, initial.scope.roomId);
+    assert.deepEqual(fresh.streams, { npcs: { seq: 0, entries: [] }, activities: { seq: 0, entries: [] } });
+    await next.leave();
+  } finally {
+    await server.gracefullyShutdown(false);
+    httpServer.close();
+  }
+});
 
 test('graceful reconnection preserves player state, position and prevents duplicate players/items', async () => {
   const app = express();
