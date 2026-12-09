@@ -1,13 +1,17 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {clipToCell,makeHeightSampler,makeGapSurface,makeGroundRibbon,loadNativeTerrainSurface,sourceSampler} from './prepare-authored-landscape.mjs';
 
-test('native render coverage includes slopes excluded from walking support',async()=>{
- const primitive={getAttribute:()=>({getArray:()=>[0,0,0,0,4,1,1,0,0]}),getIndices:()=>({getArray:()=>[0,1,2]})};
+test('indexed and unindexed render coverage include slopes excluded from walking support',async()=>{
+ let indexed=true;
+ const primitive={getAttribute:()=>({getArray:()=>[0,0,0,0,4,1,1,0,0]}),getIndices:()=>indexed?({getArray:()=>[0,1,2]}):null,getMode:()=>4};
  const node={getMesh:()=>({listPrimitives:()=>[primitive]}),getName:()=> 'native-slope',getWorldMatrix:()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]};
  const io={readBinary:async()=>({getRoot:()=>({listNodes:()=>[node]})})};
  const manifest={placements:[{asset:'package.json',layer:'terrain',position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}}]};
  const coverage=await loadNativeTerrainSurface(io,manifest,'.'),walking=await loadNativeTerrainSurface(io,manifest,'.',{minNormalY:.65});
  assert.ok(Math.abs(coverage.source(.2,.2)-.8)<1e-6);assert.equal(walking.source(.2,.2),undefined);
+ indexed=false;
+ const unindexed=await loadNativeTerrainSurface(io,manifest,'.');
+ assert.equal(unindexed.source(.2,.2),coverage.source(.2,.2));
 });
 
 test('gap boundary triangles do not bridge high over curved native terrain',()=>{

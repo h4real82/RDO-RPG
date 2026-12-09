@@ -149,12 +149,18 @@ export async function loadNativeTerrainSurface(io,manifest,live,{minNormalY=1e-6
    if(!node.getMesh()||/__lod_(?:med|low|vlow)__/.test(node.getName()))continue;
    const world=matrix.clone().multiply(new Matrix4().fromArray(node.getWorldMatrix()));
    for(const primitive of node.getMesh().listPrimitives()){
-    const position=primitive.getAttribute('POSITION'),indices=primitive.getIndices();if(!position||!indices)continue;
-    const a=position.getArray(),idx=indices.getArray(),vertices=[];
+    const position = primitive.getAttribute('POSITION');
+    if (!position || primitive.getMode() !== 4) continue;
+    const a = position.getArray(), indices = primitive.getIndices()?.getArray(), vertices = [];
     for(let i=0;i<a.length;i+=3)vertices.push(new Vector3(a[i],a[i+1],a[i+2]).applyMatrix4(world));
     // Render coverage includes native slopes that the player cannot climb.
     // Applying the walking-normal cutoff here wrongly fills real cliffs.
-    for(let i=0;i<idx.length;i+=3){const t=[vertices[idx[i]],vertices[idx[i+1]],vertices[idx[i+2]]],n=t[1].clone().sub(t[0]).cross(t[2].clone().sub(t[0])).normalize();if(n.y>minNormalY)triangles.push(t);}
+    const count = indices?.length ?? vertices.length;
+    for (let i = 0; i + 2 < count; i += 3) {
+     const [a, b, c] = [i, i + 1, i + 2].map(index => vertices[indices?.[index] ?? index]);
+     const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+     if (normal.y > minNormalY) triangles.push([a, b, c]);
+    }
    }
   }
  }

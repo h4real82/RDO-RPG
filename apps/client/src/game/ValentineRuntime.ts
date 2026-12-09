@@ -27,7 +27,7 @@ import { disposeObjectResources } from './world/ResourceDisposer';
 import { ACESFilmicToneMapping, Box3, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, PointLight, Raycaster, RepeatWrapping, Scene, Texture, TextureLoader, Vector2, Vector3, Vector4, WebGLRenderer } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { WorldManifest, WorldPlacement } from '@rdo-rpg/world-contracts';
-import { createPlayableBoundary, getChunkId, VALENTINE_BOUNDARY } from '@rdo-rpg/world-contracts';
+import { createPlayableBoundary, getChunkId, isRenderablePlacement, VALENTINE_BOUNDARY } from '@rdo-rpg/world-contracts';
 import { exportDraftRevisionToLegacyRoomDraft, VALENTINE_SCENE_TARGET, VALENTINE_TARGETS,
   type DraftRevision, type TownSceneChanges } from '@rdo-rpg/shared';
 import { inspectSceneObject, inspectionRoot, type SceneInspectionOptions } from './SceneInspection';
@@ -71,6 +71,7 @@ import { selectHighestDrawableLod } from './world/DrawableLod';
 import { TerrainGround } from './world/TerrainGround';
 import { VisibleMeshCollision } from './world/VisibleMeshCollision';
 import { sceneAssetUrl, sceneManifestUrl } from './world/SceneSource';
+import type { loadTacticalAtlas } from './tactical/TacticalAtlas';
 import { placementRoles } from './world/PlacementRoles';
 import {prepareSourceAppearance} from './world/SourceAppearance';
 import { SourceTraversal } from './world/SourceTraversal';
@@ -116,9 +117,7 @@ export function placementBlocksPlayerAndCamera(placement: Pick<WorldPlacement, '
   return placement.layer !== 'terrain';
 }
 
-export function isRenderablePlacement(placement: Pick<WorldPlacement, 'asset'|'tags'>): boolean {
-  return !placement.tags?.includes('terrain:authored-replaced') && !placement.asset.endsWith('_reflection_proxy.glb') && !placement.asset.includes('road_d_');
-}
+export { isRenderablePlacement };
 
 export function disableTerrainVertexColorMultiplication(instance: Group): void {
   instance.traverse((object) => {
@@ -297,6 +296,7 @@ declare global {
       getHotelTint(): { woman: boolean; man: boolean; womanAmount: number; manAmount: number };
       getPerformance(): {drawCalls:number;triangles:number;geometries:number;textures:number;programs:number};
       getSceneState(): { manifestUrl: string; placements: WorldPlacement[]; blockedReason?: string; blocked: boolean; boundary: typeof VALENTINE_BOUNDARY };
+      getTacticalAtlas(): ReturnType<typeof loadTacticalAtlas>;
       sampleGround(x: number, z: number, referenceY?: number): number | undefined;
       getBuildingLayouts():typeof BUILDINGS.playable;
       getSupportSurfaces(x:number,z:number):ReturnType<TerrainGround['inspectSupport']>;
@@ -1678,6 +1678,12 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0}),
     getSceneState: () => ({ manifestUrl: sceneManifestUrl(), placements: manifest.placements, blockedReason, blocked: player.blocked,
       boundary: VALENTINE_BOUNDARY }),
+    getTacticalAtlas: async () => {
+      const { loadTacticalAtlas } = await import('./tactical/TacticalAtlas');
+      return loadTacticalAtlas({ manifest: profileManifest, sourceManifest: manifest, buildings,
+        manifestSha256: options.profileRevision?.content.manifestSha256 ?? undefined,
+        pois: baseOnly ? [] : pois }, options.signal);
+    },
     sampleGround: (x, z, referenceY) => ground.heightAt(x, z, referenceY),
     getBuildingLayouts:()=>buildings.playable,
     getSupportSurfaces:(x,z)=>ground.inspectSupport(x,z),

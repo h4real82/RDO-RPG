@@ -6,3 +6,4 @@ export * from './boundary.js';
 export * from './valentine-boundary.js';
 export * from './editor/index.js';
 
+export * from './tactical-atlas.js';

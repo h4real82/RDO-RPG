@@ -1,0 +1,1166 @@
+{
+  "schemaVersion": 1,
+  "provenance": "authored-gameplay",
+  "sectorImage": {
+    "path": "docs/planning/Valentine Map/Valentine Map Sectors.png",
+    "sha256": "12b30b7c6a7ef3d83a99070a1e2fbd7d082e96994e9226386a0e56e2cc90d66d",
+    "size": [
+      955,
+      1073
+    ]
+  },
+  "buildingImage": {
+    "path": "docs/planning/Valentine Map/Valentine Map Buildings.png",
+    "sha256": "585543b11f924c3c8bb4d6ab0cf941b1b24ec79c12c95a6ab613851dd498ead2",
+    "size": [
+      955,
+      1073
+    ]
+  },
+  "landmarks": [
+    {
+      "referenceId": "1",
+      "role": "fit"
+    },
+    {
+      "referenceId": "5",
+      "role": "fit"
+    },
+    {
+      "referenceId": "11",
+      "role": "fit"
+    },
+    {
+      "referenceId": "16",
+      "role": "fit"
+    },
+    {
+      "referenceId": "22",
+      "role": "fit"
+    },
+    {
+      "referenceId": "6",
+      "role": "control"
+    },
+    {
+      "referenceId": "8",
+      "role": "control"
+    },
+    {
+      "referenceId": "19",
+      "role": "control"
+    },
+    {
+      "referenceId": "29",
+      "role": "control"
+    },
+    {
+      "referenceId": "13",
+      "role": "control"
+    },
+    {
+      "referenceId": "4",
+      "role": "control"
+    }
+  ],
+  "sectors": [
+    {
+      "id": "A",
+      "name": "Bahnhofsviertel",
+      "pixels": [
+        [
+          752,
+          671
+        ],
+        [
+          724,
+          652
+        ],
+        [
+          678,
+          639
+        ],
+        [
+          636,
+          631
+        ],
+        [
+          587,
+          630
+        ],
+        [
+          535,
+          640
+        ],
+        [
+          482,
+          657
+        ],
+        [
+          454,
+          676
+        ],
+        [
+          433,
+          694
+        ],
+        [
+          445,
+          737
+        ],
+        [
+          457,
+          783
+        ],
+        [
+          453,
+          814
+        ],
+        [
+          427,
+          851
+        ],
+        [
+          385,
+          883
+        ],
+        [
+          376,
+          898
+        ],
+        [
+          385,
+          920
+        ],
+        [
+          408,
+          949
+        ],
+        [
+          445,
+          990
+        ],
+        [
+          492,
+          1024
+        ],
+        [
+          555,
+          1048
+        ],
+        [
+          651,
+          1045
+        ],
+        [
+          689,
+          1036
+        ],
+        [
+          743,
+          997
+        ],
+        [
+          779,
+          951
+        ],
+        [
+          802,
+          886
+        ],
+        [
+          800,
+          815
+        ],
+        [
+          794,
+          781
+        ],
+        [
+          779,
+          746
+        ],
+        [
+          778,
+          723
+        ],
+        [
+          760,
+          690
+        ]
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Valentine Zentrum",
+      "pixels": [
+        [
+          433,
+          694
+        ],
+        [
+          419,
+          664
+        ],
+        [
+          403,
+          634
+        ],
+        [
+          385,
+          604
+        ],
+        [
+          375,
+          579
+        ],
+        [
+          371,
+          548
+        ],
+        [
+          307,
+          550
+        ],
+        [
+          269,
+          558
+        ],
+        [
+          261,
+          523
+        ],
+        [
+          257,
+          481
+        ],
+        [
+          257,
+          464
+        ],
+        [
+          271,
+          446
+        ],
+        [
+          331,
+          442
+        ],
+        [
+          356,
+          430
+        ],
+        [
+          383,
+          407
+        ],
+        [
+          412,
+          391
+        ],
+        [
+          426,
+          369
+        ],
+        [
+          431,
+          342
+        ],
+        [
+          447,
+          332
+        ],
+        [
+          502,
+          334
+        ],
+        [
+          561,
+          366
+        ],
+        [
+          614,
+          409
+        ],
+        [
+          652,
+          424
+        ],
+        [
+          709,
+          436
+        ],
+        [
+          787,
+          447
+        ],
+        [
+          822,
+          458
+        ],
+        [
+          817,
+          509
+        ],
+        [
+          804,
+          553
+        ],
+        [
+          790,
+          595
+        ],
+        [
+          777,
+          625
+        ],
+        [
+          760,
+          645
+        ],
+        [
+          752,
+          671
+        ],
+        [
+          724,
+          652
+        ],
+        [
+          678,
+          639
+        ],
+        [
+          636,
+          631
+        ],
+        [
+          587,
+          630
+        ],
+        [
+          535,
+          640
+        ],
+        [
+          482,
+          657
+        ],
+        [
+          454,
+          676
+        ]
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Östlicher Bereich",
+      "pixels": [
+        [
+          269,
+          558
+        ],
+        [
+          226,
+          565
+        ],
+        [
+          188,
+          565
+        ],
+        [
+          161,
+          573
+        ],
+        [
+          129,
+          610
+        ],
+        [
+          107,
+          640
+        ],
+        [
+          91,
+          662
+        ],
+        [
+          68,
+          702
+        ],
+        [
+          57,
+          729
+        ],
+        [
+          52,
+          795
+        ],
+        [
+          73,
+          852
+        ],
+        [
+          104,
+          899
+        ],
+        [
+          138,
+          922
+        ],
+        [
+          201,
+          937
+        ],
+        [
+          260,
+          947
+        ],
+        [
+          320,
+          944
+        ],
+        [
+          374,
+          942
+        ],
+        [
+          408,
+          949
+        ],
+        [
+          385,
+          920
+        ],
+        [
+          376,
+          898
+        ],
+        [
+          385,
+          883
+        ],
+        [
+          427,
+          851
+        ],
+        [
+          453,
+          814
+        ],
+        [
+          457,
+          783
+        ],
+        [
+          445,
+          737
+        ],
+        [
+          433,
+          694
+        ],
+        [
+          419,
+          664
+        ],
+        [
+          403,
+          634
+        ],
+        [
+          385,
+          604
+        ],
+        [
+          375,
+          579
+        ],
+        [
+          371,
+          548
+        ],
+        [
+          307,
+          550
+        ]
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Nördlicher Bereich",
+      "pixels": [
+        [
+          269,
+          558
+        ],
+        [
+          261,
+          523
+        ],
+        [
+          257,
+          481
+        ],
+        [
+          257,
+          464
+        ],
+        [
+          271,
+          446
+        ],
+        [
+          331,
+          442
+        ],
+        [
+          356,
+          430
+        ],
+        [
+          383,
+          407
+        ],
+        [
+          412,
+          391
+        ],
+        [
+          426,
+          369
+        ],
+        [
+          431,
+          342
+        ],
+        [
+          447,
+          332
+        ],
+        [
+          502,
+          334
+        ],
+        [
+          561,
+          366
+        ],
+        [
+          614,
+          409
+        ],
+        [
+          652,
+          424
+        ],
+        [
+          709,
+          436
+        ],
+        [
+          787,
+          447
+        ],
+        [
+          822,
+          458
+        ],
+        [
+          817,
+          434
+        ],
+        [
+          821,
+          405
+        ],
+        [
+          798,
+          376
+        ],
+        [
+          795,
+          360
+        ],
+        [
+          778,
+          337
+        ],
+        [
+          765,
+          286
+        ],
+        [
+          763,
+          246
+        ],
+        [
+          747,
+          192
+        ],
+        [
+          735,
+          147
+        ],
+        [
+          730,
+          115
+        ],
+        [
+          710,
+          79
+        ],
+        [
+          688,
+          57
+        ],
+        [
+          622,
+          45
+        ],
+        [
+          561,
+          34
+        ],
+        [
+          527,
+          29
+        ],
+        [
+          484,
+          29
+        ],
+        [
+          442,
+          38
+        ],
+        [
+          428,
+          47
+        ],
+        [
+          419,
+          70
+        ],
+        [
+          389,
+          101
+        ],
+        [
+          347,
+          115
+        ],
+        [
+          300,
+          122
+        ],
+        [
+          234,
+          128
+        ],
+        [
+          193,
+          145
+        ],
+        [
+          166,
+          171
+        ],
+        [
+          144,
+          202
+        ],
+        [
+          118,
+          260
+        ],
+        [
+          106,
+          308
+        ],
+        [
+          118,
+          359
+        ],
+        [
+          148,
+          409
+        ],
+        [
+          165,
+          459
+        ],
+        [
+          176,
+          514
+        ],
+        [
+          174,
+          546
+        ],
+        [
+          161,
+          573
+        ],
+        [
+          188,
+          565
+        ],
+        [
+          226,
+          565
+        ]
+      ]
+    }
+  ],
+  "references": [
+    {
+      "referenceId": "1",
+      "sectorId": "A",
+      "label": "Bahnhof",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "station",
+      "imagePixel": [
+        693,
+        800
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "2",
+      "sectorId": "A",
+      "label": "Docks",
+      "kind": "area",
+      "status": "unresolved",
+      "imagePixel": [
+        651,
+        865
+      ],
+      "evidence": "[FLAG: Data Missing] Keine separate belegte Dock-ID."
+    },
+    {
+      "referenceId": "3",
+      "sectorId": "A",
+      "label": "Viehmarkt",
+      "kind": "area",
+      "status": "unresolved",
+      "imagePixel": [
+        563,
+        743
+      ],
+      "evidence": "[FLAG: Data Missing] Sammelbereich ohne eigene stabile ID. Die Teilflächen sind einzeln erfasst."
+    },
+    {
+      "referenceId": "3a",
+      "sectorId": "A",
+      "label": "Viehmarkt 3a",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-01-aucbarns-barn2",
+      "imagePixel": [
+        543,
+        795
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "3b",
+      "sectorId": "A",
+      "label": "Viehmarkt 3b",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-01-aucyard-stable2",
+      "imagePixel": [
+        507,
+        756
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "3c",
+      "sectorId": "A",
+      "label": "Viehmarkt 3c",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-01-aucyard-barn",
+      "imagePixel": [
+        511,
+        692
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "3d",
+      "sectorId": "A",
+      "label": "Viehmarkt 3d",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-01-aucyard-stables",
+      "imagePixel": [
+        568,
+        692
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "3e",
+      "sectorId": "A",
+      "label": "Viehmarkt 3e",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-01-aucbarns-barn3",
+      "imagePixel": [
+        610,
+        723
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "4",
+      "sectorId": "B",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "sheriff-house",
+      "imagePixel": [
+        539,
+        597
+      ],
+      "evidence": "Symbol #4 liegt am val_shrffhs-Modell; das nummerierte Sheriff Office #13 markiert den getrennten Jail-Bau."
+    },
+    {
+      "referenceId": "5",
+      "sectorId": "B",
+      "label": "Güterbahnhof",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-freightstn",
+      "imagePixel": [
+        585,
+        569
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "6",
+      "sectorId": "B",
+      "label": "Keanes Saloon",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "second-saloon",
+      "imagePixel": [
+        575,
+        540
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "7",
+      "sectorId": "B",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-auchouse-ext",
+      "imagePixel": [
+        527,
+        562
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "8",
+      "sectorId": "B",
+      "label": "Kirche",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "church",
+      "imagePixel": [
+        602,
+        475
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "9",
+      "sectorId": "B",
+      "label": "Büchsenmacher",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "gunsmith",
+      "imagePixel": [
+        500,
+        518
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "10",
+      "sectorId": "B",
+      "label": "Anwaltskanzlei",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "law-office",
+      "imagePixel": [
+        481,
+        523
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "11",
+      "sectorId": "B",
+      "label": "Bank",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "bank",
+      "imagePixel": [
+        451,
+        540
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "12",
+      "sectorId": "B",
+      "label": "Saints Hotel",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "hotel",
+      "imagePixel": [
+        419,
+        544
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "13",
+      "sectorId": "B",
+      "label": "Sheriff Office",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-03-jail-ext",
+      "imagePixel": [
+        508,
+        468
+      ],
+      "evidence": "Symbol #13 an der Hauptstraße neben dem Arzt. val_shrffhs liegt weiter südlich bei #4. Die Sheriff-POI behält ihre eigene Position."
+    },
+    {
+      "referenceId": "14",
+      "sectorId": "B",
+      "label": "Arztpraxis",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "doctor",
+      "imagePixel": [
+        487,
+        463
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "15",
+      "sectorId": "B",
+      "label": "Schuppen",
+      "kind": "building",
+      "status": "unresolved",
+      "imagePixel": [
+        470,
+        468
+      ],
+      "evidence": "[FLAG: Data Missing] Der kleine Bau zwischen Arztpraxis und Saloon ist nicht eindeutig einem Quellmodell zugeordnet."
+    },
+    {
+      "referenceId": "16",
+      "sectorId": "B",
+      "label": "Smithfields Saloon",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "smithfields-saloon",
+      "imagePixel": [
+        444,
+        466
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "17",
+      "sectorId": "B",
+      "label": "Gemischtwarenladen",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "general-store",
+      "imagePixel": [
+        416,
+        481
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "18",
+      "sectorId": "B",
+      "label": "Baustelle",
+      "kind": "placement",
+      "status": "linked",
+      "entityRef": "authored:unfinished-house-frame:2026-10-24",
+      "imagePixel": [
+        393,
+        483
+      ],
+      "evidence": "Baustellenmarkierung im Plan und dort platziertes authored-gameplay-Hausgerüst."
+    },
+    {
+      "referenceId": "19",
+      "sectorId": "B",
+      "label": "Stall",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-03-stable-ext",
+      "imagePixel": [
+        331,
+        504
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "20",
+      "sectorId": "B",
+      "label": "Galgen",
+      "kind": "placement",
+      "status": "linked",
+      "entityRef": "valentine:c9f61db168ff21c3",
+      "imagePixel": [
+        434,
+        614
+      ],
+      "evidence": "Galgenmarkierung im Plan und dort platziertes val_gallows-Modell."
+    },
+    {
+      "referenceId": "21",
+      "sectorId": "C",
+      "label": "Camp",
+      "kind": "area",
+      "status": "unresolved",
+      "imagePixel": [
+        338,
+        612
+      ],
+      "evidence": "[FLAG: Data Missing] Zeltgruppe im Plan. Keine eindeutige eigene Entität für die gesamte Referenzfläche."
+    },
+    {
+      "referenceId": "22",
+      "sectorId": "C",
+      "label": "Kinozelt",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-07-magiclantern-ext",
+      "imagePixel": [
+        372,
+        675
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "23",
+      "sectorId": "C",
+      "label": "Östlicher Hof",
+      "kind": "building",
+      "status": "unresolved",
+      "imagePixel": [
+        216,
+        763
+      ],
+      "evidence": "[FLAG: Data Missing] Geprüftes Wohnhaus val-07-resf-ext liegt rund 22 m vom Plansymbol entfernt."
+    },
+    {
+      "referenceId": "24",
+      "sectorId": "D",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-05-res-c",
+      "imagePixel": [
+        543,
+        399
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "25",
+      "sectorId": "D",
+      "label": "Scheune",
+      "kind": "building",
+      "status": "unresolved",
+      "imagePixel": [
+        466,
+        406
+      ],
+      "evidence": "[FLAG: Data Missing] Kein eindeutig abgegrenztes Placement für das kleine Symbol südlich #26."
+    },
+    {
+      "referenceId": "26",
+      "sectorId": "D",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-05-res-a",
+      "imagePixel": [
+        483,
+        354
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "27",
+      "sectorId": "D",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-05-res-e",
+      "imagePixel": [
+        495,
+        264
+      ],
+      "evidence": "Plansymbol und eindeutig benachbartes Wohnhaus im Laufzeit-Placement. Der projizierte Bildpunkt liegt innerhalb der Hülle; der Hüllenmittelpunkt liegt wegen der Ausrichtung rund 4 m entfernt."
+    },
+    {
+      "referenceId": "28",
+      "sectorId": "D",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-05-res-d",
+      "imagePixel": [
+        563,
+        175
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "29",
+      "sectorId": "D",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-06-auchouseb-ext",
+      "imagePixel": [
+        314,
+        256
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "30",
+      "sectorId": "D",
+      "label": "Schuppen",
+      "kind": "building",
+      "status": "unresolved",
+      "imagePixel": [
+        268,
+        221
+      ],
+      "evidence": "[FLAG: Data Missing] Authored Schuppen und Quell-Pferch liegen benachbart. Die Zuordnung zum Plansymbol bleibt offen."
+    }
+  ]
+}
