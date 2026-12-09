@@ -4,12 +4,16 @@ import { Room, Client, ServerError } from 'colyseus';
 import {
   HorseRaceRoomState,
   RaceRiderParticipant,
+  TACTICAL_STABLE_RACE,
 } from '@rdo-rpg/shared';
+import { TacticalRaceAdmission } from './TacticalRaceAdmission';
+import type { TacticalActivityProjection, TacticalRoundSource } from './TacticalActivityProjection';
 
 export interface HorseRaceOptions {
   totalLaps?: number;
   mode?: 'time-trial' | 'multiplayer';
   skipSimulationInterval?: boolean;
+  tacticalRaceGrant?: string;
 }
 
 export interface GatePoint {
@@ -23,6 +27,9 @@ export class HorseRaceRoom extends Room<HorseRaceRoomState> {
   maxClients = 4;
   private gates: GatePoint[] = [];
   private countdownTimer: any = null;
+  private scopedRace = false;
+  private tacticalParent?: TacticalActivityProjection;
+  private tacticalRound?: TacticalRoundSource;
 
   onCreate(options: HorseRaceOptions) {
     this.autoDispose = true;
@@ -57,6 +64,23 @@ export class HorseRaceRoom extends Room<HorseRaceRoomState> {
     this.state.totalGates = this.gates.length;
 
     this.registerHandlers();
+    this.scopedRace = typeof options?.tacticalRaceGrant === 'string';
+    if (this.scopedRace) return this.setPrivate();
+  }
+
+  onAuth(_client: Client, options?: HorseRaceOptions): boolean {
+    if (!this.scopedRace && options?.tacticalRaceGrant === undefined) return true;
+    if (!this.scopedRace || (this.state.phase !== 'waiting' && this.state.phase !== 'countdown')) {
+      throw new ServerError(403, 'TACTICAL_RACE_ADMISSION_REQUIRED');
+    }
+    const parent = TacticalRaceAdmission.consume(options?.tacticalRaceGrant, this.tacticalParent);
+    if (!parent) throw new ServerError(403, 'TACTICAL_RACE_ADMISSION_REQUIRED');
+    if (!this.tacticalParent) {
+      this.tacticalRound = parent.bind(TACTICAL_STABLE_RACE);
+      if (!this.tacticalRound) throw new ServerError(409, 'TACTICAL_RACE_ALREADY_BOUND');
+      this.tacticalParent = parent;
+    }
+    return true;
   }
 
   private generateGates(points: { x: number; y: number; z: number }[], count: number) {
@@ -119,6 +143,7 @@ export class HorseRaceRoom extends Room<HorseRaceRoomState> {
   }
 
   onDispose() {
+    this.tacticalRound?.dispose();
     if (this.countdownTimer) {
       clearInterval(this.countdownTimer);
       this.countdownTimer = null;
@@ -128,8 +153,10 @@ export class HorseRaceRoom extends Room<HorseRaceRoomState> {
   private registerHandlers() {
     // 1. Host triggers countdown
     this.onMessage('start_race', (client) => {
-      if (this.state.phase !== 'waiting') return;
-      this.startCountdown();
+      try {
+        if (!client || !this.state.participants.has(client.sessionId) || this.state.phase !== 'waiting') return;
+        this.startCountdown();
+      } catch (error) { console.error('Race start failed.', error); }
     });
 
     // 2. Client updates position
@@ -232,6 +259,7 @@ export class HorseRaceRoom extends Room<HorseRaceRoomState> {
         this.countdownTimer = null;
         this.state.phase = 'racing';
         this.state.raceStartTimeServerMs = Date.now();
+        this.tacticalRound?.start(10 * 60_000);
         this.broadcast('race_started', { startTime: this.state.raceStartTimeServerMs });
       }
     }, 1000);
@@ -306,7 +334,12 @@ export class HorseRaceRoom extends Room<HorseRaceRoomState> {
     );
 
     if (allDone && this.state.participants.size > 0) {
+      if (this.countdownTimer) {
+        clearInterval(this.countdownTimer);
+        this.countdownTimer = null;
+      }
       this.state.phase = 'finished';
+      this.tacticalRound?.finish('unavailable');
       this.broadcast('race_completed', {
         results: Array.from(this.state.participants.values()).map(r => ({
           sessionId: r.sessionId,

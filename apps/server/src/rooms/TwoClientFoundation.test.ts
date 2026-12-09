@@ -28,7 +28,9 @@ test('paired room pins the world and keeps live committed poses through a real t
     static loadProfileRevision = async () => current;
 
     publishBell(): void {
-      this.tactical?.publish('activities', { op: 'upsert', entry: { id: 'bell', position: { x: -310, y: 115, z: -788 } } });
+      const startsAtMs = Date.now();
+      this.tactical?.publish('activities', { op: 'upsert', entry: { kind: 'event', id: 'bell', eventKind: 'town-state',
+        anchorRef: { kind: 'poi', poiId: 'station' }, startsAtMs, expiresAtMs: startsAtMs + 60_000, visibility: 'room' } });
     }
   }
   server.define('private_session', TestPrivateSessionRoom);

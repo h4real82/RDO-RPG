@@ -5,6 +5,7 @@ export class MinigameHost {
   private static readonly FULLSCREEN_CLASS='rdo-minigame-active';
   private phase:'idle'|'loading'|'active'|'leaving'|'error'='idle';
   private generation=0;private disposed=false;private game?:LocalGame;
+  private session?: { gameId: string; variantId: string; venue: Venue };
   constructor(private readonly parent:HTMLElement,private readonly registry:GameResolver,private readonly onError:(message:string)=>void){}
   get state(){
     if(this.phase==='active' && !this.game?.isOpen){
@@ -14,6 +15,7 @@ export class MinigameHost {
     return this.phase;
   }
   get isOpen():boolean{return this.state==='loading' || this.state==='active';}
+  get activeSession() { return this.state === 'active' ? this.session : undefined; }
   /** Every game must run in the full window instead of the narrow venue sheet. */
   private setFullscreen(on:boolean):void{
     try{document.documentElement.classList.toggle(MinigameHost.FULLSCREEN_CLASS,on);}
@@ -28,6 +30,7 @@ export class MinigameHost {
       this.game=module.create(this.parent,resolved.variant,venue);this.game.open();
       if(!this.game.isOpen)throw new Error('Das Spiel konnte nicht geöffnet werden.');
       this.setFullscreen(true);
+      this.session = { gameId, variantId, venue };
       this.phase='active';
     } catch(error){
       if(this.disposed || generation!==this.generation)return;
@@ -35,6 +38,6 @@ export class MinigameHost {
       this.onError(error instanceof Error?error.message:'Das Spiel ist derzeit nicht verfügbar.');
     }
   }
-  close():void{++this.generation;this.phase='leaving';try{this.game?.dispose();}finally{this.game=undefined;this.phase='idle';this.setFullscreen(false);}}
+  close():void{++this.generation;this.phase='leaving';try{this.game?.dispose();}finally{this.game=undefined;this.session=undefined;this.phase='idle';this.setFullscreen(false);}}
   dispose():void{this.disposed=true;this.close();}
 }

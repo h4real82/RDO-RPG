@@ -1,7 +1,8 @@
-import { TACTICAL_NPC_PATROLS, TACTICAL_PROTOCOL_VERSION, TACTICAL_STREAMS, tacticalEntryId } from '@rdo-rpg/shared';
+import { TACTICAL_ACTIVITY_STATUSES, TACTICAL_NPC_PATROLS, TACTICAL_PROTOCOL_VERSION, TACTICAL_STREAMS,
+  tacticalAnchorId, tacticalEntryId } from '@rdo-rpg/shared';
 import type {
   NpcPatrolRoute, NpcTrack, PairPosition, PlayerMountState, TacticalDelta, TacticalEntry, TacticalPlayerPin, TacticalScope,
-  TacticalSnapshot, TacticalStream,
+  TacticalActivityEntry, TacticalSnapshot, TacticalStream,
 } from '@rdo-rpg/shared';
 
 type Pin = Omit<TacticalPlayerPin, 'local'>;
@@ -33,9 +34,17 @@ function validEntry(stream: TacticalStream, entry?: TacticalEntry): entry is Tac
         entry.startedAtMs, entry.serverTimeMs, entry.expiresAtMs].every(Number.isFinite)
       && entry.startedAtMs <= entry.serverTimeMs && entry.serverTimeMs < entry.expiresAtMs;
   }
-  return stream === 'activities' && !!entry.id && !!entry.position
-    && [entry.position.x, entry.position.y, entry.position.z].every(Number.isFinite)
-    && (entry.expiresAtMs === undefined || Number.isFinite(entry.expiresAtMs));
+  if (stream !== 'activities' || !entry.id) return false;
+  const anchor = entry.anchorRef;
+  const id = (value: unknown) => typeof value === 'string' && /^[a-z0-9-]+$/.test(value);
+  if (!(anchor?.kind === 'poi' && id(anchor.poiId)
+    || anchor?.kind === 'action' && [anchor.buildingId, anchor.floorId, anchor.actionId].every(id))) return false;
+  if (entry.kind === 'activity') return entry.id === tacticalAnchorId(anchor) && id(entry.gameId) && id(entry.variantId)
+    && TACTICAL_ACTIVITY_STATUSES.includes(entry.status) && Number.isFinite(entry.updatedAtMs)
+    && (entry.expiresAtMs === undefined || Number.isFinite(entry.expiresAtMs) && entry.expiresAtMs > entry.updatedAtMs);
+  return entry.kind === 'event' && entry.visibility === 'room'
+    && (entry.eventKind === 'minigame-round' || entry.eventKind === 'town-state')
+    && Number.isFinite(entry.startsAtMs) && Number.isFinite(entry.expiresAtMs) && entry.startsAtMs < entry.expiresAtMs;
 }
 
 function approvedRoutes(routes?: readonly NpcPatrolRoute[]): readonly NpcPatrolRoute[] {
@@ -129,6 +138,12 @@ export class TacticalSessionStore {
     if (!this.streams || !this.npcRoutes.length) return undefined;
     return { routes: this.npcRoutes, serverTimeMs: this.monotonicNow() + this.clockOffset,
       tracks: this.streams.npcs.entries.filter((entry): entry is NpcTrack => 'npcId' in entry) };
+  }
+
+  readActivitySource() {
+    if (!this.streams) return undefined;
+    return { serverTimeMs: this.monotonicNow() + this.clockOffset,
+      entries: this.streams.activities.entries as readonly TacticalActivityEntry[] };
   }
 
   read(): TacticalSessionView {

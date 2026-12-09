@@ -46,6 +46,7 @@ export class TacticalMapView {
           <button type="button" data-zoom="0.8" aria-label="Verkleinern">−</button>
           <label><input type="checkbox" data-layer="sectors" checked> Sektoren</label>
           <label><input type="checkbox" data-layer="buildings" checked> Gebäude</label>
+          <span class="tactical-map__activity-legend">◆ Spielangebot · Orange bei laufender Runde</span>
           <output data-tactical-selection></output>
         </div>
       </div>

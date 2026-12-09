@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
+import { TACTICAL_RACE_GRANT, TACTICAL_RACE_REQUEST, TACTICAL_REQUEST, TACTICAL_SNAPSHOT } from '../packages/shared/dist/index.js';
 
 const { values } = parseArgs({ options: {
   scenario: { type: 'string', default: 'rendering' },
   origin: { type: 'string', default: 'http://127.0.0.1:4318' },
   evidence: { type: 'string' },
 } });
-assert.equal(values.scenario, 'rendering');
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+assert.ok(['rendering', 'activity'].includes(values.scenario), 'Choose rendering or activity');
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-background-timer-throttling'] });
 const results = [];
 
 async function serveSoloSession(page) {
@@ -79,9 +81,167 @@ async function stationPixel(frame, surface) {
   return { x: box.x + offset.x, y: box.y + offset.y };
 }
 
+async function checkActivities() {
+  const stable = 'action:val-03-stable-ext/ground/horse-dealer';
+  const action = (page, name) => page.locator(`[data-action="${name}"]`);
+  const pages = [];
+  const rooms = [];
+  const provision = async (horse, skipDraws = false) => {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 720 }, reducedMotion: 'reduce' });
+    pages.push(page);
+    page.on('pageerror', error => console.error(error.message));
+    await page.addInitScript(({ horse, skipDraws }) => {
+      localStorage.setItem('rdo-rpg:model-preview:guest:characters', 'cowboy-01');
+      localStorage.setItem('rdo-rpg:model-preview:guest:horses', horse);
+      window.drawActivityFrames = !skipDraws;
+      for (const method of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
+        const draw = WebGL2RenderingContext.prototype[method];
+        WebGL2RenderingContext.prototype[method] = function (...args) {
+          if (window.drawActivityFrames) draw.apply(this, args);
+        };
+      }
+    }, { horse, skipDraws });
+    await page.goto(values.origin);
+    return page;
+  };
+  const ready = page => page.locator('[data-game-ready=true]').waitFor({ state: 'attached', timeout: 90_000 });
+  const state = (page, status, eventCount) => page.waitForFunction(({ stable, status, eventCount }) => {
+    const preview = window.__rdoPreview;
+    if (preview?.getTacticalSession().status !== 'ready') return false;
+    const marker = preview.getTacticalActivities().find(({ offer }) => offer.id === stable);
+    return (marker?.status ?? 'unknown') === status && (marker?.events.length ?? 0) === eventCount
+      && { marker: marker ?? null };
+  }, { stable, status, eventCount }, { polling: 150, timeout: 15_000 }).then(async handle => (await handle.jsonValue()).marker)
+    .catch(async cause => {
+      const observed = await page.evaluate(id => ({
+        marker: window.__rdoPreview?.getTacticalActivities().find(({ offer }) => offer.id === id),
+        stream: window.__rdoPreview?.getTacticalSession().streams?.activities,
+      }), stable);
+      throw new Error(`Expected stable status ${status} with ${eventCount} events. Observed ${JSON.stringify(observed)}`, { cause });
+    });
+  const { Client } = createRequire(new URL('../apps/client/package.json', import.meta.url))('colyseus.js');
+  const endpoint = new URL('/colyseus', values.origin);
+  endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:';
+  const driver = new Client(endpoint.href);
+  const request = (room, message, reply, body) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { off(); reject(new Error(`Missing ${reply}`)); }, 5000);
+    const off = room.onMessage(reply, data => { clearTimeout(timer); off(); resolve(data); });
+    room.send(message, body);
+  });
+  async function commit(room, x) {
+    assert.equal((await request(room, 'reserve_player_pair', 'player_pair_result', {
+      characterId: 'cowboy-03', horseId: 'horse-01', characterColor: 'original',
+    })).status, 'reserved');
+    assert.equal((await request(room, 'commit_player_pair', 'player_pair_result', {
+      player: { x, y: 115, z: -788 }, mount: { x: x + 2, y: 115, z: -788 },
+      footprint: { halfWidth: .5, halfLength: 1, height: 2 },
+    })).status, 'joined');
+  }
+  try {
+    const host = await provision('horse-03', true);
+    await action(host, 'private-lobby').click();
+    await action(host, 'create-private').click();
+    await ready(host);
+    await host.keyboard.press('Escape');
+    const invite = await host.getByRole('textbox', { name: 'Einladungscode' }).inputValue();
+    const [roomId, inviteCode] = invite.split('.');
+    assert.ok(roomId && inviteCode);
+    await host.keyboard.press('Escape');
+    console.log('Activity: host ready.');
+
+    const guest = await provision('horse-04', true);
+    await action(guest, 'private-lobby').click();
+    await guest.locator('input[name=invite]').fill(invite);
+    await guest.locator('[data-pair-invite] button[type=submit]').click();
+    const models = guest.locator('[data-pair-models]');
+    await Promise.race([ready(guest), models.waitFor({ timeout: 90_000 })]);
+    if (await models.isVisible()) {
+      await models.locator('[name=horses]').selectOption('horse-04');
+      await models.getByRole('button', { name: 'OK', exact: true }).click();
+    }
+    await ready(guest);
+    await Promise.all([state(host, 'unknown', 0), state(guest, 'unknown', 0)]);
+    assert.ok(await guest.evaluate(() => window.__rdoPreview.getTacticalActivities().some(({ offer }) => offer.catalogAvailable)));
+    console.log('Activity: catalog offers are visible without implying an active room race.');
+
+    const rider = await driver.joinById(roomId, { pairedJoin: true, inviteCode });
+    rooms.push(rider);
+    rider.onMessage('*', () => {});
+    const isolated = await driver.create('private_session', { pairedJoin: true });
+    rooms.push(isolated);
+    const leaked = [];
+    isolated.onMessage('tactical_delta', delta => { if (delta.stream === 'activities') leaked.push(delta); });
+    isolated.onMessage('*', () => {});
+    assert.equal(await request(rider, TACTICAL_RACE_REQUEST, TACTICAL_RACE_GRANT), null);
+    await commit(rider, -310);
+    await commit(isolated, -320);
+    const grant = await request(rider, TACTICAL_RACE_REQUEST, TACTICAL_RACE_GRANT, { roomId: isolated.id, status: 'inProgress' });
+    assert.ok(typeof grant === 'string');
+    const race = await driver.create('horse_race', { tacticalRaceGrant: grant });
+    rooms.push(race);
+    race.onMessage('*', () => {});
+    await assert.rejects(() => driver.joinById(race.id, { tacticalRaceGrant: grant }), /TACTICAL_RACE_ADMISSION_REQUIRED/);
+    const foreign = await request(isolated, TACTICAL_RACE_REQUEST, TACTICAL_RACE_GRANT);
+    await assert.rejects(() => driver.joinById(race.id, { tacticalRaceGrant: foreign }), /TACTICAL_RACE_ADMISSION_REQUIRED/);
+    assert.equal((await state(guest, 'available', 0)).personal, false);
+    console.log('Activity: the admitted race lobby is visible.');
+
+    const started = await request(race, 'start_race', 'race_started');
+    const snapshot = await request(rider, TACTICAL_REQUEST, TACTICAL_SNAPSHOT);
+    assert.equal(snapshot.scope.roomId, roomId);
+    assert.ok(snapshot.streams.activities.entries.some(entry => entry.kind === 'event' && entry.startsAtMs === started.startTime));
+    console.log('Activity: the race room published the start and its event.');
+    const live = await Promise.all([state(host, 'inProgress', 1), state(guest, 'inProgress', 1)]);
+    assert.deepEqual(live[0], live[1]);
+    assert.ok(snapshot.streams.activities.entries.some(entry => entry.id === live[0].events[0].id));
+    assert.deepEqual((await request(isolated, TACTICAL_REQUEST, TACTICAL_SNAPSHOT)).streams.activities.entries, []);
+    console.log('Activity: both clients see the same server round and event; foreign scope excluded.');
+
+    await host.bringToFront();
+    await host.evaluate(() => { window.drawActivityFrames = true; });
+    await host.locator('[data-tactical-open]').click();
+    await renderedFrames(host, 3);
+    const surface = host.locator('.tactical-map__surface');
+    const box = await surface.boundingBox();
+    const { x, z } = live[0].offer.position;
+    const { datum, centreX, centreZ, projectedY } = await host.evaluate(async ({ x, y, z }) => {
+      const { tacticalTerrainHeight } = await import('/src/game/tactical/TacticalAtlas.ts');
+      const { terrain } = await window.__rdoPreview.getTacticalAtlas();
+      const heights = terrain.heights.filter(Number.isFinite);
+      return {
+        datum: (Math.min(...heights) + Math.max(...heights)) / 2,
+        centreX: terrain.origin[0] + (terrain.columns - 1) * terrain.step / 2,
+        centreZ: terrain.origin[1] + (terrain.rows - 1) * terrain.step / 2,
+        projectedY: (tacticalTerrainHeight(terrain, x, z) ?? y) + 8,
+      };
+    }, live[0].offer.position);
+    const angle = Math.atan2(275, 650);
+    const scale = box.height / (560 * Math.max(1, .83 * box.height / box.width));
+    await host.mouse.click(
+      box.x + box.width / 2 + (x - centreX) * scale,
+      box.y + box.height / 2 + ((z - centreZ) * Math.cos(angle) - (projectedY - datum) * Math.sin(angle)) * scale,
+    );
+    const selected = host.locator('[data-tactical-selection]');
+    await selected.filter({ hasText: /Runde läuft im Raum.*Aktives Raumereignis/ }).waitFor();
+    if (values.evidence) await host.screenshot({ path: join(values.evidence, 'rdo-34-activity.png'), timeout: 45_000 });
+
+    await request(race, 'retire', 'race_completed');
+    await Promise.all([state(host, 'unavailable', 0), state(guest, 'unavailable', 0)]);
+    await selected.filter({ hasText: /Raum nicht verfügbar/ }).waitFor();
+    await race.leave();
+    await state(host, 'unknown', 0);
+    assert.deepEqual(leaked, []);
+    console.log('Activity: the round and hotspot disappear on completion; catalog offers stay independent.');
+  } finally {
+    await Promise.allSettled(pages.map(page => page.close()));
+    for (const room of rooms) if (room.connection?.isOpen) room.connection.close();
+  }
+}
+
 try {
   if (values.evidence) await mkdir(values.evidence, { recursive: true });
-  for (const fixture of [
+  if (values.scenario === 'activity') await checkActivities();
+  else for (const fixture of [
     { name: 'desktop', width: 1100, height: 720, dpr: 1 },
     { name: 'embedded', width: 560, height: 710, dpr: 2 },
   ]) {

@@ -1,6 +1,8 @@
 import { RoomSessionLifecycle } from './RoomSessionLifecycle';
 import { TacticalRoomStreams } from './TacticalRoomStreams';
 import { TacticalNpcProjection } from './TacticalNpcProjection';
+import { TacticalActivityProjection } from './TacticalActivityProjection';
+import { TacticalRaceAdmission } from './TacticalRaceAdmission';
 import { Room, Client, ServerError } from 'colyseus';
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
@@ -16,6 +18,8 @@ import {
   TACTICAL_REQUEST,
   TACTICAL_SNAPSHOT,
   TACTICAL_NPC_PATROLS,
+  TACTICAL_RACE_REQUEST,
+  TACTICAL_RACE_GRANT,
   canReachMountWaste,
   type MountWasteCleanup,
   type PlayerPairSelection,
@@ -64,6 +68,8 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
   private wasteWork: Promise<void> = Promise.resolve();
   private profileRevision?: SessionProfileRevision;
   protected tactical?: TacticalRoomStreams;
+  private tacticalActivities?: TacticalActivityProjection;
+  private tacticalRaceAdmission?: TacticalRaceAdmission;
 
   onCreate(options: PrivateSessionOptions) {
     this.autoDispose = true;
@@ -113,9 +119,23 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
           sample();
           this.clock.setInterval(sample, 250);
         }
+        // The stable action belongs to the configured building register; town model publications do not edit it.
+        if (content.kind === 'configured-valentine') {
+          this.tacticalActivities = new TacticalActivityProjection(patch => this.tactical?.publish('activities', patch));
+          this.tacticalRaceAdmission = new TacticalRaceAdmission(this.tacticalActivities);
+          this.clock.setInterval(() => this.tacticalActivities?.expire(), 250);
+        }
+        this.onMessage(TACTICAL_RACE_REQUEST, client => {
+          try {
+            if (!client) return;
+            const eligible = () => this.pairs?.isJoined(client.sessionId) === true && this.clients.includes(client);
+            client.send(TACTICAL_RACE_GRANT, this.tacticalRaceAdmission?.issue(client.sessionId, eligible) ?? null);
+          } catch (error) { console.error('Tactical race admission failed.', error); }
+        });
         this.onMessage(TACTICAL_REQUEST, client => {
           try {
             if (!client || !this.pairs?.isJoined(client.sessionId) || !this.tactical) return;
+            this.tacticalActivities?.expire();
             client.send(TACTICAL_SNAPSHOT, this.tactical.snapshot());
           } catch (error) { console.error('Tactical snapshot request failed.', error); }
         });
@@ -137,6 +157,8 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
   }
 
   onDispose(): void {
+    this.tacticalRaceAdmission?.dispose();
+    this.tacticalActivities?.dispose();
     closeValentineAppearanceRoom(this.roomId);
     if (this.wasteScope) PrivateSessionRoom.openWorlds.delete(this.wasteScope);
   }
@@ -212,6 +234,7 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
   }
 
   async onLeave(client: Client, consented?: boolean) {
+    this.tacticalRaceAdmission?.revoke(client.sessionId);
     const eligible = !consented && this.pairs?.isJoined(client.sessionId) === true;
     if (eligible && await this.sessions.reconnect(this, client, this.reconnectionTimeoutSeconds)) return;
     if (!this.state.players.has(client.sessionId)) return;

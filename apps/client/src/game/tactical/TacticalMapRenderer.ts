@@ -11,6 +11,7 @@ import {
 } from './TacticalMapGeometry';
 import { compositeFragment, compositeVertex } from './shaders/TacticalShaders';
 import type { TacticalNpcMarker } from './TacticalNpcLayer';
+import type { TacticalActivityMarker } from './TacticalActivityLayer';
 
 const BACKGROUND = new Color(0x07141e);
 const BLACK = new Color(0);
@@ -53,6 +54,7 @@ export class TacticalMapRenderer {
     pin: Mesh; segment: LineSegments;
   }>();
   private renderedNpcs: readonly TacticalNpcMarker[] = [];
+  private readonly activityMarkers = new Map<string, { mesh: Mesh<CircleGeometry, MeshBasicMaterial>; label: string }>();
   private readonly datum: number;
   private readonly viewport = new Vector4();
   private readonly scissor = new Vector4();
@@ -109,6 +111,44 @@ export class TacticalMapRenderer {
   }
 
   readNpcMarkers(): readonly TacticalNpcMarker[] { return this.renderedNpcs; }
+
+  updateActivities(activities: readonly TacticalActivityMarker[]): void {
+    const ids = new Set(activities.map(({ offer }) => offer.id));
+    for (const [id, { mesh }] of this.activityMarkers) {
+      if (ids.has(id)) continue;
+      mesh.removeFromParent();
+      disposeTacticalScene(mesh);
+      this.activityMarkers.delete(id);
+    }
+    for (const { offer, status, personal, events } of activities) {
+      let marker = this.activityMarkers.get(offer.id);
+      if (!marker) {
+        const mesh = new Mesh(new CircleGeometry(2.5, 4).rotateX(-Math.PI / 2),
+          new MeshBasicMaterial({ depthTest: false, depthWrite: false }));
+        mesh.renderOrder = 6;
+        mesh.userData.activityId = offer.id;
+        const { x, y, z } = offer.position;
+        mesh.position.copy(pinPosition(x, y, z, this.atlas.terrain));
+        mesh.position.y += 3;
+        this.markerLayer.add(mesh);
+        marker = { mesh, label: '' };
+        this.activityMarkers.set(offer.id, marker);
+      }
+      const live = events.length > 0 || status === 'inProgress';
+      marker.mesh.scale.setScalar(live ? 1.65 : 1);
+      marker.mesh.material.color.set(live ? 0xff9a62 : personal ? 0xffedb5 : 0x9caaff);
+      const parts = [offer.label];
+      if (offer.catalogAvailable) parts.push('Spielangebot');
+      if (status === 'inProgress') parts.push('Runde läuft im Raum');
+      if (status === 'available') parts.push('Raum-Lobby verfügbar');
+      if (status === 'unavailable') parts.push('Raum nicht verfügbar');
+      if (personal) parts.push('Dein Spiel ist geöffnet');
+      if (events.length) parts.push('Aktives Raumereignis');
+      marker.label = parts.join(' · ');
+    }
+  }
+
+  activityLabel(id: string): string | undefined { return this.activityMarkers.get(id)?.label; }
 
   updateNpcs(npcs: readonly TacticalNpcMarker[], briefing: boolean): void {
     this.renderedNpcs = [...npcs];
@@ -173,9 +213,14 @@ export class TacticalMapRenderer {
     this.compactUpdated = -Infinity;
   }
 
-  pick(u: number, v: number): { referenceId: string; label: string } | undefined {
-    if (!this.buildings.group.visible) return undefined;
+  pick(u: number, v: number): { activityId?: string; referenceId?: string; label: string } | undefined {
     this.ray.setFromCamera(new Vector2(u * 2 - 1, 1 - v * 2), this.camera);
+    const activity = this.ray.intersectObjects(Array.from(this.activityMarkers.values(), marker => marker.mesh), false)[0];
+    if (activity) {
+      const activityId = activity.object.userData.activityId as string;
+      return { activityId, label: this.activityLabel(activityId) ?? '' };
+    }
+    if (!this.buildings.group.visible) return undefined;
     const match = this.ray.intersectObjects(this.buildings.meshes, false)[0];
     if (!match) return undefined;
     const { referenceId, label } = match.object.userData;

@@ -5,6 +5,7 @@ import { TacticalMapRenderer } from './TacticalMapRenderer';
 import { TacticalMapView } from './TacticalMapView';
 import type { TacticalSessionPort } from './TacticalSessionPort';
 import type { TacticalNpcMarker } from './TacticalNpcLayer';
+import type { TacticalActivityMarker } from './TacticalActivityLayer';
 
 interface TacticalOptions {
   root: HTMLElement;
@@ -13,6 +14,7 @@ interface TacticalOptions {
   roadTargets: readonly RoadTarget[];
   session: TacticalSessionPort;
   readNpcs(): readonly TacticalNpcMarker[];
+  readActivities(): readonly TacticalActivityMarker[];
   canOpen(): boolean;
   capture(): void;
   reducedMotion(): boolean;
@@ -27,6 +29,7 @@ export class TacticalMapController {
   private readonly motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   private sampledAt = -Infinity;
   private lastBriefing = false;
+  private selectedActivity?: string;
   private readonly bounds?: { minX: number; minZ: number; maxX: number; maxZ: number };
 
   constructor(private readonly options: TacticalOptions) {
@@ -68,6 +71,12 @@ export class TacticalMapController {
       this.compact.x = local?.x ?? this.centre.x;
       this.compact.z = local?.z ?? this.centre.z;
       map.updatePlayers(players, generation);
+      map.updateActivities(this.options.readActivities());
+      if (this.selectedActivity) {
+        const label = map.activityLabel(this.selectedActivity);
+        this.view.setSelection(label ?? '');
+        if (!label) this.selectedActivity = undefined;
+      }
       this.lastBriefing = briefing;
       this.sampledAt = now;
     }
@@ -110,7 +119,8 @@ export class TacticalMapController {
     const rect = this.view.surface.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const picked = this.map?.pick((x - rect.left) / rect.width, (y - rect.top) / rect.height);
+    this.selectedActivity = picked?.activityId;
     this.map?.select(picked?.referenceId);
-    this.view.setSelection(picked ? `${picked.referenceId} · ${picked.label}` : '');
+    this.view.setSelection(picked ? picked.referenceId ? `${picked.referenceId} · ${picked.label}` : picked.label : '');
   }
 }

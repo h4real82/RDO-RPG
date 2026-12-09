@@ -73,6 +73,8 @@ import { VisibleMeshCollision } from './world/VisibleMeshCollision';
 import { sceneAssetUrl, sceneManifestUrl } from './world/SceneSource';
 import type { loadTacticalAtlas } from './tactical/TacticalAtlas';
 import type { TacticalMapController } from './tactical/TacticalMapController';
+import { outdoorMinigameVariant, resolveTacticalOffers, sampleTacticalActivities } from './tactical/TacticalActivityLayer';
+import { TACTICAL_STABLE_RACE } from '@rdo-rpg/shared';
 import { bindTacticalSession, type TacticalSessionPort } from './tactical/TacticalSessionPort';
 import { TacticalSessionStore, tacticalGeometryKey, tacticalPlayerPin } from './tactical/TacticalSessionStore';
 import { TacticalNpcLayer, type TacticalNpcMarker } from './tactical/TacticalNpcLayer';
@@ -306,6 +308,7 @@ declare global {
         autoClear: boolean; toneMapping: number; exposure: number; clearColor: number; clearAlpha: number;
       };
       getTacticalSession(): ReturnType<TacticalSessionPort['read']>;
+      getTacticalActivities(): ReturnType<typeof sampleTacticalActivities>;
       getTacticalNpcs(): { markers: readonly TacticalNpcMarker[];
         world: ReturnType<TownSimulationVisualBridge['inspectTacticalNpcs']>;
         rendered: readonly TacticalNpcMarker[] };
@@ -1213,6 +1216,19 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     onDiagnostics: inspection?.onDiagnostics,
   });
   const indoorPlacements=new Set(buildings.playable.flatMap(b=>b.sourcePlacementIds));
+  const outdoorPois = baseOnly ? [] : pois.filter(poi => isOutdoorPoi(poi, indoorPlacements));
+  const minigameNames = new Map(MINIGAMES.all.map(game => [game.id, game.name ?? game.id]));
+  const tacticalOffers = resolveTacticalOffers({
+    buildings: buildings.playable.map(building => ({ ...building, actions: building.actions.filter(action => !venues.supports(action.kind)) })),
+    pois: outdoorPois.filter(poi => !venues.supports(poi.category)),
+    minigame: (gameId, variantId) => MINIGAMES.isPlayable(gameId, variantId) ? minigameNames.get(gameId) : undefined,
+    roomMinigame: (id, gameId, variantId) => id === TACTICAL_STABLE_RACE.id && gameId === TACTICAL_STABLE_RACE.gameId
+      && variantId === TACTICAL_STABLE_RACE.variantId ? minigameNames.get(gameId) : undefined,
+  });
+  const readTacticalActivities = () => {
+    const source = tacticalStore.readActivitySource();
+    return sampleTacticalActivities(tacticalOffers, source?.entries ?? [], source?.serverTimeMs ?? Date.now(), darts.activeSession);
+  };
   const activeHints=()=>baseOnly?[]:resolveProximityHints(spatial.current,player.position,(from,to)=>!collision.blocksTransition(from,to),action=>{
     if (action.id === 'hotel-guest-lady' && interiorActors.visitor('hotel_guest')) return false;
     if(isHotelSeat(action.kind) || action.kind === 'hotel_tv' && television || venues.supports(action.kind))return true;
@@ -1234,11 +1250,11 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     if(context.mode==='indoor'){const current=nearbyAction();return current?{id:'authored-'+current.building.id+'-'+current.action.id,name:lobbySeatLabel(current.action.kind,current.action.label)??current.action.id,
       category:'building-action',position:current.hint.position,radius:current.action.radius!}:undefined;}
     const reading = (mapCompletion as { cemeteryReading?: RuntimePoi }).cemeteryReading;
-    if (!reading) return pois.filter(p=>isOutdoorPoi(p,indoorPlacements)).find((poi)=>Math.hypot(player.position.x-poi.position.x,player.position.z-poi.position.z)<=poi.radius);
+    if (!reading) return outdoorPois.find((poi)=>Math.hypot(player.position.x-poi.position.x,player.position.z-poi.position.z)<=poi.radius);
     const atReading = Math.hypot(player.position.x - reading.position.x, player.position.z - reading.position.z) <= reading.radius
       && Math.abs(player.position.y - reading.position.y) <= 0.6;
     if (atReading && !collision.blocksTransition(player.position, reading.position)) return reading;
-    return pois.filter(p=>isOutdoorPoi(p,indoorPlacements)).find((poi)=>Math.hypot(player.position.x-poi.position.x,player.position.z-poi.position.z)<=poi.radius);
+    return outdoorPois.find((poi)=>Math.hypot(player.position.x-poi.position.x,player.position.z-poi.position.z)<=poi.radius);
   };
   const movePath=new WaypointMovement();
   walkPlayer = (target: Position, via: Position[] = []) => {
@@ -1419,9 +1435,9 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       }
       if(venues.supports(action.kind))venues.open(action.kind,action.artworkSlot,building.id);else void darts.open(action.gameId!,action.variantId!,{buildingId:building.id,floorId:action.floorId!,actionId:action.id});}
     else if(poi) {
+      const variant = outdoorMinigameVariant(poi.category);
       if(venues.supports(poi.category))venues.open(poi.category);
-      else if(poi.category==='archery' && isPlayableMinigame('archery', 'target-practice')) void darts.open('archery','target-practice',{buildingId:'valentine-outdoors',floorId:'ground',actionId:poi.id});
-      else if(poi.category==='quake-valentine' && quakeEnabled) void darts.open('quake-valentine','valentine-ffa',{buildingId:'valentine-outdoors',floorId:'ground',actionId:poi.id});
+      else if(variant && isPlayableMinigame(poi.category, variant)) void darts.open(poi.category,variant,{buildingId:'valentine-outdoors',floorId:'ground',actionId:poi.id});
       else menu.open(`Interaktion für „${poi.name}“ ist noch nicht verfügbar.`);
     }
   };
@@ -1730,6 +1746,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       clearColor: renderer.getClearColor(new Color()).getHex(), clearAlpha: renderer.getClearAlpha(),
     }),
     getTacticalSession: () => tacticalStore.read(),
+    getTacticalActivities: readTacticalActivities,
     getTacticalNpcs: () => ({
       markers: townSimBridge?.readTacticalNpcs() ?? [],
       world: townSimBridge?.inspectTacticalNpcs() ?? [],
@@ -2456,6 +2473,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         tacticalMap = new TacticalMapController({
           root, renderer, atlas, roadTargets, session: tacticalSession.port,
           readNpcs: () => townSimBridge?.readTacticalNpcs() ?? [],
+          readActivities: readTacticalActivities,
           canOpen: () => !inputCaptured() && !hotel.active && !lobbySeating.active && !coffeeUse?.active && !mazdaController.isDriving,
           capture: clearMovement,
           reducedMotion: () => options.reducedMotion?.() ?? false,

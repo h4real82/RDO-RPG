@@ -13,11 +13,12 @@ export class TacticalRoomStreams {
     private readonly scope: TacticalScope,
     private readonly broadcast: (delta: TacticalDelta) => void,
     private readonly npcs?: TacticalNpcProjection,
+    private readonly now = Date.now,
   ) {}
 
   snapshot(): TacticalSnapshot {
     const read = ({ seq, entries }: Stream) => ({ seq, entries: [...entries.values()] });
-    const serverTimeMs = Date.now();
+    const serverTimeMs = this.now();
     const npcs = read(this.streams.npcs);
     if (this.npcs) npcs.entries = this.npcs.snapshot(serverTimeMs);
     return {
@@ -32,7 +33,7 @@ export class TacticalRoomStreams {
     if (patch.op === 'upsert') state.entries.set(tacticalEntryId(patch.entry), patch.entry);
     else if (!state.entries.delete(patch.id)) return;
     this.broadcast({
-      version: TACTICAL_PROTOCOL_VERSION, scope: this.scope, stream, seq: ++state.seq, serverTimeMs: Date.now(), patch,
+      version: TACTICAL_PROTOCOL_VERSION, scope: this.scope, stream, seq: ++state.seq, serverTimeMs: this.now(), patch,
     });
   }
 }

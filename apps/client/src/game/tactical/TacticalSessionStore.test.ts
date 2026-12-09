@@ -4,7 +4,8 @@ import type { PlayerPairPose, TacticalDelta, TacticalSnapshot } from '@rdo-rpg/s
 import { TacticalSessionStore, tacticalPlayerPin, tacticalGeometryKey } from './TacticalSessionStore';
 
 const scope = { mapId: 'valentine', roomId: 'a', profileRevisionId: 'shared-revision' };
-const pulse = { id: 'bell', position: { x: 1, y: 2, z: 3 }, expiresAtMs: 120 };
+const pulse = { kind: 'event' as const, id: 'bell', eventKind: 'town-state' as const, visibility: 'room' as const,
+  anchorRef: { kind: 'poi' as const, poiId: 'station' }, startsAtMs: 90, expiresAtMs: 120 };
 const snapshot = (seq = 0): TacticalSnapshot => ({
   version: 1, scope, serverTimeMs: 100,
   streams: { npcs: { seq: 0, entries: [] }, activities: { seq, entries: [pulse] } },

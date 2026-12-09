@@ -62,7 +62,8 @@
   inset-inline: .65rem;
 }
 .tactical-map__bar { top: .65rem; justify-content: space-between; }
-.tactical-map__bar h2, .tactical-map__tools label, .tactical-map__tools output:not(:empty), .tactical-map__status {
+.tactical-map__bar h2, .tactical-map__tools label, .tactical-map__activity-legend,
+.tactical-map__tools output:not(:empty), .tactical-map__status {
   margin: 0;
   border: 1px solid var(--tactical-line);
   background: var(--tactical-panel);
