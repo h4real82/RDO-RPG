@@ -224,7 +224,7 @@ export async function prepareLandscape(){
      await io.write(resolve(live,asset),doc);
    } else throw err;
  }
- const placement={id:'authored:valentine-landscape-2026-10-19',asset,position:origin,rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},layer:'terrain',chunkId:'-2:-4',lod:0,tags:['authored-gameplay','role:terrain','collision:none','occlusion:none']};
+ const placement={id:'authored:valentine-landscape-2026-10-19',asset,position:origin,rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},layer:'terrain',chunkId:'-2:-4',lod:0,tags:['authored-gameplay','role:terrain','collision:none','occlusion:none','persistent']};
  const manifestNew={...manifest,placements:[...manifest.placements.filter(p=>p.id!==placement.id).map(p=>p.layer==='terrain'&&!p.tags?.includes('authored-gameplay')?{...p,tags:[...new Set([...(p.tags??[]),'terrain:authored-replaced'])]}:p),placement]};
  await writeFile(manifestPath,JSON.stringify(manifestNew,null,2));
  // Keep original import evidence separate from the explicit authored extension.

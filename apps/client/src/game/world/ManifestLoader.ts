@@ -32,5 +32,11 @@ export async function loadValentineManifest(url = '/runtime/valentine/verified-s
     if (identities.has(placement.id)) throw new ManifestLoadError(`World manifest contains duplicate placement identity: ${placement.id}`);
     identities.add(placement.id);
   }
+  // Older exports assigned the map-wide terrain to the chunk of its GLB origin.
+  const landscape = parsed.data.placements.find(placement => placement.id === 'authored:valentine-landscape-2026-10-19'
+    && placement.layer === 'terrain');
+  if (landscape && !landscape.tags?.includes('persistent')) {
+    landscape.tags = [...(landscape.tags ?? []), 'persistent'];
+  }
   return parsed.data;
 }
