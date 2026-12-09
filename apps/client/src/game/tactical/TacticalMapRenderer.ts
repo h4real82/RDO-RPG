@@ -1,5 +1,6 @@
 import {
-  Color, Group, Mesh, MeshBasicMaterial, NoToneMapping, OrthographicCamera, PlaneGeometry, Raycaster, Scene,
+  BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial,
+  NoToneMapping, OrthographicCamera, PlaneGeometry, Raycaster, Scene,
   ShaderMaterial, Shape, ShapeGeometry, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer,
 } from 'three';
 import type { TacticalPlayerPin } from '@rdo-rpg/shared';
@@ -9,6 +10,7 @@ import {
   type ResolvedAtlas,
 } from './TacticalMapGeometry';
 import { compositeFragment, compositeVertex } from './shaders/TacticalShaders';
+import type { TacticalNpcMarker } from './TacticalNpcLayer';
 
 const BACKGROUND = new Color(0x07141e);
 const BLACK = new Color(0);
@@ -46,6 +48,11 @@ export class TacticalMapRenderer {
   private readonly buildings: ReturnType<typeof makeProxies>;
   private readonly markerLayer = new Group();
   private readonly markers = new Map<string, Group>();
+  private readonly npcMarkers = new Map<string, {
+    group: Group; patrol: ReturnType<typeof makeLabel>; idle: ReturnType<typeof makeLabel>;
+    pin: Mesh; segment: LineSegments;
+  }>();
+  private renderedNpcs: readonly TacticalNpcMarker[] = [];
   private readonly datum: number;
   private readonly viewport = new Vector4();
   private readonly scissor = new Vector4();
@@ -98,6 +105,60 @@ export class TacticalMapRenderer {
       }
       marker.position.copy(pinPosition(pin.x, pin.y, pin.z, this.atlas.terrain));
       marker.children[0].rotation.y = pin.heading;
+    }
+  }
+
+  readNpcMarkers(): readonly TacticalNpcMarker[] { return this.renderedNpcs; }
+
+  updateNpcs(npcs: readonly TacticalNpcMarker[], briefing: boolean): void {
+    this.renderedNpcs = [...npcs];
+    for (const [id, { group, segment }] of this.npcMarkers) {
+      if (!npcs.some(marker => marker.track.npcId === id)) {
+        group.removeFromParent();
+        segment.removeFromParent();
+        disposeTacticalScene(group);
+        disposeTacticalScene(segment);
+        this.npcMarkers.delete(id);
+      }
+    }
+    for (const { track, route, source, y } of npcs) {
+      let marker = this.npcMarkers.get(track.npcId);
+      if (!marker) {
+        const group = new Group();
+        const color = source === 'room' ? '#b9f4ab' : '#9dd7b0';
+        const patrol = makeLabel(source === 'room' ? '▶ PATROUILLE' : '▶ LOKALE PATROUILLE', color, source === 'room' ? 45 : 67, 9);
+        const idle = makeLabel(source === 'room' ? '◆ WACHE' : '◆ LOKALE WACHE', color, source === 'room' ? 31 : 54, 9);
+        for (const label of [patrol, idle]) {
+          label.material.depthTest = false;
+          label.renderOrder = 5;
+          label.position.y = 14;
+        }
+        const pin = new Mesh(new CircleGeometry(3, 10).rotateX(-Math.PI / 2),
+          new MeshBasicMaterial({ color, depthTest: false, depthWrite: false }));
+        pin.renderOrder = 4;
+        group.add(pin, patrol, idle);
+        const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(6), 3));
+        const segment = new LineSegments(geometry, new LineBasicMaterial({ color, depthTest: false, depthWrite: false }));
+        segment.frustumCulled = false;
+        segment.renderOrder = 2;
+        this.markerLayer.add(group, segment);
+        marker = { group, patrol, idle, segment, pin };
+        this.npcMarkers.set(track.npcId, marker);
+      }
+      const { x, z } = track.pose;
+      marker.group.position.copy(pinPosition(x, y, z, this.atlas.terrain));
+      marker.pin.scale.setScalar(track.action === 'idle' ? .7 : 1);
+      marker.patrol.visible = briefing && track.action === 'patrol';
+      marker.idle.visible = briefing && track.action === 'idle';
+      marker.segment.visible = track.segmentIndex !== undefined;
+      if (track.segmentIndex === undefined) continue;
+      const positions = marker.segment.geometry.getAttribute('position');
+      for (let i = 0; i < 2; i++) {
+        const point = route.waypoints[track.segmentIndex + i];
+        const projected = pinPosition(point.x, y, point.z, this.atlas.terrain);
+        positions.setXYZ(i, projected.x, projected.y, projected.z);
+      }
+      positions.needsUpdate = true;
     }
   }
 

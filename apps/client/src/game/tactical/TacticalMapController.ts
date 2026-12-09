@@ -4,6 +4,7 @@ import type { ResolvedAtlas } from './TacticalMapGeometry';
 import { TacticalMapRenderer } from './TacticalMapRenderer';
 import { TacticalMapView } from './TacticalMapView';
 import type { TacticalSessionPort } from './TacticalSessionPort';
+import type { TacticalNpcMarker } from './TacticalNpcLayer';
 
 interface TacticalOptions {
   root: HTMLElement;
@@ -11,6 +12,7 @@ interface TacticalOptions {
   atlas?: ResolvedAtlas;
   roadTargets: readonly RoadTarget[];
   session: TacticalSessionPort;
+  readNpcs(): readonly TacticalNpcMarker[];
   canOpen(): boolean;
   capture(): void;
   reducedMotion(): boolean;
@@ -49,6 +51,7 @@ export class TacticalMapController {
   }
 
   get isOpen(): boolean { return this.view.isOpen; }
+  readNpcMarkers(): readonly TacticalNpcMarker[] { return this.map?.readNpcMarkers() ?? []; }
 
   render(now: number): void {
     const briefing = this.view.isOpen;
@@ -58,7 +61,8 @@ export class TacticalMapController {
     if (!map) return;
     map.setContextLost(this.view.graphicsLost);
     if (this.view.graphicsLost) return;
-    if (briefing !== this.lastBriefing || now - this.sampledAt >= 100) {
+    const sample = briefing !== this.lastBriefing || now - this.sampledAt >= 100;
+    if (sample) {
       const { players, generation } = this.options.session.read();
       const local = players.find(pin => pin.local);
       this.compact.x = local?.x ?? this.centre.x;
@@ -67,6 +71,7 @@ export class TacticalMapController {
       this.lastBriefing = briefing;
       this.sampledAt = now;
     }
+    if (briefing || sample) map.updateNpcs(this.options.readNpcs(), briefing);
     const rect = this.view.surface.getBoundingClientRect();
     const focus = briefing ? { ...this.briefing, size: this.briefingHeight(rect) } : this.compact;
     map.render(now, rect, focus, briefing, reduced);

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { sampleNpcPatrol, TACTICAL_NPC_PATROLS } from '@rdo-rpg/shared';
 import type { PlayerPairPose, TacticalDelta, TacticalSnapshot } from '@rdo-rpg/shared';
 import { TacticalSessionStore, tacticalPlayerPin, tacticalGeometryKey } from './TacticalSessionStore';
 
@@ -78,5 +79,27 @@ describe('tactical session state', () => {
       .toBe(tacticalGeometryKey('sha', { saloon: '2', scene: '3' }));
     expect(tacticalGeometryKey('sha', { saloon: '1' })).not.toBe(tacticalGeometryKey('sha', { saloon: '2' }));
     expect(tacticalGeometryKey('sha2', {})).not.toBe(tacticalGeometryKey('sha', {}));
+  });
+
+  it('scopes NPC definitions to the snapshot and advances their room clock across delayed deltas', () => {
+    let localTime = 200;
+    const route = TACTICAL_NPC_PATROLS[0];
+    const track = sampleNpcPatrol(route, 50, 100);
+    const store = new TacticalSessionStore(() => undefined, () => [], () => localTime);
+    const gen = store.begin(scope, vi.fn());
+    const message = snapshot();
+    message.streams.npcs.entries = [track];
+    message.npcRoutes = [route];
+    store.snapshot(gen, message);
+    expect(store.readNpcSource()).toEqual({ routes: [route], tracks: [track], serverTimeMs: 100 });
+    localTime = 250;
+    store.delta(gen, { version: 1, scope, serverTimeMs: 105, stream: 'npcs', seq: 1,
+      patch: { op: 'remove', id: route.npcId } });
+    expect(store.readNpcSource()).toEqual({ routes: [route], tracks: [], serverTimeMs: 150 });
+    store.suspend();
+    expect(store.readNpcSource()).toBeUndefined();
+    const rejoin = store.begin(scope, vi.fn());
+    store.snapshot(rejoin, { ...message, npcRoutes: [{ ...route, version: route.version + 1 }] });
+    expect(store.readNpcSource()).toBeUndefined();
   });
 });

@@ -1,4 +1,5 @@
 import type { PairPosition, PlayerMountState } from './playerModels.js';
+import type { NpcPatrolRoute, NpcTrack } from './simulation/NpcPatrol.js';
 
 export const TACTICAL_MAP_ID = 'valentine';
 export const TACTICAL_PROTOCOL_VERSION = 1;
@@ -15,10 +16,16 @@ export interface TacticalScope {
 
 export type TacticalStream = typeof TACTICAL_STREAMS[number];
 
-export interface TacticalEntry {
+export interface TacticalActivityEntry {
   id: string;
   position: PairPosition;
   expiresAtMs?: number;
+}
+
+export type TacticalEntry = TacticalActivityEntry | NpcTrack;
+
+export function tacticalEntryId(entry: TacticalEntry): string {
+  return 'npcId' in entry ? entry.npcId : entry.id;
 }
 
 export interface TacticalPlayerPin extends PairPosition {
@@ -38,6 +45,7 @@ interface TacticalMessage {
 
 export interface TacticalSnapshot extends TacticalMessage {
   streams: Record<TacticalStream, { seq: number; entries: readonly TacticalEntry[] }>;
+  npcRoutes?: readonly NpcPatrolRoute[];
 }
 
 export interface TacticalDelta extends TacticalMessage {

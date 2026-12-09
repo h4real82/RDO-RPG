@@ -75,6 +75,7 @@ import type { loadTacticalAtlas } from './tactical/TacticalAtlas';
 import type { TacticalMapController } from './tactical/TacticalMapController';
 import { bindTacticalSession, type TacticalSessionPort } from './tactical/TacticalSessionPort';
 import { TacticalSessionStore, tacticalGeometryKey, tacticalPlayerPin } from './tactical/TacticalSessionStore';
+import { TacticalNpcLayer, type TacticalNpcMarker } from './tactical/TacticalNpcLayer';
 import { placementRoles } from './world/PlacementRoles';
 import {prepareSourceAppearance} from './world/SourceAppearance';
 import { SourceTraversal } from './world/SourceTraversal';
@@ -305,6 +306,9 @@ declare global {
         autoClear: boolean; toneMapping: number; exposure: number; clearColor: number; clearAlpha: number;
       };
       getTacticalSession(): ReturnType<TacticalSessionPort['read']>;
+      getTacticalNpcs(): { markers: readonly TacticalNpcMarker[];
+        world: ReturnType<TownSimulationVisualBridge['inspectTacticalNpcs']>;
+        rendered: readonly TacticalNpcMarker[] };
       getTacticalGeometryKey(): ReturnType<TacticalSessionPort['geometryKey']>;
       sampleGround(x: number, z: number, referenceY?: number): number | undefined;
       getBuildingLayouts():typeof BUILDINGS.playable;
@@ -1185,10 +1189,14 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     return tacticalGeometryKey(digest, publications, baseOnly);
   })();
 
+  const npcLayer = new TacticalNpcLayer();
+  const tacticalPatrols = !baseOnly && !inspection && !roomPreview
+    && (!options.pairConnection || !options.profileRevision?.content.publishedRevisions[VALENTINE_SCENE_TARGET]);
   const simulationControls = {
     damageBuilding: (id: string, amount: number) => townSimulation.damageBuilding(id, amount),
     reset: () => {
       townSimulation.resetToNewGame();
+      npcLayer.resetLocal();
       if (wasteLayer) townSimulation.setMountWasteCount(wasteLayer.size);
     },
     dispatchWagon: () => townSimulation.dispatchWagon(),
@@ -1200,6 +1208,8 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     simManager: townSimulation,
     changes: sceneChanges,
     canMove: (from, to) => Boolean(traversal.resolve(from, to)),
+    isRegionReady: (x, z) => world.isPositionReady(x, z),
+    tacticalPatrols,
     onDiagnostics: inspection?.onDiagnostics,
   });
   const indoorPlacements=new Set(buildings.playable.flatMap(b=>b.sourcePlacementIds));
@@ -1720,6 +1730,11 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       clearColor: renderer.getClearColor(new Color()).getHex(), clearAlpha: renderer.getClearAlpha(),
     }),
     getTacticalSession: () => tacticalStore.read(),
+    getTacticalNpcs: () => ({
+      markers: townSimBridge?.readTacticalNpcs() ?? [],
+      world: townSimBridge?.inspectTacticalNpcs() ?? [],
+      rendered: tacticalMap?.readNpcMarkers() ?? [],
+    }),
     getTacticalGeometryKey,
     sampleGround: (x, z, referenceY) => ground.heightAt(x, z, referenceY),
     getBuildingLayouts:()=>buildings.playable,
@@ -2100,7 +2115,11 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       }
       shedGarageDoor?.update(delta);
       if (!inspection || inspection.onSimulation) townSimulation.update(delta);
-      if (!inspection?.fixedCamera) townSimBridge?.update(delta);
+      if (!inspection?.fixedCamera && townSimBridge) {
+        if (tacticalPatrols && !options.pairConnection) npcLayer.advanceLocal(delta, id => townSimBridge.isLocalPatrolActive(id));
+        const npcs = options.pairConnection ? npcLayer.sampleRoom(tacticalStore.readNpcSource()) : npcLayer.sampleSolo();
+        townSimBridge.update(delta, npcs);
+      }
       const terrainHeight = ground.heightAt(player.position.x, player.position.z, player.position.y);
       // Floors select presentation and actions; physical support supplies height,
       // including the ramp between two registered floors.
@@ -2436,6 +2455,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
         if (disposed || options.signal?.aborted || !root.isConnected) return;
         tacticalMap = new TacticalMapController({
           root, renderer, atlas, roadTargets, session: tacticalSession.port,
+          readNpcs: () => townSimBridge?.readTacticalNpcs() ?? [],
           canOpen: () => !inputCaptured() && !hotel.active && !lobbySeating.active && !coffeeUse?.active && !mazdaController.isDriving,
           capture: clearMovement,
           reducedMotion: () => options.reducedMotion?.() ?? false,

@@ -1,5 +1,6 @@
 import { RoomSessionLifecycle } from './RoomSessionLifecycle';
 import { TacticalRoomStreams } from './TacticalRoomStreams';
+import { TacticalNpcProjection } from './TacticalNpcProjection';
 import { Room, Client, ServerError } from 'colyseus';
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
@@ -14,6 +15,7 @@ import {
   TACTICAL_DELTA,
   TACTICAL_REQUEST,
   TACTICAL_SNAPSHOT,
+  TACTICAL_NPC_PATROLS,
   canReachMountWaste,
   type MountWasteCleanup,
   type PlayerPairSelection,
@@ -21,7 +23,7 @@ import {
   type PlayerPairPose,
   type SessionProfileRevision,
 } from '@rdo-rpg/shared';
-import { createPlayableBoundary, VALENTINE_BOUNDARY } from '@rdo-rpg/world-contracts';
+import { createPlayableBoundary, VALENTINE_BOUNDARY, VALENTINE_SCENE_TARGET } from '@rdo-rpg/world-contracts';
 import { PlayerPairReservations } from './PlayerPairReservations';
 import { closeValentineAppearanceRoom, openValentineAppearanceRoom } from './ValentineAppearanceRuntime';
 import { discordActivityAdmission, isDiscordActivityId } from '../accounts/DiscordActivityAdmission';
@@ -96,10 +98,21 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
       this.pairs = new PlayerPairReservations(point => point.y >= 50 && point.y <= 250 && boundary.allowsMove(point, point), this.appearances?.registry);
       this.registerPairJoin(this.pairs);
       if (this.profileRevision) {
+        const { content } = this.profileRevision;
+        const npcs = content.kind === 'configured-valentine' && !content.publishedRevisions[VALENTINE_SCENE_TARGET]
+          ? new TacticalNpcProjection(TACTICAL_NPC_PATROLS) : undefined;
         this.tactical = new TacticalRoomStreams(
           { mapId: TACTICAL_MAP_ID, roomId: this.roomId, profileRevisionId: this.profileRevision.id },
           delta => this.sendJoined(TACTICAL_DELTA, delta),
+          npcs,
         );
+        if (npcs) {
+          const sample = () => {
+            for (const patch of npcs.tick()) this.tactical?.publish('npcs', patch);
+          };
+          sample();
+          this.clock.setInterval(sample, 250);
+        }
         this.onMessage(TACTICAL_REQUEST, client => {
           try {
             if (!client || !this.pairs?.isJoined(client.sessionId) || !this.tactical) return;

@@ -8,6 +8,7 @@ export * from './editor.js';
 export * from './simulation/types.js';
 export * from './simulation/constants.js';
 export * from './simulation/TownSimulationEngine.js';
+export * from './simulation/NpcPatrol.js';
 
 
 export * from './session.js';

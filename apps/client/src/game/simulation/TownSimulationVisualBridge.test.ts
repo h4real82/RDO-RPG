@@ -2,7 +2,8 @@
 import { Group, Scene, Vector3 } from 'three';
 import { expect, it, vi } from 'vitest';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { DEFAULT_TOWN_SIMULATION_STATE } from '@rdo-rpg/shared';
+import { DEFAULT_TOWN_SIMULATION_STATE, TACTICAL_NPC_PATROLS } from '@rdo-rpg/shared';
+import { TacticalNpcLayer } from '../tactical/TacticalNpcLayer';
 import { TownSimulationManager } from './TownSimulationManager';
 import { TownSimulationVisualBridge } from './TownSimulationVisualBridge';
 
@@ -55,6 +56,38 @@ it('grounds town models, repeats clear patrols and stops before blocked terrain'
     expect(officer.position.distanceTo(patrolStart)).toBeGreaterThan(7);
     for (let tick = 0; tick < 100; tick++) bridge.update(.1);
     expect(officer.position.distanceTo(patrolStart)).toBeLessThan(7);
+  } finally {
+    bridge.dispose();
+    load.mockRestore();
+  }
+});
+
+it('draws the grounded officer and emits its map marker from the same sample', () => {
+  const load = vi.spyOn(GLTFLoader.prototype, 'load').mockImplementation((_url, onLoad) => {
+    onLoad({ scene: new Group() } as Parameters<typeof onLoad>[0]);
+  });
+  const scene = new Scene();
+  const source = new TacticalNpcLayer();
+  const simManager = new TownSimulationManager(DEFAULT_TOWN_SIMULATION_STATE);
+  const bridge = new TownSimulationVisualBridge({ scene, ground: { heightAt: () => 117 }, simManager, tacticalPatrols: true });
+  try {
+    const { npcId } = TACTICAL_NPC_PATROLS[0];
+    const officer = scene.getObjectByName('visual-' + npcId)!;
+    const frame = () => {
+      source.advanceLocal(.5, id => bridge.isLocalPatrolActive(id));
+      bridge.update(.5, source.sampleSolo());
+    };
+    frame();
+    const marker = bridge.readTacticalNpcs().find(entry => entry.track.npcId === npcId)!;
+    expect(marker.source).toBe('solo');
+    expect(marker.track.action).toBe('patrol');
+    expect(officer.visible).toBe(true);
+    expect(officer.position.toArray()).toEqual([marker.track.pose.x, marker.y, marker.track.pose.z]);
+    expect(officer.rotation.y).toBe(marker.track.pose.heading);
+    simManager.killOfficer(npcId);
+    frame();
+    expect(officer.visible).toBe(false);
+    expect(bridge.readTacticalNpcs().some(entry => entry.track.npcId === npcId)).toBe(false);
   } finally {
     bridge.dispose();
     load.mockRestore();

@@ -1,12 +1,13 @@
 import { Group, Quaternion, Scene, Vector3, type Object3D } from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DELIVERY_WAGON_ID, TOWN_SCENE_MODELS, type TownSceneChanges } from '@rdo-rpg/world-contracts';
-import { DEFAULT_TOWN_SIMULATION_STATE, type BuildingSystemState } from '@rdo-rpg/shared';
+import { DEFAULT_TOWN_SIMULATION_STATE, OFFICER_PATROLS, TACTICAL_NPC_PATROLS, type BuildingSystemState } from '@rdo-rpg/shared';
 import { groundAndScaleModel } from '../world/GroundedModel';
 import { disposeObjectResources } from '../world/ResourceDisposer';
 import { TownSimulationManager } from './TownSimulationManager';
 import { updatePatrolProgress, type PatrolProgress, type Waypoint } from './SceneMotion';
 import { applyScenePreset, loadVerifiedModel, SceneActorMotion } from './SceneAssetAppearance';
+import type { TacticalNpcMarker, TacticalNpcSample } from '../tactical/TacticalNpcLayer';
 
 export interface GroundHeightProvider {
   heightAt: (x: number, z: number, searchFrom?: number) => number | undefined;
@@ -20,19 +21,9 @@ export interface TownSimulationVisualBridgeOptions {
   changes?: TownSceneChanges;
   onDiagnostics?: (messages: string[]) => void;
   canMove?: (from: Vector3, to: Vector3) => boolean;
+  isRegionReady?: (x: number, z: number) => boolean;
+  tacticalPatrols?: boolean;
 }
-
-// Authored gameplay placements in Valentine world coordinates.
-const OFFICER_PATROLS = [
-  { id: 'officer-malloy-sr', speed: 1.1,
-    waypoints: [{ x: -277, z: -794.5 }, { x: -280, z: -794.1 }, { x: -285, z: -793.5 }] },
-  { id: 'officer-miller', speed: 1.0,
-    waypoints: [{ x: -196, z: -646 }, { x: -192.5, z: -642 }, { x: -190, z: -639 }] },
-  { id: 'officer-cooper', speed: 1.15,
-    waypoints: [{ x: -303, z: -792.8 }, { x: -299, z: -793.4 }, { x: -294, z: -794 }] },
-  { id: 'officer-barnes', speed: 1.05,
-    waypoints: [{ x: -318, z: -790.9 }, { x: -314, z: -791.5 }, { x: -310, z: -792 }] },
-];
 
 const WORKER_BASE = { x: -336, z: -794 };
 const REPAIR_SITES: Readonly<Record<string, Waypoint>> = {
@@ -86,10 +77,12 @@ function sourceNode(root: Group, name: string): Object3D | undefined {
 }
 interface OfficerActor {
   id: string;
-  waypoints: Waypoint[];
+  waypoints: readonly Waypoint[];
   speed: number;
   model?: LoadedModel;
   patrol: PatrolProgress;
+  tactical: boolean;
+  routeClear?: boolean;
 }
 
 interface Wheel {
@@ -107,8 +100,11 @@ export class TownSimulationVisualBridge {
   private readonly motions: SceneActorMotion[] = [];
   private readonly diagnostics = new Set<string>();
   private readonly officerActors: OfficerActor[] = OFFICER_PATROLS.map(patrol => ({
-    ...patrol, patrol: { segment: 0, distance: 0, idleSeconds: 0 },
+    id: patrol.npcId, waypoints: patrol.waypoints, speed: patrol.speed,
+    tactical: !!this.options.tacticalPatrols && TACTICAL_NPC_PATROLS.includes(patrol) && !this.options.changes?.models?.[patrol.npcId],
+    patrol: { segment: 0, distance: 0, idleSeconds: 0 },
   }));
+  private readonly tacticalMarkers: TacticalNpcMarker[] = [];
   private readonly workerModels: Array<LoadedModel | undefined> = [];
   private workerIdleTime = 0;
   private readonly pendingGround = new Map<Group, Waypoint>();
@@ -154,7 +150,8 @@ export class TownSimulationVisualBridge {
       this.loadModel(actor.id, 1.82, model => {
         actor.model = model;
         model.root.userData.sceneInspection.route = actor.waypoints;
-        this.updateOfficer(actor, 0);
+        if (actor.tactical) this.applyTacticalNpc(actor);
+        else this.updateOfficer(actor, 0);
       });
     }
     WORKERS.forEach((worker, index) => {
@@ -331,6 +328,56 @@ export class TownSimulationVisualBridge {
     model.motion?.play(position.moving ? 'walk' : 'idle');
   }
 
+  isLocalPatrolActive(id: string): boolean {
+    return this.simManager.getState().police.officers.some(officer => officer.id === id && officer.status === 'active');
+  }
+
+  readTacticalNpcs(): readonly TacticalNpcMarker[] {
+    return this.tacticalMarkers;
+  }
+
+  inspectTacticalNpcs() {
+    return this.officerActors.flatMap(({ id, model, tactical, routeClear }) => tactical && model ? [{
+      id, routeClear, visible: model.root.visible, action: model.root.userData.sceneInspection?.state,
+      pose: { x: model.root.position.x, y: model.root.position.y, z: model.root.position.z, heading: model.root.rotation.y },
+    }] : []);
+  }
+
+  private validateTacticalRoute(waypoints: readonly Waypoint[]): boolean | undefined {
+    let previous: Vector3 | undefined;
+    for (let i = 1; i < waypoints.length; i++) {
+      const { x, z } = waypoints[i - 1];
+      const dx = waypoints[i].x - x, dz = waypoints[i].z - z;
+      const count = Math.ceil(Math.hypot(dx, dz) / .5);
+      for (let step = i === 1 ? 0 : 1; step <= count; step++) {
+        const px = x + dx * step / count, pz = z + dz * step / count;
+        if (this.options.isRegionReady?.(px, pz) === false) return undefined;
+        const y = this.options.ground.heightAt(px, pz);
+        if (y === undefined) return undefined;
+        const point = new Vector3(px, y, pz);
+        if (previous && (this.options.canMove?.(previous, point) === false
+          || this.options.canMove?.(point, previous) === false)) return false;
+        previous = point;
+      }
+    }
+    return true;
+  }
+
+  private applyTacticalNpc(actor: OfficerActor, sample?: TacticalNpcSample): void {
+    const model = actor.model;
+    if (!model) return;
+    const { root, motion } = model;
+    const pose = sample?.track.pose;
+    const y = pose && this.options.ground.heightAt(pose.x, pose.z);
+    root.visible = y !== undefined;
+    if (!sample || !pose || y === undefined) return;
+    root.position.set(pose.x, y, pose.z);
+    root.rotation.y = pose.heading;
+    root.userData.sceneInspection.state = sample.track.action;
+    motion?.play(sample.track.action === 'patrol' ? 'walk' : 'idle');
+    this.tacticalMarkers.push({ ...sample, y });
+  }
+
   public nearbyTownActor(
     position: ActorPosition,
     reachable: (from: ActorPosition, to: ActorPosition) => boolean,
@@ -347,7 +394,7 @@ export class TownSimulationVisualBridge {
     };
     for (const actor of this.officerActors) {
       const officer = state.police.officers.find(entry => entry.id === actor.id);
-      if (officer?.status === 'active') {
+      if (officer && (officer.status === 'active' || this.tacticalMarkers.some(({ track }) => track.npcId === actor.id))) {
         consider(actor.model?.root, officer.name, 'Ich gehe meine Runde. Wenn du Hilfe brauchst, melde dich im Sheriffbüro.');
       }
     }
@@ -438,10 +485,15 @@ export class TownSimulationVisualBridge {
     }
   }
 
-  public update(deltaSeconds: number): void {
+  public update(deltaSeconds: number, tacticalNpcs: readonly TacticalNpcSample[] = []): void {
     if (this.lifetime.signal.aborted || !Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
     for (const [mesh, position] of this.pendingGround) this.placeStaticModel(mesh, position);
-    for (const actor of this.officerActors) this.updateOfficer(actor, deltaSeconds);
+    this.tacticalMarkers.length = 0;
+    for (const actor of this.officerActors) {
+      if (actor.tactical && actor.model) actor.routeClear ??= this.validateTacticalRoute(actor.waypoints);
+      if (!actor.tactical || actor.routeClear === false) this.updateOfficer(actor, deltaSeconds);
+      else this.applyTacticalNpc(actor, actor.routeClear ? tacticalNpcs.find(sample => sample.track.npcId === actor.id) : undefined);
+    }
     const site = this.repairSite(this.simManager.getState().buildings);
     this.workerIdleTime = site ? 0 : (this.workerIdleTime + deltaSeconds) % WORKER_IDLE_SECONDS;
     let ready = true;
@@ -461,5 +513,6 @@ export class TownSimulationVisualBridge {
     disposeObjectResources(this.rootGroup);
     this.rootGroup.removeFromParent();
     this.pendingGround.clear();
+    this.tacticalMarkers.length = 0;
   }
 }

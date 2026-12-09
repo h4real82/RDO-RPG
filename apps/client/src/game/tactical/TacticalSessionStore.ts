@@ -1,6 +1,7 @@
-import { TACTICAL_PROTOCOL_VERSION, TACTICAL_STREAMS } from '@rdo-rpg/shared';
+import { TACTICAL_NPC_PATROLS, TACTICAL_PROTOCOL_VERSION, TACTICAL_STREAMS, tacticalEntryId } from '@rdo-rpg/shared';
 import type {
-  PairPosition, PlayerMountState, TacticalDelta, TacticalEntry, TacticalPlayerPin, TacticalScope, TacticalSnapshot, TacticalStream,
+  NpcPatrolRoute, NpcTrack, PairPosition, PlayerMountState, TacticalDelta, TacticalEntry, TacticalPlayerPin, TacticalScope,
+  TacticalSnapshot, TacticalStream,
 } from '@rdo-rpg/shared';
 
 type Pin = Omit<TacticalPlayerPin, 'local'>;
@@ -23,9 +24,28 @@ export function tacticalPlayerPin(id: string, { x, y, z, yaw }: PairPosition & {
 }
 
 const validSequence = (seq: number) => Number.isSafeInteger(seq) && seq >= 0;
-const validEntry = (entry?: TacticalEntry) => Boolean(entry?.id && entry.position
-  && [entry.position.x, entry.position.y, entry.position.z].every(Number.isFinite)
-  && (entry.expiresAtMs === undefined || Number.isFinite(entry.expiresAtMs)));
+function validEntry(stream: TacticalStream, entry?: TacticalEntry): entry is TacticalEntry {
+  if (!entry || typeof entry !== 'object') return false;
+  if ('npcId' in entry) {
+    return stream === 'npcs' && !!entry.npcId && !!entry.routeId && !!entry.pose
+      && (entry.action === 'patrol' || entry.action === 'idle')
+      && [entry.pose.x, entry.pose.z, entry.pose.heading, entry.routeVersion,
+        entry.startedAtMs, entry.serverTimeMs, entry.expiresAtMs].every(Number.isFinite)
+      && entry.startedAtMs <= entry.serverTimeMs && entry.serverTimeMs < entry.expiresAtMs;
+  }
+  return stream === 'activities' && !!entry.id && !!entry.position
+    && [entry.position.x, entry.position.y, entry.position.z].every(Number.isFinite)
+    && (entry.expiresAtMs === undefined || Number.isFinite(entry.expiresAtMs));
+}
+
+function approvedRoutes(routes?: readonly NpcPatrolRoute[]): readonly NpcPatrolRoute[] {
+  if (!Array.isArray(routes)) return [];
+  return TACTICAL_NPC_PATROLS.filter(route => routes.some(candidate => candidate?.id === route.id
+    && candidate.npcId === route.npcId && candidate.version === route.version
+    && candidate.idleMs === route.idleMs && candidate.speed === route.speed
+    && Array.isArray(candidate.waypoints) && candidate.waypoints.length === route.waypoints.length
+    && route.waypoints.every(({ x, z }, i) => candidate.waypoints[i]?.x === x && candidate.waypoints[i]?.z === z)));
+}
 
 let nextGeneration = 0;
 
@@ -35,14 +55,18 @@ export class TacticalSessionStore {
   private status: TacticalSessionView['status'] = 'unbound';
   private streams?: Record<TacticalStream, StreamState>;
   private requestSnapshot?: () => void;
+  private npcRoutes: readonly NpcPatrolRoute[] = [];
+  private clockOffset = 0;
 
-  constructor(private readonly localPlayer: () => Pin | undefined, private readonly remotePlayers: () => readonly Pin[]) {}
+  constructor(private readonly localPlayer: () => Pin | undefined, private readonly remotePlayers: () => readonly Pin[],
+    private readonly monotonicNow = () => performance.now()) {}
 
   begin(scope: TacticalScope, requestSnapshot: (() => void) | undefined): number {
     this.scope = scope;
     this.generation = ++nextGeneration;
     this.requestSnapshot = requestSnapshot;
     this.streams = undefined;
+    this.npcRoutes = [];
     this.status = requestSnapshot ? 'refreshing' : 'ready';
     return this.generation;
   }
@@ -51,6 +75,7 @@ export class TacticalSessionStore {
     this.generation = ++nextGeneration;
     this.requestSnapshot = undefined;
     this.streams = undefined;
+    this.npcRoutes = [];
     this.status = this.scope ? 'refreshing' : 'unbound';
   }
 
@@ -63,11 +88,13 @@ export class TacticalSessionStore {
     if (!this.requestSnapshot || this.status !== 'refreshing' || !this.matches(generation, message)) return;
     if (!TACTICAL_STREAMS.every(stream => {
       const state = message.streams?.[stream];
-      return state && validSequence(state.seq) && Array.isArray(state.entries) && state.entries.every(validEntry);
+      return state && validSequence(state.seq) && Array.isArray(state.entries) && state.entries.every(entry => validEntry(stream, entry));
     })) return;
 
     const state = (stream: TacticalStream) => ({ ...message.streams[stream], serverTimeMs: message.serverTimeMs });
     this.streams = { npcs: state('npcs'), activities: state('activities') };
+    this.npcRoutes = approvedRoutes(message.npcRoutes);
+    this.clockOffset = message.serverTimeMs - this.monotonicNow();
     this.status = 'ready';
   }
 
@@ -78,6 +105,7 @@ export class TacticalSessionStore {
     if (message.seq <= current.seq) return;
     if (message.seq !== current.seq + 1) {
       this.streams = undefined;
+      this.npcRoutes = [];
       this.status = 'refreshing';
       this.requestSnapshot?.();
       return;
@@ -86,13 +114,21 @@ export class TacticalSessionStore {
     const patch = message.patch;
     let entries: readonly TacticalEntry[];
     if (patch?.op === 'remove' && patch.id) {
-      entries = current.entries.filter(entry => entry.id !== patch.id);
-    } else if (patch?.op === 'upsert' && validEntry(patch.entry)) {
-      entries = [...current.entries.filter(entry => entry.id !== patch.entry.id), patch.entry];
+      entries = current.entries.filter(entry => tacticalEntryId(entry) !== patch.id);
+    } else if (patch?.op === 'upsert' && validEntry(message.stream, patch.entry)) {
+      const id = tacticalEntryId(patch.entry);
+      entries = [...current.entries.filter(entry => tacticalEntryId(entry) !== id), patch.entry];
     } else {
       return;
     }
     this.streams = { ...this.streams, [message.stream]: { entries, seq: message.seq, serverTimeMs: message.serverTimeMs } };
+    this.clockOffset = Math.max(this.clockOffset, message.serverTimeMs - this.monotonicNow());
+  }
+
+  readNpcSource() {
+    if (!this.streams || !this.npcRoutes.length) return undefined;
+    return { routes: this.npcRoutes, serverTimeMs: this.monotonicNow() + this.clockOffset,
+      tracks: this.streams.npcs.entries.filter((entry): entry is NpcTrack => 'npcId' in entry) };
   }
 
   read(): TacticalSessionView {

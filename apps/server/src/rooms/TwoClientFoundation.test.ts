@@ -10,7 +10,7 @@ import { WebSocketTransport } from '@colyseus/ws-transport';
 import { WorldRoom } from './WorldRoom';
 import { PrivateSessionRoom } from './PrivateSessionRoom';
 import { RoomMessage, PLAYER_WALK_SPEED, TICK_INTERVAL_MS, type JoinedPlayerPair, type PlayerPairJoinResult, type SessionProfileRevision } from '@rdo-rpg/shared';
-import { TACTICAL_REQUEST, TACTICAL_SNAPSHOT, TACTICAL_DELTA, type TacticalDelta, type TacticalSnapshot } from '@rdo-rpg/shared';
+import { TACTICAL_REQUEST, TACTICAL_SNAPSHOT, TACTICAL_DELTA, tacticalEntryId, type TacticalDelta, type TacticalSnapshot } from '@rdo-rpg/shared';
 
 const requireClient = createRequire(path.resolve(__dirname, '../../../client/package.json'));
 const { Client: ColyseusClient } = requireClient('colyseus.js');
@@ -23,6 +23,7 @@ test('paired room pins the world and keeps live committed poses through a real t
     content: { kind: 'base-only', manifestUrl: '/manifest', manifestSha256: null, publishedRevisions: {} },
   });
   let current = revision('first-world');
+  current.content.kind = 'configured-valentine';
   class TestPrivateSessionRoom extends PrivateSessionRoom {
     static loadProfileRevision = async () => current;
 
@@ -92,8 +93,14 @@ test('paired room pins the world and keeps live committed poses through a real t
       { mapId: 'valentine', roomId: isolated.id, profileRevisionId: current.id },
     ]);
     assert.ok(tactical.every(value => value.version === 1 && value.streams.activities.seq === 0));
+    assert.ok(tactical[0].npcRoutes?.some(route => route.npcId === 'officer-miller'));
+    assert.deepEqual(tactical[0].npcRoutes, tactical[1].npcRoutes);
+    assert.ok(tactical.slice(0, 2).every(value => value.streams.npcs.entries.some(entry => 'npcId' in entry)));
+    assert.deepEqual(tactical[2].streams.npcs.entries, []);
     const roomUpdates: TacticalDelta[] = [];
-    for (const client of [room, peer]) client.onMessage(TACTICAL_DELTA, (update: TacticalDelta) => roomUpdates.push(update));
+    for (const client of [room, peer]) client.onMessage(TACTICAL_DELTA, (update: TacticalDelta) => {
+      if (update.stream === 'activities') roomUpdates.push(update);
+    });
     const authoritative = await matchMaker.getRoomById(room.id) as TestPrivateSessionRoom;
     authoritative.publishBell();
     const mount = { ...spawn(-317).mount, yaw: .8, speed: 3, phase: .25 };
@@ -125,7 +132,11 @@ test('paired room pins the world and keeps live committed poses through a real t
     const renewed = await request<TacticalSnapshot>(peer, TACTICAL_REQUEST, TACTICAL_SNAPSHOT);
     assert.equal(renewed.streams.activities.seq, 1);
     assert.deepEqual(renewed.scope, tactical[0].scope);
-    assert.equal(renewed.streams.activities.entries[0].id, 'bell');
+    assert.equal(tacticalEntryId(renewed.streams.activities.entries[0]), 'bell');
+    const miller = (value: TacticalSnapshot) =>
+      value.streams.npcs.entries.filter(entry => 'npcId' in entry).find(entry => entry.npcId === 'officer-miller');
+    assert.ok(miller(renewed));
+    assert.equal(miller(renewed)?.startedAtMs, miller(tactical[0])?.startedAtMs);
     await pending.leave();
     await isolated.leave();
     await peer.leave();

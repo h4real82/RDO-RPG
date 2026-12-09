@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { parseArgs } from 'node:util';
+import { projectNpcTrack } from '../packages/shared/dist/index.js';
 
-const origin = process.argv[2] ?? 'http://127.0.0.1:4268';
-const selection = process.argv[3];
+const { positionals, values } = parseArgs({ allowPositionals: true, options: {
+  scenario: { type: 'string' }, evidence: { type: 'string' },
+} });
+const [origin = 'http://127.0.0.1:4268', selection] = positionals;
+const npcScenario = values.scenario === 'npc';
+assert.ok(!values.scenario || npcScenario, 'Use --scenario npc for the patrol smoke');
 const evidence = process.env.RDO_RECONNECT_EVIDENCE;
 const soloEvidence = process.env.RDO_SOLO_EVIDENCE;
 const soloBaseline = process.env.RDO_SOLO_BASELINE === '1';
@@ -97,6 +103,79 @@ async function captureScene(page, path) {
   }
 }
 
+const roomPatrolId = 'officer-malloy-sr';
+const sessionTrack = state => state.streams.npcs.entries.find(track => track.npcId === roomPatrolId);
+
+async function observePatrol(page, source) {
+  const npcId = source === 'room' ? roomPatrolId : 'officer-miller';
+  await page.waitForFunction(({ npcId, source }) => {
+    const state = window.__rdoPreview?.getTacticalNpcs();
+    const marker = state?.markers.find(entry => entry.track.npcId === npcId);
+    return marker?.source === source && marker.track.action === 'patrol'
+      && state.rendered.some(entry => entry.track.npcId === npcId && entry.track.action === 'patrol');
+  }, { npcId, source }, { timeout: 25_000 }).catch(async cause => {
+    throw new Error(JSON.stringify(await page.evaluate(() => ({
+      world: window.__rdoPreview.getTacticalNpcs().world, stream: window.__rdoPreview.getTacticalSession().streams?.npcs,
+    }))), { cause });
+  });
+  return page.evaluate(npcId => {
+    const { world, markers, rendered } = window.__rdoPreview.getTacticalNpcs();
+    return {
+      world: world.find(actor => actor.id === npcId),
+      marker: markers.find(entry => entry.track.npcId === npcId),
+      rendered: rendered.find(entry => entry.track.npcId === npcId),
+    };
+  }, npcId);
+}
+
+function assertWorldAndMap({ world, marker, rendered }) {
+  assert.ok(world?.visible && marker && rendered);
+  assert.deepEqual(world.pose, { ...marker.track.pose, y: marker.y });
+  assert.equal(world.action, marker.track.action);
+  const { x, z } = marker.track.pose;
+  assert.ok(Math.hypot(x - rendered.track.pose.x, z - rendered.track.pose.z) < .35);
+}
+
+async function checkRoomPatrol(host, guest) {
+  const [a, b] = await Promise.all([observePatrol(host, 'room'), observePatrol(guest, 'room')]);
+  assertWorldAndMap(a);
+  assertWorldAndMap(b);
+  assert.equal(a.marker.track.startedAtMs, b.marker.track.startedAtMs);
+  const t = Math.max(a.marker.track.serverTimeMs, b.marker.track.serverTimeMs);
+  assert.ok(Math.abs(a.marker.track.serverTimeMs - b.marker.track.serverTimeMs) < 350);
+  assert.deepEqual(projectNpcTrack(a.marker.track, a.marker.route, t)?.pose,
+    projectNpcTrack(b.marker.track, b.marker.route, t)?.pose);
+  const move = await host.waitForFunction(({ npcId, pose }) => {
+    const marker = window.__rdoPreview.getTacticalNpcs().markers.find(entry => entry.track.npcId === npcId);
+    return marker && Math.hypot(marker.track.pose.x - pose.x, marker.track.pose.z - pose.z) > .6;
+  }, { npcId: roomPatrolId, pose: a.marker.track.pose });
+  await move.dispose();
+  if (values.evidence) {
+    await guest.keyboard.press('l');
+    await guest.getByRole('dialog', { name: 'Valentine · Taktikkarte' }).waitFor();
+    await captureScene(guest, values.evidence + '-room.png');
+    await guest.keyboard.press('Escape');
+  }
+  console.log('Room NPC: both clients apply the same epoch and position at the same simulation time.');
+}
+
+async function soloPatrol() {
+  const page = await profile(true);
+  try {
+    await page.getByRole('button', { name: 'Start Solo Lobby' }).click();
+    await action(page, 'spawn-station-road').click();
+    await action(page, 'launch-solo').click();
+    await ready(page);
+    assertWorldAndMap(await observePatrol(page, 'solo'));
+    if (values.evidence) {
+      await page.keyboard.press('l');
+      await page.getByRole('dialog', { name: 'Valentine · Taktikkarte' }).waitFor();
+      await captureScene(page, values.evidence + '-solo.png');
+    }
+    console.log('Solo NPC: local patrol, grounded world pose and rendered map marker agree.');
+  } finally { await page.close(); }
+}
+
 async function privateSession() {
   const host = await profile(true);
   await action(host, 'private-lobby').click();
@@ -126,8 +205,11 @@ async function privateSession() {
   assert.deepEqual(hostMap.scope, guestMap.scope);
   assert.equal(hostMap.geometry, guestMap.geometry);
   assert.equal(hostMap.players.find(pin => !pin.local).id, guestMap.players.find(pin => pin.local).id);
-  assert.equal(hostMap.streams.npcs.seq, 0);
   assert.equal(hostMap.streams.activities.seq, 0);
+  if (npcScenario) {
+    assert.equal(sessionTrack(hostMap).startedAtMs, sessionTrack(guestMap).startedAtMs);
+    await checkRoomPatrol(host, guest);
+  }
   let guestGeneration = guestMap.generation;
   const hostVariant = await host.locator('[data-game-ready=true]').getAttribute('data-player-character-variant');
   const guestVariant = await guest.locator('[data-game-ready=true]').getAttribute('data-player-character-variant');
@@ -178,6 +260,10 @@ async function privateSession() {
     assert.deepEqual(recovered.scope, guestMap.scope);
     assert.equal(recovered.geometry, guestMap.geometry);
     assert.ok(recovered.generation > guestGeneration);
+    if (npcScenario) {
+      assert.equal(sessionTrack(recovered).startedAtMs, sessionTrack(guestMap).startedAtMs);
+      assertWorldAndMap(await observePatrol(guest, 'room'));
+    }
     guestGeneration = recovered.generation;
     timings.push(performance.now() - started);
     readyAfterOpen.push(await guest.evaluate(() => {
@@ -365,7 +451,10 @@ async function soloSmoke() {
 }
 
 try {
-  if (selection === 'solo-smoke') {
+  if (npcScenario) {
+    if (selection !== 'solo') await privateSession();
+    if (selection !== 'private') await soloPatrol();
+  } else if (selection === 'solo-smoke') {
     await soloSmoke();
   } else {
     if (selection !== 'solo') await privateSession();
