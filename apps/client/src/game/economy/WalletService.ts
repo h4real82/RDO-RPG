@@ -78,17 +78,12 @@ export class WalletService {
 
   static async reserveBet(amount: number, reason = 'minigame-bet'): Promise<boolean> {
     if (!Number.isSafeInteger(amount) || amount <= 0) return false;
+    // Account wallets are server-authoritative. Until minigame settlements have
+    // a matching server transaction, never reserve or credit coins in a cache.
+    if (this.isServerAuthenticated) return false;
     const balance = this.getSyncBalance();
     if (balance < BigInt(amount)) {
       return false;
-    }
-
-    if (this.isServerAuthenticated && this.activeProfile) {
-      // In online mode, we reserve locally and settle with server minigame session
-      const newBal = balance - BigInt(amount);
-      this.activeProfile.coins = String(newBal);
-      this.emitChange(newBal, -amount);
-      return true;
     }
 
     try {
@@ -102,13 +97,7 @@ export class WalletService {
 
   static async settlePot(amount: number, reason = 'minigame-win'): Promise<bigint> {
     if (!Number.isSafeInteger(amount) || amount < 0) return this.getSyncBalance();
-
-    if (this.isServerAuthenticated && this.activeProfile) {
-      const newBal = this.getSyncBalance() + BigInt(amount);
-      this.activeProfile.coins = String(newBal);
-      this.emitChange(newBal, amount);
-      return newBal;
-    }
+    if (this.isServerAuthenticated) return this.getSyncBalance();
 
     const res = LocalAccountStore.adjustCoins(amount, reason);
     this.emitChange(res.newBalance, amount);

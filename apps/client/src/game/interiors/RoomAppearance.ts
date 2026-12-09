@@ -5,7 +5,7 @@ type Lease={instance:Group;animations:import('three').AnimationClip[];dispose():
 
 /** Decoration has no collision authority. Missing originals leave the playable fallback in place. */
 export async function installRoomAppearance(room:{support:Group;interior:Group;floorY?:number;x?:number;z?:number},appearance:RoomAppearance,
- loadModel:(url:string)=>Promise<Lease>,loadTexture:(url:string)=>Promise<Texture>) {
+ loadModel:(url:string,index:number)=>Promise<Lease>,loadTexture:(url:string)=>Promise<Texture>) {
  const missing:string[]=[],undo:(()=>void)[]=[],materials=new Set<MeshStandardMaterial>(),textures=new Set<Texture>();
  const materialCache=new Map<MeshStandardMaterial,Map<string,MeshStandardMaterial>>(),mapCache=new Map<string,Texture>();
  const textureEntries=Object.entries(appearance.textures??{});
@@ -56,7 +56,7 @@ export async function installRoomAppearance(room:{support:Group;interior:Group;f
   if(changed){object.material=Array.isArray(base)?replacements:replacements[0];undo.push(()=>{object.material=base;});}
  });
  const models=appearance.models??[];
- const leases=await Promise.allSettled(models.map(model=>loadModel(model.url)));
+ const leases=await Promise.allSettled(models.map((model,index)=>loadModel(model.url,index)));
  const mixers:AnimationMixer[]=[];
  const patrols:((delta:number,actionId?:string)=>void)[]=[];
  leases.forEach((result,index)=>{

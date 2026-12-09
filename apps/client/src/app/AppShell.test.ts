@@ -44,6 +44,7 @@ describe('AppShell Login Modal & Universal Placeholders', () => {
     const bootstrap = vi.mocked(bootstrapGame);
     bootstrap.mockReturnValue({
       ready: new Promise(() => {}),
+      capturePlayerState: vi.fn(),
       setPixelRatioCap: vi.fn(),
       closeInteractionMenu: vi.fn(),
       resetToRoad: vi.fn(),

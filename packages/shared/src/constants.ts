@@ -1,3 +1,7 @@
+export const SESSION_RECONNECT_SECONDS = 30;
+export const SESSION_DUPLICATE_CLOSE_CODE = 4002;
+export const SESSION_CONSENTED_CLOSE_CODE = 4000;
+
 export const SERVER_TICK_RATE = 20; // 20 Hz simulation loop
 export const TICK_INTERVAL_MS = 1000 / SERVER_TICK_RATE; // 50ms
 

@@ -31,6 +31,19 @@ describe('bootstrapGame', () => {
     menu.isOpen=false;expect(session.closeInteractionMenu()).toBe(false);
     session.dispose();expect(session.closeInteractionMenu()).toBe(false);
   });
+  it('exposes a runtime state capture only after the game is ready',async()=>{
+    vi.mocked(startValentineRuntime).mockResolvedValueOnce(vi.fn());
+    const renderer={element:{} as HTMLElement,nativeRenderer:{} as WebGLRenderer,dispose:vi.fn()};
+    const root={appendChild:vi.fn(),removeChild:vi.fn()} as unknown as HTMLElement;
+    const session=bootstrapGame(root,{createRenderer:()=>renderer});
+    const capture=vi.fn(()=>({activeTimeMs:42,pose:{x:1,y:2,z:3,facing:0,buildingId:null,floorId:null}}));
+    vi.mocked(startValentineRuntime).mock.calls.at(-1)?.[2]?.onPlayerCapture?.(capture);
+    expect(()=>session.capturePlayerState()).toThrow('nicht speicherbereit');
+    await session.ready;
+    expect(session.capturePlayerState()).toEqual(capture());
+    session.dispose();
+    expect(()=>session.capturePlayerState()).toThrow('nicht speicherbereit');
+  });
   it('exposes readiness and aborts late runtime startup without reviving it', async () => {
     let finish!: (stop: ()=>void)=>void;
     vi.mocked(startValentineRuntime).mockReturnValueOnce(new Promise(resolve=>{finish=resolve;}));

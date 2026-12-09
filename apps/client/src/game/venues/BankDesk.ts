@@ -14,7 +14,8 @@ export class BankDesk {
 
   constructor(
     private changed: () => void = () => {},
-    private request: typeof fetch = (url, init) => fetch(url, init)
+    private request: typeof fetch = (url, init) => fetch(url, init),
+    private onStartQuakeArena?: () => void
   ) {}
 
   open(parent: HTMLElement) {
@@ -73,6 +74,18 @@ export class BankDesk {
       dialog.content.replaceChildren();
       dialog.status.textContent = isLocal ? 'Lokales Outlaw-Konto aktiv.' : '';
       text('h3', `${data.profile.displayName} · ${formatCoins(data.profile.coins)} Coins`, dialog.content);
+      if (this.onStartQuakeArena) {
+        const arenaBox = document.createElement('div');
+        arenaBox.style.margin = '10px 0 14px';
+        arenaBox.style.padding = '10px 12px';
+        arenaBox.style.border = '1px solid #93754c';
+        arenaBox.style.background = 'rgba(139, 28, 28, 0.16)';
+        text('p', 'Geheimer Arena-Zugang (Sektor A + B · First-Person Deathmatch):', arenaBox);
+        dialog.button('⚔️ Quake Valentine Arena betreten', () => {
+          this.onStartQuakeArena?.();
+        }, arenaBox);
+        dialog.content.append(arenaBox);
+      }
       text('p', 'Ankauf pro Stück. Preise sind vorläufige Valentine-Spielwerte. Nicht gelistete Gegenstände bleiben im Inventar.', dialog.content);
       const list = document.createElement('div');
       list.className = 'rdo-venue__inventory';

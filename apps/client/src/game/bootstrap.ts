@@ -1,6 +1,6 @@
 import { ACESFilmicToneMapping, WebGLRenderer } from 'three';
 import { startValentineRuntime } from './ValentineRuntime';
-import type { ValentineRuntimeOptions } from './ValentineRuntime';
+import type { PlayerSaveState, ValentineRuntimeOptions } from './ValentineRuntime';
 import type { RoadRecoveryActions, RoadRecoveryResult } from './player/RoadRecovery';
 
 export interface GameRenderer {
@@ -17,6 +17,7 @@ export interface GameBootstrapOptions {
 }
 
 export interface GameSession {
+  capturePlayerState(): PlayerSaveState;
   readonly ready: Promise<void>;
   setPixelRatioCap(cap: number): void;
   closeInteractionMenu(): boolean;
@@ -43,11 +44,12 @@ export function bootstrapGame(root: HTMLElement, options: GameBootstrapOptions):
   let interactionMenu: {readonly isOpen: boolean;close(): void} | undefined;
   let recovery:RoadRecoveryActions|undefined, runtimeReady=false;
   const startupAbort = new AbortController();
+  let capture: (() => PlayerSaveState) | undefined;
   let stopRuntime: (() => void) | undefined;
   const dispose = (): void => {
       if (disposed) return;
       disposed = true;
-      interactionMenu=undefined;
+      capture=undefined;interactionMenu=undefined;
       recovery=undefined;runtimeReady=false;
       startupAbort.abort();
       try {
@@ -66,6 +68,7 @@ export function bootstrapGame(root: HTMLElement, options: GameBootstrapOptions):
   if (options.pixelRatioCap!==undefined) setPixelRatioCap(options.pixelRatioCap);
   const ready = renderer.nativeRenderer
     ? startValentineRuntime(root,renderer.nativeRenderer,{...options.runtimeOptions,signal:startupAbort.signal,
+      onPlayerCapture:fn=>{if(!disposed){capture=fn;options.runtimeOptions?.onPlayerCapture?.(fn);}},
       onInteractionMenu:(menu)=>{if(!disposed) {interactionMenu=menu;options.runtimeOptions?.onInteractionMenu?.(menu);}},
       onRoadRecovery:(actions)=>{if(!disposed) {recovery=actions;options.runtimeOptions?.onRoadRecovery?.(actions);}},
     }).then((stop)=> {
@@ -87,5 +90,9 @@ export function bootstrapGame(root: HTMLElement, options: GameBootstrapOptions):
     if(disposed || !runtimeReady || !recovery) return Promise.resolve({status:'unavailable',message:'Die Solo-Szene ist noch nicht bereit.'});
     return recovery.resetToRoad();
   };
-  return {ready,setPixelRatioCap,closeInteractionMenu,resetToRoad,dispose};
+  const capturePlayerState = (): PlayerSaveState => {
+    if (!runtimeReady || disposed || !capture) throw new Error('Die Szene ist noch nicht speicherbereit.');
+    return capture();
+  };
+  return {capturePlayerState,ready,setPixelRatioCap,closeInteractionMenu,resetToRoad,dispose};
 }

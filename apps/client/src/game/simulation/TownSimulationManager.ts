@@ -45,6 +45,11 @@ export class TownSimulationManager {
     return this.engine.getState();
   }
 
+  public setMountWasteCount(count: number): void {
+    this.engine.setMountWasteCount(count);
+    this.notify();
+  }
+
   public subscribe(listener: TownSimulationListener): () => void {
     this.listeners.push(listener);
     return () => {

@@ -12,6 +12,7 @@ export const FOOT_KEYS = {
   resetView: '0',
   resetViewAlternate: 'Home',
   interact: 'f',
+  callMount: 'h',
   menu: 'Escape',
 } as const;
 
@@ -50,7 +51,11 @@ export function footControlGuide(): { keys: string; description: string }[] {
     },
     {
       keys: keyLabel(key.interact),
-      description: 'Mit Figuren, Gegenständen und Spielorten in Reichweite interagieren.',
+      description: 'Mit Figuren, Gegenständen und Spielorten interagieren. Am eigenen Pferd auf- oder absteigen.',
+    },
+    {
+      keys: keyLabel(key.callMount),
+      description: 'Das eigene Pferd im Freien zu dir rufen.',
     },
     {
       keys: keyLabel(key.menu),

@@ -15,7 +15,7 @@ export class ArmReach {
 
   constructor(private readonly upper: Bone, private readonly lower: Bone, private readonly hand: Bone) {}
 
-  update(target: Vector3, weight: number): number {
+  update(target: Vector3, weight: number, bendDirection?: Vector3): number {
     this.upper.getWorldPosition(this.shoulder);
     this.lower.getWorldPosition(this.elbow);
     this.hand.getWorldPosition(this.wrist);
@@ -25,7 +25,8 @@ export class ArmReach {
     this.direction.divideScalar(raw);
     const distance = MathUtils.clamp(raw, Math.abs(a - b) + .001, a + b - .001);
     const along = (a * a - b * b + distance * distance) / (2 * distance);
-    this.bend.set(0, -1, 0);
+    if (bendDirection) this.bend.copy(bendDirection);
+    else this.bend.set(0, -1, 0);
     this.bend.addScaledVector(this.direction, -this.bend.dot(this.direction)).normalize();
     this.elbow.copy(this.shoulder).addScaledVector(this.direction, along)
       .addScaledVector(this.bend, Math.sqrt(Math.max(0, a * a - along * along)));

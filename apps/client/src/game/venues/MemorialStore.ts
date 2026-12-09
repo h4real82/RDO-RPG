@@ -109,11 +109,25 @@ function createDefaultTrophies(): ExhibitedTrophy[] {
 export class MemorialStore {
   private static cachedNotes: MemoryNote[] | null = null;
   private static cachedTrophies: ExhibitedTrophy[] | null = null;
+  private static persistenceEnabled = true;
+
+  /** Guest and first-playable sessions keep memorial changes only in memory. */
+  static beginVolatileSession(): void {
+    this.persistenceEnabled = false;
+    this.cachedNotes = createDefaultNotes();
+    this.cachedTrophies = createDefaultTrophies();
+  }
+
+  static endVolatileSession(): void {
+    this.persistenceEnabled = true;
+    this.cachedNotes = null;
+    this.cachedTrophies = null;
+  }
 
   static getNotes(): MemoryNote[] {
     if (this.cachedNotes) return [...this.cachedNotes];
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
+      if (this.persistenceEnabled && typeof window !== 'undefined' && window.localStorage) {
         const raw = window.localStorage.getItem(STORAGE_NOTES_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as MemoryNote[];
@@ -135,7 +149,7 @@ export class MemorialStore {
     this.cachedNotes = [...notes];
     try {
       if (typeof window !== 'undefined') {
-        if (window.localStorage) {
+        if (this.persistenceEnabled && window.localStorage) {
           window.localStorage.setItem(STORAGE_NOTES_KEY, JSON.stringify(notes));
         }
         window.dispatchEvent(new CustomEvent(MEMORIAL_CHANGED_EVENT, { detail: { type: 'notes' } }));
@@ -185,7 +199,7 @@ export class MemorialStore {
   static getTrophies(): ExhibitedTrophy[] {
     if (this.cachedTrophies) return [...this.cachedTrophies];
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
+      if (this.persistenceEnabled && typeof window !== 'undefined' && window.localStorage) {
         const raw = window.localStorage.getItem(STORAGE_TROPHIES_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as ExhibitedTrophy[];
@@ -207,7 +221,7 @@ export class MemorialStore {
     this.cachedTrophies = [...trophies];
     try {
       if (typeof window !== 'undefined') {
-        if (window.localStorage) {
+        if (this.persistenceEnabled && window.localStorage) {
           window.localStorage.setItem(STORAGE_TROPHIES_KEY, JSON.stringify(trophies));
         }
         window.dispatchEvent(new CustomEvent(MEMORIAL_CHANGED_EVENT, { detail: { type: 'trophies' } }));

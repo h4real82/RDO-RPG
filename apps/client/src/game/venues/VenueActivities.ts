@@ -43,6 +43,7 @@ export class VenueActivities {
   onHotelScene?: (scene: 'room' | 'robbery' | 'saloon') => boolean;
   onBartenderHonk?: () => void;
   onBartenderDuel?: () => void;
+  onQuakeArena?: () => void;
   onGunsmithPurchase?: () => void;
 
   constructor(
@@ -51,7 +52,7 @@ export class VenueActivities {
     onMusicExpand: () => void = () => { },
     artworkStore?: ArtworkStore,
   ) {
-    this.bank = new BankDesk(changed);
+    this.bank = new BankDesk(changed, undefined, () => this.onQuakeArena?.());
     this.bar = new SaloonBar(changed);
     this.cinema = new CinemaPlayer(parent, changed);
     this.memorial = new MemorialRoom(changed);

@@ -1,3 +1,4 @@
+import { readPlayerModelSelection } from './PlayerModelSelection';
 import { FOOT_KEYS, footControlGuide, keyLabel } from '../game/input/FootControls';
 import { version as clientVersion } from '../../package.json';
 import { bootstrapGame } from '../game/bootstrap';
@@ -103,7 +104,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
   };
   const editorAccess=EditorAccessController.getShared();
   const controller: AppSessionController=new AppSessionController(()=>bootstrapGame(world,{
-    pixelRatioCap:settings.pixelRatioCap,runtimeOptions:{startPointId:selectedStart,newGame:true,onAccountChanged:()=>{void accounts.load();void editorAccess.load();},isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion},
+    pixelRatioCap:settings.pixelRatioCap,runtimeOptions:{...readPlayerModelSelection(localStorage,accounts.profile?.id??'guest'),startPointId:selectedStart,newGame:true,onAccountChanged:()=>{void accounts.load();void editorAccess.load();},isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion},
   }),()=> {
     screen=controller.state==='menu'?'directory':controller.state==='paused'?'system':controller.state==='playing'?'game':controller.state;
     if(controller.state==='paused' && controller.recoveryResult && !controller.recovering) nextFocusAction='recover';

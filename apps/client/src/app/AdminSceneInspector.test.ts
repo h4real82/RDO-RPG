@@ -22,6 +22,7 @@ describe('Valentine administration scene', () => {
       setPixelRatioCap: vi.fn(),
       closeInteractionMenu: vi.fn(),
       resetToRoad: vi.fn(),
+      capturePlayerState: vi.fn(),
       dispose,
     };
     const bootstrap = vi.fn<Parameters<typeof bootstrapGame>, ReturnType<typeof bootstrapGame>>().mockReturnValue(view);
@@ -86,6 +87,7 @@ describe('Valentine administration scene', () => {
       setPixelRatioCap: vi.fn(),
       closeInteractionMenu: vi.fn(),
       resetToRoad: vi.fn(),
+      capturePlayerState: vi.fn(),
       dispose: vi.fn(),
     });
     const request = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

@@ -25,6 +25,10 @@ export async function loadValentineManifest(url = '/runtime/valentine/verified-s
   }
 
   const payload: unknown = await response.json();
+  return parseWorldManifest(payload);
+}
+
+export function parseWorldManifest(payload: unknown): WorldManifest {
   const parsed = worldManifestSchema.safeParse(payload);
   if (!parsed.success) throw new ManifestLoadError('World manifest is invalid.');
   const identities = new Set<string>();

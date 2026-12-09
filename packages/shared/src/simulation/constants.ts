@@ -212,6 +212,7 @@ export const DEFAULT_TOWN_SIMULATION_STATE: TownSimulationState = {
     aggressionThreshold: 40
   },
   cleanliness: {
+    mountWasteCount: 0,
     townCleanliness: 100,
     corpseCount: 0,
     dirtyDishesCount: 0,

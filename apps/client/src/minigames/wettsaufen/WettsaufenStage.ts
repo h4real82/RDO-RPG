@@ -4,7 +4,8 @@ import {
   Scene, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { COWBOY_ASSET } from '../../game/player/CowboyAvatar';
+import { activePlayerModels } from '../../game/player/ActivePlayerModels';
+import { applyPlayerClothingColor } from '../../game/player/PlayerClothingColor';
 import { disposeObjectResources } from '../../game/world/ResourceDisposer';
 import { sceneAssetUrl } from '../../game/world/SceneSource';
 import { DuelActor } from './DuelActor';
@@ -66,7 +67,10 @@ export class WettsaufenStage {
     this.buildRoom();
 
     this.contestants = [
-      new DuelActor(this.loader, COWBOY_ASSET, -.72, .25),
+      new DuelActor(this.loader, this.selectedPlayerModel(), -.72, .25, { prepare: model => {
+        const color = activePlayerModels().clothingColor.hex;
+        if (color) applyPlayerClothingColor(model, color);
+      } }),
       new DuelActor(this.loader, bartender ? sceneAssetUrl(BARTENDER_ASSET) : '/runtime/player-models/characters/cowboy-05/model.glb', .72, -.27,
         bartender ? { prepare: prepareBartenderSkin, mouthHeight: -.025 } : undefined),
     ];
@@ -84,6 +88,10 @@ export class WettsaufenStage {
     this.showVessels();
     for (const file of new Set([...Object.values(props).map(prop => prop.file), ...shelfStock.flatMap(row => row.map(item => item.file))])) void this.loadProp(file);
     this.frame = requestAnimationFrame(this.draw);
+  }
+
+  private selectedPlayerModel(): string {
+    return activePlayerModels().character.url;
   }
 
   setScores(player: DrunkardState, opponent: DrunkardState): void {

@@ -2,6 +2,7 @@ import { Box3, Group, Mesh, Raycaster, Triangle, Vector3,type Intersection } fro
 import { Capsule } from 'three/examples/jsm/math/Capsule.js';
 import { Octree } from 'three/examples/jsm/math/Octree.js';
 import { isPhysicalSourceMesh } from './SourceMeshRoles';
+import type { MountFootprint } from '@rdo-rpg/shared';
 
 type Position = { x: number; y: number; z: number };
 type Candidate = { bounds: Box3; meshes: { mesh: Mesh; bounds: Box3 }[] };
@@ -58,14 +59,17 @@ export class VisibleMeshCollision {
   }
 
   /** Stationary recovery validation. Bounds only reject distant meshes; triangles decide contact. */
-  overlapsBody(position: Position): boolean {
+  overlapsBody(position: Position, mount?: MountFootprint): boolean {
     this.lastHit = undefined;
     if (![position.x, position.y, position.z].every(Number.isFinite)) return true;
     // Match the existing walking body's clearance interval, leaving the supporting floor below it.
     const capsule = new Capsule(new Vector3(position.x, position.y + 0.6, position.z),
       new Vector3(position.x, position.y + 1.3, position.z), 0.25);
-    const bodyBounds = new Box3(new Vector3(position.x - 0.25, position.y + 0.35, position.z - 0.25),
-      new Vector3(position.x + 0.25, position.y + 1.55, position.z + 0.25));
+    const halfWidth = mount?.halfWidth ?? .25, halfLength = mount?.halfLength ?? .25;
+    const bodyBounds = new Box3(
+      new Vector3(position.x - halfWidth, position.y + (mount ? .25 : .35), position.z - halfLength),
+      new Vector3(position.x + halfWidth, position.y + (mount?.height ?? 1.55), position.z + halfLength),
+    );
     const tester = new Octree(), triangle = new Triangle(), reverse = new Triangle();
     const sourceOwned=this.sourceMask?.(position,position);
     for (const [instance, { bounds, meshes }] of this.candidates) {
@@ -88,6 +92,10 @@ export class VisibleMeshCollision {
           triangle.b.fromBufferAttribute(positions, indices ? indices.getX(offset + 1) : offset + 1).applyMatrix4(mesh.matrixWorld);
           triangle.c.fromBufferAttribute(positions, indices ? indices.getX(offset + 2) : offset + 2).applyMatrix4(mesh.matrixWorld);
           if (!bodyBounds.intersectsTriangle(triangle)) continue;
+          if (mount) {
+            this.lastHit = { asset: String(instance.userData.sourceAsset ?? ''), mesh: mesh.name };
+            return true;
+          }
           // The imported render side is not a physical permission to occupy the back of a wall.
           reverse.set(triangle.c, triangle.b, triangle.a);
           const hit = tester.triangleCapsuleIntersect(capsule, triangle) || tester.triangleCapsuleIntersect(capsule, reverse);

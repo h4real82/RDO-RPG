@@ -8,7 +8,7 @@ import {
   DEFAULT_TOWN_SIMULATION_STATE,
   RESPAWN_INTERVAL_LADDER_MINUTES,
   ALL_VALENTINE_BUILDING_IDS
-} from './constants';
+} from './constants.js';
 
 export interface ShootoutResult {
   winner: 'police' | 'outlaw';
@@ -332,7 +332,7 @@ export class TownSimulationEngine {
   private recalculateCleanliness(): void {
     const corpsePenalty = this.state.cleanliness.corpseCount * 15;
     const dishesPenalty = Math.floor(this.state.cleanliness.dirtyDishesCount * 0.8);
-    const raw = 100 - corpsePenalty - dishesPenalty;
+    const raw = 100 - corpsePenalty - dishesPenalty - (this.state.cleanliness.mountWasteCount ?? 0) * 3;
     const cleanliness = Math.max(0, Math.min(100, raw));
     this.state.cleanliness.townCleanliness = cleanliness;
 
@@ -342,6 +342,11 @@ export class TownSimulationEngine {
     } else {
       this.state.cleanliness.verminCount = 0;
     }
+  }
+
+  public setMountWasteCount(count: number): void {
+    this.state.cleanliness.mountWasteCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+    this.recalculateCleanliness();
   }
 
   private tickCleanlinessAndCorpseCleanup(deltaSeconds: number): void {

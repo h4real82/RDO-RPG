@@ -21,6 +21,78 @@ const manifest: WorldManifest = {
 };
 
 describe('WorldChunkManager', () => {
+  it('prepares only the spawn chunk before streaming the surrounding region', async () => {
+    const instantiate = vi.fn<[WorldPlacement], Promise<{ dispose(): void }>>(async () => ({ dispose() {} }));
+    const manager = new WorldChunkManager(manifest, instantiate);
+
+    await manager.prepareSpawnRegion(1, 1);
+
+    expect(instantiate.mock.calls.map(([placement]) => placement.id)).toEqual(['saloon']);
+    expect(manager.isPositionReady(1, 1)).toBe(true);
+    expect(manager.isRegionReady(1, 1)).toBe(false);
+    await manager.update(1, 1);
+    expect(manager.isRegionReady(1, 1)).toBe(true);
+    manager.dispose();
+  });
+
+  it('preloads nearby placements and all terrain, then streams the rest of the same chunk', async () => {
+    const near = { ...manifest.placements[0], id: 'near', position: { x: 1, y: 0, z: 1 } };
+    const far = { ...manifest.placements[0], id: 'far', position: { x: 120, y: 0, z: 1 } };
+    const terrain = { ...manifest.placements[0], id: 'terrain', layer: 'terrain' as const, position: { x: 220, y: 0, z: 1 } };
+    const placements = [near, far, terrain];
+    const instantiate = vi.fn<[WorldPlacement], Promise<{ dispose(): void }>>(async () => ({ dispose() {} }));
+    const manager = new WorldChunkManager({ ...manifest, placements }, instantiate);
+
+    await manager.prepareSpawnRegion(1, 1, 10);
+
+    expect(instantiate.mock.calls.map(([placement]) => placement.id)).toEqual(['near', 'terrain']);
+    expect(manager.isPositionReady(1, 1)).toBe(true);
+    expect(manager.isRegionReady(1, 1)).toBe(false);
+
+    await manager.update(1, 1);
+
+    expect(instantiate.mock.calls.map(([placement]) => placement.id)).toEqual(['near', 'terrain', 'far']);
+    expect(manager.isRegionReady(1, 1)).toBe(true);
+    manager.dispose();
+  });
+
+  it('instantiates a chunk with bounded parallelism instead of serial placement loading', async () => {
+    let active = 0;
+    let maximumActive = 0;
+    const placements = Array.from({ length: 10 }, (_, index) => ({
+      ...manifest.placements[0], id: `parallel-${index}`, chunkId: '0:0',
+    }));
+    const manager = new WorldChunkManager({ ...manifest, placements }, async () => {
+      active += 1;
+      maximumActive = Math.max(maximumActive, active);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      active -= 1;
+      return { dispose() {} };
+    });
+
+    await manager.update(1, 1);
+
+    expect(maximumActive).toBeGreaterThan(1);
+    expect(maximumActive).toBeLessThanOrEqual(6);
+    expect(manager.isRegionReady(1, 1)).toBe(true);
+    manager.dispose();
+  });
+
+  it('finishes loading the spawn chunk before loading adjacent chunks', async () => {
+    const near = { ...manifest.placements[0], id: 'near' };
+    const far = { ...manifest.placements[0], id: 'far', position: { x: 80, y: 0, z: 1 } };
+    const town = { ...manifest.placements[0], id: 'town', position: { x: 20, y: 0, z: 1 } };
+    const dressing = { ...near, id: 'dressing', position: { x: 15, y: 0, z: 1 }, tags: ['role:dressing', 'collision:none'] };
+    const adjacent = { ...manifest.placements[0], id: 'adjacent', chunkId: '-1:0', position: { x: -80, y: 0, z: 1 } };
+    const instantiate = vi.fn(async (_placement: WorldPlacement) => ({ dispose() {} }));
+    const manager = new WorldChunkManager({ ...manifest, placements: [near, far, dressing, town, adjacent] }, instantiate);
+    await manager.prepareSpawnRegion(1, 1, 10);
+    await manager.update(1, 1);
+    expect(instantiate.mock.calls.map(([placement]) => placement.id)).toEqual(['near', 'town', 'far', 'dressing', 'adjacent']);
+    expect(manager.isRegionReady(1, 1)).toBe(true);
+    manager.dispose();
+  });
+
   it('requires a completely loaded neighbourhood and rejects partial terrain/obstacle loads for recovery', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {

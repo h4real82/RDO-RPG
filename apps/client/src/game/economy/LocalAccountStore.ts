@@ -13,7 +13,6 @@ export interface LocalItemPurchase {
 
 type LocalProfile = PlayerAccount & { hotelAtm?: { day: number; count: number } };
 
-const STORAGE_KEY = 'rdo_local_player_account_v1';
 export const ACCOUNT_CHANGED_EVENT = 'rdo-account-changed';
 
 export function createDefaultGuestProfile(): PlayerAccount {
@@ -34,20 +33,6 @@ export class LocalAccountStore {
 
   static getProfile(): LocalProfile {
     if (this.cached) return this.cached;
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        const stored = window.localStorage.getItem(STORAGE_KEY);
-        if (stored) {
-          const parsed = JSON.parse(stored) as LocalProfile;
-          if (parsed && typeof parsed.coins === 'string' && Array.isArray(parsed.inventory)) {
-            this.cached = parsed;
-            return parsed;
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('Could not read local account from storage, using memory fallback.', e);
-    }
     const def = createDefaultGuestProfile();
     this.saveProfile(def);
     return def;
@@ -57,9 +42,6 @@ export class LocalAccountStore {
     this.cached = profile;
     try {
       if (typeof window !== 'undefined') {
-        if (window.localStorage) {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-        }
         this.emitChange(profile, deltaCoins);
       }
     } catch (e) {
@@ -135,8 +117,6 @@ export class LocalAccountStore {
   }
 
   static detonateHotelAtm(day: number): boolean {
-    // Read the saved account at settlement, including changes from another tab.
-    this.cached = null;
     const current = this.getProfile();
     const dynamite = current.inventory.find(item => item.itemId === DYNAMITE.itemId && item.quantity > 0);
     const remaining = this.hotelAtmRemaining(day);
@@ -152,7 +132,6 @@ export class LocalAccountStore {
   }
 
   private static commit(profile: LocalProfile, delta: number): void {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
     this.cached = profile;
     this.emitChange(profile, delta);
   }

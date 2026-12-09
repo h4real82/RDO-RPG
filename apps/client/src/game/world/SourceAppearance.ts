@@ -29,11 +29,11 @@ const RAILWAY_GROUND: GroundPreview = {
   role: 'railway-ground', color: 0x6e6a58,
 };
 const AUDITED_GROUND = new Map<string, GroundPreview>([
-  ['models/valentine/l_09__hd_0_0_-2.glb', MIXED_GROUND],
-  ['models/valentine/l_09__hd_0_-1_-1.glb', MIXED_GROUND],
-  ['models/valentine/l_09__hd_0_-3_1.glb', RAILWAY_GROUND],
-  ['models/valentine/l_09__hd_0_-3_0.glb', RAILWAY_GROUND],
-  ['models/valentine/l_09__hd_0_-2_1.glb', RAILWAY_GROUND],
+  ['models/valentine/l_09_hd_0_0_neg2.glb', MIXED_GROUND],
+  ['models/valentine/l_09_hd_0_neg1_neg1.glb', MIXED_GROUND],
+  ['models/valentine/l_09_hd_0_neg3_1.glb', RAILWAY_GROUND],
+  ['models/valentine/l_09_hd_0_neg3_0.glb', RAILWAY_GROUND],
+  ['models/valentine/l_09_hd_0_neg2_1.glb', RAILWAY_GROUND],
 ]);
 
 /** Authored single-source-layer approximation; original multi-layer shaders remain unsupported.

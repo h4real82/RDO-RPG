@@ -311,7 +311,7 @@ export function convertLegacyRoomDraftToRevision(params: ConvertLegacyParams): D
  * Exports a DraftRevision back into the legacy RoomDraft v1 format.
  * Provides backwards compatibility for legacy client test suites or exports.
  */
-export function exportDraftRevisionToLegacyRoomDraft(revision: DraftRevision): LegacyRoomDraftV1 {
+export function exportDraftRevisionToLegacyRoomDraft(revision: Pick<DraftRevision, 'targetId' | 'changes' | 'baseRevision'>): LegacyRoomDraftV1 {
   // Parse targetId e.g. "valentine:hotel:upper" or "hotel:upper"
   const parts = revision.targetId.split(':');
   let buildingId = 'hotel';

@@ -130,6 +130,7 @@ export interface CleanlinessSystemState {
   townCleanliness: number; // 0 - 100%
   corpseCount: number;
   dirtyDishesCount: number;
+  mountWasteCount?: number;
   verminCount: number;
   corpseQueue: CorpseCleanupTicket[];
   undertaker: UndertakerState;
