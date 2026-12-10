@@ -1,8 +1,13 @@
 export const terrainVertex = /* glsl */ `
+  attribute vec2 cellOrigin;
+  attribute vec4 cellHeights;
   varying vec3 vTerrain;
   void main() {
-    vTerrain = position;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    float height = position.z == 0.0
+      ? (position.x == 0.0 ? cellHeights.x : cellHeights.y)
+      : (position.x == 0.0 ? cellHeights.z : cellHeights.w);
+    vTerrain = vec3(cellOrigin.x + position.x, height, cellOrigin.y + position.z);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(vTerrain, 1.0);
   }
 `;
 
@@ -54,6 +59,23 @@ export const particleFragment = /* glsl */ `
   void main() {
     float edge = 1.0 - smoothstep(0.14, 0.5, length(gl_PointCoord - 0.5));
     gl_FragColor = vec4(0.19, 0.82, 0.75, vAlpha * edge * 0.8);
+
+    #include <colorspace_fragment>
+  }
+`;
+
+export const edgeVertex = /* glsl */ `
+  attribute vec3 edgeStart;
+  attribute vec3 edgeEnd;
+  void main() {
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(edgeStart, edgeEnd, position.x), 1.0);
+  }
+`;
+
+export const edgeFragment = /* glsl */ `
+  uniform vec3 color;
+  void main() {
+    gl_FragColor = vec4(color, 1.0);
     #include <colorspace_fragment>
   }
 `;

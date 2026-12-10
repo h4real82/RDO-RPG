@@ -480,12 +480,18 @@ try {
     assert.ok(compactImage.terrain > 100 && compactImage.gold > 4, JSON.stringify(compactImage));
     if (fixture.name === 'desktop') assert.equal(await frame.evaluate(() => window.tacticalShadeTreeDraws), 0);
     const baseline = await frame.evaluate(() => window.__rdoPreview.getTacticalRendererState());
+    const compactMetrics = await frame.evaluate(() => window.__rdoPreview.getTacticalRenderMetrics());
+    assert.equal(compactMetrics.drawCalls.bloomMask, 0);
 
     await open.focus();
     await (fixture.name === 'embedded' ? open.tap() : page.keyboard.press('l'));
     await close.waitFor();
     assert.equal(await close.evaluate(el => el === document.activeElement), true);
     await renderedFrames(frame, 3);
+    const briefingMetrics = await frame.evaluate(() => window.__rdoPreview.getTacticalRenderMetrics());
+    assert.ok(briefingMetrics.instances.grid > 1 && briefingMetrics.instances.edges > 1);
+    assert.ok(briefingMetrics.drawCalls.map > 0 && briefingMetrics.drawCalls.bloomMask > 0);
+    assert.equal(briefingMetrics.drawCalls.composite, 1);
     const surfaceBox = await surface.boundingBox();
     if (fixture.name === 'embedded') assert.equal(surfaceBox.x, 34);
     const station = await buildingPixel(frame, surface, '1');
@@ -675,7 +681,7 @@ try {
       assert.equal(await map.count(), 0);
     }
     assert.deepEqual(errors, []);
-    results.push({ fixture: fixture.name, compactImage, briefingImage });
+    results.push({ fixture: fixture.name, compactImage, briefingImage, compactMetrics, briefingMetrics });
     await page.close();
   }
   console.log(JSON.stringify(results));

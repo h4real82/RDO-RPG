@@ -304,6 +304,7 @@ declare global {
       getSceneState(): { manifestUrl: string; placements: WorldPlacement[]; blockedReason?: string; blocked: boolean; boundary: typeof VALENTINE_BOUNDARY };
       getTacticalAtlas(): ReturnType<typeof loadTacticalAtlas>;
       getTacticalRoute(): ReturnType<TacticalMapController['readRoute']>;
+      getTacticalRenderMetrics(): ReturnType<TacticalMapController['readRenderMetrics']>;
       getTacticalRendererState(): {
         viewport: number[]; scissor: number[]; scissorTest: boolean; target: boolean;
         autoClear: boolean; toneMapping: number; exposure: number; clearColor: number; clearAlpha: number;
@@ -1741,6 +1742,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       boundary: VALENTINE_BOUNDARY }),
     getTacticalAtlas: loadSessionAtlas,
     getTacticalRoute: () => tacticalMap?.readRoute(),
+    getTacticalRenderMetrics: () => tacticalMap?.readRenderMetrics(),
     getTacticalRendererState: () => ({
       viewport: renderer.getViewport(new Vector4()).toArray(), scissor: renderer.getScissor(new Vector4()).toArray(),
       scissorTest: renderer.getScissorTest(), target: Boolean(renderer.getRenderTarget()),

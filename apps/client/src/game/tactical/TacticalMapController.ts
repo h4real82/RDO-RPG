@@ -73,6 +73,7 @@ export class TacticalMapController {
   }
 
   get isOpen(): boolean { return this.view.isOpen; }
+  readRenderMetrics() { return this.map?.readRenderMetrics(); }
   readRoute() { return this.options.route?.state.read(); }
   readNpcMarkers(): readonly TacticalNpcMarker[] { return this.map?.readNpcMarkers() ?? []; }
 
