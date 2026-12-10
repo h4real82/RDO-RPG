@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 import { parseArgs } from 'node:util';
 import { projectNpcTrack } from '../packages/shared/dist/index.js';
@@ -216,6 +217,17 @@ async function privateSession() {
   assert.match(hostVariant ?? '', /character-variants.*_var_\d+\.glb$/);
   assert.match(guestVariant ?? '', /character-variants.*_var_\d+\.glb$/);
   assert.notEqual(hostVariant, guestVariant);
+  assert.equal(hostVariant.replace(/_var_\d+\.glb$/, ''), guestVariant.replace(/_var_\d+\.glb$/, ''),
+    'Both appearances must come from the same base model');
+  const [hostSha256, guestSha256] = await Promise.all([hostVariant, guestVariant].map(async url => {
+    const response = await fetch(new URL(url, origin));
+    assert.ok(response.ok, 'Expected a downloadable GLB for ' + url);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(bytes.toString('ascii', 0, 4), 'glTF');
+    return createHash('sha256').update(bytes).digest('hex');
+  }));
+  assert.notEqual(hostSha256, guestSha256, 'Host and guest must use different GLB bytes');
+  console.log(JSON.stringify({ room: guestMap.scope.roomId, hostVariant, hostSha256, guestVariant, guestSha256 }));
   console.log('Both players loaded.');
   assert.equal(await guest.locator('[data-player-mount]').getAttribute('data-player-mount'), 'horse-04');
   if (process.env.RDO_SHIRE_REMOTE_SMOKE === '1') {
@@ -260,6 +272,10 @@ async function privateSession() {
     assert.deepEqual(recovered.scope, guestMap.scope);
     assert.equal(recovered.geometry, guestMap.geometry);
     assert.ok(recovered.generation > guestGeneration);
+    const recoveredVariant = await guest.locator('[data-game-ready=true]').getAttribute('data-player-character-variant');
+    assert.equal(recoveredVariant, guestVariant, 'Reconnect must preserve the guest variant URL');
+    console.log(JSON.stringify({ room: recovered.scope.roomId, generationBefore: guestGeneration,
+      generationAfter: recovered.generation, guestVariant, recoveredVariant, variantPreserved: true }));
     if (npcScenario) {
       assert.equal(sessionTrack(recovered).startedAtMs, sessionTrack(guestMap).startedAtMs);
       assertWorldAndMap(await observePatrol(guest, 'room'));
