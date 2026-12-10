@@ -8,6 +8,7 @@ interface Actions {
   zoom(factor: number, x?: number, y?: number): void;
   pick(x: number, y: number): void;
   toggleLayer(layer: string, visible: boolean): void;
+  clearRoute?(): void;
 }
 
 type Point = { x: number; y: number };
@@ -47,9 +48,13 @@ export class TacticalMapView {
           <label><input type="checkbox" data-layer="sectors" checked> Sektoren</label>
           <label><input type="checkbox" data-layer="buildings" checked> Gebäude</label>
           <span class="tactical-map__activity-legend">◆ Spielangebot · Orange bei laufender Runde</span>
+          <button type="button" data-route-centre aria-keyshortcuts="R">Ziel in Kartenmitte <kbd>R</kbd></button>
+          <button type="button" data-route-clear aria-keyshortcuts="Delete">Route löschen <kbd>Entf</kbd></button>
           <output data-tactical-selection></output>
+          <output data-tactical-route="briefing" aria-live="polite"></output>
         </div>
       </div>
+      <output data-tactical-route="compact" class="tactical-route-compact"></output>
       <p class="tactical-map__status" role="status" hidden></p>`;
     this.surface = this.element.querySelector<HTMLElement>('.tactical-map__surface')!;
     this.dialog = this.element.querySelector<HTMLElement>('[role=dialog]')!;
@@ -63,6 +68,8 @@ export class TacticalMapView {
       const button = event.target.closest('button');
       if (button === this.button) this.open(this.button);
       else if (button === this.closeButton) this.close();
+      else if (button?.hasAttribute('data-route-centre')) this.pickCentre();
+      else if (button?.hasAttribute('data-route-clear')) this.actions.clearRoute?.();
       else if (this.isOpen && button?.dataset.zoom) this.actions.zoom(Number(button.dataset.zoom));
     });
     this.listen(this.dialog, 'change', (event: Event) => {
@@ -116,6 +123,18 @@ export class TacticalMapView {
 
   setSelection(text: string): void {
     if (this.selection.textContent !== text) this.selection.textContent = text;
+  }
+
+  setRoute(text: string, status: string): void {
+    for (const output of Array.from(this.element.querySelectorAll<HTMLOutputElement>('[data-tactical-route]'))) {
+      if (output.textContent !== text) output.textContent = text;
+      if (output.dataset.routeStatus !== status) output.dataset.routeStatus = status;
+    }
+  }
+
+  private pickCentre(): void {
+    const rect = this.surface.getBoundingClientRect();
+    this.actions.pick(rect.left + rect.width / 2, rect.top + rect.height / 2);
   }
 
   setUnavailable(): void {
@@ -181,6 +200,13 @@ export class TacticalMapView {
       case '+':
       case '=': this.actions.zoom(1.25); break;
       case '-': this.actions.zoom(.8); break;
+      case 'r':
+      case 'R':
+        if (!event.repeat) this.pickCentre();
+        break;
+      case 'Delete':
+        if (!event.repeat) this.actions.clearRoute?.();
+        break;
       case 'Enter':
       case ' ': return; // Native button and checkbox activation.
     }

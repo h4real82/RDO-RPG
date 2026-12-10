@@ -36,6 +36,18 @@
   outline-offset: 3px;
 }
 .tactical-map__open { position: absolute; right: 1rem; bottom: 1rem; }
+.tactical-route-compact:not(:empty) {
+  position: absolute;
+  right: 1rem;
+  bottom: calc(3.2rem + min(9.68rem, 24vw, 19.35vh));
+  max-width: min(18rem, 50%);
+  padding: .3rem .5rem;
+  background: var(--tactical-panel);
+  border: 1px solid var(--tactical-line);
+}
+.tactical-map[data-tactical-mode=briefing] .tactical-route-compact,
+.tactical-map [data-tactical-route]:empty { display: none; }
+[data-tactical-route=hud]:not([hidden]) { display: block; color: #b7ffe9; }
 .tactical-map kbd { color: #b6e4e6; margin-left: .3em; font-size: .75em; }
 .tactical-map[data-tactical-mode=briefing] { pointer-events: auto; }
 .tactical-map[data-tactical-mode=briefing][data-tactical-available=false] { background: #07141e; }

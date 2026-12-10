@@ -16,3 +16,14 @@ node --test scripts/build-valentine-tactical-atlas.test.mjs
 npx pnpm --filter @rdo-rpg/client test -- src/game/tactical/TacticalAtlas.test.ts
 node scripts/e2e-valentine-tactical-atlas.mjs http://127.0.0.1:4318
 ```
+
+Der Routenexport liegt neben dem Laufzeitatlas und ist an dessen Hash und an das Szenenmanifest gebunden. Er zerlegt die vorhandenen Straßenachsen an Kreuzungen und innerhalb der belegten Straßenbreite an Endanschlüssen. Schienen sind keine Fußroutenquelle. Der Bake prüft Grenzabstand und Gelände in Schritten von 15 cm. Das Ergebnis enthält Kantenkandidaten. Der Client prüft vor der Ausgabe jede verwendete Kante gegen die wirksame Kollisionsgeometrie, den geladenen Chunk und den Boden derselben Sitzung. Gebäudeziele führen bis vor einen verfügbaren Registereingang. Die lokale Route wird nach einer Verbindungsunterbrechung neu geprüft.
+
+```powershell
+node scripts/build-valentine-tactical-routes.mjs
+node --test scripts/build-valentine-tactical-routes.test.mjs
+npx pnpm --filter @rdo-rpg/client test -- src/game/tactical/RoutePlanner.test.ts src/game/tactical/RouteState.test.ts
+node scripts/e2e-valentine-tactical-map.mjs --scenario routing --origin http://127.0.0.1:4318
+```
+
+Fehlen im Worktree Spielfigur, Pferd oder Visualisierungsdaten, kann das Routing-Szenario diese Dateien mit `--runtime-root <absoluter Pfad zu data/runtime>` aus dem vorhandenen lokalen Projektbestand lesen.

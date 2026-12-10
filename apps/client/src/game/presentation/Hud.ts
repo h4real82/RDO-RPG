@@ -6,6 +6,8 @@ import { WalletService, formatCoins } from '../economy/WalletService';
 export class Hud {
   private readonly element: HTMLElement | undefined;
   private readonly walletElement: HTMLElement | undefined;
+  private readonly detailElement: HTMLElement | undefined;
+  private readonly routeElement: HTMLOutputElement | undefined;
   private readonly unsubscribeWallet?: () => void;
   private readonly footHelp = footControlGuide().map(row => `${row.keys}: ${row.description}`).join(' · ');
   private currentBalance = 5000n;
@@ -14,7 +16,14 @@ export class Hud {
     try {
       const element = document.createElement('aside');
       element.setAttribute('aria-live', 'polite');
-      element.textContent = 'Valentine wird geladen …';
+      const detail = document.createElement('span');
+      detail.textContent = 'Valentine wird geladen …';
+      const route = document.createElement('output');
+      route.dataset.tacticalRoute = 'hud';
+      route.hidden = true;
+      element.append(detail, route);
+      this.detailElement = detail;
+      this.routeElement = route;
       root.appendChild(element);
       this.element = element;
 
@@ -98,7 +107,15 @@ export class Hud {
             : '') +
       controls;
     // Screen readers receive state changes, rather than a repeat for every stationary frame.
-    if (this.element.textContent !== message) this.element.textContent = message;
+    if (this.detailElement && this.detailElement.textContent !== message) this.detailElement.textContent = message;
+  }
+
+  setRoute(text: string, status: string): void {
+    const output = this.routeElement;
+    if (!output) return;
+    output.hidden = !text;
+    if (output.textContent !== text) output.textContent = text;
+    if (output.dataset.routeStatus !== status) output.dataset.routeStatus = status;
   }
 
   dispose(): void {

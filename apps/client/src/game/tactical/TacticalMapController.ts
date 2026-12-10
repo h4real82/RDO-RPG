@@ -1,4 +1,7 @@
 import type { WebGLRenderer } from 'three';
+import type { Position } from '../buildings/BuildingTypes';
+import { routeLabel } from './RouteState';
+import type { TacticalRouteNavigation } from './TacticalRouteNavigation';
 import type { RoadTarget } from '../player/RoadRecovery';
 import type { ResolvedAtlas } from './TacticalMapGeometry';
 import { TacticalMapRenderer } from './TacticalMapRenderer';
@@ -18,6 +21,9 @@ interface TacticalOptions {
   canOpen(): boolean;
   capture(): void;
   reducedMotion(): boolean;
+  route?: TacticalRouteNavigation;
+  position?(): Position;
+  updateRouteHud?(text: string, status: string): void;
 }
 
 export class TacticalMapController {
@@ -48,12 +54,14 @@ export class TacticalMapController {
       pan: (x, y) => this.pan(x, y),
       zoom: (factor, x, y) => this.zoom(factor, x, y),
       pick: (x, y) => this.pick(x, y),
+      clearRoute: () => options.route?.state.clear(),
       toggleLayer: (layer, visible) => this.map?.setLayer(layer, visible),
     });
     if (!this.map) this.view.setUnavailable();
   }
 
   get isOpen(): boolean { return this.view.isOpen; }
+  readRoute() { return this.options.route?.state.read(); }
   readNpcMarkers(): readonly TacticalNpcMarker[] { return this.map?.readNpcMarkers() ?? []; }
 
   render(now: number): void {
@@ -66,7 +74,18 @@ export class TacticalMapController {
     if (this.view.graphicsLost) return;
     const sample = briefing !== this.lastBriefing || now - this.sampledAt >= 100;
     if (sample) {
-      const { players, generation } = this.options.session.read();
+      const { players, generation, scope, status } = this.options.session.read();
+      const route = this.options.route;
+      const position = this.options.position?.();
+      if (route && position) {
+        route.state.update(scope && { room: scope.roomId, generation, profile: scope.profileRevisionId,
+          geometry: route.geometry, ready: status === 'ready' }, position, now, route.recheck);
+        const snapshot = route.state.read();
+        const text = routeLabel(snapshot);
+        this.view.setRoute(text, snapshot.status);
+        this.options.updateRouteHud?.(text, snapshot.status);
+        map.updateRoute(snapshot);
+      }
       const local = players.find(pin => pin.local);
       this.compact.x = local?.x ?? this.centre.x;
       this.compact.z = local?.z ?? this.centre.z;
@@ -118,9 +137,22 @@ export class TacticalMapController {
   private pick(x: number, y: number): void {
     const rect = this.view.surface.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const picked = this.map?.pick((x - rect.left) / rect.width, (y - rect.top) / rect.height);
+    if (this.view.graphicsLost) return;
+    const u = (x - rect.left) / rect.width, v = (y - rect.top) / rect.height;
+    const picked = this.map?.pick(u, v);
     this.selectedActivity = picked?.activityId;
     this.map?.select(picked?.referenceId);
     this.view.setSelection(picked ? picked.referenceId ? `${picked.referenceId} · ${picked.label}` : picked.label : '');
+    const state = this.options.route?.state;
+    const position = this.options.position?.();
+    if (!state || !position || picked?.activityId) return;
+    if (picked?.referenceId) {
+      state.select({ kind: 'building', referenceId: picked.referenceId, label: picked.label + ' · Eingang' },
+        position, performance.now());
+    } else {
+      const point = this.map?.pickTerrain(u, v);
+      state.select(point ? { kind: 'terrain', point: { x: point.x, y: point.y, z: point.z }, label: 'Geländeziel' }
+        : { kind: 'unavailable', label: 'Geländeziel' }, position, performance.now());
+    }
   }
 }

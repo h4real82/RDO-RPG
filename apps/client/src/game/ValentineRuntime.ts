@@ -84,7 +84,7 @@ import { SourceTraversal } from './world/SourceTraversal';
 import { createAuthoredRoom } from './world/AuthoredBank';
 import { BUILDINGS, createBuildingRegistry } from './buildings/BuildingRegistry';
 import type { BuildingDefinition } from './buildings/BuildingTypes';
-import { SpatialContextResolver } from './interiors/SpatialContext';
+import { onFloor, SpatialContextResolver } from './interiors/SpatialContext';
 import { containsRoomPoint, toRoom, toWorld } from './buildings/RoomTransform';
 import {updateInteriorWalls} from './interiors/InteriorWalls';
 import {InteriorActors} from './interiors/InteriorActors';
@@ -303,6 +303,7 @@ declare global {
       getPerformance(): {drawCalls:number;triangles:number;geometries:number;textures:number;programs:number};
       getSceneState(): { manifestUrl: string; placements: WorldPlacement[]; blockedReason?: string; blocked: boolean; boundary: typeof VALENTINE_BOUNDARY };
       getTacticalAtlas(): ReturnType<typeof loadTacticalAtlas>;
+      getTacticalRoute(): ReturnType<TacticalMapController['readRoute']>;
       getTacticalRendererState(): {
         viewport: number[]; scissor: number[]; scissorTest: boolean; target: boolean;
         autoClear: boolean; toneMapping: number; exposure: number; clearColor: number; clearAlpha: number;
@@ -1739,6 +1740,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
     getSceneState: () => ({ manifestUrl: sceneManifestUrl(), placements: manifest.placements, blockedReason, blocked: player.blocked,
       boundary: VALENTINE_BOUNDARY }),
     getTacticalAtlas: loadSessionAtlas,
+    getTacticalRoute: () => tacticalMap?.readRoute(),
     getTacticalRendererState: () => ({
       viewport: renderer.getViewport(new Vector4()).toArray(), scissor: renderer.getScissor(new Vector4()).toArray(),
       scissorTest: renderer.getScissorTest(), target: Boolean(renderer.getRenderTarget()),
@@ -2467,11 +2469,20 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   }) : undefined;
   if (tacticalSession) options.onTacticalSession?.(tacticalSession.port);
   if (tacticalSession && renderer.domElement instanceof HTMLCanvasElement) {
-    void Promise.all([import('./tactical/TacticalMapController'), loadSessionAtlas()])
-      .then(([{ TacticalMapController }, atlas]) => {
+    void Promise.all([import('./tactical/TacticalMapController'), loadSessionAtlas(),
+      import('./tactical/TacticalRouteNavigation'), tacticalSession.port.geometryKey()])
+      .then(async ([{ TacticalMapController }, atlas, { makeTacticalRouteNavigation }, geometry]) => {
+        const route = await makeTacticalRouteNavigation(atlas, geometry, {
+          ground, collision, traversal: new SourceTraversal(ground, collision, boundary),
+          context: () => spatial.current, onFoot: () => !mountPilot?.active && !mazdaController.isDriving,
+          ready: (x, z) => world.isTraversalReady(x, z),
+          inside: point => buildings.playable.some(building => building.floors.some(floor => onFloor(floor, point))),
+          within: point => boundary.allowsMove(point, point),
+        }, options.signal);
         if (disposed || options.signal?.aborted || !root.isConnected) return;
         tacticalMap = new TacticalMapController({
-          root, renderer, atlas, roadTargets, session: tacticalSession.port,
+          root, renderer, atlas, roadTargets, session: tacticalSession.port, route,
+          position: () => player.position, updateRouteHud: (text, status) => hud?.setRoute(text, status),
           readNpcs: () => townSimBridge?.readTacticalNpcs() ?? [],
           readActivities: readTacticalActivities,
           canOpen: () => !inputCaptured() && !hotel.active && !lobbySeating.active && !coffeeUse?.active && !mazdaController.isDriving,
