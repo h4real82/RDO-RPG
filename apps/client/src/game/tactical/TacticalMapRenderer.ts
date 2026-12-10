@@ -13,6 +13,8 @@ import { compositeFragment, compositeVertex } from './shaders/TacticalShaders';
 import type { TacticalNpcMarker } from './TacticalNpcLayer';
 import type { TacticalActivityMarker } from './TacticalActivityLayer';
 import { TacticalRouteLayer } from './TacticalRouteLayer';
+import { TacticalLayerControls, type TacticalLayer } from './TacticalLayerControls';
+import { compareSelection, sectorContains, type TacticalIdentity } from './TacticalSelection';
 import type { RouteView } from './RouteState';
 
 const BACKGROUND = new Color(0x07141e);
@@ -88,14 +90,20 @@ export class TacticalMapRenderer {
   private readonly buildings: ReturnType<typeof makeProxies>;
   private readonly shadeTrees: ReturnType<typeof makeShadeTrees>;
   private readonly particles: ReturnType<typeof makeDataParticles>;
-  private readonly markerLayer = new Group();
   private readonly markers = new Map<string, PlayerVisual>();
+  private readonly players = new Group();
+  private readonly npcs = new Group();
+  private readonly activities = new Group();
+  private readonly events = new Group();
+  readonly layers = new TacticalLayerControls();
+  readonly proxyIds: ReadonlySet<string>;
   private readonly npcMarkers = new Map<string, {
     group: Group; patrol: ReturnType<typeof makeLabel>; idle: ReturnType<typeof makeLabel>;
     pin: Mesh; ring: GroundRing; segment: LineSegments;
   }>();
   private renderedNpcs: readonly TacticalNpcMarker[] = [];
   private readonly activityMarkers = new Map<string, ActivityVisual>();
+  private readonly eventMarkers = new Map<string, Mesh>();
   private readonly datum: number;
   private readonly viewport = new Vector4();
   private readonly scissor = new Vector4();
@@ -103,8 +111,10 @@ export class TacticalMapRenderer {
   private readonly size = new Vector2();
   private readonly ray = new Raycaster();
   private readonly cameraTarget = new Vector3();
+  private readonly labelPoint = new Vector3();
   private compactUpdated = -Infinity;
   private generation = -1;
+  private highlighted?: string;
   private lost = false;
 
   constructor(private readonly renderer: WebGLRenderer, private readonly atlas: AtlasWithTerrain, roadTargets: readonly RoadTarget[]) {
@@ -117,10 +127,11 @@ export class TacticalMapRenderer {
     this.terrain = makeTerrain(atlas.terrain, this.radarRadius);
     this.scene.add(
       this.terrain, makeRoads(atlas.terrain, roadTargets),
-      this.sectors, this.buildings.group, this.route.group, this.markerLayer, this.particles,
+      this.sectors, this.buildings.group, this.route.group, this.players, this.npcs, this.activities, this.events, this.particles,
     );
     this.shadeTrees = makeShadeTrees(atlas.shadeTrees);
     if (this.shadeTrees) this.scene.add(this.shadeTrees);
+    this.proxyIds = new Set(this.buildings.meshes.map(mesh => mesh.userData.referenceId));
     const quad = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
       vertexShader: compositeVertex, fragmentShader: compositeFragment, uniforms: this.uniforms,
       depthWrite: false, depthTest: false, toneMapped: false,
@@ -152,7 +163,7 @@ export class TacticalMapRenderer {
         const ring = makeGroundRing(shape.material.color);
         ring.position.y = -4;
         group.add(shape, label, ring);
-        this.markerLayer.add(group);
+        this.players.add(group);
         marker = { group, shape, ring };
         this.markers.set(pin.id, marker);
       }
@@ -191,7 +202,7 @@ export class TacticalMapRenderer {
         group.position.copy(pinPosition(x, y, z, this.atlas.terrain));
         group.position.y -= 4;
         group.add(mesh, ring, beam);
-        this.markerLayer.add(group);
+        this.activities.add(group);
         marker = { group, mesh, ring, beam, live: false, label: '' };
         this.activityMarkers.set(offer.id, marker);
       }
@@ -210,8 +221,6 @@ export class TacticalMapRenderer {
       marker.label = parts.join(' · ');
     }
   }
-
-  activityLabel(id: string): string | undefined { return this.activityMarkers.get(id)?.label; }
 
   updateNpcs(npcs: readonly TacticalNpcMarker[], briefing: boolean): void {
     this.renderedNpcs = [...npcs];
@@ -246,7 +255,7 @@ export class TacticalMapRenderer {
         const segment = new LineSegments(geometry, new LineBasicMaterial({ color, depthTest: false, depthWrite: false }));
         segment.frustumCulled = false;
         segment.renderOrder = 2;
-        this.markerLayer.add(group, segment);
+        this.npcs.add(group, segment);
         marker = { group, patrol, idle, segment, pin, ring };
         this.npcMarkers.set(track.npcId, marker);
       }
@@ -267,13 +276,17 @@ export class TacticalMapRenderer {
     }
   }
 
-  setLayer(layer: string, visible: boolean): void {
-    if (layer === 'sectors') this.sectors.visible = visible;
-    if (layer === 'buildings') this.buildings.group.visible = visible;
+  setLayer(layer: TacticalLayer, visible: boolean): void {
+    this.layers.set(layer, visible);
+    const groups = { sectors: this.sectors, buildings: this.buildings.group, players: this.players,
+      npcs: this.npcs, minigames: this.activities, events: this.events };
+    groups[layer].visible = visible;
     this.compactUpdated = -Infinity;
   }
 
   select(id?: string): void {
+    if (this.highlighted === id) return;
+    this.highlighted = id;
     this.buildings.select(id);
     this.compactUpdated = -Infinity;
   }
@@ -285,18 +298,26 @@ export class TacticalMapRenderer {
     return this.ray.intersectObject(this.terrain, false)[0]?.point;
   }
 
-  pick(u: number, v: number): { activityId?: string; referenceId?: string; label: string } | undefined {
+  pick(u: number, v: number): TacticalIdentity | undefined {
+    this.scene.updateMatrixWorld(true);
     this.ray.setFromCamera(new Vector2(u * 2 - 1, 1 - v * 2), this.camera);
-    const activity = this.ray.intersectObjects(Array.from(this.activityMarkers.values(), marker => marker.mesh), false)[0];
-    if (activity) {
-      const activityId = activity.object.userData.activityId as string;
-      return { activityId, label: this.activityLabel(activityId) ?? '' };
+    const hits: TacticalIdentity[] = [];
+    const probe = (kind: TacticalIdentity['kind'], entityId: string, mesh: Mesh) => {
+      if (this.layers.visible(kind) && this.ray.intersectObject(mesh, false).length) hits.push({ kind, entityId });
+    };
+    for (const [id, mesh] of this.eventMarkers) probe('event', id, mesh);
+    for (const [id, mesh] of this.activityMarkers) probe('minigame', id, mesh);
+    for (const [id, marker] of this.npcMarkers) probe('npc', id, marker.pin);
+    for (const [id, group] of this.markers) probe('player', id, group.children[0] as Mesh);
+    if (hits.length) return hits.sort(compareSelection)[0];
+    if (this.layers.visible('building')) {
+      const match = this.ray.intersectObjects(this.buildings.meshes, false)[0];
+      if (match) return { kind: 'building', entityId: match.object.userData.referenceId };
     }
-    if (!this.buildings.group.visible) return undefined;
-    const match = this.ray.intersectObjects(this.buildings.meshes, false)[0];
-    if (!match) return undefined;
-    const { referenceId, label } = match.object.userData;
-    return { referenceId, label };
+    if (!this.layers.visible('sector')) return undefined;
+    const ground = this.ray.intersectObject(this.terrain, false)[0]?.point;
+    const sector = ground && this.atlas.sectors.find(({ polygon }) => sectorContains(polygon, ground.x, ground.z));
+    return sector ? { kind: 'sector', entityId: sector.id } : undefined;
   }
 
   groundOffset(dx: number, dy: number, viewportHeight: number, visibleHeight: number) {
@@ -351,6 +372,7 @@ export class TacticalMapRenderer {
         this.particles.visible = animate;
         this.particleClock.value = (now % PARTICLE_PERIOD_MS) / PARTICLE_PERIOD_MS;
         this.setCamera(focus, width / height);
+        this.groupNpcLabels(focus.size, viewport);
         target.setSize(width, height);
         r.setRenderTarget(target);
         // Scene.background supplies clear color, including where the terrain mask has holes.
@@ -408,6 +430,21 @@ export class TacticalMapRenderer {
     this.uniforms.glowStep.value.set(1 / w, 1 / h);
   }
 
+  private groupNpcLabels(visibleHeight: number, viewport: Viewport): void {
+    if (!this.npcs.visible || visibleHeight < 320) return;
+    // At overview zoom one caption represents nearby pins. Their identities and pick meshes stay independent.
+    const cells = new Set<string>();
+    const markers = [...this.npcMarkers.entries()].sort(([a], [b]) => a.localeCompare(b, 'en'));
+    for (const [, { group, patrol, idle }] of markers) {
+      const label = patrol.visible ? patrol : idle;
+      if (!label.visible) continue;
+      const point = this.labelPoint.copy(group.position).add(label.position).project(this.camera);
+      const cell = `${Math.floor((point.x + 1) * viewport.width / 136)}:${Math.floor((point.y + 1) * viewport.height / 44)}`;
+      if (cells.has(cell)) label.visible = false;
+      else cells.add(cell);
+    }
+  }
+
   private setCamera({ x, z, size }: MapFocus, aspect: number): void {
     this.camera.left = -size * aspect / 2;
     this.camera.right = size * aspect / 2;
@@ -435,7 +472,7 @@ export class TacticalMapRenderer {
   }
 
   private removeMarker(id: string, { group }: PlayerVisual): void {
-    this.markerLayer.remove(group);
+    this.players.remove(group);
     disposeTacticalScene(group);
     this.markers.delete(id);
   }

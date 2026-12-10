@@ -1,4 +1,7 @@
 import { isDetachedTarget, isEditableTarget } from '../input/InputTarget';
+import { isTacticalLayer, tacticalLayers, type TacticalLayer } from './TacticalLayerControls';
+import { selectionKey } from './TacticalSelection';
+import type { TacticalObject } from './TacticalInspector';
 import './TacticalMap.css';
 
 interface Actions {
@@ -7,7 +10,10 @@ interface Actions {
   pan(x: number, y: number): void;
   zoom(factor: number, x?: number, y?: number): void;
   pick(x: number, y: number): void;
-  toggleLayer(layer: string, visible: boolean): void;
+  toggleLayer(layer: TacticalLayer, visible: boolean): void;
+  inspect?(key: string): void;
+  routeSelection?(): void;
+  routeCentre?(x: number, y: number): void;
   clearRoute?(): void;
 }
 
@@ -22,6 +28,9 @@ export class TacticalMapView {
   private readonly closeButton: HTMLButtonElement;
   private readonly status: HTMLElement;
   private readonly selection: HTMLElement;
+  private readonly objects: HTMLSelectElement;
+  private readonly routeButton: HTMLButtonElement;
+  private objectSignature = '';
   private readonly pointers = new Map<number, Point>();
   private dragged = false;
   private start?: Point;
@@ -45,9 +54,10 @@ export class TacticalMapView {
         <div class="tactical-map__tools">
           <button type="button" data-zoom="1.25" aria-label="Vergrößern">+</button>
           <button type="button" data-zoom="0.8" aria-label="Verkleinern">−</button>
-          <label><input type="checkbox" data-layer="sectors" checked> Sektoren</label>
-          <label><input type="checkbox" data-layer="buildings" checked> Gebäude</label>
-          <span class="tactical-map__activity-legend">◆ Spielangebot · Orange bei laufender Runde</span>
+          ${Object.entries(tacticalLayers).map(([layer, label]) =>
+            `<label><input type="checkbox" data-layer="${layer}" aria-label="${label.slice(2)}" checked> ${label}</label>`).join('')}
+          <label>Objekt <select data-tactical-objects aria-label="Kartenobjekt"></select></label>
+          <button type="button" data-route-selection hidden>Zum Eingang</button>
           <button type="button" data-route-centre aria-keyshortcuts="R">Ziel in Kartenmitte <kbd>R</kbd></button>
           <button type="button" data-route-clear aria-keyshortcuts="Delete">Route löschen <kbd>Entf</kbd></button>
           <output data-tactical-selection></output>
@@ -62,19 +72,25 @@ export class TacticalMapView {
     this.closeButton = this.dialog.querySelector<HTMLButtonElement>('[data-tactical-close]')!;
     this.status = this.element.querySelector<HTMLElement>('[role=status]')!;
     this.selection = this.dialog.querySelector<HTMLElement>('[data-tactical-selection]')!;
+    this.objects = this.dialog.querySelector<HTMLSelectElement>('[data-tactical-objects]')!;
+    this.routeButton = this.dialog.querySelector<HTMLButtonElement>('[data-route-selection]')!;
+    this.setObjects([], undefined, false);
     root.append(this.element);
     this.listen(this.element, 'click', (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return;
       const button = event.target.closest('button');
       if (button === this.button) this.open(this.button);
       else if (button === this.closeButton) this.close();
+      else if (button === this.routeButton) this.actions.routeSelection?.();
       else if (button?.hasAttribute('data-route-centre')) this.pickCentre();
       else if (button?.hasAttribute('data-route-clear')) this.actions.clearRoute?.();
       else if (this.isOpen && button?.dataset.zoom) this.actions.zoom(Number(button.dataset.zoom));
     });
     this.listen(this.dialog, 'change', (event: Event) => {
-      if (event.target instanceof HTMLInputElement && event.target.dataset.layer) {
+      if (event.target instanceof HTMLInputElement && isTacticalLayer(event.target.dataset.layer)) {
         this.actions.toggleLayer(event.target.dataset.layer, event.target.checked);
+      } else if (event.target === this.objects) {
+        this.actions.inspect?.(this.objects.value);
       }
     });
     this.listen(window, 'keydown', (event: KeyboardEvent) => this.keyDown(event), { capture: true });
@@ -121,8 +137,23 @@ export class TacticalMapView {
     if (this.element.dataset.tacticalMotion !== value) this.element.dataset.tacticalMotion = value;
   }
 
-  setSelection(text: string): void {
-    if (this.selection.textContent !== text) this.selection.textContent = text;
+  setObjects(objects: readonly TacticalObject[], selected: TacticalObject | undefined, route: boolean): void {
+    const options = objects.map(object => [selectionKey(object), object.label] as const);
+    const signature = JSON.stringify(options);
+    if (signature !== this.objectSignature) {
+      const items = [['', 'Auswählen'], ...options].map(([key, label]) => {
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = label;
+        return option;
+      });
+      this.objects.replaceChildren(...items);
+      this.objectSignature = signature;
+    }
+    this.objects.value = selected ? selectionKey(selected) : '';
+    const detail = selected?.detail ?? '';
+    if (this.selection.textContent !== detail) this.selection.textContent = detail;
+    this.routeButton.hidden = !route || !selected?.route;
   }
 
   setRoute(text: string, status: string): void {
@@ -134,7 +165,7 @@ export class TacticalMapView {
 
   private pickCentre(): void {
     const rect = this.surface.getBoundingClientRect();
-    this.actions.pick(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    (this.actions.routeCentre ?? this.actions.pick)(rect.left + rect.width / 2, rect.top + rect.height / 2);
   }
 
   setUnavailable(): void {
@@ -180,6 +211,7 @@ export class TacticalMapView {
       return;
     }
     event.stopImmediatePropagation();
+    if (event.target === this.objects && !['Tab', 'Escape'].includes(event.key)) return;
     switch (event.key) {
       case 'Escape':
       case 'l':
@@ -187,7 +219,7 @@ export class TacticalMapView {
         if (!event.repeat) this.close();
         break;
       case 'Tab': {
-        const controls = Array.from(this.dialog.querySelectorAll<HTMLElement>('button, input'));
+        const controls = Array.from(this.dialog.querySelectorAll<HTMLElement>('button:not([hidden]):not(:disabled), input:not(:disabled), select:not(:disabled)'));
         const current = controls.indexOf(document.activeElement as HTMLElement);
         const next = current < 0 ? 0 : (current + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
         controls[next]?.focus();
