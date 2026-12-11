@@ -1,14 +1,12 @@
-import { afterEach, expect, it, vi } from 'vitest';
+// @vitest-environment happy-dom
+import { expect, it } from 'vitest';
 import { Hud } from './Hud';
 
-afterEach(() => { vi.unstubAllGlobals(); });
-
 it('distinguishes missing terrain from a building obstacle', () => {
-  const element = { textContent: '', setAttribute() {}, remove() {} };
-  vi.stubGlobal('document', { createElement: () => element });
-  const root = { appendChild() {} } as unknown as HTMLElement;
+  const root = document.createElement('div');
   const hud = new Hud(root);
   const position = { x: 0, y: 0, z: 0 };
+  const element = root.querySelector('aside span')!;
 
   hud.update(position, undefined, undefined, 0, 'terrain');
   expect(element.textContent).toContain('Gelände fehlt in dieser Richtung');
@@ -19,42 +17,55 @@ it('distinguishes missing terrain from a building obstacle', () => {
 });
 
 it('keeps production readout player-facing and does not reannounce unchanged frames', () => {
-  let text = '', writes = 0;
-  const element = { get textContent() { return text; }, set textContent(value: string) { text=value;writes++; },
-    setAttribute() {}, remove() {} };
-  vi.stubGlobal('document', { createElement: () => element });
-  const root = { appendChild() {} } as unknown as HTMLElement;
+  const root = document.createElement('div');
   const hud = new Hud(root, false);
+  const detail = root.querySelector('aside span')!;
+  const writes = new MutationObserver(() => {});
+  writes.observe(detail, { childList: true, characterData: true, subtree: true });
   const position = {x:12,y:2,z:34};
   hud.update(position,undefined,{x:200,y:300},1595);
-  expect(text).toContain('Allein unterwegs');
-  expect(text).not.toContain('Quellinventur');
-  expect(text).not.toContain('X 12.0');
-  const afterFirst=writes;
+  expect(detail.textContent).toContain('Allein unterwegs');
+  expect(detail.textContent).not.toContain('Quellinventur');
+  expect(detail.textContent).not.toContain('X 12.0');
+  const afterFirst = writes.takeRecords().length;
   hud.update(position,undefined,{x:200,y:300},1595);
-  expect(writes).toBe(afterFirst);
+  expect(afterFirst).toBeGreaterThan(0);
+  expect(writes.takeRecords()).toHaveLength(0);
+  writes.disconnect();
   hud.update(position,'Saloon',undefined,1595,'boundary');
-  expect(text).toContain('Saloon · F: Interagieren');
-  expect(text).toContain('Ortsgrenze erreicht');
+  expect(detail.textContent).toContain('Saloon · F: Interagieren');
+  expect(detail.textContent).toContain('Ortsgrenze erreicht');
   hud.dispose();
 });
 
 it('reserves the upper interior view for wall-mounted interaction prompts', () => {
- const attributes:Record<string,string>={};
- const element={textContent:'',setAttribute(key:string,value:string){attributes[key]=value;},remove(){}};
- vi.stubGlobal('document',{createElement:()=>element});
- const hud=new Hud({appendChild(){}} as unknown as HTMLElement,false);
- hud.update({x:0,y:0,z:0},undefined,undefined,0,undefined,'Saloon · Erdgeschoss');
- expect(attributes['data-interior']).toBe('true');
- hud.update({x:0,y:0,z:0});expect(attributes['data-interior']).toBe('false');
+  const root = document.createElement('div');
+  const hud = new Hud(root, false);
+  const element = root.querySelector('aside')!;
+  hud.update({ x: 0, y: 0, z: 0 }, undefined, undefined, 0, undefined, 'Saloon � Erdgeschoss');
+  expect(element.dataset.interior).toBe('true');
+  hud.update({ x: 0, y: 0, z: 0 });
+  expect(element.dataset.interior).toBe('false');
+  hud.dispose();
 });
 
-it('keeps the debug map readout compact and does not rewrite stationary announcements',()=>{
- let text='',writes=0;const attributes:Record<string,string>={};
- const element={get textContent(){return text;},set textContent(value:string){text=value;writes++;},setAttribute(key:string,value:string){attributes[key]=value;},remove(){}};
- vi.stubGlobal('document',{createElement:()=>element});const hud=new Hud({appendChild(){}} as unknown as HTMLElement,true);
- hud.update({x:1,y:2,z:3},undefined,{x:4,y:5},1595);
- expect(text).toContain('X 1.0');expect(text).not.toContain('Quellinventur');expect(text.length).toBeLessThan(100);
- const count=writes;hud.update({x:1,y:2,z:3},undefined,{x:4,y:5},1595);expect(writes).toBe(count);
- expect(attributes.title).toContain('1595');expect(attributes.title).toContain('W A S D');hud.dispose();
+it('keeps the debug map readout compact and does not rewrite stationary announcements', () => {
+  const root = document.createElement('div');
+  const hud = new Hud(root, true);
+  const element = root.querySelector('aside')!;
+  const detail = element.querySelector('span')!;
+  const writes = new MutationObserver(() => {});
+  writes.observe(detail, { childList: true, characterData: true, subtree: true });
+  hud.update({ x: 1, y: 2, z: 3 }, undefined, { x: 4, y: 5 }, 1595);
+  expect(detail.textContent).toContain('X 1.0');
+  expect(detail.textContent).not.toContain('Quellinventur');
+  expect(detail.textContent!.length).toBeLessThan(100);
+  const count = writes.takeRecords().length;
+  hud.update({ x: 1, y: 2, z: 3 }, undefined, { x: 4, y: 5 }, 1595);
+  expect(count).toBeGreaterThan(0);
+  expect(writes.takeRecords()).toHaveLength(0);
+  writes.disconnect();
+  expect(element.title).toContain('1595');
+  expect(element.title).toContain('W A S D');
+  hud.dispose();
 });

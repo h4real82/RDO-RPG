@@ -65,7 +65,7 @@ describe('Valentine tactical atlas', () => {
     const base = makeProxies(resolveTacticalAtlas(atlas, scene));
     const stationMesh = base.meshes.find(mesh => mesh.userData.referenceId === '1')!;
     const churchMesh = base.meshes.find(mesh => mesh.userData.referenceId === '8')!;
-    const highlights = () => base.meshes.filter(mesh => mesh.children[1].visible);
+    const highlights = () => base.meshes.filter(mesh => mesh.children[0].visible);
     const marker = base.selectionMarkerLayer.children[0];
     expect(marker.visible).toBe(false);
     expect(base.selectionMarkerLayer.visible).toBe(false);
@@ -91,7 +91,7 @@ describe('Valentine tactical atlas', () => {
       ? { ...placement, position: { ...placement.position, x: placement.position.x + 5 } } : placement) };
     const revised = makeProxies(resolveTacticalAtlas(atlas, { ...scene, manifest: moved, sourceManifest: manifest }));
     revised.select('1');
-    expect(revised.meshes.some(mesh => mesh.userData.referenceId === '1' || mesh.children[1].visible)).toBe(false);
+    expect(revised.meshes.some(mesh => mesh.userData.referenceId === '1' || mesh.children[0].visible)).toBe(false);
     expect(revised.selectionMarkerLayer.children[0].visible).toBe(false);
     disposeTacticalScene(revised.group);
   });

@@ -1,5 +1,5 @@
 import {
-  BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial,
+  BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial,
   NoToneMapping, OrthographicCamera, PlaneGeometry, Raycaster, RingGeometry, Scene,
   ShaderMaterial, Shape, ShapeGeometry, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer,
 } from 'three';
@@ -95,6 +95,9 @@ export class TacticalMapRenderer {
   }>();
   private renderedNpcs: readonly TacticalNpcMarker[] = [];
   private readonly activityPins = new TacticalPinBatch(this.activities, new CircleGeometry(2.5, 4).rotateX(-Math.PI / 2), 6);
+  private readonly activityBeams = new Group();
+  private readonly beamPins = new TacticalPinBatch(this.activityBeams,
+    new CylinderGeometry(1.3, 2.6, 76, 8).translate(0, 38, 0), 5);
   private readonly eventPins = new TacticalPinBatch(this.events, new RingGeometry(4.5, 6, 4).rotateX(-Math.PI / 2), 7);
   private readonly datum: number;
   private readonly viewport = new Vector4();
@@ -123,6 +126,7 @@ export class TacticalMapRenderer {
     this.grid = makeTerrainGrid(atlas.terrain, this.radarRadius);
     this.scene.add(this.terrain, this.grid, makeRoads(atlas.terrain, roadTargets), this.sectors,
       this.buildings.group, this.route.group, this.players, this.npcs, this.activities, this.events, this.particles);
+    this.activities.add(this.activityBeams);
     this.shadeTrees = makeShadeTrees(atlas.shadeTrees);
     if (this.shadeTrees) this.scene.add(this.shadeTrees);
     this.proxyIds = new Set(this.buildings.meshes.map(mesh => mesh.userData.referenceId));
@@ -170,6 +174,7 @@ export class TacticalMapRenderer {
 
   updateActivities(activities: readonly TacticalActivityMarker[]): void {
     const pins: TacticalBatchPin[] = [];
+    const beams: TacticalBatchPin[] = [];
     const eventPins = new Map<string, TacticalBatchPin>();
     for (const { offer, status, personal, events } of activities) {
       const { x, y, z } = offer.position;
@@ -178,9 +183,11 @@ export class TacticalMapRenderer {
       const live = status === 'inProgress';
       pins.push({ id: offer.id, position, scale: live ? 1.65 : 1,
         color: live ? 0xff9a62 : personal ? 0xffedb5 : 0x9caaff });
+      if (live) beams.push({ id: offer.id, position, scale: 1, color: 0xff9a62 });
       for (const { id } of events) eventPins.set(id, { id, position, scale: 1, color: 0xff9a62 });
     }
     this.activityPins.update(pins);
+    this.beamPins.update(beams);
     this.eventPins.update([...eventPins.values()]);
   }
 
@@ -333,6 +340,7 @@ export class TacticalMapRenderer {
       r.toneMapping = NoToneMapping;
       r.toneMappingExposure = 1;
       if (refresh) {
+        this.activityBeams.visible = briefing;
         this.buildings.selectionMarkerLayer.visible = briefing;
         if (this.shadeTrees) this.shadeTrees.visible = briefing;
         const animate = briefing && !reducedMotion;
@@ -384,6 +392,7 @@ export class TacticalMapRenderer {
   dispose(): void {
     this.removeMarkers();
     this.activityPins.dispose();
+    this.beamPins.dispose();
     this.eventPins.dispose();
     disposeTacticalScene(this.scene);
     disposeTacticalScene(this.compositeScene);
