@@ -1,3 +1,4 @@
+import { Bone, PointLight } from 'three';
 import {
   BoxGeometry,
   CanvasTexture,
@@ -14,6 +15,12 @@ import {
   TorusGeometry,
   Vector2
 } from 'three';
+import { createHotelUpperFixture } from './HotelUpperFurniture';
+import { createHotelTrophy } from './HotelWallDecor';
+import { addHotelRoomNumbers } from './HotelRoomNumbers';
+import { createHotelCoffeeTable } from './HotelCoffeeTable';
+import { createHotelHearth, createLionHide } from './HotelLobbyFurniture';
+import { createDynamiteModel } from './DynamiteModel';
 import { createReferenceFurniture } from './ReferenceFurniture';
 
 export function makeWoodTexture(): CanvasTexture | undefined {
@@ -72,6 +79,15 @@ function makeTableBadge(label: string, symbol: string): CanvasTexture | undefine
 
 /** Own authentic furniture silhouettes based on supplied P5 saloon references; no original asset claim. */
 export function createSaloonFurniture(kind: string, width: number, depth: number, height?: number): Group {
+  const upperFixture = createHotelUpperFixture(kind, width, depth);
+  if (upperFixture) return upperFixture;
+  if (kind === 'hotel-trophy-tiger') return createHotelTrophy('tiger');
+  if (kind === 'hotel-trophy-unicorn') return createHotelTrophy('unicorn');
+  if (kind === 'hotel-trophy-elk') return createHotelTrophy('elk');
+  if (kind === 'hotel-trophy-outlaw') return createHotelTrophy('outlaw');
+  if (kind === 'hotel-coffee-table') return createHotelCoffeeTable(width, depth);
+  if (kind === 'hotel-hearth') return createHotelHearth();
+  if (kind === 'hotel-lion-hide') return createLionHide();
   const reference = createReferenceFurniture(kind, width, depth, height);
   if (reference) return reference;
 
@@ -86,6 +102,7 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
   const glass = new MeshStandardMaterial({ color: '#c8d9de', roughness: 0.15, transparent: true, opacity: 0.55 });
   const beerGold = new MeshStandardMaterial({ color: '#c48927', roughness: 0.3 });
   const beerFoam = new MeshStandardMaterial({ color: '#f7f4eb', roughness: 0.9 });
+  const iron = new MeshStandardMaterial({ color: '#252528', metalness: 0.75, roughness: 0.45 });
 
   for (const material of [wood, trim]) material.userData.interiorRole = 'wood';
 
@@ -105,7 +122,7 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
   };
 
   // Upholstered Western Saloon Chair with turned legs and leather seat
-  function chair(x: number, z: number, yaw: number) {
+  function chair(x: number, z: number) {
     const chairGroup = new Group();
     chairGroup.name = 'saloon-chair';
 
@@ -156,7 +173,7 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
     }
 
     chairGroup.position.set(x, 0, z);
-    chairGroup.rotation.y = yaw;
+    chairGroup.rotation.y = Math.atan2(-x, -z);
     group.add(chairGroup);
   }
 
@@ -213,9 +230,8 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
     group.add(mug);
   }
 
-  if (kind === 'table' || kind === 'table-round' || kind === 'table-poker' || kind === 'table-blackjack' || kind === 'table-maexchen') {
-    if (kind === 'table-round' || kind === 'table-poker') {
-      // 1. Authentic Texas Hold'em Poker Table
+  if (kind === 'table' || kind === 'table-round' || kind === 'table-poker' || kind === 'table-blackjack' || kind === 'table-maexchen' || kind === 'table-uno') {
+    if (kind === 'table-round' || kind === 'table-poker' || kind === 'table-uno') {
       cylinder(0, 0.82, 0, width / 2, 0.11, trim);
       cylinder(0, 0.885, 0, width / 2 - 0.08, 0.02, fabric); // Green baize felt
 
@@ -225,6 +241,18 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
       rim.position.y = 0.895;
       group.add(rim);
 
+      if (kind === 'table-uno') {
+        const felt = new MeshStandardMaterial({ color: '#203753', roughness: 1 });
+        cylinder(0, .900, 0, width / 2 - .11, .01, felt);
+        const deck = new MeshStandardMaterial({ color: '#34231c', roughness: .85 });
+        box('uno-draw-pile', .24, .923, .03, .14, .034, .20, deck);
+        for (const [index, color] of ['#b82c2f', '#db9e27', '#28704b', '#315f9e'].entries()) {
+          const card = new MeshStandardMaterial({ color, roughness: .8 });
+          box('uno-card', -.28 + index * .08, .912 + index * .002, .08, .115, .009, .17, card);
+          group.children.at(-1)!.rotation.y = (index - 1.5) * .16;
+        }
+        addStandingBadge('UNO', '◆', 0, .91, -width / 2 + .26);
+      } else {
       // Dealt cards & chip stacks
       const ink = new MeshStandardMaterial({ color: '#8a242b', roughness: 1 });
       const blueChip = new MeshStandardMaterial({ color: '#1d3557', roughness: 0.6 });
@@ -257,6 +285,7 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
 
       // Distinct Western table badge
       addStandingBadge('POKER', '🃏', 0, 0.9, -width / 2 + 0.25, 0);
+      }
 
       // Turned pedestal table base
       cylinder(0, 0.42, 0, 0.16, 0.76, trim);
@@ -267,10 +296,10 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
         group.add(foot);
       }
 
-      chair(0, depth / 2 + 0.45, 0);
-      chair(0, -depth / 2 - 0.45, Math.PI);
-      chair(width / 2 + 0.45, 0, Math.PI / 2);
-      chair(-width / 2 - 0.45, 0, -Math.PI / 2);
+      chair(0, width / 2 + 0.45);
+      chair(0, -width / 2 - 0.45);
+      chair(width / 2 + 0.45, 0);
+      chair(-width / 2 - 0.45, 0);
 
     } else if (kind === 'table-blackjack') {
       // 2. D-Shaped Blackjack Table (21)
@@ -316,9 +345,10 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
         }
       }
 
-      chair(-width * 0.28, depth / 2 + 0.4, 0);
-      chair(0, depth / 2 + 0.4, 0);
-      chair(width * 0.28, depth / 2 + 0.4, 0);
+      const seatSpacing = Math.max(.62, width * .32);
+      chair(-seatSpacing, depth / 2 + 0.4);
+      chair(0, depth / 2 + 0.4);
+      chair(seatSpacing, depth / 2 + 0.4);
 
     } else if (kind === 'table-maexchen') {
       // 3. Rustic Tavern Dice Table (Mäxchen / Liar's Dice)
@@ -357,8 +387,6 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
       }
 
       // Foamy beer mugs for players
-      addBeerTankard(-width * 0.28, 0.87, -depth * 0.18);
-      addBeerTankard(width * 0.28, 0.87, depth * 0.18);
 
       // Distinct Western table badge
       addStandingBadge('MÄXCHEN', '🎲', 0, 0.87, -width / 2 + 0.22, 0);
@@ -371,10 +399,10 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
         }
       }
 
-      chair(0, depth / 2 + 0.42, 0);
-      chair(0, -depth / 2 - 0.42, Math.PI);
-      chair(width / 2 + 0.42, 0, Math.PI / 2);
-      chair(-width / 2 - 0.42, 0, -Math.PI / 2);
+      chair(0, width / 2 + 0.42);
+      chair(0, -width / 2 - 0.42);
+      chair(width / 2 + 0.42, 0);
+      chair(-width / 2 - 0.42, 0);
 
     } else {
       // 4. Upgraded Western Dining/Saloon Table
@@ -391,10 +419,10 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
       addBeerTankard(-0.15, 0.87, 0.1);
       cylinder(0.12, 0.97, -0.05, 0.08, 0.18, brass); // Brass lantern base
 
-      chair(0, depth / 2 + 0.43, 0);
-      chair(0, -depth / 2 - 0.43, Math.PI);
-      chair(width / 2 + 0.43, 0, Math.PI / 2);
-      chair(-width / 2 - 0.43, 0, -Math.PI / 2);
+      chair(0, depth / 2 + 0.43);
+      chair(0, -depth / 2 - 0.43);
+      chair(width / 2 + 0.43, 0);
+      chair(-width / 2 - 0.43, 0);
     }
 
   } else if (kind === 'shelf') {
@@ -449,6 +477,17 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
     for (const x of [-width * 0.25, width * 0.25]) box('desk-drawer-pull', x, 0.67, depth / 2, 0.16, 0.04, 0.04, brass);
     box('desk-ledger', -0.3, 0.92, 0, 0.38, 0.05, 0.3, dark);
 
+  } else if (kind === 'bank-partition') {
+    const plaster = new MeshStandardMaterial({ color: '#968670', roughness: .92 });
+    plaster.userData.interiorRole = 'wallpaper';
+    const wallHeight = height ?? 2.5;
+    box('bank-partition-wall', 0, wallHeight / 2, 0, width, wallHeight, depth, plaster);
+    box('bank-partition-panel', 0, .38, 0, width + .02, .76, depth + .026, wood);
+    box('bank-partition-cap', 0, .78, 0, width + .03, .07, depth + .047, trim);
+  } else if (kind === 'bank-office-floor') {
+    const officeFloor = new MeshStandardMaterial({ color: '#a38e76', roughness: .9 });
+    officeFloor.userData.interiorRole = 'officeFloor';
+    box('bank-office-floor', 0, .003, 0, width, .01, depth, officeFloor);
   } else if (kind === 'bank-counter') {
     box('bank-counter-cabinet', 0, 0.55, 0, width, 1.1, depth);
     box('bank-counter-top', 0, 1.18, 0, width + 0.16, 0.15, depth + 0.14, trim);
@@ -482,6 +521,19 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
       leg.name = 'npc-trouser';
       leg.position.set(x, 0.46, 0);
       group.add(leg);
+      if (kind === 'npc-clerk') {
+        const hip = new Bone();
+        const knee = new Bone();
+        hip.name = x < 0 ? 'clerk-right-hip' : 'clerk-left-hip';
+        hip.position.set(x, .80, 0);
+        knee.name = x < 0 ? 'clerk-right-knee' : 'clerk-left-knee';
+        knee.position.y = -.35;
+        hip.add(knee);
+        group.add(hip);
+        group.updateMatrixWorld(true);
+        hip.attach(leg);
+        knee.attach(boot);
+      }
     }
 
     // Leather belt with brass buckle
@@ -519,6 +571,16 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
     // Arms: Rolled-up white shirt sleeves & hands
     for (const side of [-1, 1]) {
       const shoulderX = side * 0.32;
+      const shoulder = new Bone();
+      const elbow = new Bone();
+      if (kind === 'npc-clerk') {
+        shoulder.name = side < 0 ? 'clerk-right-shoulder' : 'clerk-left-shoulder';
+        shoulder.position.set(shoulderX, 1.41, 0);
+        elbow.name = side < 0 ? 'clerk-right-elbow' : 'clerk-left-elbow';
+        elbow.position.y = -.33;
+        shoulder.add(elbow);
+        group.add(shoulder);
+      }
       const upperArm = new Mesh(new CylinderGeometry(0.075, 0.07, 0.32, 10), shirt);
       upperArm.position.set(shoulderX, 1.25, 0);
       group.add(upperArm);
@@ -541,6 +603,13 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
       hand.name = 'npc-hand';
       hand.position.set(shoulderX, 0.8, 0.18);
       group.add(hand);
+      if (kind === 'npc-clerk') {
+        group.updateMatrixWorld(true);
+        shoulder.attach(upperArm);
+        shoulder.attach(cuff);
+        elbow.attach(forearm);
+        elbow.attach(hand);
+      }
     }
 
     // Bartender Props: Towel draped over left arm & glass tumbler in right hand
@@ -632,6 +701,16 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
     stacheR.rotation.z = Math.PI / 2 - 0.3;
     stacheR.position.set(0.04, 1.58, 0.175);
     group.add(stacheL, stacheR);
+    if (kind === 'npc-clerk') {
+      const neckJoint = new Bone();
+      neckJoint.name = 'clerk-neck';
+      neckJoint.position.y = 1.5;
+      group.add(neckJoint);
+      group.updateMatrixWorld(true);
+      for (const part of [...group.children]) {
+        if (part instanceof Mesh && part.position.y >= 1.51) neckJoint.attach(part);
+      }
+    }
 
   } else if (kind === 'bar') {
     box('bar-body', 0, 0.56, 0, width, 1.12, depth);
@@ -645,6 +724,118 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
     rail.rotation.x = Math.PI / 2;
     rail.position.set(width / 2 + 0.3, 0.18, 0);
     group.add(rail);
+
+  } else if (kind === 'gunsmith-counter') {
+    const walnut = new MeshStandardMaterial({ color: '#4d3529', roughness: .76 });
+    const carved = new MeshStandardMaterial({ color: '#7f593a', roughness: .59 });
+    const paper = new MeshStandardMaterial({ color: '#d8c597', roughness: .9 });
+    walnut.userData.interiorRole = 'furnitureWood';
+    carved.userData.interiorRole = 'furnitureWood';
+    const front = -width / 2;
+    const top = height ?? 1.15;
+    box('gunsmith-counter-body', 0, top * .47, 0, width, top * .94, depth, walnut);
+    box('gunsmith-counter-plinth', 0, .075, 0, width + .09, .15, depth + .075, carved);
+    box('gunsmith-counter-top', 0, top - .05, 0, width + .09, .10, depth + .075, carved);
+    for (let panel = 0; panel < 4; panel++) {
+      const z = (panel - 1.5) * depth / 4;
+      box('gunsmith-panel-frame', front - .015, .56, z, .038, .7, depth / 4 - .13, carved);
+      box('gunsmith-panel-inset', front - .04, .56, z, .021, .55, depth / 4 - .27, walnut);
+      box('gunsmith-panel-brass-inlay', front - .054, .56, z, .009, .035, .11, brass);
+    }
+    // Stock display stays on the counter and uses no extra gameplay collision.
+    const crateZ = -depth / 2 + .67;
+    box('dynamite-crate-base', 0, top + .032, crateZ, .53, .064, .55, walnut);
+    for (const sign of [-1, 1]) {
+      box('dynamite-crate-end', sign * .235, top + .12, crateZ, .06, .2, .55, carved);
+      box('dynamite-crate-side', 0, top + .11, crateZ + sign * .24, .47, .18, .06, carved);
+    }
+    box('dynamite-crate-label', -.269, top + .123, crateZ, .006, .096, .23, paper);
+    for (const z of [-.123, .123]) {
+      const bundle = createDynamiteModel();
+      bundle.position.set(0, top + .18, crateZ + z);
+      bundle.rotation.y = z < 0 ? .14 : -.12;
+      group.add(bundle);
+    }
+    for (let pack = 0; pack < 3; pack++) {
+      const z = .6 + pack * .26;
+      box('ammo-display-box', .12, top + .061, z, .3, .12, .21, pack % 2 ? carved : walnut);
+      box('ammo-display-label', .12, top + .123, z, .23, .006, .17, paper);
+    }
+    const trayZ = -.16;
+    box('cartridge-tray', -.055, top + .025, trayZ, .31, .05, .49, dark);
+    for (let round = 0; round < 4; round++) {
+      const cartridge = cylinder(-.06, top + .068, trayZ + (round - 1.5) * .087, .021, .19, brass);
+      cartridge.name = 'sample-cartridge';
+      cartridge.rotation.z = Math.PI / 2;
+    }
+  } else if (kind === 'hotel-atm') {
+    const paint = new MeshStandardMaterial({ color: '#365150', roughness: .56, metalness: .35 });
+    const silver = new MeshStandardMaterial({ color: '#b0ada5', roughness: .48, metalness: .55 });
+    const screen = new MeshStandardMaterial({ color: '#469985', emissive: '#29665a', emissiveIntensity: .75 });
+    const face = depth / 2;
+    box('atm-case', 0, .87, -.025, width, 1.74, depth - .05, paint);
+    box('atm-plinth', 0, .065, 0, width, .13, depth, iron);
+    box('atm-faceplate', 0, 1.235, face - .045, width * .88, .73, .08, silver);
+    box('atm-bezel', 0, 1.43, face - .014, .53, .29, .06, iron);
+    box('atm-screen', 0, 1.43, face + .018, .45, .215, .008, screen);
+    box('atm-keypad', -.12, 1.12, face + .015, .25, .16, .048, iron);
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        box('atm-key', -.187 + col * .067, 1.075 + row * .045, face + .042, .045, .028, .014, silver);
+      }
+    }
+    box('atm-card-reader', .23, 1.12, face + .007, .19, .076, .055, iron);
+    box('atm-card-slot', .23, 1.12, face + .036, .14, .015, .006, dark);
+    box('atm-cash-trim', 0, .81, face - .007, .55, .125, .065, silver);
+    box('atm-cash-slot', 0, .81, face + .029, .46, .064, .01, iron);
+    box('atm-safe-panel', 0, .39, face - .008, .64, .46, .02, iron);
+  } else if (kind === 'hotel-partition') {
+    const panel = new MeshStandardMaterial({ color: '#aa9481', roughness: .94 });
+    panel.userData.interiorRole = 'wallpaper';
+    box('hotel-partition-wallpaper', 0, 1.72, 0, width, 1.8, depth, panel);
+    box('hotel-partition-wainscot', 0, .41, 0, width + .025, .82, depth + .025);
+    box('hotel-partition-rail', 0, .84, 0, width + .048, .06, depth + .048, trim);
+    box('hotel-partition-plinth', 0, .085, 0, width + .045, .17, depth + .045, dark);
+  } else if (kind === 'hotel-ledger') {
+    box('ledger-leather', 0, .026, 0, width, .052, depth, leather);
+    box('ledger-page-left', -width * .23, .057, 0, width * .44, .012, depth * .90, ivory);
+    box('ledger-page-right', width * .23, .057, 0, width * .44, .012, depth * .90, ivory);
+    for (let z = -.085; z <= .085; z += .029) {
+      box('ledger-ruling', 0, .064, z, width * .83, .001, .002, dark);
+    }
+  } else if (kind === 'hotel-lamp') {
+    const amber = new MeshStandardMaterial({ color: '#fae4a8', emissive: '#ff9c47', emissiveIntensity: 1.15,
+      roughness: .33 });
+    cylinder(0, .025, 0, width * .42, .05, brass);
+    cylinder(0, .12, 0, width * .27, .15, brass);
+    cylinder(0, .245, 0, width * .24, .16, amber);
+    cylinder(0, .338, 0, width * .14, .06, brass);
+    const light = new PointLight('#ffc581', 8, 6, 2);
+    light.position.set(.09, .36, .09);
+    group.add(light);
+  } else if (kind === 'hotel-key-rack') {
+    box('key-rack-closed-back', -width * .18, 1.21, 0, width * .64, 2.42, depth, dark);
+    box('key-rack-lower-cupboard', 0, .51, 0, width, 1.02, depth);
+    box('key-rack-cornice', 0, 2.43, 0, width + .11, .082, depth + .12, trim);
+    for (const z of [-depth / 2, depth / 2]) box('key-rack-side-frame', 0, 1.69, z, width, 1.28, .075, trim);
+    for (const y of [1.07, 1.38, 1.69, 2, 2.31]) {
+      box('key-rack-shelf', .03, y, 0, width + .06, .047, depth, trim);
+    }
+    const slotWidth = depth / 8;
+    for (let slot = 0; slot < 8; slot++) {
+      const z = -depth / 2 + (slot + .5) * slotWidth;
+      if (slot) box('key-rack-divider', .028, 1.69, z - slotWidth / 2, width + .01, 1.24, .036, trim);
+      for (const y of [1.18, 1.49, 1.8, 2.11]) {
+        box('key-hook', width * .35, y + .045, z, .122, .018, .02, brass);
+        const key = new Mesh(new TorusGeometry(.034, .0065, 6, 11), brass);
+        key.position.set(width / 2 + .02, y, z);
+        key.rotation.y = Math.PI / 2;
+        group.add(key);
+        box('key-stem', width / 2 + .018, y - .049, z, .016, .049, .016, brass);
+        box('key-bit', width / 2 + .018, y - .067, z + .016, .016, .016, .029, brass);
+      }
+    }
+    addHotelRoomNumbers(group, width / 2 + .035, depth);
 
   } else if (kind === 'backbar') {
     box('backbar-cabinet', 0, 0.48, 0, width, 0.96, depth);
@@ -687,6 +878,23 @@ export function createSaloonFurniture(kind: string, width: number, depth: number
     const material = new MeshStandardMaterial({ color: '#752e38', roughness: 1 });
     material.userData.interiorRole = 'rug';
     box('woven-rug', 0, 0.012, 0, width, 0.015, depth, material);
+  } else if (kind === 'door' || kind === 'garage-door') {
+    // Heavy wooden plank door leaf with cross-bracing and iron hinges
+    const doorH = height ?? 2.5;
+    const doorW = width;
+    const doorD = depth > 0 ? depth : 0.12;
+    const doorMesh = box('door-panel', 0, doorH / 2, 0, doorW, doorH, doorD, wood);
+    doorMesh.userData.interiorRole = 'wood';
+    box('door-brace-top', 0, doorH * 0.85, doorD * 0.55, doorW * 0.95, 0.14, 0.03, dark);
+    box('door-brace-bottom', 0, doorH * 0.15, doorD * 0.55, doorW * 0.95, 0.14, 0.03, dark);
+    box('door-brace-mid', 0, doorH * 0.5, doorD * 0.55, doorW * 0.95, 0.14, 0.03, dark);
+    box('door-hinge-top', -doorW * 0.42, doorH * 0.85, doorD * 0.65, 0.22, 0.08, 0.04, iron);
+    box('door-hinge-bottom', -doorW * 0.42, doorH * 0.15, doorD * 0.65, 0.22, 0.08, 0.04, iron);
+    box('door-handle', doorW * 0.38, doorH * 0.48, doorD * 0.65, 0.06, 0.22, 0.05, iron);
+  } else if (kind === 'vehicle') {
+    const vH = height ?? 1.35;
+    box('car-body', 0, vH * 0.4, 0, width, vH * 0.5, depth, dark);
+    box('car-cabin', 0, vH * 0.75, -depth * 0.05, width * 0.9, vH * 0.45, depth * 0.55, wood);
   }
 
   return group;

@@ -5,8 +5,8 @@ page.on('pageerror',error=>errors.push(error.message));
 await page.route('http://127.0.0.1:4178/',route=>route.fulfill({contentType:'text/html',body:'<body style="margin:0"><div id="view" style="width:1200px;height:800px"></div></body>'}));
 let report;
 try{await page.goto('http://127.0.0.1:4178/');report=await page.evaluate(async()=>{
- const {RaceView}=await import('/src/game/minigames/horse-race/RaceView.ts'),{RaceSimulation,makeCourse}=await import('/src/game/minigames/horse-race/RaceSimulation.ts');
- const source=await(await fetch('/src/game/minigames/horse-race/RaceView.ts')).text(),url=[...source.matchAll(/from\s*["']([^"']+)["']/g)].map(m=>m[1]).find(p=>p.includes('/three.js')),T=await import(url);
+ const {RaceView}=await import('/src/minigames/horse-race/RaceView.ts'),{RaceSimulation,makeCourse}=await import('/src/minigames/horse-race/RaceSimulation.ts');
+ const source=await(await fetch('/src/minigames/horse-race/RaceView.ts')).text(),url=[...source.matchAll(/from\s*["']([^"']+)["']/g)].map(m=>m[1]).find(p=>p.includes('/three.js')),T=await import(url);
  const courseUrl=[...source.matchAll(/from\s*["']([^"']+)["']/g)].map(m=>m[1]).find(p=>p.includes('scenery.json')).replace('scenery.json?import','course.json');
  const data=await(await fetch(courseUrl)).json(),sim=new RaceSimulation(makeCourse(data.points),{mode:'arcade',laps:3,rivals:3,halfWidth:4,name:'Mounted model visual probe'}),view=new RaceView(document.getElementById('view'),sim,false);await view.load(()=>{});view.update(1/60);
  const groups=view.scene.children.map(group=>{const meshes=[];group.traverse(object=>{if(object.isSkinnedMesh)meshes.push(object);});return meshes;}).filter(meshes=>meshes.length===10);

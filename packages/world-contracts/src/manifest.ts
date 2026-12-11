@@ -30,3 +30,9 @@ export const worldManifestSchema = z.object({
 
 export type WorldManifest = z.infer<typeof worldManifestSchema>;
 export type WorldPlacement = z.infer<typeof placementSchema>;
+
+/** Placements excluded before the gameplay renderer and ground sampler load them. */
+export function isRenderablePlacement(placement: Pick<WorldPlacement, 'asset' | 'tags'>): boolean {
+  return !placement.tags?.includes('terrain:authored-replaced')
+    && !placement.asset.endsWith('_reflection_proxy.glb') && !placement.asset.includes('road_d_');
+}

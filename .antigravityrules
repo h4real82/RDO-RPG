@@ -1,5 +1,14 @@
 # RDO-RPG Project Guidelines & Directives
 
+## Monorepo Governance & Architektonische Leitlinien (Permanent Rule Set)
+1. **Single Source of Truth (Zero Duplication):** Jede Datei (Skript, GLB-Modell, Textur, Config) existiert genau einmal im gesamten Repository. Duplikate an verschiedenen Orten sind verboten.
+2. **Lifecycle-Trennung (Raw vs. Production):**
+   - **Vorbereitung / Rohdaten** (`data/raw/`, `data/reference/`) dienen ausschließlich der Entwicklung, Asset-Generierung und Planung.
+   - **Implementierung** (`src/assets/`, `apps/`, `runtime/`) enthält nur die aktiv im Spiel/App verwendeten produktiven Assets. Ist ein 3D-Modell (z. B. Meshy-Charakter) nicht im Code implementiert, bleibt es strikt im Raw-Ordner oder wird ins Backup ausgelagert — es vermischt sich niemals mit dem aktiven Code-Pfad (**Asset-First-Prinzip: Kein Code ohne physisches Asset!**).
+3. **Root-Hygiene:** Das Projekt-Root darf nur essenzielle Projekt-Configs und Einstiegspunkte enthalten. Keine losen `.yaml`-Dateien, keine API-Schlüssel wie `.tripo_key` oder verwaiste Secrets (gehören in `.env`), keine verwaisten `.md`-Dateien oder ungenutzten CMDs im Root.
+4. **Tool-Beschränkung:** Es werden ausschließlich Artefakte und Konfigurationen von **Codex**, **Antigravity** und **VS Code-Cline-Deepseek** geduldet. Alle Reste anderer Tools (Cursor, Copilot, Hermes, etc.) sind restriktiv zu entfernen.
+5. **Strict File Lifecycle:** Was nicht mehr Teil des Projekts oder der aktiven Planung ist, wird sofort aus dem Projektordner entfernt (entweder gelöscht oder sauber in ein externes Backup verschoben).
+
 ## ThreeJS Guard
 - Dachüberhänge bei Gebäuden dürfen maximal 0.5 Einheiten über die Fassade ragen (historisch bündige Dachtraufen).
 - Bei Verdeckung des Spielers zwischen Kamera und Charakter MUSS das blockierende Material (Dächer, Vordächer, Wände) stufenlos transparent werden (opacity: 0.15, depthWrite = false).

@@ -1,27 +1,64 @@
-# Lokale Runtime-Dateien in Vite ausliefern
+# Aktiven Valentine-Stand lokal prüfen
 
-Die importierten Minigame-HTMLs verwenden `/runtime/valentine/...`. Vite darf an diesen URLs keine HTML-Startseite als Ersatz für JSON oder GLBs zurückgeben.
+Stand 09.11.2026 · `D:/Projects/RDO-RPG` · `codex/valentine-livefeedback-access`
 
-## Konfiguration
+## Checkout und Karte
 
-Der Client mountet genau ein ausgewähltes generiertes Runtime-Verzeichnis unter `/runtime/valentine` — sowohl im DEV- als auch im Preview-Server. Standard: `data/runtime/valentine/` im Checkout.
-
-Bei einer externen oder versionierten lokalen Vorschau `apps/client/.env.example` nach `.env.local` kopieren und `RDO_VALENTINE_RUNTIME_DIR` auf deren `runtime/valentine/`-Verzeichnis setzen. Relative Pfade gelten ab `apps/client/`. Keine Rohdaten-Verzeichnisse eintragen. `.env.local` bleibt ignoriert; die Einstellung wird nur vom Server gelesen, nicht als Client-Umgebungsvariable veröffentlicht.
-
-Das Verzeichnis muss die von den Exporten referenzierten Dateien enthalten, beispielsweise `verified-scene/rdo_world_manifest.json` und dessen Modelle/Texturen. Den konkreten Quellstand bewusst wählen; die Konfiguration ersetzt oder ändert weder Startskripte noch vorhandene Vorschau-Snapshots.
+Die aktuelle Kartenprüfung verwendet den Vite-Einstieg `map-preview.html` des
+aktiven Checkouts. Karte und Inspector lesen dasselbe Manifest unter
+`/runtime/valentine/verified-scene/rdo_world_manifest.json`. Auf der Festplatte
+liegen das Manifest und die referenzierten Modelle und Texturen in
+`data/runtime/valentine/verified-scene/`. Der Ordner ist lokal und muss im
+betroffenen Checkout vorhanden sein. Für Änderungen vorher die
+[Editorzuständigkeit prüfen](agent-handoff.md).
 
 ```powershell
-npx pnpm --filter @rdo-rpg/client dev
-# Nach dem Build für eine getrennte Produktionsprobe:
+Set-Location 'D:/Projects/RDO-RPG'
+git branch --show-current
+Test-Path -LiteralPath 'data/runtime/valentine/verified-scene/rdo_world_manifest.json'
+npx pnpm --filter @rdo-rpg/client exec vite --host 127.0.0.1 --port 4218 --strictPort
+```
+
+Öffne danach `http://127.0.0.1:4218/map-preview.html`. Für die gebaute
+Vorschau zuerst den Workspace-Build abschließen und dann eine eigene Preview
+starten. Die Ports sind Beispiele für getrennte lokale Testserver. Bei
+belegtem Port einen freien wählen.
+
+```powershell
+npx pnpm -r build
 npx pnpm --filter @rdo-rpg/client exec vite preview --host 127.0.0.1 --port 4208 --strictPort
 ```
 
-## Prüfen
+Die gebaute Karte ist unter `http://127.0.0.1:4208/map-preview.html` erreichbar.
+Ein parallel laufender Workspace-Build kann den DEV-Browser neu laden und eine
+laufende Prüfung unterbrechen.
 
-Eine vorhandene Manifest-URL liefert HTTP 200 und `application/json`. Fehlende Dateien liefern 404, Schreibmethoden 405; Traversal und Links außerhalb des ausgewählten Verzeichnisses werden abgewiesen. Kein Directory Listing und keine Auslieferung von `data/raw/`.
+Beide CMD-Dateien `Start-Valentine-Karte.cmd` und
+`Start-Valentine-Karte-2026-10-24.cmd` verwenden derzeit den historischen
+Snapshot `data/runtime/valentine/map-preview-2026-10-27`. Seine Kennung lässt
+sich bei laufendem Snapshot-Server über `/__map-version.json` prüfen.
 
-`npx pnpm --filter @rdo-rpg/client test` prüft diese Grenzen mit einem temporären HTTP-Server. Der Client-Build schließt Testdateien weiterhin in die TypeScript-Prüfung ein.
+## Runtime-Routen prüfen
 
-Beim Playtest zuerst alle Paket-Builds beenden. Ein Build von `packages/shared` während einer DEV-Browserprüfung kann über Vite einen vollständigen Seitenreload auslösen und iframe-Prüfungen abbrechen. Ein vorhandener Selektor im iframe belegt noch keine gerenderte Karte: Ladezustand und tatsächliches Bild ansehen.
+[Vite-Konfiguration](../../apps/client/vite.config.ts) und
+[Datei-Middleware](../../apps/client/local-runtime.ts) registrieren in DEV und
+Preview dieselben expliziten lokalen Asset-Routen. Der Dateipfad wird im
+jeweiligen Checkout aufgelöst.
 
-Herkunft und Abnahmegrenzen: [H4R-107](https://linear.app/h4real82/issue/H4R-107), [H4R-106](https://linear.app/h4real82/issue/H4R-106).
+```powershell
+curl.exe -I 'http://127.0.0.1:4218/runtime/valentine/verified-scene/rdo_world_manifest.json'
+```
+
+Ein vorhandenes Manifest liefert HTTP 200 und `application/json`. Fehlende
+oder nicht freigegebene Dateitypen liefern 404, Schreibmethoden 405. Die
+Middleware verweigert Dateipfade und Verzeichnislinks, die aus der
+zugeordneten Freigabe ausbrechen. Die Routentabelle enthält weder Rohdaten
+noch das persönliche Vault.
+
+```powershell
+npx pnpm --filter @rdo-rpg/client test src/local-runtime.test.ts
+```
+
+Für Karten- und Gameplay-Abnahmen anschließend die betroffene Stelle in der
+gerenderten Karte mit den vorgesehenen Eingaben prüfen und die Beobachtung in
+[Linear](https://linear.app/h4real82/issue/H4R-107) festhalten.

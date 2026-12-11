@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "id": "store-yard-map-shed",
+  "name": "Nebengebäude hinter dem General Store",
+  "sourcePlacementIds": [
+    "authored:map-building:store-yard-map-shed"
+  ],
+  "sourceAssets": [
+    "models/authored/map-store-yard-map-shed.glb"
+  ],
+  "classification": "authored-gameplay",
+  "originalAccess": {
+    "status": "unknown",
+    "edition": "unspecified",
+    "evidenceRefs": [
+      {
+        "path": "docs/TEMP/User-Intake/Render Grenze/RenderGrenze.jpg",
+        "kind": "map-outline",
+        "pixelCenter": [
+          577.641852770885,
+          735.5343258891645
+        ],
+        "polygonPixels": [
+          [
+            587,
+            729
+          ],
+          [
+            568,
+            732
+          ],
+          [
+            568,
+            741
+          ],
+          [
+            571,
+            743
+          ],
+          [
+            576,
+            740
+          ],
+          [
+            589,
+            739
+          ]
+        ],
+        "registration": "data/reference/valentine/playable-boundary.json#registration",
+        "uncertaintyMetres": 3
+      }
+    ],
+    "notes": "Map symbol does not establish original name, interior or access."
+  },
+  "interior": {
+    "policy": "provisional-wood",
+    "minimum": "walkable-empty-wood-floor-with-safe-exit",
+    "recognitionFeatures": [
+      "textured timber exterior",
+      "registered map outline"
+    ],
+    "coverage": "built-authored",
+    "floorDefinitions": [
+      {
+        "id": "ground",
+        "file": "floors/ground.json"
+      }
+    ]
+  },
+  "actions": []
+}

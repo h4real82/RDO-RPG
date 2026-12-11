@@ -26,6 +26,25 @@ describe('world presentation', () => {
     expect(calls).toBe(0);expect((visible.material as MeshBasicMaterial).opacity).toBeLessThan(1);
     controller.dispose();hidden.geometry.dispose();visible.geometry.dispose();(hidden.material as MeshBasicMaterial).dispose();(visible.material as MeshBasicMaterial).dispose();
   });
+  it('skips opaque actor meshes before raycasting and still fades a wall behind them', () => {
+    const room = new Group(), actor = new Group();
+    actor.userData.keepOpaque = true;
+    const character = new Mesh(new BoxGeometry(), new MeshBasicMaterial());
+    const wall = new Mesh(new BoxGeometry(3, 3, .1), new MeshBasicMaterial());
+    wall.position.z = -1;
+    actor.add(character);
+    room.add(actor, wall);
+    room.updateMatrixWorld(true);
+    let calls = 0;
+    character.raycast = () => { calls++; };
+    const controller = new OcclusionController([room]);
+    controller.update(new Raycaster(new Vector3(0, 0, 2), new Vector3(0, 0, -1), 0, 4));
+    expect(calls).toBe(0);
+    expect(character.material.opacity).toBe(1);
+    expect(wall.material.opacity).toBeLessThan(1);
+    controller.dispose();
+  });
+
   it('fades equally over the same elapsed time at 30 and 60 frames per second', () => {
     const opacity=(frames:number,delta:number)=>{
       const material=new MeshBasicMaterial(),mesh=new Mesh(new BoxGeometry(),material);mesh.updateWorldMatrix(true,false);

@@ -32,7 +32,7 @@
       "Zimmerflur und einfache Zimmer"
     ],
     "detailBudget": "retain a few defining layout/features; no decorative clutter requirement",
-    "coverage": "built-pilot",
+    "coverage": "built-authored",
     "floorDefinitions": [
       {
         "id": "ground",
@@ -46,21 +46,228 @@
   },
   "actions": [
     {
-      "id": "hotel-memorial-lounge",
-      "kind": "memorial",
-      "label": "Erinnerungsraum: Pinnwand & Trophäenvitrine",
-      "floorId": "ground",
+      "id": "hotel-wardrobe-open",
+      "kind": "hotel_storage",
+      "label": "Schrank nachsehen",
+      "floorId": "upper",
       "position": {
-        "x": -326.5,
-        "y": 117.8,
-        "z": -765.2
+        "x": -329.1,
+        "y": 121.45,
+        "z": -763.43
       },
       "interactionPosition": {
-        "x": -325.2,
-        "y": 117.1,
-        "z": -765.2
+        "x": -328.49,
+        "y": 120.6,
+        "z": -763.43
       },
-      "radius": 3,
+      "radius": 1.4,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "hotel-nightstand-search",
+      "kind": "hotel_drawer",
+      "label": "Schubladen durchsuchen",
+      "floorId": "upper",
+      "position": {
+        "x": -326.95,
+        "y": 121.3,
+        "z": -766.53
+      },
+      "interactionPosition": {
+        "x": -327.4,
+        "y": 120.6,
+        "z": -766.0
+      },
+      "radius": 1.18,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "hotel-bedroom-picture-view",
+      "kind": "artwork",
+      "label": "Bild im Hotelzimmer ansehen",
+      "floorId": "upper",
+      "position": {
+        "x": -327.4,
+        "y": 122.17,
+        "z": -767.55
+      },
+      "interactionPosition": {
+        "x": -327.69,
+        "y": 120.6,
+        "z": -766.78
+      },
+      "radius": 1.42,
+      "anchorStatus": "authored-gameplay",
+      "artworkSlot": "hotel-upper-wall"
+    },
+    {
+      "id": "hotel-bath-use",
+      "kind": "hotel_whirlpool",
+      "label": "In den Whirlpool steigen",
+      "floorId": "upper",
+      "position": {
+        "x": -328.05,
+        "y": 121.15,
+        "z": -770.7
+      },
+      "interactionPosition": {
+        "x": -327.06,
+        "y": 120.6,
+        "z": -769.38
+      },
+      "radius": 2.05,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "hotel-toilet-use",
+      "kind": "hotel_toilet",
+      "label": "Toilette benutzen",
+      "floorId": "upper",
+      "position": {
+        "x": -325.24,
+        "y": 121.12,
+        "z": -771.44
+      },
+      "interactionPosition": {
+        "x": -325.24,
+        "y": 120.6,
+        "z": -770.67
+      },
+      "radius": 1.35,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "hotel-upper-sofa-use",
+      "kind": "hotel_upper_sofa",
+      "label": "Couchplatz wählen",
+      "floorId": "upper",
+      "position": {
+        "x": -327.16,
+        "y": 121.24,
+        "z": -773.47
+      },
+      "interactionPosition": {
+        "x": -327.16,
+        "y": 120.6,
+        "z": -774.08
+      },
+      "radius": 1.46,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "hotel-tv-chair-use",
+      "kind": "hotel_upper_chair",
+      "label": "In den Fernsehsessel setzen",
+      "floorId": "upper",
+      "position": {
+        "x": -325.68,
+        "y": 121.22,
+        "z": -775.33
+      },
+      "interactionPosition": {
+        "x": -326.02,
+        "y": 120.6,
+        "z": -775.59
+      },
+      "radius": 1.25,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "hotel-tv-toggle",
+      "kind": "hotel_tv",
+      "label": "Fernseher einschalten",
+      "floorId": "upper",
+      "position": {
+        "x": -326.89,
+        "y": 122.17,
+        "z": -776.33
+      },
+      "interactionPosition": {
+        "x": -326.89,
+        "y": 120.6,
+        "z": -775.38
+      },
+      "radius": 3.28,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "hotel-lounge-picture-view",
+      "kind": "artwork",
+      "label": "Bild in der Hotellounge ansehen",
+      "floorId": "upper",
+      "position": {
+        "x": -328.89,
+        "y": 122.5,
+        "z": -772.48
+      },
+      "interactionPosition": {
+        "x": -329.36,
+        "y": 120.6,
+        "z": -774.04
+      },
+      "radius": 1.88,
+      "anchorStatus": "authored-gameplay",
+      "artworkSlot": "hotel-upper-lounge-wall"
+    },
+    {
+      "id": "hotel-lobby-picture-view",
+      "kind": "artwork",
+      "artworkSlot": "hotel-lobby-wall",
+      "label": "Gemälde in der Hotellobby ansehen",
+      "floorId": "ground",
+      "position": { "x": -329.56, "y": 118.85, "z": -761.46 },
+      "interactionPosition": { "x": -329.03, "y": 117.1, "z": -760.64 },
+      "radius": 1.98,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "hotel-reception",
+      "kind": "hotel_reception",
+      "label": "Mit dem Portier sprechen",
+      "floorId": "ground",
+      "position": { "x": -324.43, "y": 118.28, "z": -772.0 },
+      "interactionPosition": { "x": -323.91, "y": 117.1, "z": -772.0 },
+      "radius": 1.55,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "hotel-atm-use",
+      "kind": "hotel_atm",
+      "label": "Bankautomat benutzen",
+      "floorId": "ground",
+      "position": { "x": -328.65, "y": 118.37, "z": -775.66 },
+      "interactionPosition": { "x": -328.65, "y": 117.1, "z": -774.9 },
+      "radius": 1.4,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "hotel-sofa-seat",
+      "kind": "hotel_sofa",
+      "label": "Auf die Couch setzen",
+      "floorId": "ground",
+      "position": { "x": -328.63, "y": 117.75, "z": -762.14 },
+      "interactionPosition": { "x": -328.02, "y": 117.1, "z": -762.14 },
+      "radius": 1.34,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "hotel-armchair-seat",
+      "kind": "hotel_armchair",
+      "label": "In den Sessel setzen",
+      "floorId": "ground",
+      "position": { "x": -326.88, "y": 117.75, "z": -766.64 },
+      "interactionPosition": { "x": -327.27, "y": 117.1, "z": -766.47 },
+      "radius": 1.38,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "hotel-coffee-table-use",
+      "kind": "hotel_coffee",
+      "label": "Couchtisch benutzen",
+      "floorId": "ground",
+      "position": { "x": -327.96, "y": 117.7, "z": -761.1 },
+      "interactionPosition": { "x": -328.02, "y": 117.1, "z": -762.06 },
+      "radius": 1.76,
       "anchorStatus": "authored-gameplay"
     },
     {
@@ -81,5 +288,18 @@
       "radius": 2.2,
       "anchorStatus": "authored-gameplay"
     }
-  ]
+  ],
+  "vehicleEscort": {
+    "classification": "authored-gameplay",
+    "invite": "Eine Dame tritt aus dem Hotelflur in den Schatten der Veranda und sieht dich an …",
+    "stop": { "x": -322.7087, "y": 115.58251867002339, "z": -786.2314 },
+    "radius": 6.5,
+    "exit": { "x": -322.7087, "y": 117.1, "z": -778.1314 },
+    "curb": { "x": -322.7087, "y": 115.58251867002339, "z": -783.2314 },
+    "honks": 2,
+    "privateDurationMs": 3400,
+    "guests": [
+      { "name": "Hotel-Gast", "seat": "passenger", "style": "dress" }
+    ]
+  }
 }

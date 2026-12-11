@@ -4,6 +4,25 @@ import {BUILDINGS} from '../buildings/BuildingRegistry';
 import {createAuthoredRoom} from '../world/AuthoredBank';
 import {TerrainGround} from '../world/TerrainGround';
 import {onFloor} from './SpatialContext';
+import {VisibleMeshCollision} from '../world/VisibleMeshCollision';
+
+it('blocks walking beneath a raised house while leaving its raised doorway and ramp clear',()=>{
+ const base=BUILDINGS.byId.get('bank')!.floors[0].layout;
+ const room=createAuthoredRoom({...base,x:0,z:0,yaw:0,width:10,depth:10,front:5,frontDirection:1,doorX:0,doorWidth:2.4,floorY:3,rampStart:10,rampLow:0,porch:undefined,fixtures:[],footprint:undefined,floorHoles:undefined});
+ const collision=new VisibleMeshCollision();collision.add(room.walls);
+ expect(collision.blocksTransition({x:0,y:0,z:6},{x:0,y:0,z:4})).toBe(true);
+ expect(collision.blocksTransition({x:0,y:3,z:5.5},{x:0,y:3,z:4})).toBe(false);
+ expect(collision.blocksTransition({x:0,y:0,z:10},{x:0,y:3,z:5})).toBe(false);
+ room.dispose();
+});
+
+it('aligns veranda rail clearance with an off-centre door and its actual stair',()=>{
+ const c=BUILDINGS.byId.get('smithfields-saloon')!.floors[0].layout,room=createAuthoredRoom(c),collision=new VisibleMeshCollision();collision.add(room.walls);
+ const p=c.porch!,from={x:c.doorX+.6,y:c.floorY,z:p.z+c.frontDirection*(p.depth/2+.15)},to={x:c.doorX+.6,y:c.floorY,z:p.z-c.frontDirection*.3};
+ // Work in local coordinates with an unrotated test room.
+ room.dispose();const flat=createAuthoredRoom({...c,yaw:0});collision.remove(room.walls);collision.add(flat.walls);
+ expect(collision.blocksTransition(from,to)).toBe(false);flat.dispose();
+});
 
 it('uses an authored concave footprint for both physical floor and indoor context',()=>{
  const layout={...BUILDINGS.byId.get('bank')!.floors[0].layout,x:0,z:0,yaw:0,porch:undefined,fixtures:[],width:10,depth:10,floorY:2,front:-5,doorX:0,rampStart:-7,rampLow:1,

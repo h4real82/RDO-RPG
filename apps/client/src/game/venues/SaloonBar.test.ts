@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   SALOON_DRINKS,
   findDrink,
@@ -154,15 +154,58 @@ describe('SaloonBar Ordering & Coin Wagering Integration', () => {
     const firstOrderBtn = cards[0]?.querySelector('button') as HTMLButtonElement;
     expect(firstOrderBtn).not.toBeNull();
     firstOrderBtn.click();
+    firstOrderBtn.click();
 
     // Allow promise microtasks to settle
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(changeNotified).toBe(true);
     expect(WalletService.getSyncBalance()).toBe(4995n);
+    const video = dialog.panel.querySelector<HTMLVideoElement>('.rdo-saloon-bar__video');
+    expect(video?.src).toContain('/drink-cinematics/bottle_luebzer.mp4');
+    video?.dispatchEvent(new Event('ended'));
+    expect(dialog.panel.querySelector('video')).toBeNull();
+    expect(dialog.isOpen).toBe(true);
 
     dialog.close();
     expect(dialog.isOpen).toBe(false);
     root.remove();
+  });
+
+  it('keeps the card and balance intact when the serving film cannot start', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('Video unavailable'));
+    const changed = vi.fn();
+    const dialog = new SaloonBar(changed).open(document.body);
+    try {
+      dialog.panel.querySelector<HTMLButtonElement>('[data-drink-id="luebzer-pils"] button')?.click();
+      await vi.waitFor(() => expect(dialog.status.textContent).toContain('keine Coins'));
+      expect(dialog.panel.querySelector('video')).toBeNull();
+      expect(changed).not.toHaveBeenCalled();
+      expect(WalletService.getSyncBalance()).toBe(5000n);
+    } finally {
+      dialog.close();
+      play.mockRestore();
+    }
+  });
+
+  it('cancels a loading film and restores the room on Escape before any debit', async () => {
+    let startPlayback!: () => void;
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => (
+      new Promise<void>((resolve) => { startPlayback = resolve; })
+    ));
+    const dialog = new SaloonBar().open(document.body);
+    try {
+      dialog.panel.querySelector<HTMLButtonElement>('[data-drink-id="luebzer-pils"] button')?.click();
+      expect(dialog.panel.querySelector('video')).not.toBeNull();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+      expect(dialog.isOpen).toBe(false);
+      expect(dialog.panel.querySelector('video')).toBeNull();
+      startPlayback();
+      await Promise.resolve();
+      expect(WalletService.getSyncBalance()).toBe(5000n);
+    } finally {
+      dialog.close();
+      play.mockRestore();
+    }
   });
 });

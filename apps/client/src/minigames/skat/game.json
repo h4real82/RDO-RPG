@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "skat",
+  "name": "Skat",
+  "implementationStatus": "planned",
+  "rulesVersion": "valentine-skat-v1",
+  "implementedModes": [],
+  "plannedModes": [
+    "private-session"
+  ],
+  "runtimeRegistryWired": false,
+  "variants": [
+    {
+      "id": "valentine-skat-table",
+      "file": "variants/valentine-skat-table.json"
+    }
+  ],
+  "worldPlacement": "bound through building/floor/action IDs; no embedded world coordinates",
+  "lifecycleContract": [
+    "available",
+    "joining",
+    "active",
+    "leaving",
+    "closed",
+    "error"
+  ],
+  "notes": "Valentine Skat v1 with 3 active seats, 32 cards, official bidding, skat pickup/discard, suit/grand/null games, strict Bedienpflicht, and practice bots."
+}

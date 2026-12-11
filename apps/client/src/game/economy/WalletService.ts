@@ -1,5 +1,5 @@
 import type { PlayerAccount } from '@rdo-rpg/shared';
-import { LocalAccountStore } from './LocalAccountStore';
+import { HOTEL_ATM_REWARD, LocalAccountStore, type LocalItemPurchase } from './LocalAccountStore';
 
 export const WALLET_CHANGED_EVENT = 'rdo-wallet-changed';
 
@@ -59,19 +59,31 @@ export class WalletService {
     return this.getSyncBalance();
   }
 
+  static get canPurchaseLocalItems(): boolean {
+    return !this.isServerAuthenticated;
+  }
+
+  static purchaseLocalItem(itemId: string, price: number, purchase?: LocalItemPurchase): boolean {
+    if (!this.canPurchaseLocalItems) return false;
+    if (!LocalAccountStore.purchaseItem(itemId, price, purchase)) return false;
+    this.emitChange(this.getSyncBalance(), -price);
+    return true;
+  }
+
+  static detonateLocalHotelAtm(day: number): boolean {
+    if (!this.canPurchaseLocalItems || !LocalAccountStore.detonateHotelAtm(day)) return false;
+    this.emitChange(this.getSyncBalance(), HOTEL_ATM_REWARD);
+    return true;
+  }
+
   static async reserveBet(amount: number, reason = 'minigame-bet'): Promise<boolean> {
     if (!Number.isSafeInteger(amount) || amount <= 0) return false;
+    // Account wallets are server-authoritative. Until minigame settlements have
+    // a matching server transaction, never reserve or credit coins in a cache.
+    if (this.isServerAuthenticated) return false;
     const balance = this.getSyncBalance();
     if (balance < BigInt(amount)) {
       return false;
-    }
-
-    if (this.isServerAuthenticated && this.activeProfile) {
-      // In online mode, we reserve locally and settle with server minigame session
-      const newBal = balance - BigInt(amount);
-      this.activeProfile.coins = String(newBal);
-      this.emitChange(newBal, -amount);
-      return true;
     }
 
     try {
@@ -85,13 +97,7 @@ export class WalletService {
 
   static async settlePot(amount: number, reason = 'minigame-win'): Promise<bigint> {
     if (!Number.isSafeInteger(amount) || amount < 0) return this.getSyncBalance();
-
-    if (this.isServerAuthenticated && this.activeProfile) {
-      const newBal = this.getSyncBalance() + BigInt(amount);
-      this.activeProfile.coins = String(newBal);
-      this.emitChange(newBal, amount);
-      return newBal;
-    }
+    if (this.isServerAuthenticated) return this.getSyncBalance();
 
     const res = LocalAccountStore.adjustCoins(amount, reason);
     this.emitChange(res.newBalance, amount);
@@ -112,13 +118,18 @@ export class WalletService {
   static onBalanceChanged(listener: (newBalance: bigint, delta: number, formatted: string) => void): () => void {
     if (typeof window === 'undefined') return () => {};
     const handler = (event: Event) => {
-      const custom = event as CustomEvent<{ balance: bigint; delta: number; formatted: string }>;
-      const detail = custom.detail ?? {
-        balance: this.getSyncBalance(),
-        delta: 0,
-        formatted: formatCoins(this.getSyncBalance())
-      };
-      listener(detail.balance, detail.delta, detail.formatted);
+      try {
+        if (!event) return;
+        const custom = event as CustomEvent<{ balance: bigint; delta: number; formatted: string }>;
+        const detail = custom.detail ?? {
+          balance: this.getSyncBalance(),
+          delta: 0,
+          formatted: formatCoins(this.getSyncBalance())
+        };
+        listener(detail.balance, detail.delta, detail.formatted);
+      } catch (error) {
+        console.error('[WalletService] onBalanceChanged listener error:', error);
+      }
     };
     window.addEventListener(WALLET_CHANGED_EVENT, handler);
     return () => window.removeEventListener(WALLET_CHANGED_EVENT, handler);

@@ -2,6 +2,12 @@ import { DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Raycaster, V
 import { expect, it } from 'vitest';
 import { TerrainGround } from './TerrainGround';
 
+it('follows a continuous authored access ramp instead of snapping onto a neighboring higher porch',()=>{
+ const ground=new TerrainGround();ground.setAuthoredSourceMask(()=>true);
+ for(const [y,priority]of [[.5,2],[.7,1]]){const group=new Group(),mesh=new Mesh(new PlaneGeometry(3,3),new MeshBasicMaterial({side:DoubleSide}));mesh.rotation.x=-Math.PI/2;mesh.position.y=y;mesh.userData.supportPriority=priority;group.userData.provenance='authored-gameplay';group.add(mesh);ground.add(group,'structure');}
+ expect(ground.heightAt(0,0,.45)).toBeCloseTo(.5);
+});
+
 it('gives an actual authored room floor priority over legacy interior bumps and native ground only in its owned region',()=>{
  const ground=new TerrainGround();for(const[kind,y,asset,own]of[['terrain',.2,'native',false],['structure',.4,'models/valentine/old_int.glb',false],['structure',0,'authored-gameplay/room',true]] as const){const group=new Group(),mesh=new Mesh(new PlaneGeometry(10,10),new MeshBasicMaterial({side:DoubleSide}));mesh.rotation.x=-Math.PI/2;mesh.position.y=y;group.add(mesh);group.userData.sourceAsset=asset;if(own)group.userData.provenance='authored-gameplay';ground.add(group,kind);}
  expect(ground.heightAt(0,0,0)).toBeCloseTo(.4);ground.setAuthoredSourceMask(x=>x<1);expect(ground.heightAt(0,0,0)).toBeCloseTo(0);expect(ground.heightAt(3,0,0)).toBeCloseTo(.4);expect(ground.heightAt(0,0)).toBeCloseTo(.2);
@@ -96,6 +102,17 @@ it('ignores hidden lower LOD meshes and follows a sloping surface', () => {
   material.dispose();
 });
 
+it('keeps the supporting ramp across a segment even when a neighboring deck is closer at its end',()=>{
+ const ground=new TerrainGround();ground.setAuthoredSourceMask(()=>true);
+ const rampOwner=new Group(),neighborOwner=new Group();for(const owner of [rampOwner,neighborOwner])owner.userData.provenance='authored-gameplay';
+ const ramp=new Mesh(new PlaneGeometry(4,4),new MeshBasicMaterial({side:DoubleSide}));ramp.rotation.x=-Math.PI/2+Math.atan(.4);rampOwner.add(ramp);
+ const neighbor=new Mesh(new PlaneGeometry(4,4),new MeshBasicMaterial({side:DoubleSide}));neighbor.rotation.x=-Math.PI/2;neighbor.position.y=.1;neighborOwner.add(neighbor);
+ ground.add(rampOwner,'structure');ground.add(neighborOwner,'structure');
+ expect(ground.heightAt(0,-.5,0)).toBeCloseTo(.1);
+ expect(ground.heightAlong({x:0,y:0,z:0},{x:0,z:-.5})).toBeCloseTo(.2);
+ for(const mesh of [ramp,neighbor]){mesh.geometry.dispose();mesh.material.dispose();}
+});
+
 it('rejects a ramp hidden after registration as a click target but preserves physical support',()=>{
   const ground=new TerrainGround(),support=new Group();
   const ramp=new Mesh(new PlaneGeometry(3,5),new MeshBasicMaterial({side:DoubleSide}));ramp.rotation.x=-Math.PI/2;support.add(ramp);ground.add(support,'structure');
@@ -113,5 +130,9 @@ it('allows explicitly authored exterior access support to receive clicks without
  expect(ground.pick(ray,0,()=>true)?.y).toBeCloseTo(0);
  mesh.userData.exteriorAccess=false;expect(ground.pick(ray,0,()=>true)).toBeUndefined();
  mesh.userData.exteriorAccess=true;support.visible=false;expect(ground.pick(ray,0,()=>true)).toBeUndefined();
+ ground.setPickFilter(group=>group.visible);
+ expect(ground.pick(ray,0,()=>true,true)?.y).toBeCloseTo(0);
+ mesh.userData.exteriorAccess=false;
+ expect(ground.pick(ray,0,()=>true,true)).toBeUndefined();
  mesh.geometry.dispose();mesh.material.dispose();
 });

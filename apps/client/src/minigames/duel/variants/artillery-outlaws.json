@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "artillery-outlaws",
+  "gameId": "duel",
+  "rulesVersion": "gemini-artillery-outlaws-2026-10-28",
+  "status": "runtime-loaded",
+  "runtimeExport": "/minigames/gemini/duel.html",
+  "practiceOnly": true,
+  "rulesSource": "Original HTML runtime, retained without reimplementing gameplay rules in this variant."
+}

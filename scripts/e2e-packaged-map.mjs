@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import sharp from 'sharp';
+import{createRequire}from'node:module';import{realpath}from'node:fs/promises';
+const sharp=createRequire(await realpath('node_modules/@gltf-transform/cli/package.json'))('sharp');
 
-const snapshot=process.argv[2]??'D:/Projects/RDO-RPG/data/runtime/valentine/finished-map-2026-10-24';
+const snapshot=process.argv[2]??'D:/Projects/RDO-RPG/data/runtime/valentine/map-preview-2026-10-28';
 const {url}=JSON.parse(await readFile(`${snapshot}/server-ready.json`,'utf8'));
-const out='data/runtime/valentine/completion-2026-10-24/production';await mkdir(out,{recursive:true});
+const out='data/runtime/valentine/level-repair-2026-10-27/production';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1200,height:850}});
 const report={at:new Date().toISOString(),url,snapshot,errors:[],assetFailures:[],scope:'Packaged production map starts without DEV hooks; physical WASD/Shift movement and menu round trip. Full building/route acceptance is recorded separately against the identical source build.'};
 page.on('pageerror',error=>report.errors.push(error.message));

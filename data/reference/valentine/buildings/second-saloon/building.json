@@ -19,7 +19,7 @@
         "kind": "user-gameplay-photo-review"
       }
     ],
-    "notes": "Valentine's rustic second saloon (Keane's Saloon) at east main street; accessible beer hall with bar counter, poker tables, piano and backroom."
+    "notes": "Supplied Keane’s photo confirms an accessible rustic wood beer hall with counter, bottle shelves, plain tables and casks. Original piano, poker equipment and backroom organization are not verified by these images."
   },
   "interior": {
     "policy": "recognizable-adaptation",
@@ -31,7 +31,7 @@
       "Schankwirt"
     ],
     "detailBudget": "retain a few defining layout/features; no decorative clutter requirement",
-    "coverage": "built-pilot",
+    "coverage": "built-authored",
     "floorDefinitions": [
       {
         "id": "ground",
@@ -41,9 +41,32 @@
   },
   "actions": [
     {
+      "id": "keanes-drinks",
+      "kind": "drinks",
+      "label": "Bedienung · Getränke bestellen",
+      "floorId": "ground",
+      "position": {
+        "x": -244.92217879140047,
+        "y": 118.55,
+        "z": -770.5985184427528
+      },
+      "interactionPosition": {
+        "x": -244.12217879140047,
+        "y": 117,
+        "z": -770.5985184427528
+      },
+      "radius": 1.35,
+      "camera": {
+        "visibleHeight": 4.8,
+        "yaw": 1.9198621771937625,
+        "pitch": 0.45
+      },
+      "anchorStatus": "authored-gameplay"
+    },
+    {
       "id": "schnautz-table",
       "kind": "game",
-      "label": "Schnautz31 · Kartentisch",
+      "label": "Schnautz 31 · Kartentisch",
       "gameId": "schwimmen",
       "variantId": "schnautz-31",
       "floorId": "ground",
@@ -58,6 +81,66 @@
         "z": -770.0985184427528
       },
       "radius": 2.2,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "western-uno",
+      "kind": "game",
+      "label": "Western UNO · Kartentisch",
+      "gameId": "color-cards",
+      "variantId": "western-uno",
+      "floorId": "ground",
+      "position": {
+        "x": -241.02217879140048,
+        "y": 118,
+        "z": -767.1985184427529
+      },
+      "interactionPosition": {
+        "x": -241.02217879140048,
+        "y": 117,
+        "z": -767.1985184427529
+      },
+      "radius": 1.25,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "saloon-boxing",
+      "kind": "game",
+      "label": "Faustkampf · Herausforderung",
+      "gameId": "boxing",
+      "variantId": "saloon-brawl",
+      "floorId": "ground",
+      "position": {
+        "x": -242.47217879140047,
+        "y": 118,
+        "z": -766.1985184427529
+      },
+      "interactionPosition": {
+        "x": -242.47217879140047,
+        "y": 117,
+        "z": -766.1985184427529
+      },
+      "radius": 1.25,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "skat-table",
+      "kind": "game",
+      "label": "Skat · Dreiertisch",
+      "gameId": "skat",
+      "variantId": "valentine-skat-table",
+      "floorId": "ground",
+      "position": {
+        "x": -243.5,
+        "y": 118,
+        "z": -768.2
+      },
+      "interactionPosition": {
+        "x": -243.5,
+        "y": 117,
+        "z": -767.2
+      },
+      "radius": 1.5,
       "anchorStatus": "authored-gameplay"
     }
   ]

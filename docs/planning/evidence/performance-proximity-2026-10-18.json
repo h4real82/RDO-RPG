@@ -1,0 +1,282 @@
+{
+  "date": "2026-10-18",
+  "scope": "Runtime CPU raycasts and near-wall fade; not full FPS/interior/route/server acceptance",
+  "issues": [
+    "H4R-49",
+    "H4R-32",
+    "H4R-29"
+  ],
+  "runtimeWorktree": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG",
+  "clientTests": {
+    "passed": 110,
+    "files": 24,
+    "independentlyRepeated": true
+  },
+  "builds": {
+    "restartExit": 0,
+    "mainExit": 0
+  },
+  "freshReview": "No blocking P1/P2; raw review-summary.md",
+  "artifacts": [
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\verified-scene\\rdo_world_manifest.json",
+      "bytes": 90686,
+      "sha256": "4823c2651fb5715573fa3582807734f07abf36186113731a77a99cc7def43be8"
+    },
+    {
+      "path": "D:\\Projects\\RDO-RPG\\docs\\TEMP\\User-Intake\\App-Planung\\Feedback.md",
+      "bytes": 5038,
+      "sha256": "956e1098d1929d2b354140bca01fa52b459fc16e0fbac307bfd36ba738280f90"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\scripts\\e2e-proximity-occlusion.mjs",
+      "bytes": 3418,
+      "sha256": "ee3c2aa5084d7df7a9eb000ea6a229e3205db22ab38ef7b0233b2a768e761dd8"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\accelerated\\approach-saloon.cpuprofile",
+      "bytes": 62409,
+      "sha256": "55ec853fdf61619bbc1ed9250cf4cd89055ca3564fe27a9b1b064b7d28397406"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\accelerated\\idle.cpuprofile",
+      "bytes": 39997,
+      "sha256": "d1128b4805520a5f8f457d0f0f4b4b4fa751e7b21d518856dade5d2a586b7322"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\before\\approach-saloon.cpuprofile",
+      "bytes": 64495,
+      "sha256": "398ac8977e49d5ff4c2ff0cc3e7101177c143416ab08466210a4c7743c2ed793"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\before\\idle.cpuprofile",
+      "bytes": 38508,
+      "sha256": "dc20ace9e40f9d5134dea1f56112e69364d2a7a000e5996db1726777cf38b5ec"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\final\\approach-saloon.cpuprofile",
+      "bytes": 62909,
+      "sha256": "1396c4ba9cd20b1f0d6f7c6674e6a323e5679cabd5b8f1a959309cfbc46e7675"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\final\\idle.cpuprofile",
+      "bytes": 40520,
+      "sha256": "607a7b589ddba0f17194ea8808812f69afcc108744864674b9bd4da584aeb5f6"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\release\\approach-saloon.cpuprofile",
+      "bytes": 66464,
+      "sha256": "b37be2b8e021deccead4014527453175f905e722cb2cb0f9a4b786ac90ff1072"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\release\\idle.cpuprofile",
+      "bytes": 39046,
+      "sha256": "e0976032d4217da3f69b1f1d694e56067561661e1d4ca115ead4427d22ca54a2"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\accelerated\\report.json",
+      "bytes": 9695,
+      "sha256": "27b6152dafb912287cbb5f121ec621bb630b0f7f20dbee621578b9b0a8806ad3"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\before\\report.json",
+      "bytes": 9864,
+      "sha256": "d0fbfd6e1fd1c6e456ee5d09fc7021d48d815a9a67018e27f98bc37b49556868"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\final\\report.json",
+      "bytes": 9739,
+      "sha256": "d3dda9a6b2c153126396055c90f24b2628af3a97bad19a8fc935f19e7dcae969"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\release\\report.json",
+      "bytes": 9680,
+      "sha256": "b5f51038c7730fb9eadfabf379f17d10273058051912537af9e978e58a494566"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\profile.mjs",
+      "bytes": 3094,
+      "sha256": "9ccdf2840a4d49a3bed931cd24a0f59ae590ae05522618f9b84c1609060eb436"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\diagnostics\\feedback-2026-10-18\\stitch-source-current.html",
+      "bytes": 128150,
+      "sha256": "865db5325ad906148bf4e71ee4df6fc0405453be137bfd3f6c75c92c2fe7d91c"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\proximity-occlusion\\green-before-contact.png",
+      "bytes": 2021983,
+      "sha256": "20efe89a608455738d78f02411b83a843b1d8086d2a76a2dad23ba2c929981e8"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\proximity-occlusion\\green-clear.png",
+      "bytes": 1994561,
+      "sha256": "416a4fc6847205ef481f41d79709736a3bcec3f2e06e7edf4cd7dd9e02f4c16c"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\proximity-occlusion\\green-report.json",
+      "bytes": 7947,
+      "sha256": "083d5b3a8f62241c320700c22248806b7dcc9b7d9223ceb22ebc5c98192dbe4f"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\proximity-occlusion\\green-wall-retained.png",
+      "bytes": 2027372,
+      "sha256": "1bb5d92d0ab9ac05a79d205e9c2ce7807056924545d74b242e55ed8cfa587457"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\occlusion-isolation\\raycast-final-report.json",
+      "bytes": 5905,
+      "sha256": "29d020eb8ec85c25df89610fe689894aacc11aa2ee92051feb612abf6ebd40aa"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\occlusion-isolation\\raycast-final-val_01_trainstn_ext-faded.png",
+      "bytes": 1322472,
+      "sha256": "faeab54ffce0d53c6cc93fb7f9a642228125e71185fd52687de91e440c1df7aa"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\occlusion-isolation\\raycast-final-val_01_trainstn_ext-restored.png",
+      "bytes": 1843961,
+      "sha256": "27584b07f7c7ef2afe93907103aeb86a7f7e48ff324a10309a41060f225058a1"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\occlusion-isolation\\raycast-final-val_03_saloon_ext-faded.png",
+      "bytes": 1296973,
+      "sha256": "db239bb46de9ed73801ee65fad1c58d483429c82638bf41c601e649358940be9"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\occlusion-isolation\\raycast-final-val_03_saloon_ext-restored.png",
+      "bytes": 1918305,
+      "sha256": "8b0597090c3e4815d19ddccaca955262a0713d58ea95da820b2f722d2cf56f4d"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\occlusion-isolation\\raycast-final-val_05_church_ext-faded.png",
+      "bytes": 1607973,
+      "sha256": "f3b04f3350171adf5de3fc6560af70bcb402c3de4fe474197333cc7740415d69"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\occlusion-isolation\\raycast-final-val_05_church_ext-restored.png",
+      "bytes": 1893902,
+      "sha256": "594b2a0b1f3b9f16447d21c76793a3b2de3a0cb3d6f2ed68d2e021c0b1ade256"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\road-recovery\\raycast-final-report.json",
+      "bytes": 131650,
+      "sha256": "c336be31381a08a1dd48ee2f05b4a063502a716ede39188004a183b32d672477"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\road-recovery\\raycast-final-reset.png",
+      "bytes": 1596029,
+      "sha256": "94d16b628be67da5da518cb364f8342a40a5b0881816d5ec8a840587222c8afc"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\road-recovery\\raycast-final-system-before.png",
+      "bytes": 1599596,
+      "sha256": "a549a939488615c3cecafc2c1b2dae8476a29d5c9dfa94e652a5f1cccaeb6460"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\road-recovery\\raycast-final-walking.png",
+      "bytes": 2239680,
+      "sha256": "d18cd075ae27d58a870972966c198b81f38a222b5d3b3526f62f304f04b95c8e"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\frontier-shell\\raycast-final-directory-desktop.png",
+      "bytes": 605490,
+      "sha256": "d786d931f4241ba964c2acbc1c67f056b748fa899ebd870728a5571b37dc8879"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\frontier-shell\\raycast-final-directory-mobile-150.png",
+      "bytes": 130389,
+      "sha256": "57917de5e60e685471666459eca33660d111ff1b748741a308b3f6d508ce41f6"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\frontier-shell\\raycast-final-final.png",
+      "bytes": 494033,
+      "sha256": "f06e3060d31cee25e6c735b00bb5f88b26420112d078af0a5ef7e616d1bc6647"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\frontier-shell\\raycast-final-modes.png",
+      "bytes": 603348,
+      "sha256": "73ed24170dbc1b1a496dec1c2856a4d76275a838493bb6891305132aedecdfe3"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\frontier-shell\\raycast-final-report.json",
+      "bytes": 530,
+      "sha256": "69c535d30e88ca235f0792b1028d535ee7691e50030f911b3d966869ef3ba3b3"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\frontier-shell\\raycast-final-settings-mobile-150.png",
+      "bytes": 170911,
+      "sha256": "0ab577eb1b0ce67b41f74470b5759d185b03366ce5a4897e39d4f5d612d5ee8a"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\test-artifacts\\frontier-shell\\raycast-final-system-desktop.png",
+      "bytes": 1599925,
+      "sha256": "50bd0c5da1635636d7f9f3faa09d12b28c4cb7c775ff4888e753f0e051ebb102"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\sdd\\2026-10-18-raycast-proximity\\independent-build.log",
+      "bytes": 1563,
+      "sha256": "981949e33b0f699eea9270b6f3c146b3a5fe6a832e3270524496c9f05fd99889"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\sdd\\2026-10-18-raycast-proximity\\independent-client-tests.log",
+      "bytes": 1980,
+      "sha256": "881b6197dbd39448f9ed6f3a84f28ad6a37400095eed83476cb36ba59c529797"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\sdd\\2026-10-18-raycast-proximity\\main-build.log",
+      "bytes": 1282,
+      "sha256": "57d301a6d0d26e8b729114d1a80ed3ca595619560cb099065c77f6cdaf5668ad"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\sdd\\2026-10-18-raycast-proximity\\route-forward.json",
+      "bytes": 265,
+      "sha256": "e835f7ff78af21852a3515fe40f20f3aae8c378879765177d7aa3ae9be8ee239"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\sdd\\2026-10-18-raycast-proximity\\route-reverse.json",
+      "bytes": 265,
+      "sha256": "11b22bf2a5c5878845abd65d1e4210ee16e5219b044a01adde4f027657306d45"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\.superpowers\\sdd\\2026-10-18-raycast-proximity\\review-summary.md",
+      "bytes": 414,
+      "sha256": "d02bf883bd282a5467eeb90a9a38a3938250a8e6e82186ea257fee0cb535a432"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\apps\\client\\src\\game\\ValentineRuntime.ts",
+      "bytes": 28515,
+      "sha256": "8fe91522500a6e66b3ed50665e4b97703e3aff8c10d27e795fc613986aa38eae"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\apps\\client\\src\\game\\player\\OcclusionController.ts",
+      "bytes": 6062,
+      "sha256": "2972c74da36ebdd552630913943bf38efc39b7420464bbe53dda07f41b01d103"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\apps\\client\\src\\game\\player\\OcclusionController.test.ts",
+      "bytes": 9192,
+      "sha256": "a387dda63c6d71cc48cfbd156d5a18b2f49856fd60bca691e5e1058861774a8d"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\apps\\client\\package.json",
+      "bytes": 646,
+      "sha256": "2ebf03252b1c746b1aae898dc3dfb0865c7f21fcfaca02cb968c93d5c230721d"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\pnpm-lock.yaml",
+      "bytes": 146940,
+      "sha256": "bb1e5ff0607e8451c37a480fe47023813a7e67274e5fcd83e4733781460cf09d"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\apps\\client\\src\\game\\world\\SourceRaycasts.ts",
+      "bytes": 1529,
+      "sha256": "f655116202a4cecf1fd76bc5e324ce3eb723ee403b5ecd016e9df62d57894c09"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\apps\\client\\src\\game\\world\\SourceRaycasts.test.ts",
+      "bytes": 3660,
+      "sha256": "0357b491bde48df0b07fcef42faf8c43950fc4b022c2d3cc132c248361a6f67a"
+    }
+  ]
+}

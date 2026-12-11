@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "ground",
-  "label": "Erdgeschoss (Spielraum-Pilot)",
-  "status": "built-pilot",
+  "label": "Erdgeschoss",
+  "status": "built-authored",
   "provenance": "authored-gameplay",
   "layout": {
     "x": -290.6944150431293,
@@ -10,27 +10,82 @@
     "width": 7.2,
     "depth": 10.6,
     "floorY": 118.3,
-    "front": -773.0007443743843,
-    "doorX": -288.5744150431293,
-    "doorWidth": 1.7,
-    "rampStart": -769.2007443743844,
-    "rampLow": 117.75498124759777,
-    "frontDirection": 1,
+    "front": -783.6007443743842,
+    "doorX": -290.4444150431293,
+    "doorWidth": 2.4,
+    "rampStart": -787.4007443743843,
+    "rampLow": 117.49,
+    "frontDirection": -1,
     "yaw": 0.17453292519943295,
     "fixtures": [],
     "appearance": {
       "textures": {
         "floor": {
-          "url": "interiors/smithfields-saloon/textures/val_fl_salwood01_ab.png",
+          "url": "interiors/warm-palette/textures/val_warm_pine_floor_albedo.jpg",
           "repeat": [
             3,
             4
-          ]
+          ],
+          "gain": 1.02
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png",
+          "gain": 1.05
+        },
+        "wallpaper": {
+          "url": "interiors/warm-palette/textures/val_victorian_damask_wallpaper.jpg",
+          "repeat": [
+            4,
+            2
+          ],
+          "gain": 1.04
+        },
+        "rug": {
+          "url": "interiors/warm-palette/textures/val_ornate_saloon_carpet.jpg",
+          "gain": 1.02
+        },
+        "furnitureWood": {
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "gain": 1.05
         }
       }
+    },
+    "porch": {
+      "x": -290.6444150431293,
+      "z": -784.8607443743842,
+      "width": 8.25,
+      "depth": 2.52,
+      "solidDeck": true,
+      "stairs": [
+        {
+          "id": "front-west",
+          "from": {
+            "x": -292.8444150431293,
+            "y": 117.49,
+            "z": -787.4007443743843
+          },
+          "to": {
+            "x": -292.8444150431293,
+            "y": 118.3,
+            "z": -786.0207443743843
+          },
+          "width": 1.85
+        },
+        {
+          "id": "front-east",
+          "from": {
+            "x": -288.0944150431293,
+            "y": 117.6,
+            "z": -787.3507443743842
+          },
+          "to": {
+            "x": -288.0944150431293,
+            "y": 118.3,
+            "z": -786.0207443743843
+          },
+          "width": 1.85
+        }
+      ]
     }
   },
   "alignmentEvidence": {
@@ -41,7 +96,8 @@
       "z": 6.6,
       "floorY": 118.3
     },
-    "limits": "Source door plane is geometric evidence, not proof of original access. Simplified single room, no recovered MLO."
+    "limits": "Source door plane is geometric evidence, not proof of original access. Simplified single room, no recovered MLO.",
+    "access": "Authored ramps and deck aligned to the street-facing geometry of val_lawoffice_ext.glb."
   },
   "accessNotes": {
     "terrainAtRampFoot": 117.78998124759777,
@@ -49,5 +105,16 @@
     "source": "browser TerrainGround.sampleGround without structural floors",
     "notes": "Ramp foot 0.035m under sampled terrain for a continuous approach. Texture selection, UV tiling and room outline authored; original access unknown."
   },
-  "acceptance": "Configured pilot awaiting dedicated real-input entrance/exit and visual checks. No original interior or upper-floor coverage claimed."
+  "acceptance": "Configured pilot awaiting dedicated real-input entrance/exit and visual checks. No original interior or upper-floor coverage claimed.",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  }
 }

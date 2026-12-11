@@ -1,5 +1,6 @@
 import type { PlayerAccount } from '@rdo-rpg/shared';
 import { BANK_CATALOG, BANK_CATALOG_VERSION } from '@rdo-rpg/shared';
+import { DYNAMITE } from '../economy/Dynamite';
 import { VenueDialog, text } from './VenueDialog';
 import { LocalAccountStore } from '../economy/LocalAccountStore';
 import { WalletService, formatCoins } from '../economy/WalletService';
@@ -13,7 +14,8 @@ export class BankDesk {
 
   constructor(
     private changed: () => void = () => {},
-    private request: typeof fetch = (url, init) => fetch(url, init)
+    private request: typeof fetch = (url, init) => fetch(url, init),
+    private onStartQuakeArena?: () => void
   ) {}
 
   open(parent: HTMLElement) {
@@ -72,6 +74,18 @@ export class BankDesk {
       dialog.content.replaceChildren();
       dialog.status.textContent = isLocal ? 'Lokales Outlaw-Konto aktiv.' : '';
       text('h3', `${data.profile.displayName} · ${formatCoins(data.profile.coins)} Coins`, dialog.content);
+      if (this.onStartQuakeArena) {
+        const arenaBox = document.createElement('div');
+        arenaBox.style.margin = '10px 0 14px';
+        arenaBox.style.padding = '10px 12px';
+        arenaBox.style.border = '1px solid #93754c';
+        arenaBox.style.background = 'rgba(139, 28, 28, 0.16)';
+        text('p', 'Geheimer Arena-Zugang (Sektor A + B · First-Person Deathmatch):', arenaBox);
+        dialog.button('⚔️ Quake Valentine Arena betreten', () => {
+          this.onStartQuakeArena?.();
+        }, arenaBox);
+        dialog.content.append(arenaBox);
+      }
       text('p', 'Ankauf pro Stück. Preise sind vorläufige Valentine-Spielwerte. Nicht gelistete Gegenstände bleiben im Inventar.', dialog.content);
       const list = document.createElement('div');
       list.className = 'rdo-venue__inventory';
@@ -88,7 +102,17 @@ export class BankDesk {
         const quote = Object.prototype.hasOwnProperty.call(data.catalog, item.itemId)
           ? data.catalog[item.itemId]
           : undefined;
-        text('span', `${quote?.label ?? item.itemId} × ${item.quantity}`, row);
+        const isDynamite = item.itemId === DYNAMITE.itemId;
+        const entry = text('span', `${quote?.label ?? (isDynamite ? DYNAMITE.label : item.itemId)} × ${item.quantity}`, row);
+        if (isDynamite) {
+          entry.className = 'rdo-dynamite-offer';
+          const image = document.createElement('img');
+          image.src = DYNAMITE.image;
+          image.alt = '';
+          image.width = 52;
+          image.height = 38;
+          entry.prepend(image);
+        }
         if (!quote) {
           text('small', 'Kein Ankauf', row);
           continue;

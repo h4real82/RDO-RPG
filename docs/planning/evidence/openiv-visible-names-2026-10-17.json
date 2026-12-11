@@ -1,0 +1,41 @@
+{
+  "source": "User attached OpenIV screenshot codex-clipboard-7b8966f2-683c-4a1a-8a9b-75f2fb6e035e.png",
+  "archive": "RDR 2 > levels_5.rpf > levels > rdr3 > terrain > jklm_07_10 > l_09_.rpf",
+  "method": "Case-insensitive JOAAT of visible original basename without .ydr suffix; not guessed names.",
+  "names": [
+    {
+      "filename": "l_09__hd_0_2_-1.ydr",
+      "hash": "0xa88fdde1"
+    },
+    {
+      "filename": "l_09__hd_0_2_-2.ydr",
+      "hash": "0xcaeb2297"
+    },
+    {
+      "filename": "l_09__hd_0_2_-3.ydr",
+      "hash": "0xbd238708"
+    },
+    {
+      "filename": "l_09__hd_0_2_-4.ydr",
+      "hash": "0xef75ebac"
+    },
+    {
+      "filename": "l_09__hd_0_2_0.ydr",
+      "hash": "0x75dc7464"
+    },
+    {
+      "filename": "l_09__hd_0_2_1.ydr",
+      "hash": "0x2c1c60e1"
+    },
+    {
+      "filename": "l_09__hd_0_2_2.ydr",
+      "hash": "0x22524d4d"
+    },
+    {
+      "filename": "l_09__hd_0_2_3.ydr",
+      "hash": "0x48a019ec"
+    }
+  ],
+  "unresolved": "0xa8150e5f",
+  "result": "No matching visible name; do not request the same eight-name screenshot again."
+}

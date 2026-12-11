@@ -1,0 +1,996 @@
+{
+  "date": "2026-10-17",
+  "project": "ee455f7e-d0ae-4fb7-861d-f2579cf6a372",
+  "parent": {
+    "id": "H4R-54",
+    "uuid": "ddd6a17c-47f2-4237-bc3e-9c00f78326d8",
+    "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren",
+    "description": "## Auftrag\n\nBenutzer ist mehrere Stunden abwesend und autorisiert selbstständige Planung ohne Rückfragen. Bestehende Map-Arbeiten fortführen soweit ohne neue Exporte möglich; danach App-Planung konkretisieren und nach Linear abbilden.\n\n## Umfang\n\nStitch-Projekt 13198547175565752607 frisch prüfen; Bildschirm- und Navigationsarchitektur, Solo/Multiplayer und Renderer-Lebenszyklus, tatsächlich nutzbare Einstellungen sowie Valentine-Ortsaktivitäten spezifizieren: Saloons/Chat/Musik/eigene Getränkekarte, Kartenspiele (Skat/Poker), Mäxchen, Stall-Pferderennen, Kino mit Videostreams, Stations-Concierge und Mechanik-Infostand, persistente Erinnerungsgegenstände in einem Haus.\n\n## Akzeptanz der Planung\n\n* Aktuelle Repository-/Stitch-/Linear-Bestandsaufnahme mit Quellen und Grenzen.\n* Konsistenter Screen-, Session-, Activity- und Persistenzentwurf; Web-/Discord- und Medienfähigkeit berücksichtigt.\n* Priorisierte native Meilensteine, konkrete Issues mit Akzeptanz, Abhängigkeiten und Wiederverwendung bestehender Aufgaben; keine Implementierung als erledigt ausgeben.\n* Exakte Benutzeranforderungsliste: bei OpenIV belegter Dateiname, Archivpfad, Extraktionsformat und vollständiger lokaler Zielpfad; unbekannte Namen nicht als Exportauftrag ausgeben.\n* Prüffähige Dokumente und optional klar getrennte DEV-Konzeptansicht; bestehende Runtime und unfertiges Stitch-Original erhalten.\n* Abschluss-Build und Evidenz, keine Live-Migration/Uploads/Deployment.",
+    "projectMilestone": {
+      "id": "bd57c59b-16d9-496b-8f3f-e24dd9529601",
+      "name": "M1 – The Outlaw Skeleton"
+    },
+    "priority": {
+      "value": 2,
+      "name": "High"
+    },
+    "url": "https://linear.app/h4real82/issue/H4R-54/valentine-social-hub-app-aufbau-spielmodi-und-aktivitaten-als-roadmap",
+    "gitBranchName": "h4real82/h4r-54-valentine-social-hub-app-aufbau-spielmodi-und-aktivitaten",
+    "createdAt": "2026-10-17T12:19:51.634Z",
+    "updatedAt": "2026-10-17T12:19:51.634Z",
+    "archivedAt": null,
+    "completedAt": null,
+    "startedAt": "2026-10-17T12:19:51.659Z",
+    "canceledAt": null,
+    "dueDate": null,
+    "slaStartedAt": null,
+    "slaMediumRiskAt": null,
+    "slaHighRiskAt": null,
+    "slaBreachesAt": null,
+    "status": "In Progress",
+    "statusType": "started",
+    "labels": [
+      "Improvement"
+    ],
+    "attachments": [
+      {
+        "id": "e5b4b480-ef87-4fb0-99dd-03e72017b328",
+        "title": "Aktueller Stitch-Entwurf",
+        "subtitle": "Stitch generates UIs for mobile and web applications, making design ideation fast and easy.",
+        "url": "https://stitch.withgoogle.com/projects/13198547175565752607"
+      }
+    ],
+    "documents": [],
+    "createdBy": "Mongo Peter",
+    "createdById": "f7090415-902e-4869-a927-edc14026b66f",
+    "project": "RDO-RPG",
+    "projectId": "ee455f7e-d0ae-4fb7-861d-f2579cf6a372",
+    "team": "H4real82",
+    "teamId": "f9659a6c-df94-4fae-adc3-c204a68545e8"
+  },
+  "existingMilestones": [
+    {
+      "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+      "name": "M0 – Valentine Exterior: verifizierte Kernroute",
+      "description": "Abnahme: Exportinventar nachvollziehbar, asymmetrisches Referenzmodell korrekt orientiert und platziert, Außenweltfilter begründet, Terrain mit echter Höhe und sichtbarer Basistextur, Route Bahnhof → Hauptstraße → Saloon → Kirche mit aktiver Kollision bestanden. Keine Shader-Dekompilierung im kritischen Pfad.",
+      "progress": 59.09,
+      "sortOrder": -50
+    },
+    {
+      "id": "bd57c59b-16d9-496b-8f3f-e24dd9529601",
+      "name": "M1 – The Outlaw Skeleton",
+      "description": "Discord-Start und OAuth, autoritativer 20-Hz-Multiplayer, Client-/Server-Kollision konsistent, Persistenz und 30s Reconnection verifiziert. Dach-, Occlusion-, Input- und Build-Guards eingehalten. Historische Fertigmeldungen neu prüfen.",
+      "progress": 9.38,
+      "sortOrder": 1016
+    },
+    {
+      "id": "fd9c8f7e-486e-4c39-b2ff-7f9715e3c93f",
+      "name": "M2 – The Frontiersman Loop",
+      "description": "Verifizierte Interaktionen und Dialoge, Questabschluss mit serverseitiger Belohnung, Inventarlimit/Drop, Kampf und Jagd als prüfbarer Gameplay-Loop. Bestehende Komponenten vor Erweiterungen auditieren.",
+      "progress": 0,
+      "sortOrder": 2007
+    },
+    {
+      "id": "2569f22f-ba54-4dc1-8e49-f9bc982322a3",
+      "name": "M3 – Outlaw Territories & spätere Verfeinerung",
+      "description": "Saint Denis und weitere Regionen, Camps/Posse, Redis-Sharding und Discord Review Readiness. Innenräume und Terrain-Materialverfeinerung nach Außenroute getrennt bearbeiten.",
+      "progress": 0,
+      "sortOrder": 2950
+    }
+  ],
+  "newMilestones": [
+    {
+      "key": "ux",
+      "name": "UX – App-Struktur und bedienbarer Menü-Entwurf",
+      "description": "Parallel zu M0: bestätigte Nutzerziele, aktuelle Stitch-Sichtung, Screen-/Navigationsfluss, Zustände, Nutzbarkeit echter Einstellungen, Desktop/Mobil und Keyboard. Abnahme: nachvollziehbarer Plan, eindeutig gekennzeichneter DEV-Prototyp ohne Fake-Telemetrie; keine vorzeitige Produktionsintegration.",
+      "id": "01137b25-ff8f-4d04-b9ca-9b9e489a300a"
+    },
+    {
+      "key": "sessions",
+      "name": "S1 – Solo und private Valentine-Session",
+      "description": "Nach M0 und relevanten M1-Gates: ein Renderer-Lebenszyklus, Solo-Erkundung, privater Session-Einstieg, serverauthentifizierte Identität, metrische Quellphysik, Menü-Inputgates, Wiederverbindung und sauberer Austritt. Kein öffentlicher Hub oder 60-Hz-Versprechen ohne Beleg.",
+      "id": "c7c42a86-795b-48b1-8b3d-792e622626a8"
+    },
+    {
+      "key": "social",
+      "name": "S2 – Sozialer Hub, Bahnhof und Saloons",
+      "description": "Stations-Concierge und Mechanik-Infostand, ortsgebundene Aktivitäten, Text-/Discord-Voice-Kontext, lokale Medienzustimmung, Saloon-Musik und konfigurierbare Getränkekarten. Rollen, Moderation und Raumwechsel vor öffentlichem Betrieb prüfen.",
+      "id": "6f848657-0ffd-424c-97ca-e1127ad01c9c"
+    },
+    {
+      "key": "tables",
+      "name": "S3 – Karten- und Würfeltische",
+      "description": "Gemeinsamer autoritativer Tisch-Lebenszyklus mit Sitzen, privaten Sichten, Regelsätzen, Server-Zufall, Abbruch und Reconnection. Erst Mäxchen, anschließend Poker und Skat als eigene abnehmbare Varianten. Keine Echtgeld-/Einsatzwirtschaft als Standard.",
+      "id": "cd5bd6f0-3117-477f-a281-fc9ad0e52a4f"
+    },
+    {
+      "key": "world",
+      "name": "S4 – Kino, Pferderennen und Erinnerungsorte",
+      "description": "Kino-Medienfähigkeit für Browser und Discord getrennt nachweisen, servergeführte Zeitleiste; Pferderennen nur auf belegter begehbarer Route mit Abkürzungsschutz; einfaches begehbares Erinnerungszimmer und moderierte persistente Gegenstände ohne Wirtschaftsduplikation. Interiors bleiben eigener Quell-Gate H4R-47.",
+      "id": "8222821a-c74e-4bad-bfbe-daa3c90c05cd"
+    }
+  ],
+  "issues": [
+    {
+      "key": "screens",
+      "id": "H4R-55",
+      "uuid": "896c2dde-5bb6-4feb-9873-16237c285f5c",
+      "url": "https://linear.app/h4real82/issue/H4R-55/bildschirmarchitektur-und-navigation-aus-aktuellem-stitch-entwurf",
+      "title": "Bildschirmarchitektur und Navigation aus aktuellem Stitch-Entwurf spezifizieren",
+      "milestone": "ux",
+      "status": "In Progress",
+      "spec": {
+        "key": "screens",
+        "milestone": "ux",
+        "title": "Bildschirmarchitektur und Navigation aus aktuellem Stitch-Entwurf spezifizieren",
+        "state": "In Progress",
+        "priority": 2,
+        "deps": [
+          "H4R-54"
+        ],
+        "acceptance": [
+          "Start/Directory, Moduswahl, Lobby, Laden/Fehler, Spiel-HUD, Systemmenü, Settings und Aktivitätsansichten vollständig kartiert.",
+          "Desktop/Mobil, Zurück/Escape, Fokus, Kamerasperre, leere/offline/gesperrte Zustände beschrieben; Demonstrations-Telemetrie entfernt.",
+          "Stitch-Inventar mit Screen-IDs; Abweichungen und vorläufige visuelle Entscheidungen dokumentiert."
+        ],
+        "doc": "docs/planning/App-Screens-2026-10-17.md",
+        "resolvedDependencies": []
+      }
+    },
+    {
+      "key": "modes",
+      "id": "H4R-56",
+      "uuid": "4359132a-f2f0-4358-b4ef-7a7c26d17d7e",
+      "url": "https://linear.app/h4real82/issue/H4R-56/solo-multiplayer-und-renderer-lebenszyklus-als-session-vertrag",
+      "title": "Solo, Multiplayer und Renderer-Lebenszyklus als Session-Vertrag festlegen",
+      "milestone": "ux",
+      "status": "In Progress",
+      "spec": {
+        "key": "modes",
+        "milestone": "ux",
+        "title": "Solo, Multiplayer und Renderer-Lebenszyklus als Session-Vertrag festlegen",
+        "state": "In Progress",
+        "priority": 2,
+        "deps": [
+          "H4R-54"
+        ],
+        "acceptance": [
+          "Solo-Erkundung und private Multiplayer-Session getrennt von Plattformkontext Browser/Discord modelliert.",
+          "Start/Join/Cancel/Leave/Retry, ein Renderer, Abbruch laufender Loads und Save-Namensräume definiert.",
+          "Lokale Pause stoppt Solo-Simulation; Multiplayer-Menü hält nur lokale Eingabe an. Keine erfundene 60-Hz- oder Kampagnenzusage."
+        ],
+        "doc": "docs/planning/App-Architecture-2026-10-17.md",
+        "resolvedDependencies": []
+      }
+    },
+    {
+      "key": "settings",
+      "id": "H4R-57",
+      "uuid": "edc13459-26ac-4e47-b70b-e295c780b19d",
+      "url": "https://linear.app/h4real82/issue/H4R-57/einstellungsoptionen-gegen-echte-laufzeitfahigkeiten-prufen-und",
+      "title": "Einstellungsoptionen gegen echte Laufzeitfähigkeiten prüfen und katalogisieren",
+      "milestone": "ux",
+      "status": "In Progress",
+      "spec": {
+        "key": "settings",
+        "milestone": "ux",
+        "title": "Einstellungsoptionen gegen echte Laufzeitfähigkeiten prüfen und katalogisieren",
+        "state": "In Progress",
+        "priority": 2,
+        "deps": [
+          "H4R-54"
+        ],
+        "acceptance": [
+          "Jede Option hat Default, Wertebereich, Scope, Persistenz, tatsächlichen Adapter oder klaren Backlog-/Unsupported-Status.",
+          "Grafik, Orthokamera, Eingabe, UI/Barrierearmut, Audio und Session-Regeln getrennt; FOV/DLSS/Voice-Fader ohne Implementierung nicht als funktional zeigen.",
+          "Lokale Einstellungen und Host-Regeln sowie Speichern/Zurücksetzen/defekte Daten beschrieben."
+        ],
+        "doc": "docs/planning/App-Settings-2026-10-17.md",
+        "resolvedDependencies": []
+      }
+    },
+    {
+      "key": "activities",
+      "id": "H4R-58",
+      "uuid": "dd605daa-eb7b-461d-9364-b7c7725fec75",
+      "url": "https://linear.app/h4real82/issue/H4R-58/valentine-aktivitaten-mit-regeln-orten-und-teilnahmeablauf",
+      "title": "Valentine-Aktivitäten mit Regeln, Orten und Teilnahmeablauf spezifizieren",
+      "milestone": "ux",
+      "status": "In Progress",
+      "spec": {
+        "key": "activities",
+        "milestone": "ux",
+        "title": "Valentine-Aktivitäten mit Regeln, Orten und Teilnahmeablauf spezifizieren",
+        "state": "In Progress",
+        "priority": 2,
+        "deps": [
+          "H4R-54"
+        ],
+        "acceptance": [
+          "Saloons, eigene Getränke/Musik, Skat/Poker, Mäxchen, Rennen, Kino, beide Stationsdienste und Erinnerungsort abgedeckt.",
+          "Pro Aktivität: Solo/Multiplayer, Teilnahme/Sitze/Zuschauer, private/öffentliche Daten, Abbruch/Reconnection, Moderation, Messkriterium und offene Quelle.",
+          "Keine erfundenen POI-Koordinaten oder unbestätigten vollständigen Interiors; bestehende Issues wiederverwendet."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": []
+      }
+    },
+    {
+      "key": "prototype",
+      "id": "H4R-59",
+      "uuid": "c44ba3ea-f51a-4159-b34e-6f48f4037b15",
+      "url": "https://linear.app/h4real82/issue/H4R-59/dev-app-konzept-mit-menu-echten-solo-ubergangen-und-einstellungsprobe",
+      "title": "DEV-App-Konzept mit Menü, echten Solo-Übergängen und Einstellungsprobe bereitstellen",
+      "milestone": "ux",
+      "status": "Backlog",
+      "spec": {
+        "key": "prototype",
+        "milestone": "ux",
+        "title": "DEV-App-Konzept mit Menü, echten Solo-Übergängen und Einstellungsprobe bereitstellen",
+        "state": "Backlog",
+        "priority": 2,
+        "deps": [
+          "screens",
+          "modes",
+          "settings",
+          "H4R-33"
+        ],
+        "acceptance": [
+          "Nur DEV-Einstieg ?view=app-concept; bestehender Preview-/Inspector-Start und Stitch-Original bleiben erhalten.",
+          "Menü → Laden → echte Quellszene → Systemmenü → Fortsetzen/Verlassen; Fokus und WASD/Kamera sauber getrennt, Load-Abbruch ohne doppelte Canvas.",
+          "Nur nachweislich wirksame Einstellungen bedienbar; Multiplayer und Aktivitäten als Planungszustände erkennbar. Browser Desktop/Mobil, Fehlerfall und Pflicht-Build."
+        ],
+        "doc": "docs/superpowers/plans/2026-10-17-app-concept.md",
+        "resolvedDependencies": [
+          "H4R-55",
+          "H4R-56",
+          "H4R-57"
+        ]
+      }
+    },
+    {
+      "key": "shell",
+      "id": "H4R-60",
+      "uuid": "138b4039-64f3-403b-9b2e-418815f460b4",
+      "url": "https://linear.app/h4real82/issue/H4R-60/produktive-app-shell-mit-navigation-und-sicherem-spiele-lebenszyklus",
+      "title": "Produktive App-Shell mit Navigation und sicherem Spiele-Lebenszyklus integrieren",
+      "milestone": "sessions",
+      "status": "Backlog",
+      "spec": {
+        "key": "shell",
+        "milestone": "sessions",
+        "title": "Produktive App-Shell mit Navigation und sicherem Spiele-Lebenszyklus integrieren",
+        "state": "Backlog",
+        "priority": 2,
+        "deps": [
+          "screens",
+          "modes",
+          "prototype",
+          "H4R-33"
+        ],
+        "acceptance": [
+          "Geprüfte DOM-Shell mit zentralem Router und Statusmodell; eine Renderer-/Runtime-Instanz pro aktiver Session.",
+          "Verspätete Start-Ergebnisse nach Cancel/Leave werden entsorgt; Retry/Leave sind idempotent.",
+          "Alle Screens keyboard-/touchbedienbar; Weltinput unter Modal/Textfeld gesperrt und Fokus beim Schließen restauriert. E2E Start/Retry/Leave zehnmal ohne Listener-/Canvas-Lecks."
+        ],
+        "doc": "docs/planning/App-Architecture-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-55",
+          "H4R-56",
+          "H4R-59",
+          "H4R-33"
+        ]
+      }
+    },
+    {
+      "key": "identity",
+      "id": "H4R-61",
+      "uuid": "19d65ab6-a9fb-469f-b43f-334475c9a42c",
+      "url": "https://linear.app/h4real82/issue/H4R-61/serverauthentifizierte-discord-identitat-und-getrennten-gastmodus",
+      "title": "Serverauthentifizierte Discord-Identität und getrennten Gastmodus absichern",
+      "milestone": "sessions",
+      "status": "Backlog",
+      "spec": {
+        "key": "identity",
+        "milestone": "sessions",
+        "title": "Serverauthentifizierte Discord-Identität und getrennten Gastmodus absichern",
+        "state": "Backlog",
+        "priority": 2,
+        "deps": [
+          "modes",
+          "H4R-34"
+        ],
+        "acceptance": [
+          "Server verifiziert die Discord-Identität vor Room-Join; Client-Name/discordId allein verleihen keine Rolle.",
+          "Gast-Solo bleibt getrennt; fehlende Produktionssecrets führen nicht zu authentifizierten Mock-Sessions.",
+          "Abgelaufene/falsche/raumpfremde Tickets abgelehnt; keine Tokens im Client-Storage/Logs. Discord-Activity/Browser-Join serverseitig getestet."
+        ],
+        "doc": "docs/planning/App-Architecture-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-56",
+          "H4R-34"
+        ]
+      }
+    },
+    {
+      "key": "lobby",
+      "id": "H4R-62",
+      "uuid": "9f9af4c1-7625-4206-b0b1-d61981460d90",
+      "url": "https://linear.app/h4real82/issue/H4R-62/private-sessions-mit-lobby-einladungen-und-tatsachlicher",
+      "title": "Private Sessions mit Lobby, Einladungen und tatsächlicher Kapazitätsanzeige umsetzen",
+      "milestone": "sessions",
+      "status": "Backlog",
+      "spec": {
+        "key": "lobby",
+        "milestone": "sessions",
+        "title": "Private Sessions mit Lobby, Einladungen und tatsächlicher Kapazitätsanzeige umsetzen",
+        "state": "Backlog",
+        "priority": 2,
+        "deps": [
+          "modes",
+          "shell",
+          "identity",
+          "H4R-29",
+          "H4R-34"
+        ],
+        "acceptance": [
+          "Private Session erstellen/beitreten/verlassen; servergeführte Mitgliedschaft, Kapazität und Host-Wechsel.",
+          "Browser-/Discord-Kontext nutzt denselben logischen Sessionvertrag; keine erfundenen Region/Ping/Tick-/Teilnehmerwerte.",
+          "Voll/geschlossen/kein Zugriff/Verbindung weg als bedienbare Zustände; Zwei-Client-Test und Invite-Zugriffsprüfung."
+        ],
+        "doc": "docs/planning/App-Architecture-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-56",
+          "H4R-60",
+          "H4R-61",
+          "H4R-29",
+          "H4R-34"
+        ]
+      }
+    },
+    {
+      "key": "localSettings",
+      "id": "H4R-63",
+      "uuid": "15ac30c1-cd12-4f2c-8d0d-168857856eb0",
+      "url": "https://linear.app/h4real82/issue/H4R-63/fahigkeitsbasierte-lokale-einstellungen-mit-wirksamen-adaptern",
+      "title": "Fähigkeitsbasierte lokale Einstellungen mit wirksamen Adaptern integrieren",
+      "milestone": "sessions",
+      "status": "Backlog",
+      "spec": {
+        "key": "localSettings",
+        "milestone": "sessions",
+        "title": "Fähigkeitsbasierte lokale Einstellungen mit wirksamen Adaptern integrieren",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "settings",
+          "shell"
+        ],
+        "acceptance": [
+          "Versionierter Settings-Speicher mit validierten Werten, Defaults, Reset und Fallback bei gesperrtem Storage.",
+          "Jede sichtbare aktive Option wirkt auf einen nachgewiesenen Adapter; Unsupported bleibt erklärt ausgeblendet/deaktiviert.",
+          "Echte Renderauflösung, UI-Skalierung/Bewegungsreduktion und Audio erst mit jeweiligem Capability; keine lokalen Host-/Server-Regeländerungen."
+        ],
+        "doc": "docs/planning/App-Settings-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-57",
+          "H4R-60"
+        ]
+      }
+    },
+    {
+      "key": "activityRuntime",
+      "id": "H4R-64",
+      "uuid": "65623776-4ae3-4167-9e4e-e696e89524f8",
+      "url": "https://linear.app/h4real82/issue/H4R-64/ortsgebundene-aktivitaten-mit-teilnahme-sitzen-und-ruckkehr-zur-welt",
+      "title": "Ortsgebundene Aktivitäten mit Teilnahme, Sitzen und Rückkehr zur Welt kapseln",
+      "milestone": "social",
+      "status": "Backlog",
+      "spec": {
+        "key": "activityRuntime",
+        "milestone": "social",
+        "title": "Ortsgebundene Aktivitäten mit Teilnahme, Sitzen und Rückkehr zur Welt kapseln",
+        "state": "Backlog",
+        "priority": 2,
+        "deps": [
+          "activities",
+          "lobby",
+          "H4R-37"
+        ],
+        "acceptance": [
+          "Registry trennt geprüften POI-Anker von Activity-Definition; keine manuell erfundenen Weltpunkte.",
+          "Gemeinsamer Ablauf available→joining→active/spectating→leaving/error, servergeprüfte Nähe und Kapazität.",
+          "Eine aktive Sitz-/Spielteilnahme je Spieler; abgelehnte Teilnahme, Race-Conditions, Leave, Timeout und Reconnect getestet."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-58",
+          "H4R-62",
+          "H4R-37"
+        ]
+      }
+    },
+    {
+      "key": "roles",
+      "id": "H4R-65",
+      "uuid": "bdd24a25-c944-4ecd-be95-27c8070e7841",
+      "url": "https://linear.app/h4real82/issue/H4R-65/sessionrollen-textchat-und-moderation-fur-gemeinsame-inhalte-abgrenzen",
+      "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen",
+      "milestone": "social",
+      "status": "Backlog",
+      "spec": {
+        "key": "roles",
+        "milestone": "social",
+        "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen",
+        "state": "Backlog",
+        "priority": 2,
+        "deps": [
+          "identity",
+          "lobby"
+        ],
+        "acceptance": [
+          "Host, Moderator und Mitglied serverseitig begrenzt; Host-Wechsel und Mehrfachverbindungen definiert.",
+          "Mute/Block/Report und Entfernen von Medien-/Textinhalten mit Längen-/Ratenlimits, keine ungefilterte HTML-Ausgabe.",
+          "Discord-Voice zunächst Plattformfunktion; eigener Proximity-Voice bleibt eigener späterer Machbarkeitsauftrag. Rechte-/Raumgrenzentests."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-61",
+          "H4R-62"
+        ]
+      }
+    },
+    {
+      "key": "concierge",
+      "id": "H4R-66",
+      "uuid": "68bb43c3-4fbf-4884-b688-24378bacfd0b",
+      "url": "https://linear.app/h4real82/issue/H4R-66/stations-schaffner-mit-sessionubersicht-und-nachvollziehbaren",
+      "title": "Stations-Schaffner mit Sessionübersicht und nachvollziehbaren Aktivitätsempfehlungen umsetzen",
+      "milestone": "social",
+      "status": "Backlog",
+      "spec": {
+        "key": "concierge",
+        "milestone": "social",
+        "title": "Stations-Schaffner mit Sessionübersicht und nachvollziehbaren Aktivitätsempfehlungen umsetzen",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "activityRuntime",
+          "roles",
+          "H4R-37"
+        ],
+        "acceptance": [
+          "Sessionmitglieder und verfügbare Aktivitäten kommen aus autoritativem Zustand; keine anderen privaten Räume sichtbar.",
+          "Empfehlungen sind deterministisch nach Platz, Teilnehmerzahl, Fähigkeit und begehbarer Erreichbarkeit; Grund wird angezeigt.",
+          "Niemand da/alle Tische voll/Quelle fehlt/offline bedienbar. Kein LLM/Bezahl-API zur Grundfunktion nötig."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-64",
+          "H4R-65",
+          "H4R-37"
+        ]
+      }
+    },
+    {
+      "key": "manual",
+      "id": "H4R-67",
+      "uuid": "ce26ace0-76b3-414e-b8b4-ccd3be129cf1",
+      "url": "https://linear.app/h4real82/issue/H4R-67/stations-infostand-mit-kontextbezogenem-mechanik-handbuch-und",
+      "title": "Stations-Infostand mit kontextbezogenem Mechanik-Handbuch und Übungsablauf umsetzen",
+      "milestone": "social",
+      "status": "Backlog",
+      "spec": {
+        "key": "manual",
+        "milestone": "social",
+        "title": "Stations-Infostand mit kontextbezogenem Mechanik-Handbuch und Übungsablauf umsetzen",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "activityRuntime",
+          "settings",
+          "H4R-37"
+        ],
+        "acceptance": [
+          "Zweiter Stationsdienst getrennt vom Concierge; aktuelle Steuerungsbelegung statt fest eingebrannter falscher Tasten.",
+          "Mechaniken Erkundung, Teilnahme, Medienzustimmung und Verlassen kurz erklärt; Üben ohne Multiplayer-Runden zu verändern.",
+          "Tastatur/Mobil, Suche/Gliederung, Zurück/Fokus, unbekanntes Kapitel-Fallback geprüft."
+        ],
+        "doc": "docs/planning/App-Screens-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-64",
+          "H4R-57",
+          "H4R-37"
+        ]
+      }
+    },
+    {
+      "key": "saloon",
+      "id": "H4R-68",
+      "uuid": "f245c7f7-3609-459e-b1f8-ae293e822c5b",
+      "url": "https://linear.app/h4real82/issue/H4R-68/saloon-treffpunkte-mit-lokaler-anwesenheit-und-gesprachseinstieg",
+      "title": "Saloon-Treffpunkte mit lokaler Anwesenheit und Gesprächseinstieg umsetzen",
+      "milestone": "social",
+      "status": "Backlog",
+      "spec": {
+        "key": "saloon",
+        "milestone": "social",
+        "title": "Saloon-Treffpunkte mit lokaler Anwesenheit und Gesprächseinstieg umsetzen",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "activityRuntime",
+          "roles",
+          "H4R-47"
+        ],
+        "acceptance": [
+          "Smithfield/Keane anhand geprüfter Quellen als getrennte Treffpunkte, sichtbare Sitz-/Stehkapazität ohne Platzhalter-Koordinaten.",
+          "Textkanal oder Discord-Voice-Kontext, Privat-/Stumm-Zustände und Eintritt/Austritt klar; keine automatisch geöffneten Mikrofone.",
+          "Ein-/Austritte serverseitig geprüft; bei fehlendem Interior vorläufiger klar benannter Außen-Zugang nur mit geprüftem Anker."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-64",
+          "H4R-65",
+          "H4R-47"
+        ]
+      }
+    },
+    {
+      "key": "drinks",
+      "id": "H4R-69",
+      "uuid": "8a688ddd-294a-46ec-86bc-cb3721bacdbf",
+      "url": "https://linear.app/h4real82/issue/H4R-69/eigene-saloon-getrankekarten-mit-rollen-und-kosmetischer-bestellung",
+      "title": "Eigene Saloon-Getränkekarten mit Rollen und kosmetischer Bestellung bereitstellen",
+      "milestone": "social",
+      "status": "Backlog",
+      "spec": {
+        "key": "drinks",
+        "milestone": "social",
+        "title": "Eigene Saloon-Getränkekarten mit Rollen und kosmetischer Bestellung bereitstellen",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "saloon",
+          "roles",
+          "H4R-35"
+        ],
+        "acceptance": [
+          "Host/Moderator verwaltet begrenzte Namen, Beschreibung, Icon und Reihenfolge; Mitglieder sehen validierte Karte.",
+          "Bestellen zunächst kosmetisch ohne Echtgeld, Echtgeldpreis oder ungewollte Buff-/Inventarwirtschaft; spätere Währung separat.",
+          "Mehrfachbestellung, XSS, fremde Session, Reset und Moderation geprüft; relationaler Zustand statt Modellbinärdaten."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-68",
+          "H4R-65",
+          "H4R-35"
+        ]
+      }
+    },
+    {
+      "key": "audioProbe",
+      "id": "H4R-70",
+      "uuid": "9fbb383e-60b7-4294-82a6-20bd10b1eb22",
+      "url": "https://linear.app/h4real82/issue/H4R-70/https-musikstreams-fur-browser-und-discord-mit-klarer",
+      "title": "HTTPS-Musikstreams für Browser und Discord mit klarer Anbieterfähigkeit erproben",
+      "milestone": "social",
+      "status": "Backlog",
+      "spec": {
+        "key": "audioProbe",
+        "milestone": "social",
+        "title": "HTTPS-Musikstreams für Browser und Discord mit klarer Anbieterfähigkeit erproben",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "settings",
+          "roles"
+        ],
+        "acceptance": [
+          "Reproduzierbarer Test zugelassener eigener Audio-URLs: HTTPS, Format, CORS, Autoplay, Disconnect sowie Activity-CSP/URL-Mappings.",
+          "Direkter Stream, kein YouTube-Audioextrakt und kein beliebiger Backend-URL-Proxy; keine neuen Portalrechte/Keys ohne eigenen Auftrag.",
+          "Capability-Ergebnis pro Plattform mit Start-/Fehlerbeleg; lokales Opt-in und Stoppen bei Raumwechsel; Browser-Play-Promise korrekt."
+        ],
+        "doc": "docs/planning/Media-Feasibility-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-57",
+          "H4R-65"
+        ]
+      }
+    },
+    {
+      "key": "audio",
+      "id": "H4R-71",
+      "uuid": "40f22462-cb51-4d86-bdc6-c83e23f4c649",
+      "url": "https://linear.app/h4real82/issue/H4R-71/saloon-musik-mit-host-warteschlange-und-lokalen-lautstarken",
+      "title": "Saloon-Musik mit Host-Warteschlange und lokalen Lautstärken synchronisieren",
+      "milestone": "social",
+      "status": "Backlog",
+      "spec": {
+        "key": "audio",
+        "milestone": "social",
+        "title": "Saloon-Musik mit Host-Warteschlange und lokalen Lautstärken synchronisieren",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "audioProbe",
+          "saloon",
+          "roles"
+        ],
+        "acceptance": [
+          "Host-gesteuerte erlaubte Quelle, Revision und Wiedergabestatus; Mitglieder wählen Hören/Stumm lokal.",
+          "Live-Radio teilt nur Sender/Status, keine erfundene framegenaue Synchronität; endliche Audiodatei nutzt Zeitbasis.",
+          "Autoplayblock, Streamausfall, Host-Wechsel, Reconnect, Raumwechsel und lokaler Master-Mute geprüft."
+        ],
+        "doc": "docs/planning/Media-Feasibility-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-70",
+          "H4R-68",
+          "H4R-65"
+        ]
+      }
+    },
+    {
+      "key": "tables",
+      "id": "H4R-72",
+      "uuid": "35c97a88-1aba-494e-b1e8-cd9f11a7916b",
+      "url": "https://linear.app/h4real82/issue/H4R-72/autoritativen-tischkern-fur-karten-und-wurfel-mit-privaten",
+      "title": "Autoritativen Tischkern für Karten und Würfel mit privaten Spielersichten bauen",
+      "milestone": "tables",
+      "status": "Backlog",
+      "spec": {
+        "key": "tables",
+        "milestone": "tables",
+        "title": "Autoritativen Tischkern für Karten und Würfel mit privaten Spielersichten bauen",
+        "state": "Backlog",
+        "priority": 2,
+        "deps": [
+          "activityRuntime",
+          "roles",
+          "H4R-36"
+        ],
+        "acceptance": [
+          "Server verwaltet Plätze, Ready, Runden, Züge, Fristen und Regelversion; Client sendet nur Aktionen mit Request-ID/Revision.",
+          "Private Karten/Würfel werden nur an berechtigte Sitze übertragen, nicht im gemeinsamen Colyseus-Schema versteckt veröffentlicht.",
+          "Kryptografischer Server-Zufall, Ablehnung falscher Züge, genau-einmal Aktionen, Zuschauer, Abbruch/Timeout/Reconnect getestet."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-64",
+          "H4R-65",
+          "H4R-36"
+        ]
+      }
+    },
+    {
+      "key": "maxchen",
+      "id": "H4R-73",
+      "uuid": "9c26f5b9-f08e-417a-a37e-d2d19550137c",
+      "url": "https://linear.app/h4real82/issue/H4R-73/maxchen-als-erstes-vollstandiges-wurfelspiel-mit-festem-regelsatz",
+      "title": "Mäxchen als erstes vollständiges Würfelspiel mit festem Regelsatz implementieren",
+      "milestone": "tables",
+      "status": "Backlog",
+      "spec": {
+        "key": "maxchen",
+        "milestone": "tables",
+        "title": "Mäxchen als erstes vollständiges Würfelspiel mit festem Regelsatz implementieren",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "tables"
+        ],
+        "acceptance": [
+          "Versionierter Regelsatz: zwei Würfel, 21 als Mäxchen, Pasche, Normalwürfe, Ansagen/Weitergeben/Anzweifeln, begrenzte Runden.",
+          "Spieler sieht nur eigene erlaubte Information; Reihenfolge, Challenges, Ausstieg, Zeitlimit und Ergebnis nachvollziehbar.",
+          "Rangfolge-Grenzfälle, Bluff, Disconnect und Mehrfachrequest getestet; kein Echtgeldeinsatz, feste Regeln in UI einsehbar."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-72"
+        ]
+      }
+    },
+    {
+      "key": "poker",
+      "id": "H4R-74",
+      "uuid": "7d6a95c7-bd94-4ad7-b0a5-0e97021ec407",
+      "url": "https://linear.app/h4real82/issue/H4R-74/poker-als-getrennte-servergefuhrte-texas-holdem-variante",
+      "title": "Poker als getrennte servergeführte Texas-Hold'em-Variante implementieren",
+      "milestone": "tables",
+      "status": "Backlog",
+      "spec": {
+        "key": "poker",
+        "milestone": "tables",
+        "title": "Poker als getrennte servergeführte Texas-Hold'em-Variante implementieren",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "tables",
+          "maxchen"
+        ],
+        "acceptance": [
+          "2–6 Plätze als vorgeschlagener Startumfang, Dealer/Blinds/Street-Ablauf, Check/Call/Raise/Fold und Showdown mit erklärtem Regelsatz.",
+          "Testchips nur je Tischrunde ohne Echtgeld/übertragbares Vermögen; Side-Pots/Split-Pots und All-in vollständig oder Variante klar einschränken.",
+          "Handvergleich, versteckte Karten, illegale Einsätze, Zuschauer und Reconnection mit deterministischen Tests belegt."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-72",
+          "H4R-73"
+        ]
+      }
+    },
+    {
+      "key": "skat",
+      "id": "H4R-75",
+      "uuid": "eb839baf-f5e5-45ff-9bae-d801d3de2b2c",
+      "url": "https://linear.app/h4real82/issue/H4R-75/skat-mit-festem-drei-spieler-regelsatz-und-gultigen",
+      "title": "Skat mit festem Drei-Spieler-Regelsatz und gültigen Stichentscheidungen umsetzen",
+      "milestone": "tables",
+      "status": "Backlog",
+      "spec": {
+        "key": "skat",
+        "milestone": "tables",
+        "title": "Skat mit festem Drei-Spieler-Regelsatz und gültigen Stichentscheidungen umsetzen",
+        "state": "Backlog",
+        "priority": 4,
+        "deps": [
+          "tables",
+          "poker"
+        ],
+        "acceptance": [
+          "Genau drei aktive Sitze, 32 Karten, Reizen, Skat-Aufnahme/Drücken, Farb-/Grand-/Nullspiel und vorgeschriebene Bedienpflicht spezifiziert.",
+          "Auswertung inklusive Schneider/Schwarz/Spitzen/Überreizung und nachvollziehbarer Abrechnung; Regelversion vor Beginn sichtbar.",
+          "Regelwerk gegen fachlich belastbare Testfälle prüfen; keine vereinfachte Pokerlogik als Skat verkaufen. Zuschauer ohne private Karten."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-72",
+          "H4R-74"
+        ]
+      }
+    },
+    {
+      "key": "cinemaProbe",
+      "id": "H4R-76",
+      "uuid": "ed0c0bfc-812b-403c-abb8-e184d8eaaca1",
+      "url": "https://linear.app/h4real82/issue/H4R-76/kino-anbieter-und-sichtbaren-video-embed-fur-browser-und-discord",
+      "title": "Kino-Anbieter und sichtbaren Video-Embed für Browser und Discord getrennt nachweisen",
+      "milestone": "world",
+      "status": "Backlog",
+      "spec": {
+        "key": "cinemaProbe",
+        "milestone": "world",
+        "title": "Kino-Anbieter und sichtbaren Video-Embed für Browser und Discord getrennt nachweisen",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "settings",
+          "roles"
+        ],
+        "acceptance": [
+          "YouTube IFrame API nur als sichtbarer unverdeckter Player mit Providerkontrollen und Browser-Gesture; kein VideoTexture-/Audioextraktversprechen.",
+          "Discord-Sandbox, URL-Mappings, Frame-/Autoplay-/Referrer-Fähigkeit und Fehler 100/101/150/153 prüfen; kein pauschaler CSP-Bypass.",
+          "Eigene MP4/HLS-Alternative nur mit belegten Rechten/CORS; Ergebnis pro Plattform, externer Link als ausdrücklich asynchroner Fallback."
+        ],
+        "doc": "docs/planning/Media-Feasibility-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-57",
+          "H4R-65"
+        ]
+      }
+    },
+    {
+      "key": "cinema",
+      "id": "H4R-77",
+      "uuid": "bb60c320-aee9-4f5c-9dd1-5d3b08b21f5e",
+      "url": "https://linear.app/h4real82/issue/H4R-77/kinozelt-mit-sitzteilnahme-und-synchroner-host-zeitleiste-integrieren",
+      "title": "Kinozelt mit Sitzteilnahme und synchroner Host-Zeitleiste integrieren",
+      "milestone": "world",
+      "status": "Backlog",
+      "spec": {
+        "key": "cinema",
+        "milestone": "world",
+        "title": "Kinozelt mit Sitzteilnahme und synchroner Host-Zeitleiste integrieren",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "cinemaProbe",
+          "activityRuntime",
+          "H4R-47"
+        ],
+        "acceptance": [
+          "Sitze und Zugang quellengebunden; Host steuert Video-ID/Quelle, Pause, Basisposition, Serverzeit und Revision.",
+          "Lokales Opt-in, Spielerfehler, Werbung/Blockierung, Live-Videos und Host-Wechsel beeinflussen nicht alle anderen Clients fälschlich.",
+          "VOD-Late-Join/Seek-Drift, Hintergrundtab, Leave, Provider-Verbot und mobile Playergröße geprüft; kein garantierter Gleichlauf während Werbung."
+        ],
+        "doc": "docs/planning/Media-Feasibility-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-76",
+          "H4R-64",
+          "H4R-47"
+        ]
+      }
+    },
+    {
+      "key": "raceDesign",
+      "id": "H4R-78",
+      "uuid": "1942db00-97f5-4340-a682-33c233aeb10a",
+      "url": "https://linear.app/h4real82/issue/H4R-78/pferderennen-auf-belegter-valentine-route-und-zuganglichem-stallzugang",
+      "title": "Pferderennen auf belegter Valentine-Route und zugänglichem Stallzugang entwerfen",
+      "milestone": "world",
+      "status": "Backlog",
+      "spec": {
+        "key": "raceDesign",
+        "milestone": "world",
+        "title": "Pferderennen auf belegter Valentine-Route und zugänglichem Stallzugang entwerfen",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "activities",
+          "H4R-27",
+          "H4R-28",
+          "H4R-30"
+        ],
+        "acceptance": [
+          "Startstall, Startaufstellung, geordnete Checkpoints und Ziel aus tatsächlich begehbarer Quellroute bestimmen; großer Wald bleibt außerhalb.",
+          "Pferdquelle/Animation, Kollisionskörper, Engstellen und nötige Terrain-Tiles nachweisen; fehlende Daten mit exakter Exportanforderung.",
+          "Solo-Zeitfahren und Multiplayer-Regeln, Countdown, Abkürzungs-/Rückwärts-/Teleportprüfung und Abbruch im Design festhalten."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-58",
+          "H4R-27",
+          "H4R-28",
+          "H4R-30"
+        ]
+      }
+    },
+    {
+      "key": "race",
+      "id": "H4R-79",
+      "uuid": "98f1485a-65b8-4366-b1a6-f23ffa2dffe6",
+      "url": "https://linear.app/h4real82/issue/H4R-79/pferderennen-mit-autoritativen-checkpoints-zielzeit-und-ergebnis",
+      "title": "Pferderennen mit autoritativen Checkpoints, Zielzeit und Ergebnis umsetzen",
+      "milestone": "world",
+      "status": "Backlog",
+      "spec": {
+        "key": "race",
+        "milestone": "world",
+        "title": "Pferderennen mit autoritativen Checkpoints, Zielzeit und Ergebnis umsetzen",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "raceDesign",
+          "lobby",
+          "H4R-29"
+        ],
+        "acceptance": [
+          "Server startet und stoppt Zeit, prüft Checkpoint-Reihenfolge samt kontinuierlicher Route und zulässiger Bewegung; Clientzeit nicht gewertet.",
+          "Gleiche Route für Solo-Zeitfahren und privates Rennen, sicheres Respawn/Retire außerhalb anderer Startplätze.",
+          "Checkpointüberspringen, Teleport, Gegenrichtung, Start vor Countdown, Disconnect und Zeitgleichheit in Zwei-Client-Lauf geprüft."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-78",
+          "H4R-62",
+          "H4R-29"
+        ]
+      }
+    },
+    {
+      "key": "memoryDesign",
+      "id": "H4R-80",
+      "uuid": "7994b37a-d0ab-4395-956c-ec5d3db589af",
+      "url": "https://linear.app/h4real82/issue/H4R-80/einfachen-erinnerungsraum-mit-kuratierten-gegenstanden-und-eigentum",
+      "title": "Einfachen Erinnerungsraum mit kuratierten Gegenständen und Eigentum planen",
+      "milestone": "world",
+      "status": "Backlog",
+      "spec": {
+        "key": "memoryDesign",
+        "milestone": "world",
+        "title": "Einfachen Erinnerungsraum mit kuratierten Gegenständen und Eigentum planen",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "activities",
+          "H4R-47",
+          "H4R-35"
+        ],
+        "acceptance": [
+          "Ein nachgewiesenes begehbares Haus/Portal als erster Raum; nicht sämtliche Häuserausstattung als Voraussetzung.",
+          "Kuratiertes Gegenstandsset/Slots, kurze Widmung, Urheber und Zeit; Eigentum, Sichtbarkeit, Grenzen, Entfernen und Aufbewahrung definiert.",
+          "Vorschlag: benannte private Community-Welt statt zufälliger flüchtiger Session als Persistenzbereich; keine frei hochgeladenen 3D-Dateien im ersten Schnitt."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-58",
+          "H4R-47",
+          "H4R-35"
+        ]
+      }
+    },
+    {
+      "key": "memory",
+      "id": "H4R-81",
+      "uuid": "00f8298e-7c74-45f9-b7b9-66cfaa43b491",
+      "url": "https://linear.app/h4real82/issue/H4R-81/persistente-erinnerungsgegenstande-mit-eigentumsprufung-und-moderation",
+      "title": "Persistente Erinnerungsgegenstände mit Eigentumsprüfung und Moderation integrieren",
+      "milestone": "world",
+      "status": "Backlog",
+      "spec": {
+        "key": "memory",
+        "milestone": "world",
+        "title": "Persistente Erinnerungsgegenstände mit Eigentumsprüfung und Moderation integrieren",
+        "state": "Backlog",
+        "priority": 3,
+        "deps": [
+          "memoryDesign",
+          "identity",
+          "roles",
+          "H4R-35",
+          "H4R-47"
+        ],
+        "acceptance": [
+          "Server speichert kuratierte Asset-ID, validierten Slot/Transform, Text, Autor, Raum-ID und Revision; keine GLB-/Textur-Binärdaten in Postgres.",
+          "Erstellen/Löschen nur im erlaubten Raum mit Eigentums-/Moderatorprüfung und idempotenten Requests; verifizierte Vorlagen statt frei erfundener Koordinaten.",
+          "Neustart/Reconnect, konkurrierende Platzierung, Limits, fremdes Löschen und Inhaltsentfernung getestet; Live-Migration separat vorab Schema prüfen."
+        ],
+        "doc": "docs/planning/Valentine-Activities-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-80",
+          "H4R-61",
+          "H4R-65",
+          "H4R-35",
+          "H4R-47"
+        ]
+      }
+    },
+    {
+      "key": "socialQA",
+      "id": "H4R-82",
+      "uuid": "bbd75812-6407-4370-b2e6-b3fbba516878",
+      "url": "https://linear.app/h4real82/issue/H4R-82/valentine-social-hub-mit-zwei-clients-und-browser-discord",
+      "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen",
+      "milestone": "world",
+      "status": "Backlog",
+      "spec": {
+        "key": "socialQA",
+        "milestone": "world",
+        "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen",
+        "state": "Backlog",
+        "priority": 2,
+        "deps": [
+          "concierge",
+          "manual",
+          "drinks",
+          "audio",
+          "maxchen",
+          "cinema",
+          "race",
+          "memory",
+          "H4R-34",
+          "H4R-46"
+        ],
+        "acceptance": [
+          "Pro Aktivität Start/Join/Spectate/Leave/Reconnect/Fehler auf zwei autorisierten Clients mit Quellen- und Rollenprüfung dokumentiert.",
+          "Kein Karten-/Würfel-Leak, keine Persistenzduplikation, kein weiterlaufender Ton nach Leave, Menü und Kamera ohne Inputkonflikt.",
+          "Desktop/Mobil, Tastatur, Browser und Discord separat ausweisen; nicht vorhandene Fähigkeiten bleiben ehrlich gesperrt. Performance messen statt 60 FPS pauschal behaupten."
+        ],
+        "doc": "docs/planning/Valentine-Milestone-Roadmap-2026-10-17.md",
+        "resolvedDependencies": [
+          "H4R-66",
+          "H4R-67",
+          "H4R-69",
+          "H4R-71",
+          "H4R-73",
+          "H4R-77",
+          "H4R-79",
+          "H4R-81",
+          "H4R-34",
+          "H4R-46"
+        ]
+      }
+    }
+  ]
+}

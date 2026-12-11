@@ -1,6 +1,6 @@
 /**
  * Procedural Authored Decorative Large Objects & Animals for Valentine
- * (Steam train, stagecoaches, freight wagons, hitched horses, town dogs, chickens)
+ * (Steam train, stagecoaches, freight wagons, town dogs, chickens)
  * Classification: authored-gameplay
  */
 
@@ -35,26 +35,6 @@ export function initDecorationMaterials(doc, materials, baseWood) {
 
   materials.leather = doc.createMaterial('leather')
     .setBaseColorFactor([0.25, 0.16, 0.10, 1])
-    .setRoughnessFactor(0.85)
-    .setMetallicFactor(0.0);
-
-  materials.horseChestnut = doc.createMaterial('horseChestnut')
-    .setBaseColorFactor([0.56, 0.26, 0.12, 1])
-    .setRoughnessFactor(0.85)
-    .setMetallicFactor(0.0);
-
-  materials.horseBay = doc.createMaterial('horseBay')
-    .setBaseColorFactor([0.38, 0.20, 0.11, 1])
-    .setRoughnessFactor(0.85)
-    .setMetallicFactor(0.0);
-
-  materials.horseBlack = doc.createMaterial('horseBlack')
-    .setBaseColorFactor([0.09, 0.09, 0.09, 1])
-    .setRoughnessFactor(0.85)
-    .setMetallicFactor(0.0);
-
-  materials.horsePalomino = doc.createMaterial('horsePalomino')
-    .setBaseColorFactor([0.82, 0.70, 0.44, 1])
     .setRoughnessFactor(0.85)
     .setMetallicFactor(0.0);
 
@@ -433,96 +413,6 @@ export function buildFreightWagon(ctx, { x, z, yaw, covered = false }) {
 }
 
 /**
- * Hitched Western Horse tied to hitching post
- */
-export function buildHitchedHorse(ctx, { x, z, yaw, coat = 'bay' }) {
-  const y = ctx.height(x, z);
-  if (y === undefined) return false;
-
-  const matKey =
-    coat === 'chestnut' ? 'horseChestnut' :
-    coat === 'black' ? 'horseBlack' :
-    coat === 'palomino' ? 'horsePalomino' : 'horseBay';
-
-  const local = (dx, dz) => ({
-    x: x + dx * Math.cos(yaw) + dz * Math.sin(yaw),
-    z: z - dx * Math.sin(yaw) + dz * Math.cos(yaw)
-  });
-
-  const part = (dx, dy, dz, w, h, d, key = matKey) => {
-    const p = local(dx, dz);
-    ctx.box(key, p.x, y + dy, p.z, w, h, d, yaw);
-  };
-
-  // Torso / Barrel Body
-  const body = new SphereGeometry(0.52, 9, 7);
-  body.scale(0.85, 0.95, 1.75);
-  const bp = local(0, 0);
-  ctx.add(matKey, body, bp.x, y + 1.35, bp.z, yaw);
-
-  // Muscular Neck (angled upward & forward)
-  const neck = new CylinderGeometry(0.24, 0.34, 0.85, 8);
-  neck.rotateX(0.72);
-  const np = local(0, -0.68);
-  ctx.add(matKey, neck, np.x, y + 1.72, np.z, yaw);
-
-  // Horse Head & Muzzle
-  const head = new SphereGeometry(0.22, 8, 6);
-  head.scale(0.8, 1.1, 1.7);
-  const hp = local(0, -1.05);
-  ctx.add(matKey, head, hp.x, y + 2.05, hp.z, yaw);
-
-  // Muzzle nose
-  part(0, 1.88, -1.25, 0.22, 0.20, 0.28, matKey);
-
-  // Pointed ears
-  for (const sx of [-0.12, 0.12]) {
-    const ear = new ConeGeometry(0.065, 0.18, 4);
-    const ep = local(sx, -0.92);
-    ctx.add(matKey, ear, ep.x, y + 2.32, ep.z, yaw);
-  }
-
-  // Dark Mane crest along neck
-  part(0, 1.95, -0.65, 0.08, 0.55, 0.65, 'iron');
-
-  // 4 Slender legs with hooves
-  for (const sx of [-0.26, 0.26]) {
-    // Front legs
-    ctx.cylinder(matKey, local(sx, -0.52).x, y + 0.68, local(sx, -0.52).z, 0.10, 0.85, yaw);
-    ctx.cylinder('iron', local(sx, -0.52).x, y + 0.10, local(sx, -0.52).z, 0.11, 0.18, yaw); // hoof
-    // Rear legs
-    ctx.cylinder(matKey, local(sx, 0.58).x, y + 0.68, local(sx, 0.58).z, 0.12, 0.85, yaw);
-    ctx.cylinder('iron', local(sx, 0.58).x, y + 0.10, local(sx, 0.58).z, 0.11, 0.18, yaw); // hoof
-  }
-
-  // Sweeping tail
-  const tail = new ConeGeometry(0.12, 0.85, 6);
-  tail.rotateX(-0.35);
-  const tp = local(0, 0.95);
-  ctx.add('iron', tail, tp.x, y + 1.15, tp.z, yaw);
-
-  // Saddle Blanket
-  part(0, 1.48, 0, 0.72, 0.08, 0.85, 'cloth');
-  // Western Leather Saddle & Horn
-  part(0, 1.54, 0, 0.62, 0.12, 0.72, 'leather');
-  part(0, 1.68, -0.24, 0.10, 0.16, 0.10, 'brass'); // saddle horn
-  part(0, 1.65, 0.28, 0.45, 0.16, 0.10, 'leather'); // high cantle
-  // Stirrups
-  for (const sx of [-0.34, 0.34]) {
-    part(sx, 1.05, 0, 0.06, 0.55, 0.08, 'leather'); // stirrup strap
-    part(sx, 0.76, 0, 0.12, 0.06, 0.12, 'brass'); // stirrup ring
-  }
-
-  // Bridle & Reins extending forward to hitch rail
-  part(0, 2.05, -1.05, 0.26, 0.26, 0.12, 'leather');
-  part(0, 1.65, -1.65, 0.05, 0.05, 1.1, 'leather'); // reins tied to hitch
-
-  // Soft collision radius around horse
-  ctx.box('wood', x, y + 1.0, z, 1.0, 1.8, 2.2, yaw, true);
-  return true;
-}
-
-/**
  * Town Dog (Coonhound / Cattle Shepherd) in resting or sitting poses
  */
 export function buildStreetDog(ctx, { x, z, yaw, pose = 'sitting' }) {
@@ -651,40 +541,3 @@ export function buildChicken(ctx, { x, z, yaw, perchedY = null }) {
 
   return true;
 }
-
-export function buildCemeteryStatue(ctx, { x, z, yaw = -1.175, scale = 1.9 }) {
-  const y = ctx.height(x, z);
-  if (y === undefined) return false;
-
-  const local = (lx, lz) => ({
-    x: x + Math.cos(yaw) * lx + Math.sin(yaw) * lz,
-    z: z - Math.sin(yaw) * lx + Math.cos(yaw) * lz
-  });
-
-  // Two-tiered stone pedestal plinth
-  const p1 = local(0, 0);
-  ctx.box('stone', p1.x, y + 0.15, p1.z, 1.4, 0.3, 1.4, yaw);
-  ctx.box('stone', p1.x, y + 0.40, p1.z, 1.1, 0.2, 1.1, yaw);
-
-  // Inscribed bronze/brass dedication plaque facing hotel
-  const plaquePos = local(0, 0.56);
-  ctx.box('brass', plaquePos.x, y + 0.40, plaquePos.z, 0.6, 0.14, 0.04, yaw);
-
-  // Weathered carved stone monument body (Buddha / contemplative guardian figure)
-  // Robed lower body / crossed legs
-  ctx.box('stone', p1.x, y + 0.70, p1.z, 0.85 * (scale / 1.9), 0.45, 0.75 * (scale / 1.9), yaw);
-  // Torso
-  ctx.cylinder('stone', p1.x, y + 1.20, p1.z, 0.34 * (scale / 1.9), 0.55, yaw);
-  // Shoulders & draped mantle
-  ctx.box('stone', p1.x, y + 1.35, p1.z, 0.72 * (scale / 1.9), 0.25, 0.40 * (scale / 1.9), yaw);
-  // Head & topknot
-  const headPos = local(0, 0);
-  const head = new SphereGeometry(0.20 * (scale / 1.9), 12, 10);
-  ctx.add('stone', head, headPos.x, y + 1.65, headPos.z, yaw);
-  const ushnisha = new SphereGeometry(0.08 * (scale / 1.9), 8, 6);
-  ctx.add('stone', ushnisha, headPos.x, y + 1.88, headPos.z, yaw);
-
-  return true;
-}
-
-

@@ -19,7 +19,7 @@
     "fixtures": [
       {
         "id": "hay-bales-row-1",
-        "kind": "table",
+        "kind": "hay-stack",
         "position": {
           "x": -262.3832403636752,
           "y": 115.75,
@@ -36,7 +36,7 @@
       },
       {
         "id": "hay-bales-row-2",
-        "kind": "table",
+        "kind": "hay-stack",
         "position": {
           "x": -251.71657369700856,
           "y": 115.75,
@@ -53,7 +53,7 @@
       },
       {
         "id": "loft-hatch",
-        "kind": "table",
+        "kind": "floor-hatch",
         "position": {
           "x": -253.60066258589745,
           "y": 115.75,
@@ -61,7 +61,7 @@
         },
         "size": {
           "x": 1.6,
-          "y": 0.2,
+          "y": 0.04,
           "z": 1.6
         },
         "color": "#3d2716",
@@ -79,10 +79,32 @@
           ]
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
         },
         "wallpaper": {
-          "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            3,
+            1
+          ]
+        },
+        "furnitureWood": {
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
+        },
+        "hay": {
+          "url": "textures/terrain/hea_straw_02b_abte.png",
+          "repeat": [
+            2,
+            2
+          ]
         }
       }
     },
@@ -90,20 +112,20 @@
     "floorHoles": [
       [
         {
-          "x": -258.84510703034186,
-          "z": -637.435779047818
+          "x": -255.956218141453,
+          "z": -631.5964933335322
         },
         {
-          "x": -255.46732925256413,
-          "z": -637.435779047818
+          "x": -258.356218141453,
+          "z": -631.5964933335322
         },
         {
-          "x": -255.46732925256413,
-          "z": -631.6622076192465
+          "x": -258.356218141453,
+          "z": -637.4964933335323
         },
         {
-          "x": -258.84510703034186,
-          "z": -631.6622076192465
+          "x": -255.956218141453,
+          "z": -637.4964933335323
         }
       ]
     ]
@@ -114,5 +136,15 @@
     "note": "Simplified connected loft, not a verified original floor."
   },
   "designStatus": "Authored hay loft with stacked dried straw bales, feeding hatch opening and timber floorboards.",
-  "connectionNotes": "authored-gameplay: simplified connected stair and loft/upper landing; dimensions and internal route are authored, not an original MLO claim"
+  "connectionNotes": "authored-gameplay: simplified connected stair and loft/upper landing; dimensions and internal route are authored, not an original MLO claim",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "furnitureRepair": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-loft-storage.mjs",
+    "note": "Correct existing authored storage roles; original upper-floor arrangement and furniture are unverified. Existing room, stairs, floor holes and four solid fixture hulls retained. Closed noninteractive hatch is shallow decoration, not a new opening."
+  }
 }

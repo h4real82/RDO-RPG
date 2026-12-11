@@ -16,6 +16,8 @@ import os
 import shutil
 import sys
 import re
+import json
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Callable
@@ -28,6 +30,9 @@ from rdo_pipeline.drawable_materials import (
     diffuse_texture_plan,
     terrain_material_metadata,
     terrain_texture_plan,
+    material_preview_metadata,
+    layer_zero_texture_plan,
+    explicit_fallback_plan,
 )
 from rdo_pipeline.vertex_colors import decode_drawable_vertex_colors
 
@@ -40,6 +45,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument('--only', action='append', default=[])
     parser.add_argument('--texture-root', type=Path)
     parser.add_argument('--terrain-texture-output-dir', type=Path)
+    parser.add_argument('--fallback-textures', type=Path)
     return parser.parse_args(argv)
 
 
@@ -85,22 +91,45 @@ def remove_skinning() -> None:
                 obj.modifiers.remove(modifier)
 
 
-def bind_diffuse_materials(source: Path, texture_files: dict[str, list[str]], terrain_texture_output_dir: Path | None) -> None:
+def bind_diffuse_materials(source: Path, texture_files: dict[str, list[str]], terrain_texture_output_dir: Path | None,
+                          fallbacks: dict | None = None) -> None:
     bindings = decode_drawable_materials(source.read_bytes())
     plan = diffuse_texture_plan(bindings, texture_files)
     terrain_plan = terrain_texture_plan(bindings, texture_files)
+    layer_plan = layer_zero_texture_plan(bindings, texture_files)
+    fallback_plan = explicit_fallback_plan(bindings, texture_files, fallbacks or {})
     materials = []
     for index, entry in enumerate(plan):
         material = bpy.data.materials.new(f'shader_{index}_{entry["shaderHash"]}')
         material.use_nodes = True
         material['rdo_shader_hash'] = entry['shaderHash']
         material['rdo_material_status'] = 'diffuse-only' if entry['path'] else entry['reason']
-        if entry['path']:
+        metadata = material_preview_metadata(bindings['shaders'][index])
+        for key, value in metadata.items():
+            material[key] = value
+        texture_path = entry['path'] or layer_plan[index]['path'] or fallback_plan[index]['path']
+        if fallback_plan[index]['path']:
+            fallback = fallback_plan[index]
+            material['rdo_material_status'] = fallback['status']
+            material['rdo_original_material_status'] = 'missing-texture'
+            material['rdo_original_diffuse_name'] = fallback['originalTexture']
+            material['rdo_fallback_source_uri'] = fallback['sourceUrl']
+            material['rdo_fallback_license'] = fallback['license']
+        if not entry['path'] and layer_plan[index]['path']:
+            material['rdo_material_status'] = layer_plan[index]['status']
+        if metadata.get('rdo_color_role') == 'vertex-color':
+            material['rdo_material_status'] = 'source-vertex-color'
+        if texture_path:
             image_node = material.node_tree.nodes.new('ShaderNodeTexImage')
-            image_node.image = bpy.data.images.load(entry['path'], check_existing=True)
+            image_node.image = bpy.data.images.load(texture_path, check_existing=True)
             image_node.image.colorspace_settings.name = 'sRGB'
+            material['rdo_diffuse_source_sha256'] = sha256(Path(texture_path).read_bytes()).hexdigest()
             principled = material.node_tree.nodes.get('Principled BSDF')
             material.node_tree.links.new(image_node.outputs['Color'], principled.inputs['Base Color'])
+            if metadata.get('rdo_alpha_mode') in ('MASK', 'BLEND'):
+                material.node_tree.links.new(image_node.outputs['Alpha'], principled.inputs['Alpha'])
+                material.blend_method = 'CLIP' if metadata['rdo_alpha_mode'] == 'MASK' else 'BLEND'
+                material.alpha_threshold = 0.5
         elif terrain_texture_output_dir is not None:
             metadata = terrain_material_metadata(terrain_plan[index])
             if metadata:
@@ -238,6 +267,7 @@ def main() -> int:
         print(f'Cannot enable RedDeadBlend2: {error}', file=sys.stderr)
         return 1
     failures: list[str] = []
+    fallback_config = json.loads(args.fallback_textures.read_text(encoding='utf-8')) if args.fallback_textures else {}
     texture_files: dict[str, list[str]] = {}
     if args.texture_root:
         for texture in sorted(args.texture_root.rglob('*.png')):
@@ -259,7 +289,7 @@ def main() -> int:
                 bpy.ops.import_mesh.ydr(filepath=os.fspath(source))
             remove_skinning()
             if args.texture_root:
-                bind_diffuse_materials(source, texture_files, args.terrain_texture_output_dir)
+                bind_diffuse_materials(source, texture_files, args.terrain_texture_output_dir, fallback_config.get(name, {}))
             color_meshes, color_channels, restore_color_export = prepare_exact_vertex_colors(source)
             if color_meshes:
                 print(f'verified exact source vertex colors: {color_channels} channels on {color_meshes} meshes')

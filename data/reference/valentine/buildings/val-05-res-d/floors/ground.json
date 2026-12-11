@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ground",
   "label": "Wohnraum & Hangblick",
-  "status": "built-pilot",
+  "status": "built-authored",
   "layout": {
     "x": -246.7453403876506,
     "z": -962.9034824088834,
@@ -11,9 +11,9 @@
     "floorY": 137.5,
     "front": -965.6034824088835,
     "doorX": -244.3053403876506,
-    "doorWidth": 1.8,
+    "doorWidth": 2.4,
     "rampStart": -971.1034824088835,
-    "rampLow": 136.2306178465908,
+    "rampLow": 136.19725067896533,
     "frontDirection": -1,
     "yaw": 1.3962634015954636,
     "porch": {
@@ -26,7 +26,7 @@
           "id": "front",
           "from": {
             "x": -244.3053403876506,
-            "y": 136.2306178465908,
+            "y": 136.19725067896533,
             "z": -971.1034824088835
           },
           "to": {
@@ -34,35 +34,35 @@
             "y": 137.5,
             "z": -967.8034824088835
           },
-          "width": 2.2
+          "width": 2.4
         }
       ]
     },
     "fixtures": [
       {
         "id": "stone-fireplace",
-        "kind": "bar",
+        "kind": "fireplace",
         "position": {
           "x": -249.98445803470943,
           "y": 137.5,
           "z": -962.0059455667781
         },
         "size": {
-          "x": 1.8,
+          "x": 1.4,
           "y": 1.5,
-          "z": 1.4
+          "z": 1.8
         },
         "color": "#362a22",
         "collision": true,
-        "yaw": 0
+        "yaw": 1.5707963267948966
       },
       {
         "id": "writing-desk",
-        "kind": "table",
+        "kind": "desk",
         "position": {
-          "x": -244.10210509353294,
+          "x": -250.8453403876506,
           "y": 137.5,
-          "z": -963.6638403036202
+          "z": -964.1034824088835
         },
         "size": {
           "x": 1.8,
@@ -71,24 +71,24 @@
         },
         "color": "#4a321f",
         "collision": true,
-        "yaw": 0
+        "yaw": 1.5707963267948966
       },
       {
         "id": "double-bed",
-        "kind": "table",
+        "kind": "bed",
         "position": {
           "x": -244.10210509353294,
           "y": 137.5,
           "z": -961.2954192509886
         },
         "size": {
-          "x": 2.2,
+          "x": 2,
           "y": 0.8,
-          "z": 2
+          "z": 2.2
         },
         "color": "#5e422b",
         "collision": true,
-        "yaw": 0
+        "yaw": -1.5707963267948966
       }
     ],
     "appearance": {
@@ -105,8 +105,34 @@
         },
         "wallpaper": {
           "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
+        },
+        "masonry": {
+          "url": "interiors/authored-reference/textures/val_ew_rbrick01_ab.png",
+          "repeat": [
+            1,
+            1
+          ]
         }
-      }
+      },
+      "models": [
+        {
+          "url": "interiors/hotel/bed-v1.glb",
+          "replaces": [
+            "double-bed"
+          ],
+          "position": {
+            "x": 2.643235294117659,
+            "y": 0,
+            "z": 1.608063157894776
+          },
+          "size": {
+            "x": 2,
+            "y": 1.25,
+            "z": 2.2
+          },
+          "yaw": -1.5707963267948966
+        }
+      ]
     }
   },
   "alignmentEvidence": {
@@ -121,5 +147,21 @@
     },
     "supersedes": "Earlier pivot/roof-height layout was not a verified ground-floor plane."
   },
-  "designStatus": "Authored residential overlook home with stone fireplace, writing desk and double bed."
+  "designStatus": "Authored residential overlook home with stone fireplace, writing desk and double bed.",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  },
+  "visualAdaptation": {
+    "classification": "authored-gameplay",
+    "reference": "Supplied house/yard character; existing floor organization retained. Bed donor provenance in hotel/visuals/source-manifest.json; no original furnishing/layout claim for these houses.",
+    "sourceRegister": "data/reference/valentine/buildings/residential-visuals-source.json"
+  }
 }

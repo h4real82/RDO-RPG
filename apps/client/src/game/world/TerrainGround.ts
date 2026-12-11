@@ -49,19 +49,26 @@ export class TerrainGround {
   }
 
   /** Only real upward-facing support triangles can receive a click destination. */
-  pick(ray: Raycaster, referenceY: number, reachable?: (point: Vector3, surface: Object3D) => boolean): Vector3 | undefined {
-    const visible=(object:Object3D):boolean=>{
+  pick(ray: Raycaster, referenceY: number, reachable?: (point: Vector3, surface: Object3D) => boolean,
+    allowHiddenExteriorAccess = false): Vector3 | undefined {
+    const visible=(object:Object3D, group:Group, allowedGroup:boolean):boolean=>{
       // Exterior collision ramps deliberately replace uneven source stairs.
       // They must receive walking clicks even when their duplicate surface is
-      // hidden. Hidden rooms, inactive floors and hidden parent groups remain
-      // excluded from ray selection.
+      // hidden. Outdoors the caller can also allow these explicit supports
+      // when the authored room is hidden. Interior floors remain excluded.
       const access=object.userData.physicsOnly===true && object.userData.exteriorAccess===true
         && object.parent?.userData.provenance==='authored-gameplay';
+      const allowHiddenGroup = allowHiddenExteriorAccess && access && object.parent === group;
+      if (!allowedGroup && !allowHiddenGroup) return false;
       for(let current:Object3D|null=object;current;current=current.parent)
-        if(!current.visible && !(current===object && access))return false;
+        if(!current.visible && !(current===object && access) && !(current===group && allowHiddenGroup))return false;
       return true;
     };
-    const meshes = Array.from(this.tiles.entries()).filter(([group])=>this.pickFilter(group)).flatMap(([,tile])=>tile.meshes).filter(visible);
+    const meshes = Array.from(this.tiles.entries()).flatMap(([group,tile])=>{
+      const allowedGroup = this.pickFilter(group);
+      if (!allowedGroup && (!allowHiddenExteriorAccess || group.userData.provenance !== 'authored-gameplay')) return [];
+      return tile.meshes.filter(mesh=>visible(mesh,group,allowedGroup));
+    });
     for (const hit of ray.intersectObjects(meshes, false)) {
       if (!hit.face || (!reachable && hit.point.y > referenceY + this.maxStep)) continue;
       this.normalMatrix.getNormalMatrix(hit.object.matrixWorld);

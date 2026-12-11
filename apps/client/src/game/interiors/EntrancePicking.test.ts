@@ -1,4 +1,4 @@
-import {expect,it} from 'vitest';import {Raycaster,Vector3} from 'three';import {BUILDINGS} from '../buildings/BuildingRegistry';import {toWorld} from '../buildings/RoomTransform';import {pickEntrance} from './EntrancePicking';
+import {assert,expect,it} from 'vitest';import {Raycaster,Vector3} from 'three';import {BUILDINGS} from '../buildings/BuildingRegistry';import {toWorld} from '../buildings/RoomTransform';import {pickEntrance} from './EntrancePicking';
 it('accepts a street door click only when a complete approach route is available',()=>{
  const b=BUILDINGS.byId.get('val-03-jail-ext')!,c=b.floors[0].layout,p=toWorld(c,{x:c.doorX+3,y:c.rampLow,z:c.rampStart+1}),door=toWorld(c,{x:c.doorX,y:c.floorY+1,z:c.front});
  const origin=new Vector3(door.x,c.floorY+5,door.z+8),ray=new Raycaster(origin,new Vector3(door.x,door.y,door.z).sub(origin).normalize());
@@ -27,8 +27,25 @@ it('selects an explicitly connected doorway from its lower ramp when the complet
  expect(pickEntrance(ray,p,[b],()=>false)).toBeUndefined();
  expect(pickEntrance(ray,{...p,y:p.y-2},[b],()=>true)).toBeUndefined();
 });
-it('recognizes the flat hotel veranda and its side stairs rather than extrapolating one long slope',()=>{
- const b=BUILDINGS.byId.get('hotel')!,c=b.floors[0].layout,stair=c.porch!.stairs.find(s=>s.id==='west')!;
- const players=[toWorld(c,{x:c.doorX,y:c.floorY,z:c.front+c.frontDirection*1.85}),toWorld(c,{x:(stair.from.x+stair.to.x)/2,y:(stair.from.y+stair.to.y)/2,z:(stair.from.z+stair.to.z)/2})];
- const door=toWorld(c,{x:c.doorX,y:c.floorY+1,z:c.front});for(const p of players){const origin=new Vector3(p.x,p.y+7,p.z+6),ray=new Raycaster(origin,new Vector3(door.x,door.y,door.z).sub(origin).normalize());expect(pickEntrance(ray,p,[b],()=>true)).toBeDefined();expect(pickEntrance(ray,{...p,y:p.y-2},[b],()=>true)).toBeUndefined();}
+it('recognizes the hotel main veranda and lower west stair at their own heights', () => {
+  const hotel = BUILDINGS.byId.get('hotel')!;
+  const layout = hotel.floors[0].layout;
+  const porch = layout.porch!;
+  const stair = porch.stairs.find(stair => stair.id === 'lower-west');
+  assert(stair, 'Hotel registry must provide the lower west stair');
+  const players = [
+    toWorld(layout, { x: porch.x, y: layout.floorY, z: porch.z }),
+    toWorld(layout, {
+      x: (stair.from.x + stair.to.x) / 2,
+      y: (stair.from.y + stair.to.y) / 2,
+      z: (stair.from.z + stair.to.z) / 2,
+    }),
+  ];
+  const door = toWorld(layout, { x: layout.doorX, y: layout.floorY + 1, z: layout.front });
+  for (const player of players) {
+    const origin = new Vector3(player.x, player.y + 7, player.z + 6);
+    const ray = new Raycaster(origin, new Vector3(door.x, door.y, door.z).sub(origin).normalize());
+    expect(pickEntrance(ray, player, [hotel], () => true)).toBeDefined();
+    expect(pickEntrance(ray, { ...player, y: player.y - 2 }, [hotel], () => true)).toBeUndefined();
+  }
 });

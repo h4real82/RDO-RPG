@@ -1,0 +1,155 @@
+.rdo-venue.rdo-wettsaufen[role="dialog"] {
+  display: block;
+  overflow: auto;
+  padding: clamp(10px, 2.4vw, 36px);
+  background: radial-gradient(ellipse at 50% 0%, #4c3022, #17100e 68%);
+  color: #f7e6cb;
+}
+
+.rdo-wettsaufen .rdo-venue__paper {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 1400px);
+  max-width: 1400px;
+  height: auto;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.rdo-wettsaufen .rdo-venue__paper > :is(h2, small) { display: none; }
+.rdo-wettsaufen .rdo-venue__paper > button { align-self: flex-end; }
+.rdo-wettsaufen .rdo-venue__paper > [role="status"] {
+  min-height: 1.2em;
+  margin: .4rem 0;
+  color: #dec4a2;
+  font-size: .85rem;
+}
+
+.rdo-wettsaufen__content > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 0 .6rem;
+}
+.rdo-wettsaufen__content h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 3vw, 2.65rem);
+  line-height: 1.1;
+}
+.rdo-wettsaufen__content > header > span {
+  color: #efd097;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rdo-wettsaufen__stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: clamp(250px, 61vh, 780px);
+  border: 1px solid #b28956;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 25%, #613d25, #251612);
+  box-shadow: 0 18px 44px #08050488;
+}
+.rdo-wettsaufen__view { position: absolute; inset: 0; }
+.rdo-wettsaufen__view canvas { display: block; }
+.rdo-wettsaufen__stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#1d120dbb, transparent 16%, transparent 66%, #190f0cbd);
+}
+.rdo-wettsaufen__slate,
+.rdo-wettsaufen__score {
+  position: absolute;
+  z-index: 1;
+  left: clamp(8px, 2vw, 24px);
+  right: clamp(8px, 2vw, 24px);
+  display: flex;
+  justify-content: space-between;
+  gap: .65rem;
+}
+.rdo-wettsaufen__slate {
+  top: .8rem;
+  color: #ffe0ad;
+  font-size: .81rem;
+  text-shadow: 0 1px 6px #100904;
+}
+.rdo-wettsaufen__score { bottom: clamp(6px, 1.6vw, 18px); }
+.rdo-wettsaufen__fighter {
+  display: grid;
+  gap: 3px;
+  width: min(44%, 250px);
+  padding: 7px 10px;
+  border-top: 1px solid #c69860;
+  background: #1b130fe0;
+}
+.rdo-wettsaufen__fighter small { color: #d8ba94; font-size: .73rem; }
+.rdo-wettsaufen__fighter-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.rdo-wettsaufen__fighter-line strong { font-size: clamp(.92rem, 2vw, 1.35rem); }
+.rdo-wettsaufen__fighter-line span { color: #f3c986; white-space: nowrap; }
+.rdo-wettsaufen__fighter[data-condition="blackout"] .rdo-wettsaufen__fighter-line span { color: #ffae8a; }
+.rdo-wettsaufen__fighter progress { width: 100%; height: 5px; accent-color: #c79d5e; }
+
+.rdo-wettsaufen__controls {
+  min-height: 62px;
+  margin-top: .8rem;
+}
+.rdo-wettsaufen__controls p { margin: 0 0 .4rem; }
+.rdo-wettsaufen__result { color: #f2cf96; }
+.rdo-wettsaufen__choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.rdo-wettsaufen__choices > small { padding-right: 4px; color: #e6c597; }
+.rdo-wettsaufen__choices button { min-height: 42px; }
+.rdo-wettsaufen__choices button[aria-pressed="true"] {
+  border-color: #f3cc86;
+  background: #633c25;
+}
+.rdo-wettsaufen__choices .rdo-wettsaufen__primary {
+  background: #e2b77a;
+  color: #271710;
+  font-weight: 700;
+}
+.rdo-wettsaufen__choices--drinks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.rdo-wettsaufen__choices--drinks button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  line-height: 1.2;
+}
+.rdo-wettsaufen__choices--drinks img { width: 29px; height: 38px; object-fit: contain; }
+.rdo-wettsaufen__choices--drinks small { display: block; margin-top: 3px; color: #e6c597; }
+
+@media (max-width: 760px) {
+  .rdo-wettsaufen__choices--drinks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rdo-wettsaufen__stage { height: clamp(245px, 50vw, 440px); }
+}
+@media (max-width: 430px) {
+  .rdo-wettsaufen__slate { font-size: .67rem; }
+  .rdo-wettsaufen__slate > :last-child { text-align: right; }
+  .rdo-wettsaufen__fighter { padding: 4px 6px; }
+  .rdo-wettsaufen__fighter-line span { font-size: .74rem; }
+  .rdo-wettsaufen__choices--drinks button { padding: 5px; font-size: .78rem; }
+}

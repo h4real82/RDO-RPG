@@ -2,6 +2,7 @@ import { Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Object
 import { sceneAssetUrl } from './SceneSource';
 import {applyMaterialSubstitutions} from './MaterialSubstitutions';
 import {repairWhiteSourceSurfaces} from './AuthoredSurfaceRepair';
+import {applyPhotoMaterialPalette} from './PhotoMaterialPalette';
 
 export interface SourceAppearanceOptions {
   asset: string;
@@ -28,11 +29,11 @@ const RAILWAY_GROUND: GroundPreview = {
   role: 'railway-ground', color: 0x6e6a58,
 };
 const AUDITED_GROUND = new Map<string, GroundPreview>([
-  ['models/valentine/l_09__hd_0_0_-2.glb', MIXED_GROUND],
-  ['models/valentine/l_09__hd_0_-1_-1.glb', MIXED_GROUND],
-  ['models/valentine/l_09__hd_0_-3_1.glb', RAILWAY_GROUND],
-  ['models/valentine/l_09__hd_0_-3_0.glb', RAILWAY_GROUND],
-  ['models/valentine/l_09__hd_0_-2_1.glb', RAILWAY_GROUND],
+  ['models/valentine/l_09_hd_0_0_neg2.glb', MIXED_GROUND],
+  ['models/valentine/l_09_hd_0_neg1_neg1.glb', MIXED_GROUND],
+  ['models/valentine/l_09_hd_0_neg3_1.glb', RAILWAY_GROUND],
+  ['models/valentine/l_09_hd_0_neg3_0.glb', RAILWAY_GROUND],
+  ['models/valentine/l_09_hd_0_neg2_1.glb', RAILWAY_GROUND],
 ]);
 
 /** Authored single-source-layer approximation; original multi-layer shaders remain unsupported.
@@ -42,7 +43,8 @@ export async function prepareSourceAppearance(root: Object3D, options: SourceApp
   texturedMaterials: number; colorMaterials: number; textureFailures: number;
 }> {
   const result = { texturedMaterials: 0, colorMaterials: 0, textureFailures: 0 };
-  result.texturedMaterials=applyMaterialSubstitutions(root,options.asset)+repairWhiteSourceSurfaces(root);
+  result.texturedMaterials=applyMaterialSubstitutions(root,options.asset)+repairWhiteSourceSurfaces(root,options.asset);
+  result.colorMaterials=applyPhotoMaterialPalette(root,options.asset);
   const profile = AUDITED_GROUND.get(options.asset);
   if (!profile) return result;
   const materials = new Set<MeshStandardMaterial>();

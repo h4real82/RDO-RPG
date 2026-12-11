@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { LocalAccountStore, createDefaultGuestProfile } from './LocalAccountStore';
 import { WalletService, formatCoins } from './WalletService';
@@ -33,6 +34,40 @@ describe('LocalAccountStore & Economy', () => {
     expect(updated.displayName).toBe('Arthur Morgan');
     expect(LocalAccountStore.getProfile().displayName).toBe('Arthur Morgan');
   });
+
+  it('contains listener exceptions during onAccountChanged without breaking caller', () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failingListener = vi.fn().mockImplementation(() => {
+      throw new Error('Listener explosion');
+    });
+    const goodListener = vi.fn();
+
+    const unregBad = LocalAccountStore.onAccountChanged(failingListener);
+    const unregGood = LocalAccountStore.onAccountChanged(goodListener);
+
+    expect(() => LocalAccountStore.adjustCoins(100, 'test-gain')).not.toThrow();
+    expect(failingListener).toHaveBeenCalled();
+    expect(goodListener).toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalled();
+
+    unregBad();
+    unregGood();
+    errorSpy.mockRestore();
+  });
+
+  it('manages weapon and ammunition inventory items properly', () => {
+    expect(LocalAccountStore.hasItem('navy_revolver')).toBe(false);
+    expect(LocalAccountStore.getItemCount('navy_revolver')).toBe(0);
+
+    LocalAccountStore.addItem('navy_revolver', 1);
+    expect(LocalAccountStore.hasItem('navy_revolver')).toBe(true);
+    expect(LocalAccountStore.getItemCount('navy_revolver')).toBe(1);
+
+    LocalAccountStore.addItem('ammo_revolver', 30);
+    expect(LocalAccountStore.getItemCount('ammo_revolver')).toBe(30);
+    LocalAccountStore.addItem('ammo_revolver', 30);
+    expect(LocalAccountStore.getItemCount('ammo_revolver')).toBe(60);
+  });
 });
 
 describe('WalletService', () => {
@@ -47,12 +82,14 @@ describe('WalletService', () => {
     expect(formatCoins(1000000)).toBe('1.000.000');
   });
 
-  it('keeps the supplied wager reason when reserving local practice coins',async()=>{
-    const adjust=vi.spyOn(LocalAccountStore,'adjustCoins');
+  it('keeps the supplied wager reason when reserving local practice coins', async () => {
+    const adjust = vi.spyOn(LocalAccountStore, 'adjustCoins');
     try {
-      expect(await WalletService.reserveBet(25,'archery-tournament')).toBe(true);
-      expect(adjust).toHaveBeenCalledWith(-25,'archery-tournament');
-    } finally {adjust.mockRestore();}
+      expect(await WalletService.reserveBet(25, 'archery-tournament')).toBe(true);
+      expect(adjust).toHaveBeenCalledWith(-25, 'archery-tournament');
+    } finally {
+      adjust.mockRestore();
+    }
   });
 
   it('reserves minigame bet and settles pot accurately', async () => {
@@ -73,5 +110,38 @@ describe('WalletService', () => {
     expect(newBal).toBe(5500n);
     expect(WalletService.getSyncBalance()).toBe(5500n);
   });
-});
 
+  it('contains listener exceptions during onBalanceChanged without breaking caller', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failingListener = vi.fn().mockImplementation(() => {
+      throw new Error('Balance listener explosion');
+    });
+    const goodListener = vi.fn();
+
+    const unregBad = WalletService.onBalanceChanged(failingListener);
+    const unregGood = WalletService.onBalanceChanged(goodListener);
+
+    await expect(WalletService.settlePot(50, 'test-pot')).resolves.toBeDefined();
+    expect(failingListener).toHaveBeenCalled();
+    expect(goodListener).toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalled();
+
+    unregBad();
+    unregGood();
+    errorSpy.mockRestore();
+  });
+
+  it('manages weapon and ammunition inventory items properly', () => {
+    expect(LocalAccountStore.hasItem('navy_revolver')).toBe(false);
+    expect(LocalAccountStore.getItemCount('navy_revolver')).toBe(0);
+
+    LocalAccountStore.addItem('navy_revolver', 1);
+    expect(LocalAccountStore.hasItem('navy_revolver')).toBe(true);
+    expect(LocalAccountStore.getItemCount('navy_revolver')).toBe(1);
+
+    LocalAccountStore.addItem('ammo_revolver', 30);
+    expect(LocalAccountStore.getItemCount('ammo_revolver')).toBe(30);
+    LocalAccountStore.addItem('ammo_revolver', 30);
+    expect(LocalAccountStore.getItemCount('ammo_revolver')).toBe(60);
+  });
+});

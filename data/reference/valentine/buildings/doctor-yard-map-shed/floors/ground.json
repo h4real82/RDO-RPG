@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "id": "ground",
+  "label": "Begehbares Erdgeschoss",
+  "status": "built-authored",
+  "layout": {
+    "x": -297.4836377286913,
+    "z": -821.7294443144482,
+    "width": 5.8,
+    "depth": 6.6,
+    "floorY": 118.67,
+    "front": -818.4294443144482,
+    "doorX": -297.4836377286913,
+    "doorWidth": 3.2,
+    "rampStart": -815.4294443144482,
+    "rampLow": 117.7787712235442,
+    "frontDirection": 1,
+    "yaw": 0.17453292519943295,
+    "wallHeight": 3,
+    "fixtures": [
+      {
+        "id": "mazda-car-dummy",
+        "kind": "vehicle",
+        "position": {
+          "x": -297.4836377286913,
+          "y": 118.67,
+          "z": -822.2294443144482
+        },
+        "size": {
+          "x": 1.68,
+          "y": 1.33,
+          "z": 4.26
+        },
+        "color": "#7a1a1a",
+        "collision": true,
+        "yaw": 0
+      }
+    ],
+    "appearance": {
+      "textures": {
+        "floor": {
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2.5,
+            2.6666666666666665
+          ]
+        },
+        "wood": {
+          "url": "textures/authored/livery-siding.png"
+        },
+        "wallpaper": {
+          "url": "textures/authored/livery-siding.png"
+        }
+      },
+      "models": [
+        {
+          "url": "vehicles/mazda_323_faded_red.glb",
+          "replaces": [
+            "mazda-car-dummy"
+          ],
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -0.5
+          },
+          "size": {
+            "x": 1.68,
+            "y": 1.33,
+            "z": 4.26
+          },
+          "yaw": 0
+        }
+      ]
+    }
+  },
+  "alignmentEvidence": {
+    "classification": "authored-gameplay",
+    "source": "data/reference/valentine/map-geometry-repairs.json#doctor-yard-map-shed",
+    "pixelCenter": [
+      671.7804681194511,
+      710.1686844229216
+    ],
+    "polygonPixels": [
+      [
+        681,
+        704
+      ],
+      [
+        662,
+        706
+      ],
+      [
+        662,
+        716
+      ],
+      [
+        682,
+        714
+      ]
+    ],
+    "registration": "data/reference/valentine/playable-boundary.json#registration",
+    "uncertaintyMetres": 3
+  },
+  "designStatus": "Map-evidenced outer location; authored barn interior sized for the parked barn-find (walkable aisles on all sides) with a slatted roll-up door instead of swinging leaves. Original access/identity unknown.",
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  }
+}

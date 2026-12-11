@@ -1,0 +1,18 @@
+{
+  "classification": "authored-gameplay geometry with unchanged native albedo bytes",
+  "sourceAsset": "models/valentine/val_07_magiclantern_ext.glb",
+  "sourceAssetSha256": "71e549aff6ec69092aff0b681b68e49bdb07ed0bb4fffbce8811634b060a2efe",
+  "textures": [
+    {
+      "texture": "val_cs_tent_01_abal",
+      "runtime": "interiors/cinema/canvas.png",
+      "sha256": "cb8c5652bb32a92d189aee17831c33a53f36b0116348d735fb2ac101ac41f1ea"
+    },
+    {
+      "texture": "val_be_intwood02_ab",
+      "runtime": "interiors/cinema/wood.png",
+      "sha256": "aaf557e17902bfde179aa5239d83aa0a5872f9a3a132bfe4e894f7199f19b73d"
+    }
+  ],
+  "limits": "Room geometry, UV tiling, furniture and placement authored; no recovered original interior model claimed."
+}

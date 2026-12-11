@@ -1,0 +1,436 @@
+{
+  "imageSha256": "e80ab7703e240cb8c85e3bb1ee5c25651c030bd3615deb32bd6ac627f2954aa8",
+  "reviewDate": "2026-10-28",
+  "note": "Manual review after contour detection. Rectangles do not identify original names, access or small camp objects; rejected text/road contours are not missing buildings.",
+  "decisions": [
+    {
+      "pixelCenter": [
+        90.54916437728936,
+        1220.5499084249084
+      ],
+      "world": [
+        -492.35950892536846,
+        -649.9929007338278
+      ],
+      "status": "rejected-text-or-road-contour"
+    },
+    {
+      "pixelCenter": [
+        1037.17232733075,
+        1405.2250208950686
+      ],
+      "world": [
+        -175.20400050980038,
+        -590.032131144002
+      ],
+      "status": "rejected-text-or-road-contour"
+    },
+    {
+      "pixelCenter": [
+        457.8106046511628,
+        805.867472868217
+      ],
+      "world": [
+        -369.2028768338577,
+        -789.3302436574972
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        596.6321400833156,
+        867.9440090376332
+      ],
+      "world": [
+        -322.70017340435606,
+        -768.8370907030743
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        636.2833801194846,
+        746.2128409990643
+      ],
+      "world": [
+        -309.3862408042447,
+        -809.6115203672222
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        857.6695271748275,
+        907.3055695776543
+      ],
+      "world": [
+        -235.2399044107026,
+        -756.1687713208108
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        886.4563008130082,
+        758.348069105691
+      ],
+      "world": [
+        -225.5603218092956,
+        -806.025607777871
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        428.58363823998496,
+        412.7052256309222
+      ],
+      "world": [
+        -378.9075736502195,
+        -920.7254180286957
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        765.457782995793,
+        899.5644261813912
+      ],
+      "world": [
+        -266.13673207366924,
+        -758.5832016079876
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        644.9997032640949,
+        859.098021760633
+      ],
+      "world": [
+        -306.4910348052601,
+        -771.8858037928146
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        787.1422179610099,
+        950.760839458826
+      ],
+      "world": [
+        -258.8822074181454,
+        -741.5070024793004
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        791.6612654320987,
+        638.4636059670781
+      ],
+      "world": [
+        -257.29744904655496,
+        -845.9292763478579
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        704.9750650774079,
+        739.5936429647896
+      ],
+      "world": [
+        -286.3673399963982,
+        -811.9540225581297
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        698.9353107344632,
+        567.7392655367231
+      ],
+      "world": [
+        -288.3523610015426,
+        -869.4006006809916
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        592.1381263616557,
+        767.507915758896
+      ],
+      "world": [
+        -324.18336632941646,
+        -802.4085232764197
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        520.6565377532228,
+        1075.5121546961325
+      ],
+      "world": [
+        -348.2051555522843,
+        -699.295398390693
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        692.0840822848012,
+        837.432194927102
+      ],
+      "world": [
+        -290.70897507173925,
+        -779.2182965719073
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        737.3816747572815,
+        749.150283171521
+      ],
+      "world": [
+        -275.5105979034666,
+        -808.8199087771377
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        824.0609013398295,
+        286.27466504263094
+      ],
+      "world": [
+        -246.36137747366098,
+        -963.7415165547868
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        841.3210125448028,
+        862.7914426523297
+      ],
+      "world": [
+        -240.7079621686476,
+        -771.0208626451999
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        723.9792817679559,
+        830.6613720073664
+      ],
+      "world": [
+        -280.0199117474724,
+        -781.5421589581151
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        677.5100401606425,
+        752.2873995983936
+      ],
+      "world": [
+        -295.57326488026706,
+        -807.6582284001727
+      ],
+      "status": "map-evidenced-authored-addition"
+    },
+    {
+      "pixelCenter": [
+        358.1078066914498,
+        358.3952912019826
+      ],
+      "world": [
+        -402.51055628296433,
+        -938.7506590582509
+      ],
+      "status": "map-evidenced-authored-addition"
+    },
+    {
+      "pixelCenter": [
+        669.8065420560748,
+        647.9806853582554
+      ],
+      "world": [
+        -298.1310272059131,
+        -842.5177206165786
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        554.1356477017036,
+        772.2176149148183
+      ],
+      "world": [
+        -336.91840893621395,
+        -800.7622712875163
+      ],
+      "status": "matched-building-outline"
+    },
+    {
+      "pixelCenter": [
+        275.4343537414966,
+        1214.301700680272
+      ],
+      "world": [
+        -430.4062397125979,
+        -652.4303046655078
+      ],
+      "status": "rejected-text-or-road-contour"
+    },
+    {
+      "pixelCenter": [
+        619.2108600871977,
+        978.8271898533492
+      ],
+      "world": [
+        -315.1594638092785,
+        -731.8068451111354
+      ],
+      "status": "existing-native-gallows-not-a-building"
+    },
+    {
+      "pixelCenter": [
+        1111.9716070414536,
+        1231.2004542873367
+      ],
+      "world": [
+        -150.10075658096986,
+        -648.3566143255259
+      ],
+      "status": "rejected-text-or-road-contour"
+    },
+    {
+      "pixelCenter": [
+        962.5256849315068,
+        1467.9777397260275
+      ],
+      "world": [
+        -200.23097799288712,
+        -568.910672672109
+      ],
+      "status": "rejected-text-or-road-contour"
+    },
+    {
+      "pixelCenter": [
+        1029.6493656286043,
+        1345.4665513264129
+      ],
+      "world": [
+        -177.71132521875336,
+        -609.9976603705263
+      ],
+      "status": "rejected-text-or-road-contour"
+    },
+    {
+      "pixelCenter": [
+        1069.3430834856795,
+        1287.5478366849482
+      ],
+      "world": [
+        -164.39756507937904,
+        -629.4370527471008
+      ],
+      "status": "rejected-text-or-road-contour"
+    },
+    {
+      "pixelCenter": [
+        671.7804681194511,
+        710.1686844229216
+      ],
+      "world": [
+        -297.4836377286913,
+        -821.7294443144482
+      ],
+      "status": "map-evidenced-authored-addition"
+    },
+    {
+      "pixelCenter": [
+        577.641852770885,
+        735.5343258891645
+      ],
+      "world": [
+        -329.0336009590625,
+        -813.071289431686
+      ],
+      "status": "map-evidenced-authored-addition"
+    },
+    {
+      "pixelCenter": [
+        679.8997361477573,
+        1293.6948109058926
+      ],
+      "world": [
+        -294.8947447319428,
+        -626.6480541873843
+      ],
+      "status": "rejected-text-or-road-contour"
+    },
+    {
+      "pixelCenter": [
+        447.4015927189988,
+        927.8304891922638
+      ],
+      "world": [
+        -372.71829225153226,
+        -748.5333976296718
+      ],
+      "status": "[FLAG: Data Missing] unidentified-small-map-symbol"
+    },
+    {
+      "pixelCenter": [
+        480.11619718309856,
+        911.5586854460093
+      ],
+      "world": [
+        -361.752515455638,
+        -754.0353710992239
+      ],
+      "status": "[FLAG: Data Missing] unidentified-small-map-symbol"
+    },
+    {
+      "pixelCenter": [
+        501.64025157232703,
+        995.6893081761004
+      ],
+      "world": [
+        -354.5591666814155,
+        -725.9476143607876
+      ],
+      "status": "[FLAG: Data Missing] unidentified-small-map-symbol"
+    },
+    {
+      "pixelCenter": [
+        551.7892720306513,
+        1425.4533844189016
+      ],
+      "world": [
+        -337.85211117409176,
+        -582.3543717429322
+      ],
+      "status": "rejected-text-or-road-contour"
+    },
+    {
+      "pixelCenter": [
+        863.0192307692307,
+        1362.8317307692307
+      ],
+      "world": [
+        -233.55014822174445,
+        -603.8777946831922
+      ],
+      "status": "rejected-text-or-road-contour"
+    }
+  ]
+}

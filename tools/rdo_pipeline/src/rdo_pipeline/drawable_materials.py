@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import struct
 import math
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,65 @@ _TERRAIN_TEXTURE_PARAMETERS = (
     ('layer2', '0x32b9df09'),
     ('layer3', '0x3d10f3b7'),
 )
+
+
+def material_preview_metadata(shader: dict[str, Any]) -> dict[str, Any]:
+    """Preview roles match Sollumz_RDR ShaderDef.is_alpha/is_decal/is_cutout.
+
+    The 0.5 clip reference is explicitly a Blender preview convention, not a
+    claim about every native shader's alpha-test function.
+    """
+    bucket = shader.get('drawBucket', -1)
+    result: dict[str, Any] = {'rdo_shader_hash': shader['hash'], 'rdo_draw_bucket': bucket}
+    if bucket in (0, 1, 2, 3):
+        result['rdo_alpha_mode'] = {0: 'OPAQUE', 1: 'BLEND', 2: 'BLEND', 3: 'MASK'}[bucket]
+    if shader['hash'] == '0xe5d7af85':  # cpv_only in ModRDRShaders.xml
+        result['rdo_color_role'] = 'vertex-color'
+    if bucket == 2:
+        values = [c for c in shader.get('constants', []) if c['parameterHash'] == '0x0bc0cd58']
+        if values:
+            if len(values) != 1 or len(bytes.fromhex(values[0]['bytes'])) != 4:
+                raise ValueError('invalid source decal albedo opacity')
+            opacity = struct.unpack('<f', bytes.fromhex(values[0]['bytes']))[0]
+            if not math.isfinite(opacity) or not 0 <= opacity <= 1:
+                raise ValueError('invalid source decal albedo opacity')
+            result['rdo_decal_albedo_opacity'] = opacity
+    return result
+
+
+def explicit_fallback_plan(bindings: dict[str, Any], texture_files: dict[str, list[str]],
+                           config: dict[str, Any]) -> list[dict[str, Any]]:
+    """Apply only a reviewed, named and hashed CC0 substitute for an absent texture."""
+    result = []
+    for shader in bindings['shaders']:
+        names = [t['name'] for t in shader['textures'] if t['parameterHash'] == '0xc8e8c282' and t['name']]
+        entry: dict[str, Any] = {'path': None}
+        if len(names) == 1 and not texture_files.get(names[0].lower()) and names[0] in config:
+            approved = config[names[0]]
+            path = Path(approved['file'])
+            if approved.get('license') != 'CC0-1.0' or not str(approved.get('sourceUrl', '')).startswith('https://'):
+                raise ValueError('unverified fallback license/source')
+            if not path.is_file() or sha256(path.read_bytes()).hexdigest() != approved['sha256']:
+                raise ValueError('fallback hash mismatch')
+            entry = {**approved, 'path': str(path), 'status': 'cc0-fallback-preview', 'originalTexture': names[0]}
+        result.append(entry)
+    return result
+
+
+def layer_zero_texture_plan(bindings: dict[str, Any], texture_files: dict[str, list[str]]) -> list[dict[str, Any]]:
+    """Explicit partial preview of standard_2lyr's named lyr0diffusetex.
+
+    This does not implement the original two-layer control/dirt/tint equation.
+    Never select a texture by a filename suffix or a nearby shader's binding.
+    """
+    plan = []
+    for shader in bindings['shaders']:
+        names = [t['name'] for t in shader['textures']
+                 if t['parameterHash'] == '0x346394ea' and t['name']]
+        paths = texture_files.get(names[0].lower(), []) if len(names) == 1 else []
+        path = paths[0] if shader['hash'] == '0x77d8ab27' and len(paths) == 1 else None
+        plan.append({'path': path, 'status': 'source-layer0-only-preview' if path else 'unresolved-layer-zero'})
+    return plan
 
 
 def decode_terrain_uv_parameters(shader: dict[str, Any]) -> dict[str, list[float]]:

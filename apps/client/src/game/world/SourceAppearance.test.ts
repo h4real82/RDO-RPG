@@ -14,7 +14,7 @@ describe('source appearance approximations', () => {
     const { root, material } = source();
     const texture = new Texture(); const urls: string[] = [];
     const result = await prepareSourceAppearance(root, {
-      asset: 'models/valentine/l_09__hd_0_0_-2.glb',
+      asset: 'models/valentine/l_09_hd_0_0_neg2.glb',
       loadTexture: async (url) => { urls.push(url); return texture; },
     });
     expect(result.texturedMaterials).toBe(1);
@@ -37,7 +37,7 @@ describe('source appearance approximations', () => {
     expect(material.userData.rdo_appearance_preview).toBe('source-layer-0-only');
   });
 
-  it.each(['l_09__hd_0_-3_1', 'l_09__hd_0_-3_0', 'l_09__hd_0_-2_1'])(
+  it.each(['l_09_hd_0_neg3_1', 'l_09_hd_0_neg3_0', 'l_09_hd_0_neg2_1'])(
     'uses the exact audited gravel layer for %s without claiming the complete two-layer shader', async (name) => {
       const { root, material } = source('0x39dc7754'); const urls: string[] = [];
       await prepareSourceAppearance(root, { asset: `models/valentine/${name}.glb`, loadTexture: async (url) => {
@@ -53,9 +53,9 @@ describe('source appearance approximations', () => {
     let loads = 0;
     for (const [asset, hash, status, uv] of [
       ['l_09__hd_0_9_9', '0x435b4e43', 'unsupported-diffuse-binding', true],
-      ['l_09__hd_0_0_-2', '0x39dc7754', 'unsupported-diffuse-binding', true],
-      ['l_09__hd_0_0_-2', '0x435b4e43', 'terrain-four-layer-preview', true],
-      ['l_09__hd_0_0_-2', '0x435b4e43', 'unsupported-diffuse-binding', false],
+      ['l_09_hd_0_0_neg2', '0x39dc7754', 'unsupported-diffuse-binding', true],
+      ['l_09_hd_0_0_neg2', '0x435b4e43', 'terrain-four-layer-preview', true],
+      ['l_09_hd_0_0_neg2', '0x435b4e43', 'unsupported-diffuse-binding', false],
       ['building', '0x435b4e43', 'unsupported-diffuse-binding', true],
     ] as const) {
       const { root, material } = source(hash); material.userData.rdo_material_status = status;
@@ -73,7 +73,7 @@ describe('source appearance approximations', () => {
   it('preserves already textured original albedo and other material settings', async () => {
     const { root, material } = source(); const original = new Texture(); material.map = original;
     material.color.setRGB(0.2, 0.3, 0.4); material.roughness = 0.7; material.opacity = 0.4;
-    await prepareSourceAppearance(root, { asset: 'models/valentine/l_09__hd_0_0_-2.glb',
+    await prepareSourceAppearance(root, { asset: 'models/valentine/l_09_hd_0_0_neg2.glb',
       loadTexture: async () => { throw new Error('must not load'); } });
     expect(material.map).toBe(original); expect(material.color.toArray()).toEqual([0.2, 0.3, 0.4]);
     expect(material.roughness).toBe(0.7); expect(material.opacity).toBe(0.4);
@@ -81,7 +81,7 @@ describe('source appearance approximations', () => {
 
   it('uses an explicitly authored ground color when the optional native texture cannot load', async () => {
     const { root, material } = source('0x39dc7754');
-    const result = await prepareSourceAppearance(root, { asset: 'models/valentine/l_09__hd_0_-3_1.glb',
+    const result = await prepareSourceAppearance(root, { asset: 'models/valentine/l_09_hd_0_neg3_1.glb',
       loadTexture: async () => { throw new Error('missing preview texture'); } });
     expect(result.colorMaterials).toBe(1); expect(result.textureFailures).toBe(1);
     expect(material.map).toBeNull();
@@ -94,7 +94,7 @@ describe('source appearance approximations', () => {
   it('processes shared material only once and remains idempotent', async () => {
     const { root, material } = source(); root.add(new Mesh(new PlaneGeometry(), material));
     let loads = 0;
-    const options = { asset: 'models/valentine/l_09__hd_0_-1_-1.glb', loadTexture: async () => {
+    const options = { asset: 'models/valentine/l_09_hd_0_neg1_neg1.glb', loadTexture: async () => {
       loads++; return new Texture();
     } };
     await prepareSourceAppearance(root, options); const map = material.map;

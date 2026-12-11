@@ -27,6 +27,15 @@ describe('Erinnerungsraum Post-it Pinnwand (H4R-80)', () => {
     ]);
   });
 
+  it('keeps guest-session memorial edits in memory without touching existing local data',()=>{
+    const before=Object.fromEntries(Object.keys(window.localStorage).map(key=>[key,window.localStorage.getItem(key)]));
+    MemorialStore.beginVolatileSession();
+    MemorialStore.saveNotes([{id:'volatile',authorName:'Guest',authorId:'guest',content:'Nur diese Sitzung',color:'gelb',createdAt:new Date().toISOString(),pinned:false}]);
+    expect(Object.fromEntries(Object.keys(window.localStorage).map(key=>[key,window.localStorage.getItem(key)]))).toEqual(before);
+    MemorialStore.endVolatileSession();
+    expect(MemorialStore.getNotes().some(note=>note.id==='volatile')).toBe(false);
+  });
+
   it('retrieves notes with stable author and timestamp metadata', () => {
     const notes = MemorialStore.getNotes();
     expect(notes.length).toBeGreaterThanOrEqual(1);

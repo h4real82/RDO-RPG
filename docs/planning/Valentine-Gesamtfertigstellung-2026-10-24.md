@@ -58,3 +58,5 @@ dann fünf Stockwerksverbindungen und restliche zusammenhängende Ortsrunde.
 Benutzbarer lokaler Build im Main-Verzeichnis über
 Start-Valentine-Karte-2026-10-24.cmd; eigenständige Kartenfassung aus dem
 Restart-Worktree, kein behaupteter Merge des Main-Quellbranches.
+
+Fortsetzung 27.10.: Die neue Fassung und frische Nachweise stehen in docs/planning/Valentine-Level-Design-2026-10-27.md. Frühere rote Kirchen-/Treppenprüfungen nicht als aktuellen Stand übernehmen.

@@ -1,0 +1,120 @@
+.tactical-map {
+  --tactical-ink: #e4fffa;
+  --tactical-panel: #0a1c25f5;
+  --tactical-line: #527d8a;
+  color: var(--tactical-ink);
+  font: 500 .85rem/1.35 system-ui, sans-serif;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 18;
+}
+
+#game-container:has(> .tactical-map) { position: relative; }
+.tactical-map[hidden], .tactical-map [hidden] { display: none !important; }
+.tactical-map__surface {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  width: min(15rem, 39%, 30vh);
+  aspect-ratio: 1.55;
+  outline: 1px solid var(--tactical-line);
+}
+.tactical-map button {
+  pointer-events: auto;
+  margin: 0;
+  padding: .4rem .65rem;
+  background: var(--tactical-panel);
+  color: var(--tactical-ink);
+  border: 1px solid var(--tactical-line);
+  border-radius: .2rem;
+  font: inherit;
+  cursor: pointer;
+}
+.tactical-map button:focus-visible, .tactical-map input:focus-visible {
+  outline: 2px solid #fff4ba;
+  outline-offset: 3px;
+}
+.tactical-map__open { position: absolute; right: 1rem; bottom: 1rem; }
+.tactical-route-compact:not(:empty) {
+  position: absolute;
+  right: 1rem;
+  bottom: calc(3.2rem + min(9.68rem, 24vw, 19.35vh));
+  max-width: min(18rem, 50%);
+  padding: .3rem .5rem;
+  background: var(--tactical-panel);
+  border: 1px solid var(--tactical-line);
+}
+.tactical-map[data-tactical-mode=briefing] .tactical-route-compact,
+.tactical-map [data-tactical-route]:empty { display: none; }
+[data-tactical-route=hud]:not([hidden]) { display: block; color: #b7ffe9; }
+.tactical-map kbd { color: #b6e4e6; margin-left: .3em; font-size: .75em; }
+.tactical-map[data-tactical-mode=briefing] { pointer-events: auto; }
+.tactical-map[data-tactical-mode=briefing][data-tactical-available=false] { background: #07141e; }
+.tactical-map[data-tactical-mode=briefing] .tactical-map__surface {
+  inset: 0;
+  width: auto;
+  outline: 0;
+  aspect-ratio: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.tactical-map[data-tactical-mode=briefing] .tactical-map__surface:active { cursor: grabbing; }
+.tactical-map__briefing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tactical-map__bar, .tactical-map__tools {
+  display: flex;
+  gap: .45rem;
+  align-items: center;
+  flex-wrap: wrap;
+  position: absolute;
+  inset-inline: .65rem;
+}
+.tactical-map__bar { top: .65rem; justify-content: space-between; }
+.tactical-map__bar h2, .tactical-map__tools label,
+.tactical-map__tools output:not(:empty), .tactical-map__status {
+  margin: 0;
+  border: 1px solid var(--tactical-line);
+  background: var(--tactical-panel);
+  border-radius: .2rem;
+  padding: .38rem .55rem;
+}
+.tactical-map__bar h2 { font-size: clamp(.85rem, 3vw, 1.15rem); }
+.tactical-map__bar h2 span { color: #b6e4e6; }
+.tactical-map__tools { bottom: .65rem; }
+.tactical-map__tools label { pointer-events: auto; white-space: nowrap; }
+.tactical-map__tools input { accent-color: #9af9ec; }
+.tactical-map__status { position: absolute; right: 1rem; bottom: 3.65rem; max-width: min(21rem, 75%); }
+.tactical-map[data-tactical-mode=briefing] .tactical-map__status { inset: 45% auto auto 50%; transform: translate(-50%,-50%); }
+.app-concept:has(.tactical-map[data-tactical-mode=briefing]) .app-system-toggle,
+.app-world:has(> .tactical-map[data-tactical-mode=briefing]) > :not(canvas, .tactical-map),
+#game-container:has(> .tactical-map[data-tactical-mode=briefing]) > :not(canvas, .tactical-map) { visibility: hidden; }
+.app-concept:not([data-session-state=playing]) .tactical-map { visibility: hidden; }
+
+.tactical-map__tools select {
+  max-width: min(13rem, 55vw);
+  background: var(--tactical-panel);
+  color: var(--tactical-ink);
+  border: 1px solid var(--tactical-line);
+  border-radius: .2rem;
+  font: inherit;
+}
+.tactical-map__tools select:focus-visible {
+  outline: 2px solid #fff4ba;
+  outline-offset: 3px;
+}
+.tactical-map__tools [data-tactical-selection] {
+  flex-basis: 100%;
+  max-height: min(6rem, 18vh);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+.tactical-map__tools [data-tactical-selection]:empty { display: none; }
+@media (max-width: 580px) {
+  .tactical-map__tools { gap: .3rem; font-size: .75rem; }
+  .tactical-map__tools label, .tactical-map__tools button { padding: .25rem .4rem; }
+}

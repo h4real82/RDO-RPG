@@ -1,0 +1,152 @@
+{
+  "generated_at": "2026-11-08T22:33:17",
+  "source_dir": "D:\\Projects\\RDO-RPG\\data\\runtime\\Animals",
+  "rig_suffix": "_rigged.glb",
+  "rig": "parametric quadruped, 21 bones (pelvis/spine_01..03/neck_01/head/tail_01..02/upperarm|lowerarm|hand_l|r/thigh|calf|foot_l|r)",
+  "records": [
+    {
+      "file": "Male elk 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\Animals\\Male elk 3d model_rigged.glb",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 21,
+      "vertices": 1033237,
+      "meshes": 1,
+      "body_axis": "X",
+      "head_at_max": false,
+      "height": 0.9809,
+      "length": 0.8897,
+      "seconds": 93.46,
+      "error": "",
+      "glb": {
+        "bytes": 79574924,
+        "skins": 1,
+        "joints": 21,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "doberman dog 3d model.glb",
+      "status": "SKIP_ALREADY_RIGGED",
+      "output": "",
+      "bind_method": "",
+      "weights": 0.0,
+      "bones": 0,
+      "vertices": 1007171,
+      "meshes": 1,
+      "body_axis": "",
+      "head_at_max": null,
+      "height": 0.0,
+      "length": 0.0,
+      "seconds": 6.62,
+      "error": ""
+    },
+    {
+      "file": "domestic cat 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\Animals\\domestic cat 3d model_rigged.glb",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 21,
+      "vertices": 522701,
+      "meshes": 1,
+      "body_axis": "Y",
+      "head_at_max": false,
+      "height": 0.706,
+      "length": 0.98,
+      "seconds": 52.3,
+      "error": "",
+      "glb": {
+        "bytes": 52713020,
+        "skins": 1,
+        "joints": 21,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "fluffy dog 3d model.glb",
+      "status": "SKIP_ALREADY_RIGGED",
+      "output": "",
+      "bind_method": "",
+      "weights": 0.0,
+      "bones": 0,
+      "vertices": 1032213,
+      "meshes": 1,
+      "body_axis": "",
+      "head_at_max": null,
+      "height": 0.0,
+      "length": 0.0,
+      "seconds": 6.51,
+      "error": ""
+    },
+    {
+      "file": "hedgehog 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\Animals\\hedgehog 3d model_rigged.glb",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 21,
+      "vertices": 557876,
+      "meshes": 1,
+      "body_axis": "Y",
+      "head_at_max": false,
+      "height": 0.7481,
+      "length": 0.9788,
+      "seconds": 19.52,
+      "error": "",
+      "glb": {
+        "bytes": 50278772,
+        "skins": 1,
+        "joints": 21,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "horse 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\Animals\\horse 3d model_rigged.glb",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 21,
+      "vertices": 557275,
+      "meshes": 1,
+      "body_axis": "Y",
+      "head_at_max": false,
+      "height": 0.6854,
+      "length": 0.9741,
+      "seconds": 33.62,
+      "error": "",
+      "glb": {
+        "bytes": 48729796,
+        "skins": 1,
+        "joints": 21,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "wolf 3d model.glb",
+      "status": "SKIP_ALREADY_RIGGED",
+      "output": "",
+      "bind_method": "",
+      "weights": 0.0,
+      "bones": 0,
+      "vertices": 11942,
+      "meshes": 1,
+      "body_axis": "",
+      "head_at_max": null,
+      "height": 0.0,
+      "length": 0.0,
+      "seconds": 0.25,
+      "error": ""
+    }
+  ],
+  "summary": {
+    "OK": 4,
+    "SKIP_ALREADY_RIGGED": 3
+  }
+}

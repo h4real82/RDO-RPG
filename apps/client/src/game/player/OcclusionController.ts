@@ -14,6 +14,7 @@ export class OcclusionController {
   private readonly hitPoint = new Vector3();
   private readonly proximityRay = new Raycaster();
   private readonly directions = Array.from({length:8},(_,index)=>new Vector3(Math.cos(index*Math.PI/4),0,Math.sin(index*Math.PI/4)));
+  private readonly opaquePlacements = new Set<string>(['authored:map-building:doctor-yard-map-shed']);
 
   constructor(private readonly occluders: readonly Object3D[]) {}
 
@@ -64,35 +65,56 @@ export class OcclusionController {
     }
   }
 
-  private collectMaterials(ray:Raycaster,visible:Set<Material>):void {
-      const meshes:Mesh[]=[];
-      const nearby = this.occluders.filter((object) => {
-        let box = this.bounds.get(object);
-        if (!box) {
-          box = new Box3().setFromObject(object);
-          this.bounds.set(object, box);
-        }
-        if (box.isEmpty()) return false;
-        if (box.containsPoint(ray.ray.origin)) return true;
-        const point = ray.ray.intersectBox(box, this.hitPoint);
-        return point !== null && ray.ray.origin.distanceToSquared(point) <= ray.far * ray.far;
-      });
-      for (const object of nearby) object.traverseVisible(node=>{
-        if(node instanceof Mesh && isPhysicalSourceMesh(node)) meshes.push(node);
-      });
-      for (const intersection of ray.intersectObjects(meshes, false)) {
-        if (intersection.object instanceof Mesh && !isPhysicalSourceMesh(intersection.object)) continue;
-        let node: Object3D | null = intersection.object;
-        let rendered = true;
-        while (node) {
-          if (!node.visible) { rendered = false; break; }
-          node = node.parent;
-        }
-        if (!rendered) continue;
-        const material = (intersection.object as Object3D & { material?: Material | Material[] }).material;
-        const candidate = Array.isArray(material) ? material[intersection.face?.materialIndex ?? 0] : material;
-        if (candidate && candidate.userData.rdo_draw_bucket !== 2 && candidate.userData.rdo_shader_hash !== '0x00b1ecac') visible.add(candidate);
+  private canFade(object: Object3D): boolean {
+    return object.visible && object.userData.keepOpaque !== true
+      && !this.opaquePlacements.has(String(object.userData.placementId ?? ''))
+      && !String(object.userData.sourceAsset ?? '').includes('doctor-yard-map-shed');
+  }
+
+  private collectMaterials(ray: Raycaster, visible: Set<Material>): void {
+    const meshes: Mesh[] = [];
+    const visit = (object: Object3D): void => {
+      // Reject opaque subtrees before raycasting: skinned actors otherwise
+      // deform their triangles on the CPU for every sight and proximity ray.
+      if (!this.canFade(object)) return;
+      if (object instanceof Mesh && isPhysicalSourceMesh(object)) meshes.push(object);
+      for (const child of object.children) visit(child);
+    };
+    for (const object of this.occluders) {
+      if (!this.canFade(object)) continue;
+      let ancestor = object.parent;
+      while (ancestor && this.canFade(ancestor)) ancestor = ancestor.parent;
+      if (ancestor) continue;
+      let box = this.bounds.get(object);
+      if (!box) {
+        box = new Box3().setFromObject(object);
+        this.bounds.set(object, box);
       }
+      if (box.isEmpty()) continue;
+      if (!box.containsPoint(ray.ray.origin)) {
+        const point = ray.ray.intersectBox(box, this.hitPoint);
+        if (!point || ray.ray.origin.distanceToSquared(point) > ray.far * ray.far) continue;
+      }
+      visit(object);
+    }
+    for (const hit of ray.intersectObjects(meshes, false)) {
+      if (!(hit.object instanceof Mesh)) continue;
+      const material = hit.object.material;
+      const candidate = Array.isArray(material) ? material[hit.face?.materialIndex ?? 0] : material;
+      if (candidate && candidate.userData.rdo_draw_bucket !== 2 && candidate.userData.rdo_shader_hash !== '0x00b1ecac') visible.add(candidate);
+    }
+  }
+
+  setPlacementOpaque(placementId: string, opaque: boolean): void {
+    if (opaque) {
+      this.opaquePlacements.add(placementId);
+    } else {
+      this.opaquePlacements.delete(placementId);
+    }
+  }
+
+  isPlacementOpaque(placementId: string): boolean {
+    return this.opaquePlacements.has(placementId);
   }
 
   /** Copied source/material diagnostics; callers cannot change live material references. */

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ground",
   "label": "Wartehalle & Fahrkartenschalter",
-  "status": "built-pilot",
+  "status": "built-authored",
   "layout": {
     "x": -177.84532831333587,
     "z": -632.4185626614704,
@@ -11,30 +11,68 @@
     "floorY": 112.95,
     "front": -636.7185626614704,
     "doorX": -177.45532831333585,
-    "doorWidth": 2.2,
+    "doorWidth": 3.2,
     "rampStart": -642.2185626614704,
-    "rampLow": 112.32947515523408,
+    "rampLow": 112.30433990388748,
     "frontDirection": -1,
     "yaw": 0.9599310885968813,
     "porch": {
       "x": -177.45532831333585,
-      "z": -637.8185626614704,
-      "width": 2.8,
-      "depth": 2.2,
+      "z": -638.3185626614704,
+      "width": 23.200000000000003,
+      "depth": 3.2,
+      "extensions": [
+        {
+          "id": "west-platform",
+          "x": -186.44532831333586,
+          "y": 113.03,
+          "z": -641.1185626614704,
+          "width": 7.2,
+          "depth": 2.8
+        }
+      ],
       "stairs": [
         {
           "id": "front",
           "from": {
             "x": -177.45532831333585,
-            "y": 112.32947515523408,
+            "y": 112.30433990388748,
             "z": -642.2185626614704
           },
           "to": {
             "x": -177.45532831333585,
             "y": 112.95,
-            "z": -638.9185626614704
+            "z": -639.9185626614704
           },
-          "width": 2.2
+          "width": 2.4
+        },
+        {
+          "id": "west",
+          "from": {
+            "x": -191.05532831333585,
+            "y": 112.4731395400014,
+            "z": -638.3185626614704
+          },
+          "to": {
+            "x": -189.05532831333585,
+            "y": 112.95,
+            "z": -638.3185626614704
+          },
+          "width": 2.4
+        },
+        {
+          "id": "east",
+          "from": {
+            "x": -163.85532831333586,
+            "y": 112.49349815125937,
+            "z": -638.3185626614704
+          },
+          "to": {
+            "x": -165.85532831333586,
+            "y": 112.95,
+            "z": -638.3185626614704
+          },
+          "width": 2.4
         }
       ]
     },
@@ -145,20 +183,36 @@
     "appearance": {
       "textures": {
         "floor": {
-          "url": "interiors/smithfields-saloon/textures/val_fl_salwood01_ab.png",
+          "url": "interiors/material-reference/textures/val_depot_fl_lino02_ab.png",
           "repeat": [
-            4,
-            3
-          ]
+            7.533333333333334,
+            2.8666666666666667
+          ],
+          "gain": 1.02
+        },
+        "rug": {
+          "url": "interiors/warm-palette/textures/val_ornate_saloon_carpet.jpg",
+          "gain": 1.02
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/material-reference/textures/val_depot_iw_planks01_ab.png",
+          "gain": 1.4
         },
         "wallpaper": {
-          "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
+          "url": "interiors/material-reference/textures/val_depot_iw_panel05_ab.png",
+          "gain": 1.4
         },
         "furnitureWood": {
-          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png"
+          "url": "interiors/material-reference/textures/val_depot_iw_planks01_ab.png",
+          "gain": 1.4
+        },
+        "counterWood": {
+          "url": "interiors/material-reference/textures/val_depot_cs_counter03_ab.png",
+          "gain": 3
+        },
+        "counterTop": {
+          "url": "interiors/material-reference/textures/val_depot_cs_counter04_ab.png",
+          "gain": 2
         }
       }
     }
@@ -176,5 +230,23 @@
     "supersedes": "Earlier pivot/roof-height layout was not a verified ground-floor plane."
   },
   "designStatus": "Authored train station interior with ticket office counter, waiting benches, baggage crates and station master NPC.",
-  "furnitureEvidence": "data/reference/valentine/buildings/station/interior-photo-evidence-2026-10-24.json"
+  "furnitureEvidence": "data/reference/valentine/buildings/station/interior-photo-evidence-2026-10-24.json",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6",
+    "alternatives": "Wider boardwalk keeps side flights clear of facade"
+  },
+  "materialAdaptation": {
+    "classification": "source-texture-reuse-on-authored-geometry",
+    "generator": "scripts/repair-interior-materials.mjs",
+    "sourceRegister": "data/reference/valentine/buildings/interior-materials-source.json",
+    "note": "Supplied PNG albedos on own simplified room/furniture UVs with explicit authored linear diffuse gain for readable dark donors. Material character follows supplied photos; geometry and collision unchanged. Texture file basenames are local evidence, not claimed OpenIV archive paths."
+  }
 }

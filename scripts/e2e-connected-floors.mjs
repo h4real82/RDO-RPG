@@ -29,12 +29,12 @@ const walk=async(start,end)=>{
   }finally{for(const key of held)await page.keyboard.up(key);}
 };
 try{
- await page.goto(base);await page.locator('[data-game-ready=true]').waitFor({timeout:60000});
+ await page.goto(base);await page.locator('[data-game-ready=true]').waitFor({timeout:60000});await page.waitForFunction(()=>Boolean(window.__rdoPreview?.getState),undefined,{timeout:60000});
  await page.evaluate(()=>window.__rdoPreview.waitForChunks());
  for(const id of ['hotel','val-01-aucbarns-barn2','val-01-aucbarns-barn3','val-01-aucyard-stable2','val-06-auchouseb-ext']){
   const c=JSON.parse(await readFile(`data/reference/valentine/buildings/${id}/floors/ground.json`,'utf8')).layout;
   const stair=c.stairs[0],from=world(c,stair.from),to=world(c,stair.to),entry={id,from,to};report.cases.push(entry);
-  await page.evaluate(p=>window.__rdoPreview.teleport(p),from);await page.evaluate(()=>window.__rdoPreview.waitForChunks());
+  const run=Math.hypot(to.x-from.x,to.z-from.z),approach={x:from.x-(to.x-from.x)/run,y:from.y,z:from.z-(to.z-from.z)/run};entry.initialApproach=approach;await page.evaluate(p=>window.__rdoPreview.teleport(p),approach);await page.evaluate(()=>window.__rdoPreview.waitForChunks());
   await page.waitForTimeout(1500);entry.before=await state();
   entry.probe=await page.evaluate(({from,to})=>window.__rdoPreview.probeMove(from,to),{from,to});assert.equal(entry.probe.allowed,true,`${id}: physical stair support`);
   const upperTarget=world(c,{x:stair.from.x+(stair.to.x-stair.from.x)*.995,y:stair.from.y+(stair.to.y-stair.from.y)*.995,z:stair.from.z+(stair.to.z-stair.from.z)*.995});

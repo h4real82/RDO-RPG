@@ -1,0 +1,742 @@
+{
+  "models": [
+    {
+      "model": "l_09__hd_0_2_0",
+      "originalFilename": "l_09__hd_0_2_0.ydr",
+      "rawPath": "D:\\Projects\\RDO-RPG\\data\\raw\\openiv-batches\\valentine-spatial\\06-boundary-gaps\\l_09_.rpf\\models\\l_09__hd_0_2_0_ydr\\l_09__hd_0_2_0.ydr.full",
+      "rawSha256": "354a4224389b4de48fd9acad0a03caa976892cf08df1beea50590b6f70dd6e24",
+      "glbPath": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\terrain-gap-runtime-2026-10-17\\l_09__hd_0_2_0.glb",
+      "glbSha256": "5c64ba5917be99da74e36faedcc2f974e3fe5b565d3a4afe6ccf94e4dfb5ce22",
+      "archetypeHash": "0x75dc7464",
+      "entityIndex": 76,
+      "gamePosition": [
+        -224,
+        927.9968,
+        133.935
+      ],
+      "worldPlacements": [
+        {
+          "archetype": "0x75dc7464",
+          "bindingFiles": [
+            "terrain/jklm_07_10/metadata/jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+            "ymap/jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml"
+          ],
+          "entityIndex": 76,
+          "lodLevel": "LODTYPES_DEPTH_HD",
+          "position": [
+            -224.0,
+            927.9968,
+            133.935
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "sourceFile": "terrain/jklm_07_10/metadata/l_09__strm_0_ymap.xml"
+        }
+      ],
+      "shaderCount": 11,
+      "terrainTexturePlansComplete": true
+    }
+  ],
+  "priorPlacementsAndAssetsUnchanged": 145,
+  "placementCount": 146,
+  "terrainCount": 21,
+  "meshGroundGrid": {
+    "samples": 1657,
+    "beforeHits": 820,
+    "beforeMissing": 837,
+    "afterHits": 856,
+    "afterMissing": 801
+  },
+  "tileBrowser": {
+    "timestamp": "2026-10-17T18:45:42.272Z",
+    "scope": "One acquired northern terrain tile, existing source anchors and local walking; no full town acceptance",
+    "errors": [],
+    "tiles": [
+      {
+        "model": "l_09__hd_0_2_0",
+        "archetypeHash": "0x75dc7464",
+        "position": {
+          "x": -224,
+          "y": 133.935,
+          "z": -927.9968
+        },
+        "bounds": {
+          "min": [
+            -256,
+            124.99553161621094,
+            -960.005833203125
+          ],
+          "max": [
+            -192,
+            142.87446838378906,
+            -895.987766796875
+          ]
+        },
+        "segment": {
+          "from": {
+            "x": -225.5,
+            "z": -927.9968,
+            "y": 132.22610666334845
+          },
+          "to": {
+            "x": -222.5,
+            "z": -927.9968,
+            "y": 133.04468541323448
+          }
+        },
+        "walkForward": {
+          "reached": true,
+          "player": {
+            "x": -222.09980000000002,
+            "y": 133.19317861692167,
+            "z": -927.9968
+          }
+        },
+        "walkReverse": {
+          "reached": true,
+          "player": {
+            "x": -225.20000000000007,
+            "y": 132.27418496262288,
+            "z": -927.9968
+          }
+        },
+        "collisionEnabled": true,
+        "noclip": false
+      }
+    ],
+    "checkpoints": [
+      {
+        "id": "anchor:valentine:14c23e15d80deb0a",
+        "placementId": "valentine:14c23e15d80deb0a",
+        "model": "val_03_road_d_16",
+        "x": -220.5554,
+        "z": -897.4819,
+        "status": "export-needed",
+        "candidateHashes": [
+          "0x75dc7464"
+        ],
+        "height": 129.08144618127804
+      },
+      {
+        "id": "anchor:valentine:403bb3a873ad55b7",
+        "placementId": "valentine:403bb3a873ad55b7",
+        "model": "val_03_road_d_17",
+        "x": -230.5529,
+        "z": -956.8841,
+        "status": "export-needed",
+        "candidateHashes": [
+          "0x75dc7464"
+        ],
+        "height": 137.06762402028232
+      }
+    ],
+    "inspector": {
+      "count": 146,
+      "errors": [],
+      "manifestUrl": "/runtime/valentine/verified-scene/rdo_world_manifest.json"
+    },
+    "manifestCount": 146,
+    "terrainCount": 21,
+    "sameManifest": true,
+    "transforms": [
+      {
+        "asset": "models/valentine/l_09__hd_0_2_-2.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_1_-3.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_2_-1.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_doctor_ext_em_hd.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_p_fenceagate.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_p_fenceagate_h.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_2_-3.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_auc_dcl.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_props_debris_13.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_genstore_rope.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_p_fenceagate_h.glb",
+        "determinant": 0.9999999999999999
+      },
+      {
+        "asset": "models/valentine/val_03_props_debris_09.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_1_-1.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_0_-2.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_saloon_decal_03.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_p_fenceagate.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_stable_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_06_pigpen.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_props_debris_11.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_10.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_genstore_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_06_sign_chadwickfarm.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_05_res_e.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_stables_fence.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_jail_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_05_res_e_dcl.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_04__em003.glb",
+        "determinant": 0.9999999999999999
+      },
+      {
+        "asset": "models/valentine/val_lawoffice_dcl.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_rds_hay004.glb",
+        "determinant": 0.9999999999999998
+      },
+      {
+        "asset": "models/valentine/val_gunsmith_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_bank.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_house_ext_em_hd.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_hotel_ext_prch.glb",
+        "determinant": 0.9999999999999994
+      },
+      {
+        "asset": "models/valentine/val_lawoffice_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_blksmth_int_detail.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_13.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_saloon_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_footboards_dcl02.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_p_fenceagate.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_auchouse_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_p_fenceagate.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_06_stairs_repair01.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_doctor_decal.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_bank_dcl01.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_saloon_decal_02.glb",
+        "determinant": 0.9999999999999998
+      },
+      {
+        "asset": "models/valentine/val_03_props_debris_01.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_props_debris_04.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_gunsmith_dcl.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_props_debris_10.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_06_auchouseb_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_props_debris_02.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_props_debris_12.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_saloon_decal_01.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_default_jail.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_02__em001.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_jail_decal.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_06_aucb_dec.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_hotel_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_props_debris_08.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_props_debris_06.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_11.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_02__em003.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_hotel_prch_dcl.glb",
+        "determinant": 0.9999999999999994
+      },
+      {
+        "asset": "models/valentine/val_03_props_debris_07.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_butcher_collapsed.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_blksmth_int.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_05_res_e_veg.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_02__em002.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_15.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_doctor_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_genstore_dcl.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_ladder_01.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_props_debris_03.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_06__em001.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_14.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_blksmth_int_dcl.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_gunsmith_ladder.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_0_-1.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_05_glue_02.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_12.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_-2_-3.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_01_aucyard_stable2.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_01_aucbarns_barn2.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_01_aucyard_shed.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_01_aucyard_barn.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_07_resf_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_04__em001.glb",
+        "determinant": 1.0000000000000002
+      },
+      {
+        "asset": "models/valentine/val_07_pigpen_shad.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_18.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_-1_-2.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_07.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_07_magic_ticketbooth.glb",
+        "determinant": 1.0000000000000002
+      },
+      {
+        "asset": "models/valentine/val_07_resf_vines.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_07_pigpen.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_07_props_debris01.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_shrffhs_dcl.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_07_magiclantern_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_gallows_dtl.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_20.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_-2_-1.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_-2_-2.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_07_resf_dec.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_-1_-1.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_07_magiclantern_dec.glb",
+        "determinant": 1.0000000000000002
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_-3_-1.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_02_props_debris01.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_gallows.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_19.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_shrffhs.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_2_0.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_3_0.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_gravenames.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_05_church_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_05_church_dec.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_16.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_17.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_05_res_d.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_freightstn.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_0_0.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_04__em002.glb",
+        "determinant": 1.0000000000000002
+      },
+      {
+        "asset": "models/valentine/val_saloon2.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_freight_dcl.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_01_aucyard_01_fence_det.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_01_trainstn_ext.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_01_aucyard_stables.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_01_aucbarns_barn3.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_01_aucyard_01_archa.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_01_aucyard_chkcoop.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_01_aucyard_01_archb.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_01_trainstn_fence.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_05f.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_05a.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_05e.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_05h.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_05g.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_trainstn_int_em_hd.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_05c.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_08.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_-1_0.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_-3_1.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_06.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_-3_0.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_-2_0.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_05b.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/l_09__hd_0_-2_1.glb",
+        "determinant": 1
+      },
+      {
+        "asset": "models/valentine/val_03_road_d_05d.glb",
+        "determinant": 1
+      }
+    ],
+    "passed": true
+  },
+  "priorSixPassed": true,
+  "priorSixCheckpoints": 15,
+  "boundaryEdgesBothDirections": 126,
+  "scope": "Limited source-ground integration, not full route/material/server acceptance"
+}

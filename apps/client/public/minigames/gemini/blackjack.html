@@ -1,0 +1,2476 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- RDO wrapper: isolated practice; original intake retained unchanged. -->
+<script>
+(() => {
+  const listen = EventTarget.prototype.addEventListener;
+  const report = (error) => {
+    try { console.error('[RDO imported game]', error); } catch (_) {}
+  };
+  window.__rdoImportedError = report;
+  window.__rdoImportedListen = (target, type, callback, options) => {
+    if (!target || typeof target.addEventListener !== 'function' || !callback) return;
+    const guarded = function(event) {
+      try {
+        if (!event || !event.currentTarget) return;
+        const result = typeof callback === 'function'
+          ? callback.call(this, event)
+          : typeof callback.handleEvent === 'function' ? callback.handleEvent(event) : undefined;
+        if (result && typeof result.catch === 'function') result.catch(report);
+      } catch (error) { report(error); }
+    };
+    try { listen.call(target, type, guarded, options); } catch (error) { report(error); }
+  };
+  listen.call(window, 'keydown', (event) => {
+    try {
+      if (!event || event.key !== 'Escape') return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (window.parent !== window) window.parent.postMessage({type:'rdo-imported-minigame:close'}, '*');
+    } catch (error) { report(error); }
+  }, true);
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Red Dead Blackjack 1899 – Valentine Saloon Edition</title>
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="/minigames/gemini/vendor/tailwind.css">
+    <!-- Three.js r128 -->
+    <script src="/minigames/gemini/vendor/three-r128.min.js"></script>
+    <!-- Google Fonts for authentic 1899 Western typography -->
+    <link rel="stylesheet" href="/minigames/gemini/vendor/fonts-blackjack.css">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="/minigames/gemini/vendor/fontawesome-6.4.0.css">
+
+    <style>
+        :root {
+            --rdr-red: #9e1b1b;
+            --rdr-red-bright: #cc2222;
+            --rdr-gold: #c89d54;
+            --rdr-gold-light: #e6c587;
+            --rdr-dark: #120d0a;
+            --rdr-wood: #241710;
+            --rdr-parchment: #dccbb1;
+        }
+
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b0705;
+            font-family: 'Playfair Display', Georgia, serif;
+            color: #f0e6d2;
+        }
+
+        .font-western {
+            font-family: 'Rye', serif;
+            letter-spacing: 0.06em;
+        }
+
+        .font-mono-western {
+            font-family: 'Courier Prime', monospace;
+        }
+
+        /* RDR2 Distressed Panel Styling */
+        .rdr-panel {
+            background: linear-gradient(145deg, rgba(24, 16, 11, 0.92) 0%, rgba(12, 8, 5, 0.96) 100%);
+            border: 2px solid #5c4028;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), inset 0 0 18px rgba(0, 0, 0, 0.9);
+            position: relative;
+        }
+
+        .rdr-panel::after {
+            content: '';
+            position: absolute;
+            inset: 2px;
+            border: 1px solid rgba(200, 157, 84, 0.25);
+            pointer-events: none;
+            border-radius: inherit;
+        }
+
+        /* RDR2 Action Buttons */
+        .rdr-btn {
+            background: linear-gradient(180deg, #2a1d15 0%, #150d08 100%);
+            border: 2px solid #8a643b;
+            color: #e6d3b3;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 800;
+            transition: all 0.18s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .rdr-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #8b1616 0%, #4d0909 100%);
+            border-color: #e6c587;
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(158, 27, 27, 0.6), inset 0 0 8px rgba(255, 215, 0, 0.3);
+        }
+
+        .rdr-btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .rdr-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            border-color: #3d2c1e;
+            color: #776858;
+        }
+
+        .rdr-btn-primary {
+            background: linear-gradient(180deg, #a61c1c 0%, #5e0b0b 100%);
+            border-color: #d4af37;
+            color: #fff5e4;
+        }
+
+        .rdr-btn-primary:hover:not(:disabled) {
+            background: linear-gradient(180deg, #c92424 0%, #7a1010 100%);
+            box-shadow: 0 0 22px rgba(204, 34, 34, 0.75);
+        }
+
+        /* Casino Chip UI Selector Buttons */
+        .chip-btn {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            border: 4px dashed rgba(255,255,255,0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Rye', serif;
+            font-size: 0.9rem;
+            font-weight: bold;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.8), inset 0 0 10px rgba(0,0,0,0.6);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        @media (min-width: 768px) {
+            .chip-btn {
+                width: 66px;
+                height: 66px;
+                font-size: 1.05rem;
+            }
+        }
+
+        .chip-btn::before {
+            content: '';
+            position: absolute;
+            inset: 5px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 230, 180, 0.6);
+            pointer-events: none;
+        }
+
+        .chip-btn:hover:not(:disabled) {
+            transform: translateY(-6px) scale(1.08);
+            box-shadow: 0 12px 20px rgba(0,0,0,0.9), 0 0 15px rgba(230, 197, 135, 0.6);
+        }
+
+        .chip-btn:active:not(:disabled) {
+            transform: translateY(-2px) scale(0.98);
+        }
+
+        /* Dead Eye Screen Vignette Effect */
+        #deadeye-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(circle, rgba(180, 60, 20, 0) 45%, rgba(130, 15, 5, 0.45) 85%, rgba(50, 0, 0, 0.75) 100%);
+            mix-blend-mode: screen;
+            opacity: 0;
+            transition: opacity 0.45s ease;
+            z-index: 15;
+        }
+
+        /* Ambient Saloon Vignette */
+        #saloon-vignette {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(circle, rgba(0,0,0,0) 58%, rgba(8,4,2,0.75) 100%);
+            z-index: 5;
+        }
+
+        /* Floating 3D Score Badges */
+        .score-badge {
+            position: fixed;
+            transform: translate(-50%, -50%);
+            background: rgba(18, 11, 7, 0.92);
+            border: 2px solid #c89d54;
+            color: #f7ebd4;
+            padding: 4px 14px;
+            border-radius: 6px;
+            font-family: 'Rye', serif;
+            font-size: 0.95rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.9);
+            pointer-events: none;
+            z-index: 20;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            white-space: nowrap;
+        }
+
+        .score-badge.active-hand {
+            border-color: #ff3b3b;
+            box-shadow: 0 0 16px rgba(255, 50, 50, 0.75);
+            background: rgba(45, 10, 10, 0.95);
+        }
+
+        /* RDR2 Banner Notification */
+        @keyframes bannerPop {
+            0% { transform: scale(0.75); opacity: 0; }
+            60% { transform: scale(1.04); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .banner-animate {
+            animation: bannerPop 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+        }
+
+        /* Arthur's Parchment Strategy Note */
+        .parchment-note {
+            background: linear-gradient(135deg, #dfd0b8 0%, #c7b292 100%);
+            color: #2b1d12;
+            border: 2px solid #5c3e23;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.85), inset 0 0 18px rgba(92, 62, 35, 0.35);
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+</head>
+<body class="relative select-none">
+
+    <!-- WebGL 3D Saloon Canvas -->
+    <div id="canvas-container" class="fixed inset-0 z-0"></div>
+
+    <!-- Vignette & Dead-Eye FX Overlays -->
+    <div id="saloon-vignette"></div>
+    <div id="deadeye-overlay"></div>
+
+    <!-- Floating 3D Hand Score Badges -->
+    <div id="badge-dealer" class="score-badge opacity-0">DEALER: <span id="val-dealer" class="text-amber-400">0</span></div>
+    <div id="badge-hand-0" class="score-badge opacity-0">HAND: <span id="val-hand-0" class="text-amber-400">0</span></div>
+    <div id="badge-hand-1" class="score-badge opacity-0">SPLIT HAND: <span id="val-hand-1" class="text-amber-400">0</span></div>
+
+    <!-- TOP HUD BAR -->
+    <header class="fixed top-0 left-0 right-0 z-30 p-2 md:p-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        
+        <!-- Left: Brand & Bankroll Stats -->
+        <div class="rdr-panel rounded-lg px-3 py-2 md:px-5 md:py-2.5 flex items-center gap-4 md:gap-6 pointer-events-auto">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 md:w-11 md:h-11 rounded-full bg-red-950 border-2 border-amber-500 flex items-center justify-center shadow-inner">
+                    <i class="fa-solid fa-hat-cowboy text-amber-400 text-lg md:text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-western text-sm md:text-lg text-amber-400 tracking-wider leading-tight">VALENTINE SALOON</h1>
+                    <p class="text-[10px] md:text-xs text-stone-400 uppercase tracking-widest">Blackjack Simulator • 1899</p>
+                </div>
+            </div>
+
+            <div class="h-8 w-px bg-stone-700 hidden sm:block"></div>
+
+            <!-- Bankroll & Bet -->
+            <div class="flex items-center gap-4 md:gap-6">
+                <div>
+                    <div class="text-[10px] uppercase tracking-widest text-stone-400">Taschengeld (Bankroll)</div>
+                    <div class="font-western text-base md:text-xl text-emerald-400 flex items-center gap-1">
+                        <span>$</span><span id="ui-bankroll">500.00</span>
+                    </div>
+                </div>
+                <div>
+                    <div class="text-[10px] uppercase tracking-widest text-stone-400">Einsatz (Bet)</div>
+                    <div class="font-western text-base md:text-xl text-amber-300 flex items-center gap-1">
+                        <span>$</span><span id="ui-current-bet">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="h-8 w-px bg-stone-700 hidden lg:block"></div>
+
+            <!-- Shoe Penetration & Win/Loss -->
+            <div class="hidden lg:flex items-center gap-5 text-xs">
+                <div>
+                    <div class="text-[10px] uppercase tracking-widest text-stone-400">6-Deck Schlitten</div>
+                    <div class="flex items-center gap-2 mt-1">
+                        <div class="w-24 h-2 bg-stone-800 rounded-full overflow-hidden border border-stone-600">
+                            <div id="ui-shoe-bar" class="h-full bg-amber-500 transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                        <span id="ui-shoe-count" class="font-mono-western text-stone-300">312/312</span>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <div class="text-[10px] uppercase tracking-widest text-stone-400">Bilanz (S/N)</div>
+                    <div class="font-mono-western font-bold text-stone-200 mt-0.5">
+                        <span id="ui-stats-won" class="text-emerald-400">0</span> / <span id="ui-stats-lost" class="text-red-400">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Simulator Controls & Camera / Audio Toggles -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <!-- Strategy Trainer Toggle -->
+            <button id="btn-toggle-strategy" class="rdr-btn px-3 py-2 rounded-lg text-xs flex items-center gap-2 border-amber-500/80" title="Mathematisch optimaler Zug (Basic Strategy)">
+                <i class="fa-solid fa-book-skull text-amber-400"></i>
+                <span class="hidden sm:inline">Arthurs Ratgeber:</span>
+                <span id="strategy-status" class="text-emerald-400 font-bold">AN</span>
+            </button>
+
+            <!-- Camera View Toggle -->
+            <button id="btn-toggle-camera" class="rdr-btn px-3 py-2 rounded-lg text-xs flex items-center gap-2" title="Kameraperspektive wechseln">
+                <i class="fa-solid fa-video text-amber-400"></i>
+                <span id="camera-label" class="hidden md:inline">Saloon-Sitz</span>
+            </button>
+
+            <!-- Saloon Piano Ambiance Toggle -->
+            <button id="btn-toggle-piano" class="rdr-btn px-3 py-2 rounded-lg text-xs flex items-center gap-2" title="Saloon-Klaviermusik an/aus">
+                <i id="icon-piano" class="fa-solid fa-music text-stone-400"></i>
+                <span class="hidden xl:inline">Piano</span>
+            </button>
+
+            <!-- Sound FX Toggle -->
+            <button id="btn-toggle-sfx" class="rdr-btn px-3 py-2 rounded-lg text-xs flex items-center gap-1.5" title="Soundeffekte an/aus">
+                <i id="icon-sfx" class="fa-solid fa-volume-high text-amber-400"></i>
+            </button>
+
+            <!-- Rules Modal Button -->
+            <button id="btn-open-rules" class="rdr-btn px-3 py-2 rounded-lg text-xs flex items-center gap-1.5" title="Tischregeln & Strategie-Tabelle">
+                <i class="fa-solid fa-scroll text-amber-400"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ARTHUR'S STRATEGY GUIDE OVERLAY (Inspired by blackjacksimulator.net Trainer) -->
+    <aside id="strategy-overlay" class="fixed top-20 left-2 md:left-4 z-20 w-64 md:w-72 parchment-note rounded-lg p-3.5 transition-all duration-300 pointer-events-auto">
+        <div class="flex items-center justify-between border-b border-amber-900/40 pb-1.5 mb-2">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-compass-drafting text-red-900"></i>
+                <span class="font-western text-xs uppercase tracking-wider text-stone-900">Arthurs Notizbuch</span>
+            </div>
+            <span class="text-[10px] font-mono-western bg-amber-900/20 px-1.5 py-0.5 rounded text-stone-800 font-bold">6-Deck S17</span>
+        </div>
+        <div id="strategy-advice-box" class="text-center py-1.5 px-2 rounded bg-stone-900/10 border border-amber-900/30 mb-2">
+            <div class="text-[10px] uppercase tracking-wider text-stone-700">Optimaler Spielzug:</div>
+            <div id="strategy-action-text" class="font-western text-base md:text-lg text-red-900 mt-0.5">EINSATZ PLATZIEREN</div>
+        </div>
+        <p id="strategy-reason-text" class="text-xs italic text-stone-800 leading-snug">
+            „Wähle deine Chips weise, Partner. Der Dealer muss bei 17 stehen bleiben.“
+        </p>
+    </aside>
+
+    <!-- INSURANCE PROMPT MODAL (Appears when Dealer shows Ace) -->
+    <div id="insurance-bar" class="fixed top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 hidden">
+        <div class="rdr-panel rounded-xl p-5 text-center max-w-md border-2 border-amber-400 shadow-2xl banner-animate">
+            <div class="text-amber-400 font-western text-lg md:text-xl mb-1">VERSICHERUNG (INSURANCE)?</div>
+            <p class="text-xs md:text-sm text-stone-300 mb-4">
+                Der Dealer zeigt ein Ass. Möchtest du dich für <span id="ins-cost" class="text-amber-300 font-bold">$0</span> gegen einen Dealer-Blackjack versichern? (Zahlt 2:1)
+            </p>
+            <div class="flex justify-center gap-3">
+                <button id="btn-ins-yes" class="rdr-btn rdr-btn-primary px-5 py-2 rounded-lg text-xs md:text-sm">
+                    <i class="fa-solid fa-shield-halved mr-1.5"></i> Ja, Versichern
+                </button>
+                <button id="btn-ins-no" class="rdr-btn px-5 py-2 rounded-lg text-xs md:text-sm">
+                    Nein, Weiter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CENTER RDR2 OUTCOME BANNER -->
+    <div id="outcome-banner" class="fixed top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none hidden">
+        <div class="px-8 py-4 rounded-xl bg-black/85 border-y-2 border-amber-500 text-center shadow-2xl banner-animate">
+            <div id="outcome-title" class="font-western text-2xl md:text-4xl text-amber-400 tracking-widest drop-shadow">BLACKJACK!</div>
+            <div id="outcome-subtitle" class="text-sm md:text-base text-stone-200 mt-1 font-semibold">Gewinn: +$37.50</div>
+        </div>
+    </div>
+
+    <!-- BOTTOM CONTROLS HUD (Betting & Action Controls) -->
+    <footer class="fixed bottom-0 left-0 right-0 z-30 p-3 md:p-5 flex flex-col items-center gap-3 pointer-events-none">
+
+        <!-- PHASE 1: BETTING CONTROLS (Chips + Deal/Rebet) -->
+        <div id="betting-controls" class="w-full max-w-3xl flex flex-col items-center gap-3 pointer-events-auto">
+            
+            <!-- Chip Selector Row -->
+            <div class="rdr-panel rounded-2xl px-4 py-2.5 flex items-center gap-3 md:gap-5">
+                <span class="text-xs uppercase tracking-widest text-stone-400 hidden sm:inline mr-1">Chips:</span>
+                
+                <!-- $1 Chip (Bone White / Cream) -->
+                <button data-chip="1" class="chip-btn bg-stone-200 text-stone-900 border-stone-600">
+                    <span>$1</span>
+                </button>
+                <!-- $5 Chip (Crimson Red) -->
+                <button data-chip="5" class="chip-btn bg-red-800 text-amber-100 border-amber-200">
+                    <span>$5</span>
+                </button>
+                <!-- $25 Chip (Forest Saloon Green) -->
+                <button data-chip="25" class="chip-btn bg-emerald-900 text-amber-100 border-amber-200">
+                    <span>$25</span>
+                </button>
+                <!-- $100 Chip (Obsidian Black & Gold) -->
+                <button data-chip="100" class="chip-btn bg-stone-900 text-amber-400 border-amber-400">
+                    <span>$100</span>
+                </button>
+            </div>
+
+            <!-- Deal / Clear / Rebet Row -->
+            <div class="flex flex-wrap items-center justify-center gap-2.5 md:gap-4">
+                <button id="btn-clear-bet" class="rdr-btn px-4 py-2.5 rounded-lg text-xs md:text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-left text-stone-400"></i> Einsatz Löschen
+                </button>
+                
+                <button id="btn-rebet" class="rdr-btn px-4 py-2.5 rounded-lg text-xs md:text-sm flex items-center gap-2" disabled>
+                    <i class="fa-solid fa-repeat text-amber-400"></i> Erneut ($<span id="rebet-val">0</span>)
+                </button>
+
+                <button id="btn-rebet-2x" class="rdr-btn px-4 py-2.5 rounded-lg text-xs md:text-sm flex items-center gap-2" disabled>
+                    <i class="fa-solid fa-angles-up text-amber-400"></i> 2x Einsatz
+                </button>
+
+                <button id="btn-deal" class="rdr-btn rdr-btn-primary px-7 py-3 rounded-lg text-sm md:text-base font-western tracking-wider flex items-center gap-2.5" disabled>
+                    <i class="fa-solid fa-diamond text-amber-300"></i> GEBEN (DEAL)
+                </button>
+            </div>
+        </div>
+
+        <!-- PHASE 2: IN-GAME ACTION BUTTONS (Hit, Stand, Double, Split) -->
+        <div id="action-controls" class="w-full max-w-2xl hidden justify-center items-center gap-2.5 md:gap-4 pointer-events-auto">
+            <button id="btn-hit" class="rdr-btn rdr-btn-primary flex-1 py-3 px-4 rounded-xl text-xs md:text-sm flex flex-col items-center gap-1">
+                <div class="flex items-center gap-1.5 font-western text-sm md:text-base">
+                    <i class="fa-solid fa-plus text-amber-300"></i> KARTE (HIT)
+                </div>
+                <span class="text-[10px] text-stone-300 opacity-80">Noch eine ziehen [H]</span>
+            </button>
+
+            <button id="btn-stand" class="rdr-btn flex-1 py-3 px-4 rounded-xl text-xs md:text-sm flex flex-col items-center gap-1">
+                <div class="flex items-center gap-1.5 font-western text-sm md:text-base">
+                    <i class="fa-solid fa-hand text-amber-400"></i> HALTEN (STAND)
+                </div>
+                <span class="text-[10px] text-stone-400 opacity-80">Keine Karte mehr [S]</span>
+            </button>
+
+            <button id="btn-double" class="rdr-btn flex-1 py-3 px-4 rounded-xl text-xs md:text-sm flex flex-col items-center gap-1">
+                <div class="flex items-center gap-1.5 font-western text-sm md:text-base">
+                    <i class="fa-solid fa-gun text-amber-400"></i> DOPPELN (DOUBLE)
+                </div>
+                <span class="text-[10px] text-stone-400 opacity-80">2x Einsatz & 1 Karte [D]</span>
+            </button>
+
+            <button id="btn-split" class="rdr-btn flex-1 py-3 px-4 rounded-xl text-xs md:text-sm flex flex-col items-center gap-1">
+                <div class="flex items-center gap-1.5 font-western text-sm md:text-base">
+                    <i class="fa-solid fa-arrows-split-up-and-left text-amber-400"></i> TEILEN (SPLIT)
+                </div>
+                <span class="text-[10px] text-stone-400 opacity-80">Paar aufteilen [P]</span>
+            </button>
+        </div>
+
+        <!-- Bottom subtle camera drag hint -->
+        <div class="text-[11px] text-stone-400/80 tracking-wide pointer-events-none hidden sm:block">
+            <i class="fa-solid fa-computer-mouse mr-1 text-amber-500/70"></i> Tipp: Halte die linke Maustaste gedrückt, um dich am Saloon-Tisch umzusehen • Tastaturkürzel: [H] Hit, [S] Stand, [D] Double, [Leertaste] Deal
+        </div>
+    </footer>
+
+    <!-- RULES & SIMULATOR INFO MODAL -->
+    <div id="rules-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="rdr-panel rounded-2xl max-w-lg w-full p-6 border-2 border-amber-500 relative">
+            <button id="btn-close-rules" class="absolute top-4 right-4 text-stone-400 hover:text-white text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="font-western text-xl md:text-2xl text-amber-400 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-scroll"></i> VALENTINE SALOON TISCHREGELN
+            </h2>
+            <ul class="space-y-2 text-xs md:text-sm text-stone-200 list-disc pl-5 mb-5">
+                <li><strong>Kartenschlitten (Shoe):</strong> 6 Decks à 52 Karten (312 Karten). Automatische Mischung bei unter 25% Restkarten.</li>
+                <li><strong>Blackjack Auszahlung:</strong> Zahlt klassisch <strong>3 zu 2</strong> (1.5x des Einsatzes).</li>
+                <li><strong>Dealer-Regel (S17):</strong> Der Dealer zieht bis 16 und <strong>muss bei allen 17ern stehen bleiben</strong> (auch bei Soft 17).</li>
+                <li><strong>Verdoppeln (Double Down):</strong> Bei beliebigen ersten zwei Karten möglich (auch nach einem Split). Aktiviert den <em>Dead-Eye</em> Revolver-Fokus.</li>
+                <li><strong>Teilen (Split):</strong> Paare gleichen Wertes können in zwei separate Hände aufgeteilt werden. Bei geteilten Assen gibt es jeweils nur eine Karte.</li>
+                <li><strong>Versicherung (Insurance):</strong> Zeigt der Dealer ein Ass, kannst du die Hälfte deines Einsatzes setzen. Zahlt <strong>2 zu 1</strong> bei Dealer-Blackjack.</li>
+                <li><strong>Arthurs Strategie-Ratgeber:</strong> Zeigt dir in Echtzeit den mathematisch optimalen Zug nach der offiziellen Basic Strategy Tabelle (wie auf <em>blackjacksimulator.net</em>).</li>
+            </ul>
+            <div class="flex justify-between items-center pt-3 border-t border-stone-700">
+                <button id="btn-reset-bankroll" class="rdr-btn px-4 py-2 rounded text-xs">
+                    <i class="fa-solid fa-coins mr-1 text-amber-400"></i> Bankroll auf $500 zurücksetzen
+                </button>
+                <button id="btn-close-rules-bottom" class="rdr-btn rdr-btn-primary px-5 py-2 rounded text-xs">
+                    Verstanden, Partner
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APPLICATION SCRIPT -->
+    <script>
+        /**************************************************************************
+         * 1. PROCEDURAL WEB AUDIO SYNTHESIZER (Western Sound FX & Saloon Piano)
+         **************************************************************************/
+        class WesternSoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.sfxEnabled = true;
+                this.pianoEnabled = false;
+                this.pianoTimer = null;
+                this.stepIndex = 0;
+            }
+
+            initContext() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            // Crisp card slide & snap across felt
+            playCardSlide(isFlip = false) {
+                if (!this.sfxEnabled) return;
+                this.initContext();
+                const now = this.ctx.currentTime;
+
+                const bufferSize = this.ctx.sampleRate * (isFlip ? 0.09 : 0.14);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    const env = Math.sin((i / bufferSize) * Math.PI);
+                    data[i] = (Math.random() * 2 - 1) * env * 0.35;
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(isFlip ? 1800 : 1200, now);
+                filter.frequency.exponentialRampToValueAtTime(isFlip ? 900 : 2600, now + 0.12);
+                filter.Q.value = 2.2;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.45, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + (isFlip ? 0.09 : 0.14));
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            // Ceramic/Clay Casino Chip Clink
+            playChipClink(pitchShift = 1.0) {
+                if (!this.sfxEnabled) return;
+                this.initContext();
+                const now = this.ctx.currentTime;
+
+                const freqs = [2450 * pitchShift, 3820 * pitchShift, 5120 * pitchShift];
+                freqs.forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now);
+
+                    gain.gain.setValueAtTime(0.16 / (idx + 1), now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                });
+            }
+
+            // Revolver Hammer Cocking (Used on Double Down / Dead-Eye)
+            playRevolverCock() {
+                if (!this.sfxEnabled) return;
+                this.initContext();
+                const now = this.ctx.currentTime;
+
+                const clicks = [
+                    { offset: 0.0, freq: 950 },
+                    { offset: 0.09, freq: 1450 },
+                    { offset: 0.15, freq: 2100 }
+                ];
+
+                clicks.forEach(c => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(c.freq, now + c.offset);
+                    osc.frequency.exponentialRampToValueAtTime(180, now + c.offset + 0.045);
+
+                    gain.gain.setValueAtTime(0.4, now + c.offset);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + c.offset + 0.05);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + c.offset);
+                    osc.stop(now + c.offset + 0.055);
+                });
+            }
+
+            // RDR2 Low Resonant Mission Chime on Win / Blackjack
+            playWinChime(isBlackjack = false) {
+                if (!this.sfxEnabled) return;
+                this.initContext();
+                const now = this.ctx.currentTime;
+
+                const chord = isBlackjack ? [146.83, 220.0, 293.66, 369.99, 440.0] : [146.83, 220.0, 293.66];
+                chord.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.05);
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(1100, now);
+                    filter.frequency.exponentialRampToValueAtTime(240, now + 1.4);
+
+                    gain.gain.setValueAtTime(0.12, now + i * 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.5);
+
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.05);
+                    osc.stop(now + 1.55);
+                });
+            }
+
+            // Low Western Bust Thud
+            playBustSound() {
+                if (!this.sfxEnabled) return;
+                this.initContext();
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(110, now);
+                osc.frequency.exponentialRampToValueAtTime(48, now + 0.55);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 300;
+
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.62);
+            }
+
+            // Honky-Tonk Ragtime Saloon Piano Loop
+            toggleSaloonPiano() {
+                this.initContext();
+                this.pianoEnabled = !this.pianoEnabled;
+                if (this.pianoEnabled) {
+                    this.startPianoLoop();
+                } else if (this.pianoTimer) {
+                    clearInterval(this.pianoTimer);
+                    this.pianoTimer = null;
+                }
+                return this.pianoEnabled;
+            }
+
+            playHonkyTonkNote(freq, duration = 0.22, vol = 0.05) {
+                if (!this.pianoEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                // Slightly detuned pair of oscillators for authentic 1899 saloon tack-piano feel
+                [-3.5, 3.5].forEach(detune => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.value = freq;
+                    osc.detune.value = detune;
+
+                    gain.gain.setValueAtTime(vol, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration + 0.02);
+                });
+            }
+
+            startPianoLoop() {
+                if (this.pianoTimer) clearInterval(this.pianoTimer);
+                const ragtimeSteps = [
+                    { bass: 130.81, melody: 523.25 },
+                    { bass: 196.00, melody: 659.25 },
+                    { bass: 146.83, melody: 587.33 },
+                    { bass: 196.00, melody: 523.25 },
+                    { bass: 164.81, melody: 698.46 },
+                    { bass: 196.00, melody: 659.25 },
+                    { bass: 146.83, melody: 587.33 },
+                    { bass: 196.00, melody: 493.88 }
+                ];
+                this.pianoTimer = setInterval(() => {
+                    if (!this.pianoEnabled) return;
+                    const step = ragtimeSteps[this.stepIndex % ragtimeSteps.length];
+                    this.playHonkyTonkNote(step.bass, 0.18, 0.035);
+                    setTimeout(() => {
+                        this.playHonkyTonkNote(step.melody, 0.2, 0.03);
+                    }, 135);
+                    this.stepIndex++;
+                }, 310);
+            }
+        }
+
+        const soundFX = new WesternSoundEngine();
+
+        /**************************************************************************
+         * 2. PROCEDURAL 2020 HD WESTERN TEXTURE GENERATOR (Canvas 2D -> Three.js)
+         **************************************************************************/
+        class SaloonTextureFactory {
+            constructor() {
+                this.cardFrontCache = new Map();
+                this.chipTopCache = new Map();
+                this.cardBackTexture = this.createVintageCardBack();
+            }
+
+            // Worn Valentine Saloon Green Felt with Brass Arc & Inscriptions
+            createSaloonFeltTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 2048;
+                canvas.height = 1024;
+                const ctx = canvas.getContext('2d');
+
+                // Deep emerald worn felt radial gradient
+                const grad = ctx.createRadialGradient(1024, 480, 90, 1024, 512, 1080);
+                grad.addColorStop(0, '#1c4d2b');
+                grad.addColorStop(0.55, '#12361d');
+                grad.addColorStop(1, '#071a0d');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 2048, 1024);
+
+                // Subtle wool/felt weave noise & worn saloon stains
+                for (let i = 0; i < 45000; i++) {
+                    const x = Math.random() * 2048;
+                    const y = Math.random() * 1024;
+                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.022)' : 'rgba(0,0,0,0.045)';
+                    ctx.fillRect(x, y, 2, 2);
+                }
+
+                ctx.save();
+                ctx.translate(1024, 210);
+
+                // Golden vintage arcs
+                ctx.strokeStyle = 'rgba(214, 175, 95, 0.52)';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc(0, 0, 440, 0.16 * Math.PI, 0.84 * Math.PI);
+                ctx.stroke();
+
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, 520, 0.16 * Math.PI, 0.84 * Math.PI);
+                ctx.stroke();
+
+                // Curved Saloon Typography
+                this.drawCurvedText(ctx, 'BLACKJACK PAYS 3 TO 2', 385, Math.PI * 0.5, 0.022, 'bold 34px "Rye", Georgia, serif', 'rgba(228, 192, 118, 0.72)');
+                this.drawCurvedText(ctx, 'DEALER MUST STAND ON ALL 17s', 485, Math.PI * 0.5, 0.0155, 'bold 24px "Playfair Display", serif', 'rgba(215, 185, 128, 0.58)');
+                this.drawCurvedText(ctx, 'INSURANCE PAYS 2 TO 1', 565, Math.PI * 0.5, 0.015, 'italic 22px "Playfair Display", serif', 'rgba(210, 170, 95, 0.50)');
+
+                // Betting Circle Emblem in center-bottom
+                ctx.restore();
+                ctx.save();
+                ctx.translate(1024, 835);
+                ctx.strokeStyle = 'rgba(218, 176, 94, 0.75)';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.arc(0, 0, 74, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.setLineDash([8, 6]);
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 62, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(218, 176, 94, 0.45)';
+                ctx.font = 'bold 18px "Rye", serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('VALENTINE', 0, -4);
+                ctx.font = '14px "Playfair Display", serif';
+                ctx.fillText('1899', 0, 16);
+                ctx.restore();
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.anisotropy = 8;
+                return tex;
+            }
+
+            drawCurvedText(ctx, str, radius, centerAngle, angleStep, font, color) {
+                ctx.save();
+                ctx.font = font;
+                ctx.fillStyle = color;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                const totalAngle = angleStep * (str.length - 1);
+                let startAngle = centerAngle + totalAngle / 2;
+
+                for (let i = 0; i < str.length; i++) {
+                    const ch = str[i];
+                    const x = Math.cos(startAngle) * radius;
+                    const y = Math.sin(startAngle) * radius;
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(startAngle - Math.PI / 2);
+                    ctx.fillText(ch, 0, 0);
+                    ctx.restore();
+                    startAngle -= angleStep;
+                }
+                ctx.restore();
+            }
+
+            // Dark Stained Oak Saloon Wood Texture
+            createSaloonWoodTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#26140b';
+                ctx.fillRect(0, 0, 512, 512);
+
+                for (let i = 0; i < 380; i++) {
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(18, 8, 3, 0.35)' : 'rgba(68, 38, 20, 0.22)';
+                    const y = Math.random() * 512;
+                    ctx.fillRect(0, y, 512, 1 + Math.random() * 4);
+                }
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                return tex;
+            }
+
+            // 1899 Ornate Red & Gold Card Back Texture
+            createVintageCardBack() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 720;
+                const ctx = canvas.getContext('2d');
+
+                // Aged parchment outer border
+                ctx.fillStyle = '#e5d5b5';
+                ctx.fillRect(0, 0, 512, 720);
+
+                // Deep crimson ornate rectangle
+                ctx.fillStyle = '#5e1111';
+                ctx.fillRect(22, 22, 468, 676);
+
+                // Gold filigree frame
+                ctx.strokeStyle = '#d4af37';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(34, 34, 444, 652);
+                ctx.lineWidth = 2;
+                ctx.strokeRect(46, 46, 420, 628);
+
+                // Diagonal lattice pattern
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.28)';
+                ctx.lineWidth = 2;
+                for (let x = -720; x < 720; x += 28) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 46);
+                    ctx.lineTo(x + 628, 674);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(x + 628, 46);
+                    ctx.lineTo(x, 674);
+                    ctx.stroke();
+                }
+
+                // Center Western Medallion
+                ctx.save();
+                ctx.translate(256, 360);
+                ctx.fillStyle = '#2b0707';
+                ctx.beginPath();
+                ctx.arc(0, 0, 92, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 5;
+                ctx.strokeStyle = '#d4af37';
+                ctx.stroke();
+
+                ctx.fillStyle = '#e3c16f';
+                ctx.font = 'bold 28px "Rye", serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('VALENTINE', 0, -8);
+                ctx.font = 'bold 20px "Playfair Display", serif';
+                ctx.fillText('SALOON • 1899', 0, 22);
+                ctx.restore();
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.anisotropy = 4;
+                return tex;
+            }
+
+            // Vintage 1899 Playing Card Front Texture
+            getCardFrontTexture(rank, suit) {
+                const key = `${rank}_${suit}`;
+                if (this.cardFrontCache.has(key)) return this.cardFrontCache.get(key);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 720;
+                const ctx = canvas.getContext('2d');
+
+                // Aged ivory parchment card paper
+                const grad = ctx.createRadialGradient(256, 360, 50, 256, 360, 440);
+                grad.addColorStop(0, '#f5ebd6');
+                grad.addColorStop(0.8, '#e4d3b2');
+                grad.addColorStop(1, '#cbb389');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 512, 720);
+
+                // Subtle vintage inner frame
+                ctx.strokeStyle = 'rgba(90, 62, 36, 0.35)';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(18, 18, 476, 684);
+
+                const isRed = (suit === '♥' || suit === '♦');
+                const inkColor = isRed ? '#8f1919' : '#1c1613';
+
+                ctx.fillStyle = inkColor;
+                ctx.textAlign = 'center';
+
+                // Top-left corner index
+                ctx.font = 'bold 64px "Rye", Georgia, serif';
+                ctx.fillText(rank, 66, 86);
+                ctx.font = '60px Georgia, serif';
+                ctx.fillText(suit, 66, 146);
+
+                // Bottom-right corner index (upside down)
+                ctx.save();
+                ctx.translate(512 - 66, 720 - 86);
+                ctx.rotate(Math.PI);
+                ctx.font = 'bold 64px "Rye", Georgia, serif';
+                ctx.fillText(rank, 0, 0);
+                ctx.font = '60px Georgia, serif';
+                ctx.fillText(suit, 0, 60);
+                ctx.restore();
+
+                // Center Art
+                ctx.save();
+                ctx.translate(256, 360);
+                if (['J', 'Q', 'K'].includes(rank)) {
+                    // Ornate Western Court Card Frame
+                    ctx.strokeStyle = '#9c7838';
+                    ctx.lineWidth = 5;
+                    ctx.strokeRect(-115, -165, 230, 330);
+
+                    ctx.fillStyle = isRed ? 'rgba(143, 25, 25, 0.08)' : 'rgba(28, 22, 19, 0.08)';
+                    ctx.fillRect(-110, -160, 220, 320);
+
+                    ctx.fillStyle = inkColor;
+                    ctx.font = 'bold 145px "Rye", serif';
+                    ctx.fillText(rank, 0, 38);
+
+                    ctx.font = '72px Georgia, serif';
+                    ctx.fillText(suit, -68, -90);
+                    ctx.fillText(suit, 68, 125);
+                } else if (rank === 'A') {
+                    // Giant ornate Ace pip
+                    ctx.font = '230px Georgia, serif';
+                    ctx.fillText(suit, 0, 75);
+                    ctx.strokeStyle = '#b08942';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 130, 0, Math.PI * 2);
+                    ctx.stroke();
+                } else {
+                    // Number card pips + bold readable center watermark
+                    ctx.font = '155px Georgia, serif';
+                    ctx.fillText(suit, 0, 55);
+                    ctx.font = 'bold 46px "Playfair Display", serif';
+                    ctx.fillStyle = 'rgba(90, 62, 36, 0.55)';
+                    ctx.fillText(`${rank} ${suit}`, 0, 145);
+                }
+                ctx.restore();
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.anisotropy = 4;
+                this.cardFrontCache.set(key, tex);
+                return tex;
+            }
+
+            // Vintage Casino Chip Texture ($1, $5, $25, $100)
+            getChipTexture(denom) {
+                if (this.chipTopCache.has(denom)) return this.chipTopCache.get(denom);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+
+                const schemes = {
+                    1: { main: '#dfd7c6', rim: '#474035', text: '#1c1612' },
+                    5: { main: '#8c1919', rim: '#e6d2a8', text: '#f5e7c6' },
+                    25: { main: '#164f2c', rim: '#e0c68c', text: '#f5e7c6' },
+                    100: { main: '#171412', rim: '#d4af37', text: '#e8c468' }
+                };
+                const col = schemes[denom] || schemes[5];
+
+                ctx.translate(128, 128);
+                ctx.fillStyle = col.main;
+                ctx.beginPath();
+                ctx.arc(0, 0, 124, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Dashed outer notches
+                ctx.strokeStyle = col.rim;
+                ctx.lineWidth = 18;
+                ctx.setLineDash([20, 20]);
+                ctx.beginPath();
+                ctx.arc(0, 0, 112, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Inner brass ring
+                ctx.setLineDash([]);
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(0, 0, 78, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = col.text;
+                ctx.font = 'bold 54px "Rye", serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`$${denom}`, 0, 4);
+
+                const tex = new THREE.CanvasTexture(canvas);
+                this.chipTopCache.set(denom, tex);
+                return tex;
+            }
+        }
+
+        /**************************************************************************
+         * 3. THREE.JS 3D VALENTINE SALOON SCENE & PROP BUILDER
+         **************************************************************************/
+        class SaloonScene3D {
+            constructor(container, textureFactory) {
+                this.container = container;
+                this.textures = textureFactory;
+
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0x090503);
+                this.scene.fog = new THREE.FogExp2(0x090503, 0.042);
+
+                this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
+                this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                this.container.appendChild(this.renderer.domElement);
+
+                // Camera presets (First-person saloon seat vs Top-down simulator view)
+                this.cameraMode = 'saloon'; // 'saloon' | 'topdown'
+                this.camTargetPos = new THREE.Vector3(0, 6.6, 6.9);
+                this.camLookAtTarget = new THREE.Vector3(0, 0.0, 0.45);
+                this.currentLookAt = new THREE.Vector3(0, 0.0, 0.45);
+
+                // Subtle Mouse Orbit Offset
+                this.isDragging = false;
+                this.dragStart = { x: 0, y: 0 };
+                this.orbitOffset = { x: 0, y: 0 };
+
+                // Active animated 3D objects
+                this.cardMeshes = [];
+                this.betChipMeshes = [];
+                this.animations = [];
+                this.clock = new THREE.Clock();
+
+                // Shoe Location for dealing animations
+                this.shoePosition = new THREE.Vector3(3.45, 0.25, -2.05);
+
+                this.setupLights();
+                this.buildSaloonTable();
+                this.buildSaloonProps();
+                this.buildDustParticles();
+                this.bindEvents();
+            }
+
+            setupLights() {
+                const ambient = new THREE.AmbientLight(0xffe0b2, 0.42);
+                this.scene.add(ambient);
+
+                // Main overhead warm Saloon Chandelier / Oil Lamp
+                this.mainLamp = new THREE.SpotLight(0xffb86c, 2.05);
+                this.mainLamp.position.set(0, 8.8, 1.2);
+                this.mainLamp.angle = Math.PI / 2.6;
+                this.mainLamp.penumbra = 0.65;
+                this.mainLamp.decay = 1.4;
+                this.mainLamp.distance = 25;
+                this.mainLamp.castShadow = true;
+                this.mainLamp.shadow.mapSize.width = 2048;
+                this.mainLamp.shadow.mapSize.height = 2048;
+                this.mainLamp.shadow.bias = -0.0005;
+                this.scene.add(this.mainLamp);
+
+                // Flickering Oil Lamp PointLight on Left Side near Whiskey Glass
+                this.oilLampLight = new THREE.PointLight(0xff8c3b, 1.1, 10);
+                this.oilLampLight.position.set(-4.2, 1.8, -1.6);
+                this.scene.add(this.oilLampLight);
+
+                // Subtle warm rim light from the back of the saloon
+                const rimLight = new THREE.DirectionalLight(0xd4874b, 0.35);
+                rimLight.position.set(0, 4, -7);
+                this.scene.add(rimLight);
+            }
+
+            buildSaloonTable() {
+                const tableGroup = new THREE.Group();
+
+                // 1. Worn Green Felt Surface
+                const feltGeo = new THREE.CylinderGeometry(5.6, 5.6, 0.16, 64);
+                const feltMat = new THREE.MeshStandardMaterial({
+                    map: this.textures.createSaloonFeltTexture(),
+                    roughness: 0.88,
+                    metalness: 0.04
+                });
+                const feltMesh = new THREE.Mesh(feltGeo, feltMat);
+                feltMesh.position.y = -0.08;
+                feltMesh.receiveShadow = true;
+                tableGroup.add(feltMesh);
+
+                // 2. Heavy Curved Saloon Oak Wood Rim
+                const woodTex = this.textures.createSaloonWoodTexture();
+                const rimGeo = new THREE.TorusGeometry(5.72, 0.42, 24, 64);
+                const rimMat = new THREE.MeshStandardMaterial({
+                    map: woodTex,
+                    roughness: 0.52,
+                    metalness: 0.12
+                });
+                const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+                rimMesh.rotation.x = Math.PI / 2;
+                rimMesh.position.y = 0.05;
+                rimMesh.castShadow = true;
+                rimMesh.receiveShadow = true;
+                tableGroup.add(rimMesh);
+
+                // 3. Brass Trim Ring Inside the Wood Rim
+                const brassGeo = new THREE.TorusGeometry(5.32, 0.045, 16, 64);
+                const brassMat = new THREE.MeshStandardMaterial({
+                    color: 0xd4af37,
+                    roughness: 0.28,
+                    metalness: 0.85
+                });
+                const brassRing = new THREE.Mesh(brassGeo, brassMat);
+                brassRing.rotation.x = Math.PI / 2;
+                brassRing.position.y = 0.02;
+                tableGroup.add(brassRing);
+
+                this.scene.add(tableGroup);
+            }
+
+            buildSaloonProps() {
+                const woodMat = new THREE.MeshStandardMaterial({
+                    map: this.textures.createSaloonWoodTexture(),
+                    roughness: 0.5,
+                    metalness: 0.15
+                });
+                const brassMat = new THREE.MeshStandardMaterial({
+                    color: 0xc89d54,
+                    roughness: 0.3,
+                    metalness: 0.85
+                });
+                const gunmetalMat = new THREE.MeshStandardMaterial({
+                    color: 0x2b2d2f,
+                    roughness: 0.32,
+                    metalness: 0.88
+                });
+
+                // PROP 1: Brass & Mahogany Dealer Card Shoe (Top Right)
+                const shoeGroup = new THREE.Group();
+                const shoeBase = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.52, 1.65), woodMat);
+                shoeBase.position.y = 0.26;
+                shoeBase.castShadow = true;
+                shoeGroup.add(shoeBase);
+
+                const brassPlate = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.14, 1.7), brassMat);
+                brassPlate.position.y = 0.07;
+                shoeGroup.add(brassPlate);
+
+                shoeGroup.position.set(3.45, 0, -2.05);
+                shoeGroup.rotation.y = -0.48;
+                this.scene.add(shoeGroup);
+
+                // PROP 2: Shot Glass of Kentucky Bourbon Whiskey (Top Left)
+                const whiskeyGroup = new THREE.Group();
+                const glassMat = new THREE.MeshPhysicalMaterial({
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: 0.38,
+                    roughness: 0.1,
+                    metalness: 0.1
+                });
+                const glassMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.25, 0.72, 24), glassMat);
+                glassMesh.position.y = 0.36;
+                glassMesh.castShadow = true;
+                whiskeyGroup.add(glassMesh);
+
+                const amberLiquidMat = new THREE.MeshStandardMaterial({
+                    color: 0xb85d14,
+                    roughness: 0.15,
+                    metalness: 0.1,
+                    transparent: true,
+                    opacity: 0.88
+                });
+                const liquidMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.23, 0.42, 24), amberLiquidMat);
+                liquidMesh.position.y = 0.24;
+                whiskeyGroup.add(liquidMesh);
+
+                whiskeyGroup.position.set(-3.4, 0, -1.75);
+                this.scene.add(whiskeyGroup);
+
+                // PROP 3: Outlaw Cattleman Revolver Resting on Right Table Edge
+                this.revolverGroup = new THREE.Group();
+                // Barrel
+                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.35, 16), gunmetalMat);
+                barrel.rotation.z = Math.PI / 2;
+                barrel.position.set(0.45, 0.16, 0);
+                barrel.castShadow = true;
+                this.revolverGroup.add(barrel);
+
+                // Ejector rod under barrel
+                const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.95, 12), gunmetalMat);
+                rod.rotation.z = Math.PI / 2;
+                rod.position.set(0.55, 0.09, 0);
+                this.revolverGroup.add(rod);
+
+                // 6-Shot Cylinder
+                const cylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.46, 18), gunmetalMat);
+                cylinder.rotation.z = Math.PI / 2;
+                cylinder.position.set(-0.22, 0.16, 0);
+                cylinder.castShadow = true;
+                this.revolverGroup.add(cylinder);
+
+                // Brass Trigger Guard & Frame
+                const frame = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.25, 0.18), brassMat);
+                frame.position.set(-0.35, 0.14, 0);
+                this.revolverGroup.add(frame);
+
+                // Carved Walnut Grip
+                const grip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.68, 0.22), woodMat);
+                grip.rotation.z = 0.42;
+                grip.position.set(-0.68, 0.12, 0.22);
+                grip.rotation.x = 0.35;
+                grip.castShadow = true;
+                this.revolverGroup.add(grip);
+
+                // 3D Brass Bullets standing next to Revolver
+                for (let b = 0; b < 3; b++) {
+                    const casing = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 12), brassMat);
+                    casing.position.set(-0.2 + b * 0.16, 0.12, 0.55 + (b % 2) * 0.08);
+                    casing.castShadow = true;
+                    this.revolverGroup.add(casing);
+                }
+
+                this.revolverGroup.position.set(3.45, 0.02, 1.65);
+                this.revolverGroup.rotation.y = 2.35;
+                this.scene.add(this.revolverGroup);
+
+                // PROP 4: Decorative Stack of Vintage Chips on Left Side
+                const decAmounts = [100, 100, 25, 25, 25, 5, 5, 1];
+                decAmounts.forEach((denom, idx) => {
+                    const chip = this.createChipMesh(denom);
+                    chip.position.set(-2.95 + (idx % 2) * 0.03, 0.03 + idx * 0.06, 1.65);
+                    this.scene.add(chip);
+                });
+            }
+
+            buildDustParticles() {
+                const count = 160;
+                const geo = new THREE.BufferGeometry();
+                const positions = new Float32Array(count * 3);
+                for (let i = 0; i < count; i++) {
+                    positions[i * 3] = (Math.random() - 0.5) * 11;
+                    positions[i * 3 + 1] = 0.2 + Math.random() * 4.5;
+                    positions[i * 3 + 2] = (Math.random() - 0.5) * 9;
+                }
+                geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+                const mat = new THREE.PointsMaterial({
+                    color: 0xf5d49c,
+                    size: 0.045,
+                    transparent: true,
+                    opacity: 0.42
+                });
+                this.dustSystem = new THREE.Points(geo, mat);
+                this.scene.add(this.dustSystem);
+            }
+
+            createCardMesh(rank, suit) {
+                const width = 0.82;
+                const height = 1.16;
+                const thickness = 0.012;
+                const geo = new THREE.BoxGeometry(width, thickness, height);
+
+                const frontTex = this.textures.getCardFrontTexture(rank, suit);
+                const backTex = this.textures.cardBackTexture;
+                const edgeMat = new THREE.MeshStandardMaterial({ color: 0xdfd3b8, roughness: 0.7 });
+
+                // BoxGeometry faces: 0:right, 1:left, 2:top(front), 3:bottom(back), 4:front, 5:back
+                const materials = [
+                    edgeMat,
+                    edgeMat,
+                    new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.58, metalness: 0.05 }),
+                    new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.58, metalness: 0.08 }),
+                    edgeMat,
+                    edgeMat
+                ];
+
+                const mesh = new THREE.Mesh(geo, materials);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                return mesh;
+            }
+
+            createChipMesh(denom) {
+                const geo = new THREE.CylinderGeometry(0.28, 0.28, 0.055, 28);
+                const topTex = this.textures.getChipTexture(denom);
+                const sideColors = { 1: 0xdfd7c6, 5: 0x8c1919, 25: 0x164f2c, 100: 0x171412 };
+                const sideMat = new THREE.MeshStandardMaterial({
+                    color: sideColors[denom] || 0x8c1919,
+                    roughness: 0.45
+                });
+                const capMat = new THREE.MeshStandardMaterial({
+                    map: topTex,
+                    roughness: 0.4,
+                    metalness: 0.15
+                });
+
+                const mesh = new THREE.Mesh(geo, [sideMat, capMat, capMat]);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                return mesh;
+            }
+
+            // Animate a card from the Dealer Shoe to its target table coordinate
+            dealCardAnimated(cardData, targetPos, faceUp = true, delayMs = 0, onComplete = null) {
+                setTimeout(() => {
+                    soundFX.playCardSlide(false);
+                    const mesh = this.createCardMesh(cardData.rank, cardData.suit);
+                    mesh.position.copy(this.shoePosition);
+                    // Start face-down coming out of the shoe
+                    mesh.rotation.set(0, -0.45, Math.PI);
+                    this.scene.add(mesh);
+                    this.cardMeshes.push(mesh);
+                    cardData.mesh = mesh;
+
+                    const startPos = mesh.position.clone();
+                    const endPos = targetPos.clone();
+                    const startRotZ = Math.PI;
+                    const endRotZ = faceUp ? 0 : Math.PI;
+                    const endRotY = (Math.random() - 0.5) * 0.06;
+
+                    this.animations.push({
+                        duration: 0.42,
+                        elapsed: 0,
+                        update: (t) => {
+                            const ease = 1 - Math.pow(1 - t, 3);
+                            mesh.position.lerpVectors(startPos, endPos, ease);
+                            // Parabolic arc above the table felt
+                            mesh.position.y = THREE.MathUtils.lerp(startPos.y, endPos.y, ease) + Math.sin(ease * Math.PI) * 0.65;
+                            mesh.rotation.z = THREE.MathUtils.lerp(startRotZ, endRotZ, ease);
+                            mesh.rotation.y = THREE.MathUtils.lerp(-0.45, endRotY, ease);
+                        },
+                        complete: () => {
+                            mesh.position.copy(endPos);
+                            mesh.rotation.set(0, endRotY, endRotZ);
+                            if (onComplete) onComplete();
+                        }
+                    });
+                }, delayMs);
+            }
+
+            // Flip the Dealer's Hole Card Face-Up
+            flipCardAnimated(cardData, onComplete = null) {
+                if (!cardData || !cardData.mesh) {
+                    if (onComplete) onComplete();
+                    return;
+                }
+                soundFX.playCardSlide(true);
+                const mesh = cardData.mesh;
+                const basePos = mesh.position.clone();
+
+                this.animations.push({
+                    duration: 0.36,
+                    elapsed: 0,
+                    update: (t) => {
+                        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                        mesh.position.y = basePos.y + Math.sin(ease * Math.PI) * 0.55;
+                        mesh.rotation.z = THREE.MathUtils.lerp(Math.PI, 0, ease);
+                    },
+                    complete: () => {
+                        mesh.position.copy(basePos);
+                        mesh.rotation.z = 0;
+                        if (onComplete) onComplete();
+                    }
+                });
+            }
+
+            // Smoothly slide an existing card to a new position (used during Split)
+            moveCardAnimated(cardData, newTargetPos) {
+                if (!cardData || !cardData.mesh) return;
+                const mesh = cardData.mesh;
+                const startPos = mesh.position.clone();
+                const endPos = newTargetPos.clone();
+
+                this.animations.push({
+                    duration: 0.32,
+                    elapsed: 0,
+                    update: (t) => {
+                        const ease = 1 - Math.pow(1 - t, 3);
+                        mesh.position.lerpVectors(startPos, endPos, ease);
+                    },
+                    complete: () => {
+                        mesh.position.copy(endPos);
+                    }
+                });
+            }
+
+            // Rebuild the 3D stack of chips on the betting circle
+            updateBetChips(totalBet, animateLast = true) {
+                this.betChipMeshes.forEach(m => this.scene.remove(m));
+                this.betChipMeshes = [];
+
+                if (totalBet <= 0) return;
+
+                let rem = Math.floor(totalBet);
+                const denoms = [100, 25, 5, 1];
+                const chipList = [];
+
+                denoms.forEach(d => {
+                    while (rem >= d && chipList.length < 24) {
+                        chipList.push(d);
+                        rem -= d;
+                    }
+                });
+
+                chipList.forEach((denom, i) => {
+                    const chip = this.createChipMesh(denom);
+                    const stackCol = Math.floor(i / 8);
+                    const stackRow = i % 8;
+                    const targetPos = new THREE.Vector3(
+                        (stackCol - 0.3) * 0.62 + (Math.random() - 0.5) * 0.03,
+                        0.03 + stackRow * 0.056,
+                        2.32
+                    );
+
+                    if (animateLast && i === chipList.length - 1) {
+                        chip.position.set(targetPos.x, targetPos.y + 1.1, targetPos.z + 1.4);
+                        this.animations.push({
+                            duration: 0.24,
+                            elapsed: 0,
+                            update: (t) => {
+                                const ease = 1 - Math.pow(1 - t, 3);
+                                chip.position.lerpVectors(new THREE.Vector3(targetPos.x, targetPos.y + 1.1, targetPos.z + 1.4), targetPos, ease);
+                            },
+                            complete: () => chip.position.copy(targetPos)
+                        });
+                    } else {
+                        chip.position.copy(targetPos);
+                    }
+
+                    this.scene.add(chip);
+                    this.betChipMeshes.push(chip);
+                });
+            }
+
+            clearTableCards() {
+                this.cardMeshes.forEach(m => this.scene.remove(m));
+                this.cardMeshes = [];
+            }
+
+            toggleCameraMode() {
+                if (this.cameraMode === 'saloon') {
+                    this.cameraMode = 'topdown';
+                    this.camTargetPos.set(0, 9.5, 2.3);
+                    this.camLookAtTarget.set(0, 0, 0.25);
+                } else {
+                    this.cameraMode = 'saloon';
+                    this.camTargetPos.set(0, 6.6, 6.9);
+                    this.camLookAtTarget.set(0, 0.0, 0.45);
+                }
+                return this.cameraMode;
+            }
+
+            // Convert 3D Table World Coordinate to 2D Screen Pixel Coordinate for Floating Score Badges
+            worldToScreen(worldVec) {
+                const vec = worldVec.clone();
+                vec.project(this.camera);
+                const x = (vec.x * 0.5 + 0.5) * window.innerWidth;
+                const y = (-(vec.y * 0.5) + 0.5) * window.innerHeight;
+                return { x, y };
+            }
+
+            bindEvents() {
+                window.__rdoImportedListen.bind(null, window)('resize', () => {
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+
+                const dom = this.renderer.domElement;
+                window.__rdoImportedListen.bind(null, dom)('mousedown', (e) => {
+                    this.isDragging = true;
+                    this.dragStart.x = e.clientX;
+                    this.dragStart.y = e.clientY;
+                });
+
+                window.__rdoImportedListen.bind(null, window)('mousemove', (e) => {
+                    if (!this.isDragging) return;
+                    const dx = (e.clientX - this.dragStart.x) / window.innerWidth;
+                    const dy = (e.clientY - this.dragStart.y) / window.innerHeight;
+                    this.orbitOffset.x = THREE.MathUtils.clamp(dx * 2.4, -1.3, 1.3);
+                    this.orbitOffset.y = THREE.MathUtils.clamp(dy * 1.5, -0.6, 0.8);
+                });
+
+                window.__rdoImportedListen.bind(null, window)('mouseup', () => {
+                    this.isDragging = false;
+                });
+            }
+
+            renderLoop() {
+                const dt = Math.min(this.clock.getDelta(), 0.1);
+                const elapsed = this.clock.getElapsedTime();
+
+                // Update active card & chip animations
+                for (let i = this.animations.length - 1; i >= 0; i--) {
+                    const anim = this.animations[i];
+                    anim.elapsed += dt;
+                    const t = Math.min(anim.elapsed / anim.duration, 1.0);
+                    anim.update(t);
+                    if (t >= 1.0) {
+                        if (anim.complete) anim.complete();
+                        this.animations.splice(i, 1);
+                    }
+                }
+
+                // Subtle Saloon Oil-Lamp Warm Flicker
+                this.oilLampLight.intensity = 1.05 + Math.sin(elapsed * 11.0) * 0.08 + Math.cos(elapsed * 23.0) * 0.05;
+
+                // Slowly drift saloon dust particles
+                if (this.dustSystem) {
+                    this.dustSystem.rotation.y = elapsed * 0.025;
+                }
+
+                // Smoothly ease camera position & mouse look
+                if (!this.isDragging) {
+                    this.orbitOffset.x *= 0.92;
+                    this.orbitOffset.y *= 0.92;
+                }
+
+                const desiredCamPos = new THREE.Vector3(
+                    this.camTargetPos.x + this.orbitOffset.x,
+                    this.camTargetPos.y + this.orbitOffset.y,
+                    this.camTargetPos.z
+                );
+                this.camera.position.lerp(desiredCamPos, 0.08);
+                this.currentLookAt.lerp(this.camLookAtTarget, 0.08);
+                this.camera.lookAt(this.currentLookAt);
+
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        /**************************************************************************
+         * 4. BLACKJACK SIMULATOR ENGINE & ARTHUR'S BASIC STRATEGY ADVISOR
+         **************************************************************************/
+        class RedDeadBlackjackGame {
+            constructor(scene3D) {
+                this.scene3D = scene3D;
+
+                this.numDecks = 6;
+                this.shoe = [];
+                this.bankroll = 500.0;
+                this.currentBet = 0;
+                this.lastBet = 25;
+
+                this.handsWon = 0;
+                this.handsLost = 0;
+
+                // Game States: 'BETTING' | 'INSURANCE' | 'PLAYER_TURN' | 'DEALER_TURN' | 'RESOLVING'
+                this.state = 'BETTING';
+                this.dealerHand = [];
+                this.playerHands = []; // Supports Split Hands: [{ cards: [], bet: 0, doubled: false, stood: false, busted: false }]
+                this.activeHandIndex = 0;
+                this.insuranceBet = 0;
+                this.strategyEnabled = true;
+
+                this.buildShoe();
+                this.bindUIEvents();
+                this.updateHUD();
+                this.updateStrategyAdvisor();
+            }
+
+            buildShoe() {
+                const suits = ['♠', '♥', '♦', '♣'];
+                const ranks = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+                this.shoe = [];
+
+                for (let d = 0; d < this.numDecks; d++) {
+                    for (const s of suits) {
+                        for (const r of ranks) {
+                            this.shoe.push({ rank: r, suit: s });
+                        }
+                    }
+                }
+                // Fisher-Yates Shuffle
+                for (let i = this.shoe.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.shoe[i], this.shoe[j]] = [this.shoe[j], this.shoe[i]];
+                }
+                this.updateShoeUI();
+            }
+
+            drawCard() {
+                if (this.shoe.length < 65) {
+                    this.buildShoe();
+                }
+                const card = this.shoe.pop();
+                this.updateShoeUI();
+                return card;
+            }
+
+            evaluateHand(cards, hideSecondCard = false) {
+                let total = 0;
+                let aces = 0;
+                const count = hideSecondCard ? Math.min(1, cards.length) : cards.length;
+
+                for (let i = 0; i < count; i++) {
+                    const r = cards[i].rank;
+                    if (r === 'A') {
+                        aces++;
+                        total += 11;
+                    } else if (['10', 'J', 'Q', 'K'].includes(r)) {
+                        total += 10;
+                    } else {
+                        total += parseInt(r, 10);
+                    }
+                }
+
+                while (total > 21 && aces > 0) {
+                    total -= 10;
+                    aces--;
+                }
+
+                const isSoft = aces > 0;
+                const isBlackjack = !hideSecondCard && cards.length === 2 && total === 21;
+                return { total, isSoft, isBlackjack };
+            }
+
+            getCardNumericValue(rank) {
+                if (rank === 'A') return 11;
+                if (['10', 'J', 'Q', 'K'].includes(rank)) return 10;
+                return parseInt(rank, 10);
+            }
+
+            // Calculate 3D Table Coordinates for Dealer and Player/Split Hands
+            getCardTargetVector(isDealer, handIdx, cardIdx, totalHands = 1) {
+                if (isDealer) {
+                    return new THREE.Vector3(-0.48 + cardIdx * 0.56, 0.02 + cardIdx * 0.014, -1.65);
+                }
+                let centerX = 0;
+                if (totalHands === 2) {
+                    centerX = handIdx === 0 ? -1.45 : 1.45;
+                }
+                return new THREE.Vector3(
+                    centerX - 0.25 + cardIdx * 0.42,
+                    0.02 + cardIdx * 0.015,
+                    1.05 - cardIdx * 0.14
+                );
+            }
+
+            /**********************************************************************
+             * BETTING ACTIONS
+             **********************************************************************/
+            addChipToBet(denom) {
+                if (this.state !== 'BETTING') return;
+                if (this.bankroll < denom) return;
+
+                this.bankroll -= denom;
+                this.currentBet += denom;
+                soundFX.playChipClink(denom >= 25 ? 0.92 : 1.05);
+                this.scene3D.updateBetChips(this.currentBet, true);
+                this.hideBanner();
+                this.updateHUD();
+                this.updateStrategyAdvisor();
+            }
+
+            clearBet() {
+                if (this.state !== 'BETTING' || this.currentBet <= 0) return;
+                this.bankroll += this.currentBet;
+                this.currentBet = 0;
+                soundFX.playChipClink(0.8);
+                this.scene3D.updateBetChips(0, false);
+                this.updateHUD();
+                this.updateStrategyAdvisor();
+            }
+
+            rebet(multiplier = 1) {
+                if (this.state !== 'BETTING' || this.lastBet <= 0) return;
+                const targetBet = this.lastBet * multiplier;
+                const needed = targetBet - this.currentBet;
+                if (needed <= 0 || this.bankroll < needed) return;
+
+                this.bankroll -= needed;
+                this.currentBet = targetBet;
+                soundFX.playChipClink(1.0);
+                this.scene3D.updateBetChips(this.currentBet, true);
+                this.hideBanner();
+                this.updateHUD();
+                this.updateStrategyAdvisor();
+            }
+
+            /**********************************************************************
+             * DEAL & GAMEPLAY FLOW
+             **********************************************************************/
+            startDeal() {
+                if (this.state !== 'BETTING' || this.currentBet <= 0) return;
+
+                this.lastBet = this.currentBet;
+                this.state = 'DEALING';
+                this.insuranceBet = 0;
+                this.hideBanner();
+                this.scene3D.clearTableCards();
+
+                this.dealerHand = [];
+                this.playerHands = [{
+                    cards: [],
+                    bet: this.currentBet,
+                    doubled: false,
+                    stood: false,
+                    busted: false,
+                    isSplitAces: false
+                }];
+                this.activeHandIndex = 0;
+                this.updateHUD();
+
+                const pCard1 = this.drawCard();
+                const dCard1 = this.drawCard();
+                const pCard2 = this.drawCard();
+                const dCard2 = this.drawCard();
+
+                this.playerHands[0].cards.push(pCard1, pCard2);
+                this.dealerHand.push(dCard1, dCard2);
+
+                // Deal 4 initial cards sequentially
+                this.scene3D.dealCardAnimated(pCard1, this.getCardTargetVector(false, 0, 0, 1), true, 0);
+                this.scene3D.dealCardAnimated(dCard1, this.getCardTargetVector(true, 0, 0, 1), true, 260);
+                this.scene3D.dealCardAnimated(pCard2, this.getCardTargetVector(false, 0, 1, 1), true, 520);
+                // Dealer hole card dealt face-down
+                this.scene3D.dealCardAnimated(dCard2, this.getCardTargetVector(true, 0, 1, 1), false, 780, () => {
+                    this.afterInitialDeal();
+                });
+            }
+
+            afterInitialDeal() {
+                const dUpRank = this.dealerHand[0].rank;
+                const pEval = this.evaluateHand(this.playerHands[0].cards);
+
+                // Offer Insurance if Dealer upcard is an Ace
+                if (dUpRank === 'A') {
+                    this.state = 'INSURANCE';
+                    const insCost = this.currentBet / 2;
+                    document.getElementById('ins-cost').textContent = `$${insCost.toFixed(2)}`;
+                    document.getElementById('btn-ins-yes').disabled = this.bankroll < insCost;
+                    document.getElementById('insurance-bar').classList.remove('hidden');
+                    this.updateHUD();
+                    this.updateStrategyAdvisor();
+                    return;
+                }
+
+                // Check immediate Blackjack
+                if (pEval.isBlackjack) {
+                    this.startDealerTurn();
+                } else {
+                    this.state = 'PLAYER_TURN';
+                    this.updateHUD();
+                    this.updateStrategyAdvisor();
+                }
+            }
+
+            resolveInsuranceChoice(takeInsurance) {
+                document.getElementById('insurance-bar').classList.add('hidden');
+                if (takeInsurance) {
+                    const cost = this.currentBet / 2;
+                    if (this.bankroll >= cost) {
+                        this.bankroll -= cost;
+                        this.insuranceBet = cost;
+                        soundFX.playChipClink(1.1);
+                    }
+                }
+
+                const dEval = this.evaluateHand(this.dealerHand, false);
+                const pEval = this.evaluateHand(this.playerHands[0].cards, false);
+
+                if (dEval.isBlackjack || pEval.isBlackjack) {
+                    this.startDealerTurn();
+                } else {
+                    this.state = 'PLAYER_TURN';
+                    this.updateHUD();
+                    this.updateStrategyAdvisor();
+                }
+            }
+
+            playerHit() {
+                if (this.state !== 'PLAYER_TURN') return;
+                const hand = this.playerHands[this.activeHandIndex];
+                this.state = 'ANIMATING';
+                this.updateHUD();
+
+                const newCard = this.drawCard();
+                hand.cards.push(newCard);
+                const cardIdx = hand.cards.length - 1;
+                const targetPos = this.getCardTargetVector(false, this.activeHandIndex, cardIdx, this.playerHands.length);
+
+                this.scene3D.dealCardAnimated(newCard, targetPos, true, 0, () => {
+                    const ev = this.evaluateHand(hand.cards);
+                    if (ev.total > 21) {
+                        hand.busted = true;
+                        soundFX.playBustSound();
+                        this.advanceToNextHandOrDealer();
+                    } else if (ev.total === 21 || hand.isSplitAces) {
+                        hand.stood = true;
+                        this.advanceToNextHandOrDealer();
+                    } else {
+                        this.state = 'PLAYER_TURN';
+                        this.updateHUD();
+                        this.updateStrategyAdvisor();
+                    }
+                });
+            }
+
+            playerStand() {
+                if (this.state !== 'PLAYER_TURN') return;
+                const hand = this.playerHands[this.activeHandIndex];
+                hand.stood = true;
+                this.advanceToNextHandOrDealer();
+            }
+
+            playerDoubleDown() {
+                if (this.state !== 'PLAYER_TURN') return;
+                const hand = this.playerHands[this.activeHandIndex];
+                if (hand.cards.length !== 2 || this.bankroll < hand.bet) return;
+
+                // Deduct additional bet & trigger Dead-Eye Revolver FX
+                this.bankroll -= hand.bet;
+                this.currentBet += hand.bet;
+                hand.bet *= 2;
+                hand.doubled = true;
+
+                soundFX.playRevolverCock();
+                this.triggerDeadEyeEffect();
+                this.scene3D.updateBetChips(this.currentBet, true);
+
+                this.state = 'ANIMATING';
+                this.updateHUD();
+
+                const newCard = this.drawCard();
+                hand.cards.push(newCard);
+                const cardIdx = hand.cards.length - 1;
+                const targetPos = this.getCardTargetVector(false, this.activeHandIndex, cardIdx, this.playerHands.length);
+
+                this.scene3D.dealCardAnimated(newCard, targetPos, true, 120, () => {
+                    const ev = this.evaluateHand(hand.cards);
+                    if (ev.total > 21) {
+                        hand.busted = true;
+                        soundFX.playBustSound();
+                    } else {
+                        hand.stood = true;
+                    }
+                    this.advanceToNextHandOrDealer();
+                });
+            }
+
+            playerSplit() {
+                if (this.state !== 'PLAYER_TURN' || this.playerHands.length !== 1) return;
+                const hand = this.playerHands[0];
+                if (hand.cards.length !== 2 || this.bankroll < hand.bet) return;
+
+                const v1 = this.getCardNumericValue(hand.cards[0].rank);
+                const v2 = this.getCardNumericValue(hand.cards[1].rank);
+                if (v1 !== v2) return;
+
+                this.bankroll -= hand.bet;
+                this.currentBet += hand.bet;
+                soundFX.playChipClink(1.1);
+                this.scene3D.updateBetChips(this.currentBet, true);
+
+                const isAces = hand.cards[0].rank === 'A';
+                const secondCard = hand.cards.pop();
+
+                const secondHand = {
+                    cards: [secondCard],
+                    bet: hand.bet,
+                    doubled: false,
+                    stood: false,
+                    busted: false,
+                    isSplitAces: isAces
+                };
+                hand.isSplitAces = isAces;
+                this.playerHands.push(secondHand);
+
+                // Reposition the two split base cards
+                this.scene3D.moveCardAnimated(hand.cards[0], this.getCardTargetVector(false, 0, 0, 2));
+                this.scene3D.moveCardAnimated(secondHand.cards[0], this.getCardTargetVector(false, 1, 0, 2));
+
+                this.state = 'ANIMATING';
+                this.updateHUD();
+
+                // Deal 2nd card to Hand 1 and Hand 2
+                const c1 = this.drawCard();
+                const c2 = this.drawCard();
+                hand.cards.push(c1);
+                secondHand.cards.push(c2);
+
+                this.scene3D.dealCardAnimated(c1, this.getCardTargetVector(false, 0, 1, 2), true, 240);
+                this.scene3D.dealCardAnimated(c2, this.getCardTargetVector(false, 1, 1, 2), true, 540, () => {
+                    if (isAces) {
+                        // Split Aces receive 1 card each and automatically stand
+                        hand.stood = true;
+                        secondHand.stood = true;
+                        this.startDealerTurn();
+                    } else {
+                        this.activeHandIndex = 0;
+                        this.state = 'PLAYER_TURN';
+                        this.updateHUD();
+                        this.updateStrategyAdvisor();
+                    }
+                });
+            }
+
+            advanceToNextHandOrDealer() {
+                if (this.activeHandIndex + 1 < this.playerHands.length) {
+                    this.activeHandIndex++;
+                    this.state = 'PLAYER_TURN';
+                    this.updateHUD();
+                    this.updateStrategyAdvisor();
+                } else {
+                    this.startDealerTurn();
+                }
+            }
+
+            /**********************************************************************
+             * DEALER TURN & PAYOUT RESOLUTION
+             **********************************************************************/
+            startDealerTurn() {
+                this.state = 'DEALER_TURN';
+                this.updateHUD();
+                this.updateStrategyAdvisor();
+
+                // Flip Dealer's Hole Card Face-Up
+                const holeCard = this.dealerHand[1];
+                this.scene3D.flipCardAnimated(holeCard, () => {
+                    this.updateHUD();
+                    const allPlayerBusted = this.playerHands.every(h => h.busted);
+                    const singlePlayerBJ = this.playerHands.length === 1 && this.evaluateHand(this.playerHands[0].cards).isBlackjack;
+
+                    if (allPlayerBusted || singlePlayerBJ) {
+                        this.settleRound();
+                    } else {
+                        this.dealerDrawLoop();
+                    }
+                });
+            }
+
+            dealerDrawLoop() {
+                const dEval = this.evaluateHand(this.dealerHand, false);
+                // Valentine Saloon S17 Rule: Dealer stands on all 17s
+                if (dEval.total < 17) {
+                    const nextCard = this.drawCard();
+                    this.dealerHand.push(nextCard);
+                    const idx = this.dealerHand.length - 1;
+                    const pos = this.getCardTargetVector(true, 0, idx, 1);
+
+                    this.scene3D.dealCardAnimated(nextCard, pos, true, 320, () => {
+                        this.updateHUD();
+                        this.dealerDrawLoop();
+                    });
+                } else {
+                    setTimeout(() => this.settleRound(), 350);
+                }
+            }
+
+            settleRound() {
+                this.state = 'RESOLVING';
+                const dEval = this.evaluateHand(this.dealerHand, false);
+                const dBust = dEval.total > 21;
+
+                let totalReturn = 0;
+                let netProfit = -this.currentBet - this.insuranceBet;
+                let bannerTitle = '';
+                let anyWin = false;
+                let anyBlackjack = false;
+
+                // Insurance Payout (2:1)
+                if (this.insuranceBet > 0 && dEval.isBlackjack) {
+                    const insReturn = this.insuranceBet * 3;
+                    totalReturn += insReturn;
+                    netProfit += insReturn;
+                }
+
+                this.playerHands.forEach(hand => {
+                    const pEval = this.evaluateHand(hand.cards, false);
+                    const isNaturalBJ = this.playerHands.length === 1 && pEval.isBlackjack;
+
+                    if (hand.busted) {
+                        this.handsLost++;
+                        bannerTitle = 'ÜBERKAUFT (BUST)';
+                    } else if (isNaturalBJ && !dEval.isBlackjack) {
+                        // Blackjack pays 3:2
+                        const winReturn = hand.bet * 2.5;
+                        totalReturn += winReturn;
+                        netProfit += winReturn;
+                        this.handsWon++;
+                        anyWin = true;
+                        anyBlackjack = true;
+                        bannerTitle = 'BLACKJACK! (3:2)';
+                    } else if (dEval.isBlackjack && !isNaturalBJ) {
+                        this.handsLost++;
+                        bannerTitle = 'DEALER BLACKJACK';
+                    } else if (dBust || pEval.total > dEval.total) {
+                        const winReturn = hand.bet * 2;
+                        totalReturn += winReturn;
+                        netProfit += winReturn;
+                        this.handsWon++;
+                        anyWin = true;
+                        bannerTitle = dBust ? 'DEALER BUST – GEWONNEN!' : 'HAND GEWONNEN!';
+                    } else if (pEval.total === dEval.total) {
+                        totalReturn += hand.bet;
+                        netProfit += hand.bet;
+                        if (!bannerTitle) bannerTitle = 'UNENTSCHIEDEN (PUSH)';
+                    } else {
+                        this.handsLost++;
+                        if (!bannerTitle) bannerTitle = 'DEALER GEWINNT';
+                    }
+                });
+
+                this.bankroll += totalReturn;
+                this.currentBet = 0;
+                this.scene3D.updateBetChips(0, false);
+
+                if (anyWin) {
+                    soundFX.playWinChime(anyBlackjack);
+                }
+
+                // Auto-replenish if player runs completely out of cash
+                if (this.bankroll < 1) {
+                    setTimeout(() => {
+                        this.bankroll = 500;
+                        this.updateHUD();
+                    }, 1800);
+                }
+
+                const sign = netProfit > 0 ? '+' : '';
+                const subText = netProfit === 0
+                    ? 'Einsatz zurückerstattet ($0.00)'
+                    : `Bilanz dieser Runde: ${sign}$${netProfit.toFixed(2)}`;
+
+                this.showBanner(bannerTitle, subText, netProfit);
+
+                this.state = 'BETTING';
+                this.updateHUD();
+                this.updateStrategyAdvisor();
+            }
+
+            /**********************************************************************
+             * ARTHUR'S MATHEMATICAL BASIC STRATEGY ADVISOR (6-Deck S17)
+             **********************************************************************/
+            computeOptimalStrategy() {
+                if (this.state === 'BETTING') {
+                    return {
+                        action: 'EINSATZ WÄHLEN',
+                        reason: '„Platziere deine Chips im Messingkreis und klicke auf GEBEN.“'
+                    };
+                }
+                if (this.state === 'INSURANCE') {
+                    return {
+                        action: 'KEINE VERSICHERUNG',
+                        reason: '„Versicherung erhöht den Hausvorteil des Saloons. Lehne sie mathematisch immer ab.“'
+                    };
+                }
+                if (this.state !== 'PLAYER_TURN') {
+                    return {
+                        action: 'ABWARTEN...',
+                        reason: '„Behalte den Dealer im Auge, Partner.“'
+                    };
+                }
+
+                const hand = this.playerHands[this.activeHandIndex];
+                const dUp = this.getCardNumericValue(this.dealerHand[0].rank);
+                const pEval = this.evaluateHand(hand.cards);
+                const canDouble = hand.cards.length === 2 && this.bankroll >= hand.bet;
+                const canSplit = this.playerHands.length === 1 && hand.cards.length === 2 &&
+                    this.getCardNumericValue(hand.cards[0].rank) === this.getCardNumericValue(hand.cards[1].rank) &&
+                    this.bankroll >= hand.bet;
+
+                // 1. Check Pair Splitting Strategy
+                if (canSplit) {
+                    const pairVal = this.getCardNumericValue(hand.cards[0].rank);
+                    if (pairVal === 11 || pairVal === 8) {
+                        return { action: 'TEILEN (SPLIT)', reason: '„Asse und Achter teilt ein echter Revolverheld immer!“' };
+                    }
+                    if (pairVal === 9 && dUp !== 7 && dUp !== 10 && dUp !== 11) {
+                        return { action: 'TEILEN (SPLIT)', reason: `„Neuner gegen Dealer ${dUp} aufteilen bringt maximalen Erwartungswert.“` };
+                    }
+                    if ((pairVal === 2 || pairVal === 3 || pairVal === 7) && dUp >= 2 && dUp <= 7) {
+                        return { action: 'TEILEN (SPLIT)', reason: `„Gegen eine schwache ${dUp} des Dealers solltest du dieses Paar teilen.“` };
+                    }
+                    if (pairVal === 6 && dUp >= 2 && dUp <= 6) {
+                        return { action: 'TEILEN (SPLIT)', reason: '„Sechser gegen Dealer 2 bis 6 teilen.“' };
+                    }
+                    if (pairVal === 4 && (dUp === 5 || dUp === 6)) {
+                        return { action: 'TEILEN (SPLIT)', reason: '„Vierer nur gegen Dealer 5 oder 6 teilen.“' };
+                    }
+                }
+
+                // 2. Check Soft Totals (Hands with an Ace counted as 11)
+                if (pEval.isSoft) {
+                    const total = pEval.total;
+                    if (total >= 19) {
+                        return { action: 'HALTEN (STAND)', reason: `„Soft ${total} ist stark genug. Stehen bleiben.“` };
+                    }
+                    if (total === 18) {
+                        if (dUp >= 3 && dUp <= 6 && canDouble) {
+                            return { action: 'DOPPELN (DOUBLE)', reason: `„Soft 18 gegen schwache Dealer-${dUp}: Einsatz verdoppeln!“` };
+                        }
+                        if (dUp >= 9) {
+                            return { action: 'KARTE (HIT)', reason: `„Gegen Dealer ${dUp} reicht Soft 18 oft nicht – ziehe noch eine Karte.“` };
+                        }
+                        return { action: 'HALTEN (STAND)', reason: '„Bei Soft 18 hier sicher stehen bleiben.“' };
+                    }
+                    if (total === 17 && dUp >= 3 && dUp <= 6 && canDouble) {
+                        return { action: 'DOPPELN (DOUBLE)', reason: '„Soft 17 gegen Dealer 3–6 verdoppeln.“' };
+                    }
+                    if ((total === 15 || total === 16) && dUp >= 4 && dUp <= 6 && canDouble) {
+                        return { action: 'DOPPELN (DOUBLE)', reason: `„Soft ${total} gegen Dealer 4–6 verdoppeln.“` };
+                    }
+                    if ((total === 13 || total === 14) && (dUp === 5 || dUp === 6) && canDouble) {
+                        return { action: 'DOPPELN (DOUBLE)', reason: `„Soft ${total} gegen Dealer 5–6 verdoppeln.“` };
+                    }
+                    return { action: 'KARTE (HIT)', reason: `„Mit einer Soft ${total} kannst du dich nicht überkaufen – Karte ziehen!“` };
+                }
+
+                // 3. Hard Totals
+                const t = pEval.total;
+                if (t >= 17) {
+                    return { action: 'HALTEN (STAND)', reason: `„Bei Hard ${t} ist das Bust-Risiko viel zu hoch. Stehen bleiben!“` };
+                }
+                if (t >= 13 && t <= 16) {
+                    if (dUp >= 2 && dUp <= 6) {
+                        return { action: 'HALTEN (STAND)', reason: `„Dealer zeigt ${dUp} (Bust-Karte). Bleib bei ${t} stehen und lass ihn ziehen.“` };
+                    }
+                    return { action: 'KARTE (HIT)', reason: `„Dealer zeigt eine starke ${dUp}. Du musst bei ${t} noch eine Karte riskieren.“` };
+                }
+                if (t === 12) {
+                    if (dUp >= 4 && dUp <= 6) {
+                        return { action: 'HALTEN (STAND)', reason: `„Bei 12 gegen Dealer ${dUp} stehen bleiben.“` };
+                    }
+                    return { action: 'KARTE (HIT)', reason: `„Bei 12 gegen Dealer ${dUp} ist Karte ziehen mathematisch besser.“` };
+                }
+                if (t === 11) {
+                    if (canDouble) {
+                        return { action: 'DOPPELN (DOUBLE)', reason: '„Mit 11 hast du die beste Ausgangslage im Blackjack – Verdoppeln!“' };
+                    }
+                    return { action: 'KARTE (HIT)', reason: '„Ziehe eine Karte auf deine 11.“' };
+                }
+                if (t === 10) {
+                    if (dUp <= 9 && canDouble) {
+                        return { action: 'DOPPELN (DOUBLE)', reason: `„Starke 10 gegen Dealer ${dUp} – Einsatz verdoppeln!“` };
+                    }
+                    return { action: 'KARTE (HIT)', reason: '„Karte ziehen.“' };
+                }
+                if (t === 9 && dUp >= 3 && dUp <= 6 && canDouble) {
+                    return { action: 'DOPPELN (DOUBLE)', reason: `„9 gegen Dealer ${dUp} verdoppeln.“` };
+                }
+
+                return { action: 'KARTE (HIT)', reason: `„Mit ${t} Punkten immer eine weitere Karte ziehen.“` };
+            }
+
+            updateStrategyAdvisor() {
+                const overlay = document.getElementById('strategy-overlay');
+                if (!this.strategyEnabled) {
+                    overlay.classList.add('opacity-0', 'pointer-events-none');
+                    return;
+                }
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+                const advice = this.computeOptimalStrategy();
+                document.getElementById('strategy-action-text').textContent = advice.action;
+                document.getElementById('strategy-reason-text').textContent = advice.reason;
+            }
+
+            /**********************************************************************
+             * UI HUD & SCORE BADGE SYNCHRONIZATION
+             **********************************************************************/
+            triggerDeadEyeEffect() {
+                const el = document.getElementById('deadeye-overlay');
+                el.style.opacity = '1';
+                setTimeout(() => {
+                    el.style.opacity = '0';
+                }, 950);
+            }
+
+            showBanner(title, subtitle, netProfit) {
+                const banner = document.getElementById('outcome-banner');
+                const titleEl = document.getElementById('outcome-title');
+                const subEl = document.getElementById('outcome-subtitle');
+
+                titleEl.textContent = title;
+                subEl.textContent = subtitle;
+
+                if (netProfit > 0) {
+                    titleEl.className = 'font-western text-2xl md:text-4xl text-amber-400 tracking-widest drop-shadow';
+                } else if (netProfit < 0) {
+                    titleEl.className = 'font-western text-2xl md:text-4xl text-red-500 tracking-widest drop-shadow';
+                } else {
+                    titleEl.className = 'font-western text-2xl md:text-4xl text-stone-200 tracking-widest drop-shadow';
+                }
+
+                banner.classList.remove('hidden');
+            }
+
+            hideBanner() {
+                document.getElementById('outcome-banner').classList.add('hidden');
+            }
+
+            updateShoeUI() {
+                const maxCards = this.numDecks * 52;
+                const pct = Math.max(0, Math.round((this.shoe.length / maxCards) * 100));
+                document.getElementById('ui-shoe-bar').style.width = `${pct}%`;
+                document.getElementById('ui-shoe-count').textContent = `${this.shoe.length}/${maxCards}`;
+            }
+
+            updateHUD() {
+                document.getElementById('ui-bankroll').textContent = this.bankroll.toFixed(2);
+                document.getElementById('ui-current-bet').textContent = this.currentBet.toFixed(0);
+                document.getElementById('ui-stats-won').textContent = this.handsWon;
+                document.getElementById('ui-stats-lost').textContent = this.handsLost;
+                document.getElementById('rebet-val').textContent = this.lastBet;
+
+                const bettingPanel = document.getElementById('betting-controls');
+                const actionPanel = document.getElementById('action-controls');
+
+                if (this.state === 'BETTING') {
+                    bettingPanel.classList.remove('hidden');
+                    bettingPanel.classList.add('flex');
+                    actionPanel.classList.add('hidden');
+                    actionPanel.classList.remove('flex');
+
+                    document.getElementById('btn-deal').disabled = this.currentBet <= 0;
+                    document.getElementById('btn-clear-bet').disabled = this.currentBet <= 0;
+                    document.getElementById('btn-rebet').disabled = (this.lastBet <= 0 || this.bankroll + this.currentBet < this.lastBet);
+                    document.getElementById('btn-rebet-2x').disabled = (this.lastBet <= 0 || this.bankroll + this.currentBet < this.lastBet * 2);
+                } else if (this.state === 'PLAYER_TURN') {
+                    bettingPanel.classList.add('hidden');
+                    bettingPanel.classList.remove('flex');
+                    actionPanel.classList.remove('hidden');
+                    actionPanel.classList.add('flex');
+
+                    const hand = this.playerHands[this.activeHandIndex];
+                    const canDouble = hand && hand.cards.length === 2 && this.bankroll >= hand.bet;
+                    const canSplit = this.playerHands.length === 1 && hand && hand.cards.length === 2 &&
+                        this.getCardNumericValue(hand.cards[0].rank) === this.getCardNumericValue(hand.cards[1].rank) &&
+                        this.bankroll >= hand.bet;
+
+                    document.getElementById('btn-hit').disabled = false;
+                    document.getElementById('btn-stand').disabled = false;
+                    document.getElementById('btn-double').disabled = !canDouble;
+                    document.getElementById('btn-split').disabled = !canSplit;
+                } else {
+                    bettingPanel.classList.add('hidden');
+                    bettingPanel.classList.remove('flex');
+                    actionPanel.classList.add('hidden');
+                    actionPanel.classList.remove('flex');
+                }
+            }
+
+            // Continuously update 3D-projected floating score badges
+            updateFloatingBadges() {
+                const badgeDealer = document.getElementById('badge-dealer');
+                const badgeH0 = document.getElementById('badge-hand-0');
+                const badgeH1 = document.getElementById('badge-hand-1');
+
+                if (this.dealerHand.length === 0) {
+                    badgeDealer.classList.add('opacity-0');
+                    badgeH0.classList.add('opacity-0');
+                    badgeH1.classList.add('opacity-0');
+                    return;
+                }
+
+                // Dealer Badge
+                const hideHole = (this.state === 'DEALING' || this.state === 'INSURANCE' || this.state === 'PLAYER_TURN' || this.state === 'ANIMATING');
+                const dEval = this.evaluateHand(this.dealerHand, hideHole);
+                document.getElementById('val-dealer').textContent = hideHole ? `${dEval.total} + ?` : dEval.total;
+                const dScreen = this.scene3D.worldToScreen(new THREE.Vector3(0, 0.35, -2.55));
+                badgeDealer.style.left = `${dScreen.x}px`;
+                badgeDealer.style.top = `${dScreen.y}px`;
+                badgeDealer.classList.remove('opacity-0');
+
+                // Player Hand 1 Badge
+                if (this.playerHands[0]) {
+                    const ev0 = this.evaluateHand(this.playerHands[0].cards);
+                    document.getElementById('val-hand-0').textContent = ev0.isSoft && ev0.total <= 21 && ev0.total !== 21
+                        ? `${ev0.total - 10}/${ev0.total}`
+                        : ev0.total;
+                    const x0 = this.playerHands.length === 2 ? -1.45 : 0;
+                    const p0Screen = this.scene3D.worldToScreen(new THREE.Vector3(x0, 0.25, 1.82));
+                    badgeH0.style.left = `${p0Screen.x}px`;
+                    badgeH0.style.top = `${p0Screen.y}px`;
+                    badgeH0.classList.remove('opacity-0');
+                    badgeH0.classList.toggle('active-hand', this.state === 'PLAYER_TURN' && this.activeHandIndex === 0);
+                }
+
+                // Split Hand 2 Badge
+                if (this.playerHands[1]) {
+                    const ev1 = this.evaluateHand(this.playerHands[1].cards);
+                    document.getElementById('val-hand-1').textContent = ev1.total;
+                    const p1Screen = this.scene3D.worldToScreen(new THREE.Vector3(1.45, 0.25, 1.82));
+                    badgeH1.style.left = `${p1Screen.x}px`;
+                    badgeH1.style.top = `${p1Screen.y}px`;
+                    badgeH1.classList.remove('opacity-0');
+                    badgeH1.classList.toggle('active-hand', this.state === 'PLAYER_TURN' && this.activeHandIndex === 1);
+                } else {
+                    badgeH1.classList.add('opacity-0');
+                }
+            }
+
+            bindUIEvents() {
+                // Chip Buttons
+                document.querySelectorAll('[data-chip]').forEach(btn => {
+                    window.__rdoImportedListen.bind(null, btn)('click', () => {
+                        const denom = parseInt(btn.getAttribute('data-chip'), 10);
+                        this.addChipToBet(denom);
+                    });
+                });
+
+                // Betting Bar Actions
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-clear-bet'))('click', () => this.clearBet());
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-rebet'))('click', () => this.rebet(1));
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-rebet-2x'))('click', () => this.rebet(2));
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-deal'))('click', () => this.startDeal());
+
+                // Player Turn Actions
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-hit'))('click', () => this.playerHit());
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-stand'))('click', () => this.playerStand());
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-double'))('click', () => this.playerDoubleDown());
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-split'))('click', () => this.playerSplit());
+
+                // Insurance Prompt Buttons
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-ins-yes'))('click', () => this.resolveInsuranceChoice(true));
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-ins-no'))('click', () => this.resolveInsuranceChoice(false));
+
+                // Top Header Controls
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-toggle-strategy'))('click', () => {
+                    this.strategyEnabled = !this.strategyEnabled;
+                    const st = document.getElementById('strategy-status');
+                    st.textContent = this.strategyEnabled ? 'AN' : 'AUS';
+                    st.className = this.strategyEnabled ? 'text-emerald-400 font-bold' : 'text-stone-400 font-bold';
+                    this.updateStrategyAdvisor();
+                });
+
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-toggle-camera'))('click', () => {
+                    const mode = this.scene3D.toggleCameraMode();
+                    document.getElementById('camera-label').textContent = mode === 'saloon' ? 'Saloon-Sitz' : 'Taktik-Draufsicht';
+                });
+
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-toggle-piano'))('click', () => {
+                    const on = soundFX.toggleSaloonPiano();
+                    const icon = document.getElementById('icon-piano');
+                    icon.className = on ? 'fa-solid fa-music text-amber-400 animate-pulse' : 'fa-solid fa-music text-stone-400';
+                });
+
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-toggle-sfx'))('click', () => {
+                    soundFX.sfxEnabled = !soundFX.sfxEnabled;
+                    const icon = document.getElementById('icon-sfx');
+                    icon.className = soundFX.sfxEnabled ? 'fa-solid fa-volume-high text-amber-400' : 'fa-solid fa-volume-xmark text-stone-500';
+                });
+
+                // Rules Modal
+                const rulesModal = document.getElementById('rules-modal');
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-open-rules'))('click', () => {
+                    rulesModal.classList.remove('hidden');
+                    rulesModal.classList.add('flex');
+                });
+                const closeRules = () => {
+                    rulesModal.classList.add('hidden');
+                    rulesModal.classList.remove('flex');
+                };
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-close-rules'))('click', closeRules);
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-close-rules-bottom'))('click', closeRules);
+
+                window.__rdoImportedListen.bind(null, document.getElementById('btn-reset-bankroll'))('click', () => {
+                    if (this.state === 'BETTING') {
+                        this.bankroll = 500;
+                        this.currentBet = 0;
+                        this.scene3D.updateBetChips(0, false);
+                        this.updateHUD();
+                        closeRules();
+                    }
+                });
+
+                // Keyboard Shortcuts for rapid simulator play
+                window.__rdoImportedListen.bind(null, window)('keydown', (e) => {
+                    if (e.code === 'Space' && this.state === 'BETTING') {
+                        e.preventDefault();
+                        if (this.currentBet === 0 && this.lastBet > 0) {
+                            this.rebet(1);
+                        }
+                        this.startDeal();
+                    } else if (this.state === 'PLAYER_TURN') {
+                        if (e.key.toLowerCase() === 'h') this.playerHit();
+                        if (e.key.toLowerCase() === 's') this.playerStand();
+                        if (e.key.toLowerCase() === 'd' && !document.getElementById('btn-double').disabled) this.playerDoubleDown();
+                        if (e.key.toLowerCase() === 'p' && !document.getElementById('btn-split').disabled) this.playerSplit();
+                    }
+                });
+            }
+        }
+
+        /**************************************************************************
+         * 5. BOOTSTRAP ON WINDOW LOAD
+         **************************************************************************/
+        window.__rdoImportedListen(window, 'load', function () {
+            const container = document.getElementById('canvas-container');
+            const textureFactory = new SaloonTextureFactory();
+            const saloon3D = new SaloonScene3D(container, textureFactory);
+            const game = new RedDeadBlackjackGame(saloon3D);
+
+            // Place a default $25 chip on the table ready to play
+            game.addChipToBet(25);
+
+            function animate() {
+                requestAnimationFrame(animate);
+                saloon3D.renderLoop();
+                game.updateFloatingBadges();
+            }
+            animate();
+        });
+    </script>
+</body>
+</html>

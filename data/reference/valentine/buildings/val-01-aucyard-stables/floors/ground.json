@@ -13,7 +13,7 @@
     "doorX": -236.02026256386927,
     "doorWidth": 2.4,
     "rampStart": -680.7969328144989,
-    "rampLow": 112.40656755308781,
+    "rampLow": 112.38110284720422,
     "frontDirection": 1,
     "yaw": 2.5307274153917776,
     "porch": {
@@ -26,7 +26,7 @@
           "id": "front",
           "from": {
             "x": -236.02026256386927,
-            "y": 112.40656755308781,
+            "y": 112.38110284720422,
             "z": -680.7969328144989
           },
           "to": {
@@ -34,48 +34,48 @@
             "y": 112.4,
             "z": -684.0969328144988
           },
-          "width": 2.2
+          "width": 2.4
         }
       ]
     },
     "fixtures": [
       {
         "id": "horse-stall-1",
-        "kind": "bar",
+        "kind": "stall-divider",
         "position": {
           "x": -249.13653734647798,
           "y": 112.4,
           "z": -690.6164181478322
         },
         "size": {
-          "x": 1.2,
+          "x": 4.5,
           "y": 1.4,
-          "z": 4.5
+          "z": 0.16
         },
         "color": "#422e1c",
         "collision": true,
-        "yaw": 0
+        "yaw": 1.5707963267948966
       },
       {
         "id": "horse-stall-2",
-        "kind": "bar",
+        "kind": "stall-divider",
         "position": {
           "x": -237.81479821604322,
           "y": 112.4,
           "z": -690.6164181478322
         },
         "size": {
-          "x": 1.2,
+          "x": 4.5,
           "y": 1.4,
-          "z": 4.5
+          "z": 0.16
         },
         "color": "#422e1c",
         "collision": true,
-        "yaw": 0
+        "yaw": 1.5707963267948966
       },
       {
         "id": "oat-barrel",
-        "kind": "table",
+        "kind": "feed-barrel",
         "position": {
           "x": -243.6202625638693,
           "y": 112.4,
@@ -101,10 +101,28 @@
           ]
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
         },
         "wallpaper": {
-          "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
+        },
+        "furnitureWood": {
+          "url": "textures/dressing/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
+        },
+        "barrel": {
+          "url": "textures/dressing/p_barrela_1_ab.png"
         }
       }
     }
@@ -121,5 +139,30 @@
     },
     "supersedes": "Earlier pivot/roof-height layout was not a verified ground-floor plane."
   },
-  "designStatus": "Authored auction stables with horse stalls, feeding buckets and tack equipment."
+  "designStatus": "Authored auction stables with horse stalls, feeding buckets and tack equipment.",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  },
+  "furnitureRepair": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-auction-interior-furniture.mjs",
+    "references": [
+      "docs/TEMP/User-Intake/Investigation/18-10-26/P3/RDR2_BG3GP1L6yP.jpg",
+      "docs/TEMP/User-Intake/Investigation/18-10-26/P3/RDR2_BXN7KuLD87.jpg"
+    ],
+    "note": "Own mangers, rails, bales and feed barrel using existing source wood/straw/barrel albedo. Photo-guided material and object vocabulary, not original MLO furniture or surveyed placement. Existing centres and room geometry retained; pen collision narrowed to visible solid rails."
+  },
+  "materialEvidence": {
+    "classification": "authored-gameplay",
+    "note": "Existing timber albedo reused on authored stall walls. Donor material, with no claim of original stall finishes.",
+    "source": "scripts/repair-loft-storage.mjs"
+  }
 }

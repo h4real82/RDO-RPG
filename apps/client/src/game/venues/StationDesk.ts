@@ -1,6 +1,10 @@
+import { footControlGuide } from '../input/FootControls';
 import { VenueDialog, text } from './VenueDialog';
 import { WalletService, formatCoins } from '../economy/WalletService';
 import { LocalAccountStore } from '../economy/LocalAccountStore';
+import { EditorAccessController } from '../../app/EditorAccessController';
+import { StationPlanningBoardDialog } from './StationPlanningBoardDialog';
+import type { TrainDeliveryState } from '@rdo-rpg/shared';
 import './Venues.css';
 
 export interface TrainTicket {
@@ -68,9 +72,17 @@ export async function purchaseTrainTicket(ticketId: string): Promise<{ success: 
 }
 
 export class StationDesk {
-  constructor(private changed: () => void = () => {}) {}
+  constructor(
+    private changed: () => void = () => {},
+    private trainStatus?: () => TrainDeliveryState['status'] | undefined,
+  ) {}
 
   open(parent: HTMLElement, initialKind: string = 'station'): VenueDialog {
+    if (initialKind === 'station_planning_board') {
+      const board = new StationPlanningBoardDialog({ onChanged: this.changed });
+      return board.open(parent);
+    }
+
     let currentTab: 'tickets' | 'conductor' | 'guide' =
       initialKind === 'station_master' ? 'conductor' :
       initialKind === 'station_info' ? 'guide' : 'tickets';
@@ -140,7 +152,7 @@ export class StationDesk {
       } else if (currentTab === 'conductor') {
         this.renderConductor(contentBox);
       } else {
-        this.renderGuide(contentBox);
+        this.renderGuide(contentBox, dialog);
       }
     };
 
@@ -221,6 +233,17 @@ export class StationDesk {
     `;
     box.append(intro);
 
+    const trainStatus = this.trainStatus?.();
+    if (trainStatus) {
+      const conductorReport: Record<TrainDeliveryState['status'], string> = {
+        waiting: 'Der Güterzug wird erwartet. Bis dahin bleibt der Fahrkartenschalter besetzt.',
+        arriving: 'Der Güterzug fährt ein. Bitte halte den Bahnsteig frei.',
+        unloading_station: 'Die Arbeiter entladen gerade den Güterzug am Bahnhof.',
+        departed: 'Der Güterzug ist abgefahren. Der Bahnsteig ist wieder frei.',
+      };
+      text('p', conductorReport[trainStatus], box);
+    }
+
     const recs = [
       {
         icon: '🍻',
@@ -270,7 +293,7 @@ export class StationDesk {
     box.append(grid);
   }
 
-  private renderGuide(container: HTMLElement) {
+  private renderGuide(container: HTMLElement, dialog: VenueDialog) {
     const box = document.createElement('div');
     box.className = 'station-guide-view';
     box.style.display = 'flex';
@@ -288,11 +311,11 @@ export class StationDesk {
         <span style="font-size:32px;">📖</span>
         <div>
           <div style="font-family:'Cinzel',serif; font-size:16px; font-weight:700; color:#ebdcb9;">Offizieller Valentine Orts- & Spielmechanik-Leitfaden</div>
-          <div style="font-size:12px; color:#c5b8a5;">Handbuch für Steuerung, Wirtschaft, Aktivitäten und Fortbewegung</div>
+          <div style="font-size:12px; color:#c5b8a5;">Steuerung und Orientierung in Valentine</div>
         </div>
       </div>
       <p style="font-size:13px; color:#d1c7b7; line-height:1.5; margin:0;">
-        Dieser Infostand erklärt alle wichtigen Spielmechaniken, Tastenbelegungen und Orientierungshilfen in der 2.5D-Welt von Valentine.
+        Hier findest du die aktuelle Steuerung für deine Erkundung zu Fuß.
       </p>
     `;
     box.append(header);
@@ -301,34 +324,12 @@ export class StationDesk {
       {
         icon: '🕹️',
         title: 'Steuerung & Kameraperspektive',
-        items: [
-          '<b>W A S D</b>: Bewegung relativ zur aktuellen Blickrichtung. W läuft stets nach oben.',
-          '<b>Shift</b>: Umschalten auf Rennen (im Außenbereich). In Innenräumen, an Treppen und Eingängen wird automatisch Schritttempo gehalten.',
-          '<b>Rechte / Mittlere Maustaste gedrückt halten + Ziehen</b>: Sanfte horizontale und vertikale Kamerarotation (Orbit).',
-          '<b>Q / E</b>: Schnelle 45-Grad-Drehung der Kamera um den Charakter.',
-          '<b>Mausrad / + / −</b>: Stufenloses Zoomen. Taste <b>0</b> setzt Drehung und Zoom auf Standard zurück.',
-          '<b>F oder Klick</b>: Interaktion mit Personen, Gebäuden, Spieltischen und Bänken.'
-        ]
+        items: footControlGuide().map(row => `<b>${row.keys}</b>: ${row.description}`),
       },
       {
-        icon: '🪙',
-        title: 'Outlaw-Wirtschaft & Wetteinsätze',
-        items: [
-          '<b>Startguthaben</b>: Jeder Outlaw startet mit 5.000 Coins auf seinem Bankkonto.',
-          '<b>Minispiele & Einsätze</b>: Spiele wie Blackjack, Poker, Darts, Wettsaufen und Bogenschießen unterstützen atomare Buy-Ins über den <i>WalletService</i>.',
-          '<b>Zero-Loss-Garantie</b>: Brichst du ein Spiel vor Beginn ab oder verlässt den Tisch, wird dein gesamter Einsatz sofort rückerstattet.',
-          '<b>Bankverkauf</b>: Überschüssige Tränke und Gegenstände können beim Schalterbeamten der Valentine Bank in Coins umgetauscht werden.'
-        ]
-      },
-      {
-        icon: '🐎',
-        title: 'Schnellreise & Orientierung',
-        items: [
-          '<b>Postkutschen</b>: An den östlichen und westlichen Ortseingängen warten Kutscher für Schnellreisen nach Strawberry, Rhodes oder Saint Denis.',
-          '<b>Eisenbahn</b>: Hier am Bahnhof erhältst du Zugfahrkarten für die Cornwall K. & P. Hauptstrecke.',
-          '<b>Logbuch [Tab / L]</b>: Führt alle deine aktiven Steckbriefe, Quests und Journal-Einträge übersichtlich zusammen.',
-          '<b>Systemmenü [Esc]</b>: Bietet Grafikeinstellungen, Textskalierung und den Notfall-Straßenpunkt-Reset bei Klemmern.'
-        ]
+        icon: '📍',
+        title: 'Spielorte finden',
+        items: ['Das Menü „Minigames“ zeigt Spielorte und Stockwerke für verfügbare Gebäudeaktionen.'],
       }
     ];
 
@@ -347,6 +348,66 @@ export class StationDesk {
       `;
       grid.append(card);
     });
+
+    const editorAccess = EditorAccessController.getShared();
+    const roleLabels: Record<string, string> = {
+      server_admin: 'Chef-Architekt (Admin)',
+      owner: 'Gebäudebesitzer',
+      modeler: 'Autorisierter Architekt',
+      decorator: 'Autorisierter Raumausstatter',
+      application_admin: 'Gildenschreiber',
+      guest: 'Gast / Reisender',
+    };
+    const roleLabel = roleLabels[editorAccess.highestRole] ?? 'Baumeister';
+
+    const townPlanningCard = document.createElement('div');
+    townPlanningCard.className = 'rdo-venue__drink-card station-town-planning-card';
+    townPlanningCard.style.border = editorAccess.canAccessEditor
+      ? '1px solid rgba(212, 175, 55, 0.6)'
+      : '1px solid rgba(212, 175, 55, 0.2)';
+
+    if (editorAccess.canAccessEditor) {
+      townPlanningCard.innerHTML = `
+        <div class="rdo-venue__drink-top">
+          <span>🏛️ Valentine Stadtplanung & Bauamt</span>
+          <span class="rdo-venue__drink-tag">${roleLabel}</span>
+        </div>
+        <p style="margin:8px 0; font-size:12.5px; color:#c5b8a5; line-height:1.5;">
+          Du besitzt eine offizielle Baugenehmigung für Valentine. Nutze den Welteditor für Raumplanung und Innenausstattung.
+        </p>
+        <button type="button" class="station-editor-btn" style="margin-top:6px; padding:6px 14px; background:rgba(212,175,55,0.25); border:1px solid #d4af37; color:#ebdcb9; border-radius:4px; cursor:pointer; font-family:'Cinzel',serif; font-weight:700;">
+          Welteditor öffnen <span>→</span>
+        </button>
+      `;
+      const btn = townPlanningCard.querySelector<HTMLButtonElement>('.station-editor-btn');
+      btn?.addEventListener('click', () => {
+        window.location.assign('/?view=room-editor');
+      });
+    } else {
+      townPlanningCard.innerHTML = `
+        <div class="rdo-venue__drink-top">
+          <span>🏛️ Valentine Stadtplanung & Bauamt</span>
+        </div>
+        <p style="margin:8px 0; font-size:12.5px; color:#c5b8a5; line-height:1.5;">
+          Zutritt nur für registrierte Baumeister. Reiche deinen Antrag beim Bahnhofsbeamten oder Rathaus ein.
+        </p>
+        <button type="button" class="station-apply-btn" style="margin-top:6px; padding:6px 14px; background:rgba(255,255,255,0.08); border:1px solid rgba(212,175,55,0.4); color:#ebdcb9; border-radius:4px; cursor:pointer;">
+          Bewerbung als Baumeister einreichen
+        </button>
+      `;
+      const btn = townPlanningCard.querySelector<HTMLButtonElement>('.station-apply-btn');
+      btn?.addEventListener('click', () => {
+        try {
+          dialog.close();
+          const board = new StationPlanningBoardDialog({ onChanged: this.changed });
+          board.open(dialog.panel.parentElement ?? document.body);
+        } catch (err) {
+          console.error('[StationDesk] Open planning board error:', err);
+        }
+      });
+    }
+
+    grid.append(townPlanningCard);
     box.append(grid);
   }
 

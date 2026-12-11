@@ -149,12 +149,18 @@ export async function loadNativeTerrainSurface(io,manifest,live,{minNormalY=1e-6
    if(!node.getMesh()||/__lod_(?:med|low|vlow)__/.test(node.getName()))continue;
    const world=matrix.clone().multiply(new Matrix4().fromArray(node.getWorldMatrix()));
    for(const primitive of node.getMesh().listPrimitives()){
-    const position=primitive.getAttribute('POSITION'),indices=primitive.getIndices();if(!position||!indices)continue;
-    const a=position.getArray(),idx=indices.getArray(),vertices=[];
+    const position = primitive.getAttribute('POSITION');
+    if (!position || primitive.getMode() !== 4) continue;
+    const a = position.getArray(), indices = primitive.getIndices()?.getArray(), vertices = [];
     for(let i=0;i<a.length;i+=3)vertices.push(new Vector3(a[i],a[i+1],a[i+2]).applyMatrix4(world));
     // Render coverage includes native slopes that the player cannot climb.
     // Applying the walking-normal cutoff here wrongly fills real cliffs.
-    for(let i=0;i<idx.length;i+=3){const t=[vertices[idx[i]],vertices[idx[i+1]],vertices[idx[i+2]]],n=t[1].clone().sub(t[0]).cross(t[2].clone().sub(t[0])).normalize();if(n.y>minNormalY)triangles.push(t);}
+    const count = indices?.length ?? vertices.length;
+    for (let i = 0; i + 2 < count; i += 3) {
+     const [a, b, c] = [i, i + 1, i + 2].map(index => vertices[indices?.[index] ?? index]);
+     const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+     if (normal.y > minNormalY) triangles.push([a, b, c]);
+    }
    }
   }
  }
@@ -224,7 +230,7 @@ export async function prepareLandscape(){
      await io.write(resolve(live,asset),doc);
    } else throw err;
  }
- const placement={id:'authored:valentine-landscape-2026-10-19',asset,position:origin,rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},layer:'terrain',chunkId:'-2:-4',lod:0,tags:['authored-gameplay','role:terrain','collision:none','occlusion:none']};
+ const placement={id:'authored:valentine-landscape-2026-10-19',asset,position:origin,rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},layer:'terrain',chunkId:'-2:-4',lod:0,tags:['authored-gameplay','role:terrain','collision:none','occlusion:none','persistent']};
  const manifestNew={...manifest,placements:[...manifest.placements.filter(p=>p.id!==placement.id).map(p=>p.layer==='terrain'&&!p.tags?.includes('authored-gameplay')?{...p,tags:[...new Set([...(p.tags??[]),'terrain:authored-replaced'])]}:p),placement]};
  await writeFile(manifestPath,JSON.stringify(manifestNew,null,2));
  // Keep original import evidence separate from the explicit authored extension.

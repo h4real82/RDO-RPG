@@ -1,0 +1,2937 @@
+{
+  "date": "2026-10-17",
+  "capturedAt": "2026-10-17T13:02:56.493Z",
+  "project": "ee455f7e-d0ae-4fb7-861d-f2579cf6a372",
+  "scope": "Final native snapshot. H4R54–59 Done = planning and DEV acceptance only; future implementation Backlog.",
+  "graphAudit": {
+    "count": 61,
+    "cycles": [],
+    "errors": 0
+  },
+  "issues": [
+    {
+      "id": "H4R-54",
+      "uuid": "ddd6a17c-47f2-4237-bc3e-9c00f78326d8",
+      "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren",
+      "status": "Done",
+      "projectMilestone": {
+        "id": "01137b25-ff8f-4d04-b9ca-9b9e489a300a",
+        "name": "UX – App-Struktur und bedienbarer Menü-Entwurf"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-54/valentine-social-hub-app-aufbau-spielmodi-und-aktivitaten-als-roadmap",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [],
+        "relatedTo": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          },
+          {
+            "id": "H4R-81",
+            "title": "Persistente Erinnerungsgegenstände mit Eigentumsprüfung und Moderation integrieren"
+          },
+          {
+            "id": "H4R-80",
+            "title": "Einfachen Erinnerungsraum mit kuratierten Gegenständen und Eigentum planen"
+          },
+          {
+            "id": "H4R-79",
+            "title": "Pferderennen mit autoritativen Checkpoints, Zielzeit und Ergebnis umsetzen"
+          },
+          {
+            "id": "H4R-78",
+            "title": "Pferderennen auf belegter Valentine-Route und zugänglichem Stallzugang entwerfen"
+          },
+          {
+            "id": "H4R-77",
+            "title": "Kinozelt mit Sitzteilnahme und synchroner Host-Zeitleiste integrieren"
+          },
+          {
+            "id": "H4R-76",
+            "title": "Kino-Anbieter und sichtbaren Video-Embed für Browser und Discord getrennt nachweisen"
+          },
+          {
+            "id": "H4R-75",
+            "title": "Skat mit festem Drei-Spieler-Regelsatz und gültigen Stichentscheidungen umsetzen"
+          },
+          {
+            "id": "H4R-74",
+            "title": "Poker als getrennte servergeführte Texas-Hold'em-Variante implementieren"
+          },
+          {
+            "id": "H4R-73",
+            "title": "Mäxchen als erstes vollständiges Würfelspiel mit festem Regelsatz implementieren"
+          },
+          {
+            "id": "H4R-72",
+            "title": "Autoritativen Tischkern für Karten und Würfel mit privaten Spielersichten bauen"
+          },
+          {
+            "id": "H4R-71",
+            "title": "Saloon-Musik mit Host-Warteschlange und lokalen Lautstärken synchronisieren"
+          },
+          {
+            "id": "H4R-70",
+            "title": "HTTPS-Musikstreams für Browser und Discord mit klarer Anbieterfähigkeit erproben"
+          },
+          {
+            "id": "H4R-69",
+            "title": "Eigene Saloon-Getränkekarten mit Rollen und kosmetischer Bestellung bereitstellen"
+          },
+          {
+            "id": "H4R-68",
+            "title": "Saloon-Treffpunkte mit lokaler Anwesenheit und Gesprächseinstieg umsetzen"
+          },
+          {
+            "id": "H4R-67",
+            "title": "Stations-Infostand mit kontextbezogenem Mechanik-Handbuch und Übungsablauf umsetzen"
+          },
+          {
+            "id": "H4R-66",
+            "title": "Stations-Schaffner mit Sessionübersicht und nachvollziehbaren Aktivitätsempfehlungen umsetzen"
+          },
+          {
+            "id": "H4R-65",
+            "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen"
+          },
+          {
+            "id": "H4R-64",
+            "title": "Ortsgebundene Aktivitäten mit Teilnahme, Sitzen und Rückkehr zur Welt kapseln"
+          },
+          {
+            "id": "H4R-63",
+            "title": "Fähigkeitsbasierte lokale Einstellungen mit wirksamen Adaptern integrieren"
+          },
+          {
+            "id": "H4R-62",
+            "title": "Private Sessions mit Lobby, Einladungen und tatsächlicher Kapazitätsanzeige umsetzen"
+          },
+          {
+            "id": "H4R-61",
+            "title": "Serverauthentifizierte Discord-Identität und getrennten Gastmodus absichern"
+          },
+          {
+            "id": "H4R-60",
+            "title": "Produktive App-Shell mit Navigation und sicherem Spiele-Lebenszyklus integrieren"
+          },
+          {
+            "id": "H4R-59",
+            "title": "DEV-App-Konzept mit Menü, echten Solo-Übergängen und Einstellungsprobe bereitstellen"
+          },
+          {
+            "id": "H4R-58",
+            "title": "Valentine-Aktivitäten mit Regeln, Orten und Teilnahmeablauf spezifizieren"
+          },
+          {
+            "id": "H4R-57",
+            "title": "Einstellungsoptionen gegen echte Laufzeitfähigkeiten prüfen und katalogisieren"
+          },
+          {
+            "id": "H4R-56",
+            "title": "Solo, Multiplayer und Renderer-Lebenszyklus als Session-Vertrag festlegen"
+          },
+          {
+            "id": "H4R-55",
+            "title": "Bildschirmarchitektur und Navigation aus aktuellem Stitch-Entwurf spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-59",
+      "uuid": "c44ba3ea-f51a-4159-b34e-6f48f4037b15",
+      "title": "DEV-App-Konzept mit Menü, echten Solo-Übergängen und Einstellungsprobe bereitstellen",
+      "status": "Done",
+      "projectMilestone": {
+        "id": "01137b25-ff8f-4d04-b9ca-9b9e489a300a",
+        "name": "UX – App-Struktur und bedienbarer Menü-Entwurf"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-59/dev-app-konzept-mit-menu-echten-solo-ubergangen-und-einstellungsprobe",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-60",
+            "title": "Produktive App-Shell mit Navigation und sicherem Spiele-Lebenszyklus integrieren"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-55",
+            "title": "Bildschirmarchitektur und Navigation aus aktuellem Stitch-Entwurf spezifizieren"
+          },
+          {
+            "id": "H4R-56",
+            "title": "Solo, Multiplayer und Renderer-Lebenszyklus als Session-Vertrag festlegen"
+          },
+          {
+            "id": "H4R-57",
+            "title": "Einstellungsoptionen gegen echte Laufzeitfähigkeiten prüfen und katalogisieren"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-58",
+      "uuid": "dd605daa-eb7b-461d-9364-b7c7725fec75",
+      "title": "Valentine-Aktivitäten mit Regeln, Orten und Teilnahmeablauf spezifizieren",
+      "status": "Done",
+      "projectMilestone": {
+        "id": "01137b25-ff8f-4d04-b9ca-9b9e489a300a",
+        "name": "UX – App-Struktur und bedienbarer Menü-Entwurf"
+      },
+      "parentId": "H4R-54",
+      "url": "https://linear.app/h4real82/issue/H4R-58/valentine-aktivitaten-mit-regeln-orten-und-teilnahmeablauf",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-80",
+            "title": "Einfachen Erinnerungsraum mit kuratierten Gegenständen und Eigentum planen"
+          },
+          {
+            "id": "H4R-78",
+            "title": "Pferderennen auf belegter Valentine-Route und zugänglichem Stallzugang entwerfen"
+          },
+          {
+            "id": "H4R-64",
+            "title": "Ortsgebundene Aktivitäten mit Teilnahme, Sitzen und Rückkehr zur Welt kapseln"
+          }
+        ],
+        "blockedBy": [],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-60",
+      "uuid": "138b4039-64f3-403b-9b2e-418815f460b4",
+      "title": "Produktive App-Shell mit Navigation und sicherem Spiele-Lebenszyklus integrieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "c7c42a86-795b-48b1-8b3d-792e622626a8",
+        "name": "S1 – Solo und private Valentine-Session"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-60/produktive-app-shell-mit-navigation-und-sicherem-spiele-lebenszyklus",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-63",
+            "title": "Fähigkeitsbasierte lokale Einstellungen mit wirksamen Adaptern integrieren"
+          },
+          {
+            "id": "H4R-62",
+            "title": "Private Sessions mit Lobby, Einladungen und tatsächlicher Kapazitätsanzeige umsetzen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-56",
+            "title": "Solo, Multiplayer und Renderer-Lebenszyklus als Session-Vertrag festlegen"
+          },
+          {
+            "id": "H4R-59",
+            "title": "DEV-App-Konzept mit Menü, echten Solo-Übergängen und Einstellungsprobe bereitstellen"
+          },
+          {
+            "id": "H4R-55",
+            "title": "Bildschirmarchitektur und Navigation aus aktuellem Stitch-Entwurf spezifizieren"
+          },
+          {
+            "id": "H4R-33",
+            "title": "Input- und Menü-Guards auf Null-Zustände und Exceptions prüfen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-57",
+      "uuid": "edc13459-26ac-4e47-b70b-e295c780b19d",
+      "title": "Einstellungsoptionen gegen echte Laufzeitfähigkeiten prüfen und katalogisieren",
+      "status": "Done",
+      "projectMilestone": {
+        "id": "01137b25-ff8f-4d04-b9ca-9b9e489a300a",
+        "name": "UX – App-Struktur und bedienbarer Menü-Entwurf"
+      },
+      "parentId": "H4R-54",
+      "url": "https://linear.app/h4real82/issue/H4R-57/einstellungsoptionen-gegen-echte-laufzeitfahigkeiten-prufen-und",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-76",
+            "title": "Kino-Anbieter und sichtbaren Video-Embed für Browser und Discord getrennt nachweisen"
+          },
+          {
+            "id": "H4R-70",
+            "title": "HTTPS-Musikstreams für Browser und Discord mit klarer Anbieterfähigkeit erproben"
+          },
+          {
+            "id": "H4R-67",
+            "title": "Stations-Infostand mit kontextbezogenem Mechanik-Handbuch und Übungsablauf umsetzen"
+          },
+          {
+            "id": "H4R-63",
+            "title": "Fähigkeitsbasierte lokale Einstellungen mit wirksamen Adaptern integrieren"
+          },
+          {
+            "id": "H4R-59",
+            "title": "DEV-App-Konzept mit Menü, echten Solo-Übergängen und Einstellungsprobe bereitstellen"
+          }
+        ],
+        "blockedBy": [],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-56",
+      "uuid": "4359132a-f2f0-4358-b4ef-7a7c26d17d7e",
+      "title": "Solo, Multiplayer und Renderer-Lebenszyklus als Session-Vertrag festlegen",
+      "status": "Done",
+      "projectMilestone": {
+        "id": "01137b25-ff8f-4d04-b9ca-9b9e489a300a",
+        "name": "UX – App-Struktur und bedienbarer Menü-Entwurf"
+      },
+      "parentId": "H4R-54",
+      "url": "https://linear.app/h4real82/issue/H4R-56/solo-multiplayer-und-renderer-lebenszyklus-als-session-vertrag",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-62",
+            "title": "Private Sessions mit Lobby, Einladungen und tatsächlicher Kapazitätsanzeige umsetzen"
+          },
+          {
+            "id": "H4R-61",
+            "title": "Serverauthentifizierte Discord-Identität und getrennten Gastmodus absichern"
+          },
+          {
+            "id": "H4R-60",
+            "title": "Produktive App-Shell mit Navigation und sicherem Spiele-Lebenszyklus integrieren"
+          },
+          {
+            "id": "H4R-59",
+            "title": "DEV-App-Konzept mit Menü, echten Solo-Übergängen und Einstellungsprobe bereitstellen"
+          }
+        ],
+        "blockedBy": [],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-55",
+      "uuid": "896c2dde-5bb6-4feb-9873-16237c285f5c",
+      "title": "Bildschirmarchitektur und Navigation aus aktuellem Stitch-Entwurf spezifizieren",
+      "status": "Done",
+      "projectMilestone": {
+        "id": "01137b25-ff8f-4d04-b9ca-9b9e489a300a",
+        "name": "UX – App-Struktur und bedienbarer Menü-Entwurf"
+      },
+      "parentId": "H4R-54",
+      "url": "https://linear.app/h4real82/issue/H4R-55/bildschirmarchitektur-und-navigation-aus-aktuellem-stitch-entwurf",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-60",
+            "title": "Produktive App-Shell mit Navigation und sicherem Spiele-Lebenszyklus integrieren"
+          },
+          {
+            "id": "H4R-59",
+            "title": "DEV-App-Konzept mit Menü, echten Solo-Übergängen und Einstellungsprobe bereitstellen"
+          }
+        ],
+        "blockedBy": [],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-82",
+      "uuid": "bbd75812-6407-4370-b2e6-b3fbba516878",
+      "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "8222821a-c74e-4bad-bfbe-daa3c90c05cd",
+        "name": "S4 – Kino, Pferderennen und Erinnerungsorte"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-82/valentine-social-hub-mit-zwei-clients-und-browser-discord",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-74",
+            "title": "Poker als getrennte servergeführte Texas-Hold'em-Variante implementieren"
+          },
+          {
+            "id": "H4R-75",
+            "title": "Skat mit festem Drei-Spieler-Regelsatz und gültigen Stichentscheidungen umsetzen"
+          },
+          {
+            "id": "H4R-81",
+            "title": "Persistente Erinnerungsgegenstände mit Eigentumsprüfung und Moderation integrieren"
+          },
+          {
+            "id": "H4R-79",
+            "title": "Pferderennen mit autoritativen Checkpoints, Zielzeit und Ergebnis umsetzen"
+          },
+          {
+            "id": "H4R-73",
+            "title": "Mäxchen als erstes vollständiges Würfelspiel mit festem Regelsatz implementieren"
+          },
+          {
+            "id": "H4R-71",
+            "title": "Saloon-Musik mit Host-Warteschlange und lokalen Lautstärken synchronisieren"
+          },
+          {
+            "id": "H4R-69",
+            "title": "Eigene Saloon-Getränkekarten mit Rollen und kosmetischer Bestellung bereitstellen"
+          },
+          {
+            "id": "H4R-77",
+            "title": "Kinozelt mit Sitzteilnahme und synchroner Host-Zeitleiste integrieren"
+          },
+          {
+            "id": "H4R-67",
+            "title": "Stations-Infostand mit kontextbezogenem Mechanik-Handbuch und Übungsablauf umsetzen"
+          },
+          {
+            "id": "H4R-66",
+            "title": "Stations-Schaffner mit Sessionübersicht und nachvollziehbaren Aktivitätsempfehlungen umsetzen"
+          },
+          {
+            "id": "H4R-34",
+            "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren"
+          },
+          {
+            "id": "H4R-46",
+            "title": "Discord App Review Readiness prüfen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-62",
+      "uuid": "9f9af4c1-7625-4206-b0b1-d61981460d90",
+      "title": "Private Sessions mit Lobby, Einladungen und tatsächlicher Kapazitätsanzeige umsetzen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "c7c42a86-795b-48b1-8b3d-792e622626a8",
+        "name": "S1 – Solo und private Valentine-Session"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-62/private-sessions-mit-lobby-einladungen-und-tatsachlicher",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-34",
+            "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren"
+          },
+          {
+            "id": "H4R-79",
+            "title": "Pferderennen mit autoritativen Checkpoints, Zielzeit und Ergebnis umsetzen"
+          },
+          {
+            "id": "H4R-65",
+            "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen"
+          },
+          {
+            "id": "H4R-64",
+            "title": "Ortsgebundene Aktivitäten mit Teilnahme, Sitzen und Rückkehr zur Welt kapseln"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-61",
+            "title": "Serverauthentifizierte Discord-Identität und getrennten Gastmodus absichern"
+          },
+          {
+            "id": "H4R-60",
+            "title": "Produktive App-Shell mit Navigation und sicherem Spiele-Lebenszyklus integrieren"
+          },
+          {
+            "id": "H4R-56",
+            "title": "Solo, Multiplayer und Renderer-Lebenszyklus als Session-Vertrag festlegen"
+          },
+          {
+            "id": "H4R-29",
+            "title": "Kollisionsquellen entlang der Außenroute mit Client und Server abgleichen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-61",
+      "uuid": "19d65ab6-a9fb-469f-b43f-334475c9a42c",
+      "title": "Serverauthentifizierte Discord-Identität und getrennten Gastmodus absichern",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "c7c42a86-795b-48b1-8b3d-792e622626a8",
+        "name": "S1 – Solo und private Valentine-Session"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-61/serverauthentifizierte-discord-identitat-und-getrennten-gastmodus",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-34",
+            "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren"
+          },
+          {
+            "id": "H4R-81",
+            "title": "Persistente Erinnerungsgegenstände mit Eigentumsprüfung und Moderation integrieren"
+          },
+          {
+            "id": "H4R-65",
+            "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen"
+          },
+          {
+            "id": "H4R-62",
+            "title": "Private Sessions mit Lobby, Einladungen und tatsächlicher Kapazitätsanzeige umsetzen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-56",
+            "title": "Solo, Multiplayer und Renderer-Lebenszyklus als Session-Vertrag festlegen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-33",
+      "uuid": "448355e0-5cee-4725-a18f-4f7a49eae7a1",
+      "title": "Input- und Menü-Guards auf Null-Zustände und Exceptions prüfen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "bd57c59b-16d9-496b-8f3f-e24dd9529601",
+        "name": "M1 – The Outlaw Skeleton"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-33/input-und-menu-guards-auf-null-zustande-und-exceptions-prufen",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-60",
+            "title": "Produktive App-Shell mit Navigation und sicherem Spiele-Lebenszyklus integrieren"
+          },
+          {
+            "id": "H4R-37",
+            "title": "POIs, Logbook, Fast Travel, Wetter und Dialogbestand revalidieren"
+          }
+        ],
+        "blockedBy": [],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-34",
+      "uuid": "a099f813-e9f0-4f17-aed1-dfb14d05b5ba",
+      "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "bd57c59b-16d9-496b-8f3f-e24dd9529601",
+        "name": "M1 – The Outlaw Skeleton"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-34/historischen-foundation-stand-mit-discord-und-zwei-clients",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          },
+          {
+            "id": "H4R-46",
+            "title": "Discord App Review Readiness prüfen"
+          },
+          {
+            "id": "H4R-45",
+            "title": "Multi-Room-Redis-Sharding anhand messbarer Last planen"
+          },
+          {
+            "id": "H4R-42",
+            "title": "Echtzeit-Waffen und Dead Eye als begrenzten Gameplay-Schnitt umsetzen"
+          },
+          {
+            "id": "H4R-40",
+            "title": "Tier-FSM und Drei-Sterne-Jagdsystem implementieren"
+          },
+          {
+            "id": "H4R-39",
+            "title": "O'Driscoll-Camp mit servergesteuerten NPC-Zuständen vorbereiten"
+          },
+          {
+            "id": "H4R-36",
+            "title": "30 Sekunden Graceful Reconnection für Colyseus umsetzen"
+          },
+          {
+            "id": "H4R-35",
+            "title": "Server-Persistenz und Autosave auf Supabase integrieren"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-61",
+            "title": "Serverauthentifizierte Discord-Identität und getrennten Gastmodus absichern"
+          },
+          {
+            "id": "H4R-29",
+            "title": "Kollisionsquellen entlang der Außenroute mit Client und Server abgleichen"
+          },
+          {
+            "id": "H4R-62",
+            "title": "Private Sessions mit Lobby, Einladungen und tatsächlicher Kapazitätsanzeige umsetzen"
+          },
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-79",
+      "uuid": "98f1485a-65b8-4366-b1a6-f23ffa2dffe6",
+      "title": "Pferderennen mit autoritativen Checkpoints, Zielzeit und Ergebnis umsetzen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "8222821a-c74e-4bad-bfbe-daa3c90c05cd",
+        "name": "S4 – Kino, Pferderennen und Erinnerungsorte"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-79/pferderennen-mit-autoritativen-checkpoints-zielzeit-und-ergebnis",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-78",
+            "title": "Pferderennen auf belegter Valentine-Route und zugänglichem Stallzugang entwerfen"
+          },
+          {
+            "id": "H4R-62",
+            "title": "Private Sessions mit Lobby, Einladungen und tatsächlicher Kapazitätsanzeige umsetzen"
+          },
+          {
+            "id": "H4R-29",
+            "title": "Kollisionsquellen entlang der Außenroute mit Client und Server abgleichen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-71",
+      "uuid": "40f22462-cb51-4d86-bdc6-c83e23f4c649",
+      "title": "Saloon-Musik mit Host-Warteschlange und lokalen Lautstärken synchronisieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "6f848657-0ffd-424c-97ca-e1127ad01c9c",
+        "name": "S2 – Sozialer Hub, Bahnhof und Saloons"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-71/saloon-musik-mit-host-warteschlange-und-lokalen-lautstarken",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-68",
+            "title": "Saloon-Treffpunkte mit lokaler Anwesenheit und Gesprächseinstieg umsetzen"
+          },
+          {
+            "id": "H4R-70",
+            "title": "HTTPS-Musikstreams für Browser und Discord mit klarer Anbieterfähigkeit erproben"
+          },
+          {
+            "id": "H4R-65",
+            "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-73",
+      "uuid": "9c26f5b9-f08e-417a-a37e-d2d19550137c",
+      "title": "Mäxchen als erstes vollständiges Würfelspiel mit festem Regelsatz implementieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "cd5bd6f0-3117-477f-a281-fc9ad0e52a4f",
+        "name": "S3 – Karten- und Würfeltische"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-73/maxchen-als-erstes-vollstandiges-wurfelspiel-mit-festem-regelsatz",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          },
+          {
+            "id": "H4R-74",
+            "title": "Poker als getrennte servergeführte Texas-Hold'em-Variante implementieren"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-72",
+            "title": "Autoritativen Tischkern für Karten und Würfel mit privaten Spielersichten bauen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-81",
+      "uuid": "00f8298e-7c74-45f9-b7b9-66cfaa43b491",
+      "title": "Persistente Erinnerungsgegenstände mit Eigentumsprüfung und Moderation integrieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "8222821a-c74e-4bad-bfbe-daa3c90c05cd",
+        "name": "S4 – Kino, Pferderennen und Erinnerungsorte"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-81/persistente-erinnerungsgegenstande-mit-eigentumsprufung-und-moderation",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-80",
+            "title": "Einfachen Erinnerungsraum mit kuratierten Gegenständen und Eigentum planen"
+          },
+          {
+            "id": "H4R-65",
+            "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen"
+          },
+          {
+            "id": "H4R-61",
+            "title": "Serverauthentifizierte Discord-Identität und getrennten Gastmodus absichern"
+          },
+          {
+            "id": "H4R-47",
+            "title": "MLO-Innenräume nach Exterior-Abnahme getrennt integrieren"
+          },
+          {
+            "id": "H4R-35",
+            "title": "Server-Persistenz und Autosave auf Supabase integrieren"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-69",
+      "uuid": "8a688ddd-294a-46ec-86bc-cb3721bacdbf",
+      "title": "Eigene Saloon-Getränkekarten mit Rollen und kosmetischer Bestellung bereitstellen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "6f848657-0ffd-424c-97ca-e1127ad01c9c",
+        "name": "S2 – Sozialer Hub, Bahnhof und Saloons"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-69/eigene-saloon-getrankekarten-mit-rollen-und-kosmetischer-bestellung",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-68",
+            "title": "Saloon-Treffpunkte mit lokaler Anwesenheit und Gesprächseinstieg umsetzen"
+          },
+          {
+            "id": "H4R-65",
+            "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen"
+          },
+          {
+            "id": "H4R-35",
+            "title": "Server-Persistenz und Autosave auf Supabase integrieren"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-77",
+      "uuid": "bb60c320-aee9-4f5c-9dd1-5d3b08b21f5e",
+      "title": "Kinozelt mit Sitzteilnahme und synchroner Host-Zeitleiste integrieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "8222821a-c74e-4bad-bfbe-daa3c90c05cd",
+        "name": "S4 – Kino, Pferderennen und Erinnerungsorte"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-77/kinozelt-mit-sitzteilnahme-und-synchroner-host-zeitleiste-integrieren",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-76",
+            "title": "Kino-Anbieter und sichtbaren Video-Embed für Browser und Discord getrennt nachweisen"
+          },
+          {
+            "id": "H4R-64",
+            "title": "Ortsgebundene Aktivitäten mit Teilnahme, Sitzen und Rückkehr zur Welt kapseln"
+          },
+          {
+            "id": "H4R-47",
+            "title": "MLO-Innenräume nach Exterior-Abnahme getrennt integrieren"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-66",
+      "uuid": "68bb43c3-4fbf-4884-b688-24378bacfd0b",
+      "title": "Stations-Schaffner mit Sessionübersicht und nachvollziehbaren Aktivitätsempfehlungen umsetzen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "6f848657-0ffd-424c-97ca-e1127ad01c9c",
+        "name": "S2 – Sozialer Hub, Bahnhof und Saloons"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-66/stations-schaffner-mit-sessionubersicht-und-nachvollziehbaren",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-65",
+            "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen"
+          },
+          {
+            "id": "H4R-64",
+            "title": "Ortsgebundene Aktivitäten mit Teilnahme, Sitzen und Rückkehr zur Welt kapseln"
+          },
+          {
+            "id": "H4R-37",
+            "title": "POIs, Logbook, Fast Travel, Wetter und Dialogbestand revalidieren"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-67",
+      "uuid": "ce26ace0-76b3-414e-b8b4-ccd3be129cf1",
+      "title": "Stations-Infostand mit kontextbezogenem Mechanik-Handbuch und Übungsablauf umsetzen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "6f848657-0ffd-424c-97ca-e1127ad01c9c",
+        "name": "S2 – Sozialer Hub, Bahnhof und Saloons"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-67/stations-infostand-mit-kontextbezogenem-mechanik-handbuch-und",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-64",
+            "title": "Ortsgebundene Aktivitäten mit Teilnahme, Sitzen und Rückkehr zur Welt kapseln"
+          },
+          {
+            "id": "H4R-57",
+            "title": "Einstellungsoptionen gegen echte Laufzeitfähigkeiten prüfen und katalogisieren"
+          },
+          {
+            "id": "H4R-37",
+            "title": "POIs, Logbook, Fast Travel, Wetter und Dialogbestand revalidieren"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-80",
+      "uuid": "7994b37a-d0ab-4395-956c-ec5d3db589af",
+      "title": "Einfachen Erinnerungsraum mit kuratierten Gegenständen und Eigentum planen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "8222821a-c74e-4bad-bfbe-daa3c90c05cd",
+        "name": "S4 – Kino, Pferderennen und Erinnerungsorte"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-80/einfachen-erinnerungsraum-mit-kuratierten-gegenstanden-und-eigentum",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-81",
+            "title": "Persistente Erinnerungsgegenstände mit Eigentumsprüfung und Moderation integrieren"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-58",
+            "title": "Valentine-Aktivitäten mit Regeln, Orten und Teilnahmeablauf spezifizieren"
+          },
+          {
+            "id": "H4R-35",
+            "title": "Server-Persistenz und Autosave auf Supabase integrieren"
+          },
+          {
+            "id": "H4R-47",
+            "title": "MLO-Innenräume nach Exterior-Abnahme getrennt integrieren"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-65",
+      "uuid": "bdd24a25-c944-4ecd-be95-27c8070e7841",
+      "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "6f848657-0ffd-424c-97ca-e1127ad01c9c",
+        "name": "S2 – Sozialer Hub, Bahnhof und Saloons"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-65/sessionrollen-textchat-und-moderation-fur-gemeinsame-inhalte-abgrenzen",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-81",
+            "title": "Persistente Erinnerungsgegenstände mit Eigentumsprüfung und Moderation integrieren"
+          },
+          {
+            "id": "H4R-76",
+            "title": "Kino-Anbieter und sichtbaren Video-Embed für Browser und Discord getrennt nachweisen"
+          },
+          {
+            "id": "H4R-72",
+            "title": "Autoritativen Tischkern für Karten und Würfel mit privaten Spielersichten bauen"
+          },
+          {
+            "id": "H4R-71",
+            "title": "Saloon-Musik mit Host-Warteschlange und lokalen Lautstärken synchronisieren"
+          },
+          {
+            "id": "H4R-70",
+            "title": "HTTPS-Musikstreams für Browser und Discord mit klarer Anbieterfähigkeit erproben"
+          },
+          {
+            "id": "H4R-69",
+            "title": "Eigene Saloon-Getränkekarten mit Rollen und kosmetischer Bestellung bereitstellen"
+          },
+          {
+            "id": "H4R-68",
+            "title": "Saloon-Treffpunkte mit lokaler Anwesenheit und Gesprächseinstieg umsetzen"
+          },
+          {
+            "id": "H4R-66",
+            "title": "Stations-Schaffner mit Sessionübersicht und nachvollziehbaren Aktivitätsempfehlungen umsetzen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-62",
+            "title": "Private Sessions mit Lobby, Einladungen und tatsächlicher Kapazitätsanzeige umsetzen"
+          },
+          {
+            "id": "H4R-61",
+            "title": "Serverauthentifizierte Discord-Identität und getrennten Gastmodus absichern"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-78",
+      "uuid": "1942db00-97f5-4340-a682-33c233aeb10a",
+      "title": "Pferderennen auf belegter Valentine-Route und zugänglichem Stallzugang entwerfen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "8222821a-c74e-4bad-bfbe-daa3c90c05cd",
+        "name": "S4 – Kino, Pferderennen und Erinnerungsorte"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-78/pferderennen-auf-belegter-valentine-route-und-zuganglichem-stallzugang",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-79",
+            "title": "Pferderennen mit autoritativen Checkpoints, Zielzeit und Ergebnis umsetzen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-58",
+            "title": "Valentine-Aktivitäten mit Regeln, Orten und Teilnahmeablauf spezifizieren"
+          },
+          {
+            "id": "H4R-28",
+            "title": "Terrain mit echter Höhe und einfacher Basistextur sichtbar integrieren"
+          },
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          },
+          {
+            "id": "H4R-27",
+            "title": "Valentine-Manifest, GLB-Platzierungen und Media-Referenzen abgleichen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-76",
+      "uuid": "ed0c0bfc-812b-403c-abb8-e184d8eaaca1",
+      "title": "Kino-Anbieter und sichtbaren Video-Embed für Browser und Discord getrennt nachweisen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "8222821a-c74e-4bad-bfbe-daa3c90c05cd",
+        "name": "S4 – Kino, Pferderennen und Erinnerungsorte"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-76/kino-anbieter-und-sichtbaren-video-embed-fur-browser-und-discord",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-77",
+            "title": "Kinozelt mit Sitzteilnahme und synchroner Host-Zeitleiste integrieren"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-57",
+            "title": "Einstellungsoptionen gegen echte Laufzeitfähigkeiten prüfen und katalogisieren"
+          },
+          {
+            "id": "H4R-65",
+            "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-74",
+      "uuid": "7d6a95c7-bd94-4ad7-b0a5-0e97021ec407",
+      "title": "Poker als getrennte servergeführte Texas-Hold'em-Variante implementieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "cd5bd6f0-3117-477f-a281-fc9ad0e52a4f",
+        "name": "S3 – Karten- und Würfeltische"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-74/poker-als-getrennte-servergefuhrte-texas-holdem-variante",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          },
+          {
+            "id": "H4R-75",
+            "title": "Skat mit festem Drei-Spieler-Regelsatz und gültigen Stichentscheidungen umsetzen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-72",
+            "title": "Autoritativen Tischkern für Karten und Würfel mit privaten Spielersichten bauen"
+          },
+          {
+            "id": "H4R-73",
+            "title": "Mäxchen als erstes vollständiges Würfelspiel mit festem Regelsatz implementieren"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-72",
+      "uuid": "35c97a88-1aba-494e-b1e8-cd9f11a7916b",
+      "title": "Autoritativen Tischkern für Karten und Würfel mit privaten Spielersichten bauen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "cd5bd6f0-3117-477f-a281-fc9ad0e52a4f",
+        "name": "S3 – Karten- und Würfeltische"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-72/autoritativen-tischkern-fur-karten-und-wurfel-mit-privaten",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-75",
+            "title": "Skat mit festem Drei-Spieler-Regelsatz und gültigen Stichentscheidungen umsetzen"
+          },
+          {
+            "id": "H4R-74",
+            "title": "Poker als getrennte servergeführte Texas-Hold'em-Variante implementieren"
+          },
+          {
+            "id": "H4R-73",
+            "title": "Mäxchen als erstes vollständiges Würfelspiel mit festem Regelsatz implementieren"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-64",
+            "title": "Ortsgebundene Aktivitäten mit Teilnahme, Sitzen und Rückkehr zur Welt kapseln"
+          },
+          {
+            "id": "H4R-65",
+            "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen"
+          },
+          {
+            "id": "H4R-36",
+            "title": "30 Sekunden Graceful Reconnection für Colyseus umsetzen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-75",
+      "uuid": "eb839baf-f5e5-45ff-9bae-d801d3de2b2c",
+      "title": "Skat mit festem Drei-Spieler-Regelsatz und gültigen Stichentscheidungen umsetzen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "cd5bd6f0-3117-477f-a281-fc9ad0e52a4f",
+        "name": "S3 – Karten- und Würfeltische"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-75/skat-mit-festem-drei-spieler-regelsatz-und-gultigen",
+      "priority": {
+        "value": 4,
+        "name": "Low"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-74",
+            "title": "Poker als getrennte servergeführte Texas-Hold'em-Variante implementieren"
+          },
+          {
+            "id": "H4R-72",
+            "title": "Autoritativen Tischkern für Karten und Würfel mit privaten Spielersichten bauen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-64",
+      "uuid": "65623776-4ae3-4167-9e4e-e696e89524f8",
+      "title": "Ortsgebundene Aktivitäten mit Teilnahme, Sitzen und Rückkehr zur Welt kapseln",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "6f848657-0ffd-424c-97ca-e1127ad01c9c",
+        "name": "S2 – Sozialer Hub, Bahnhof und Saloons"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-64/ortsgebundene-aktivitaten-mit-teilnahme-sitzen-und-ruckkehr-zur-welt",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-77",
+            "title": "Kinozelt mit Sitzteilnahme und synchroner Host-Zeitleiste integrieren"
+          },
+          {
+            "id": "H4R-72",
+            "title": "Autoritativen Tischkern für Karten und Würfel mit privaten Spielersichten bauen"
+          },
+          {
+            "id": "H4R-68",
+            "title": "Saloon-Treffpunkte mit lokaler Anwesenheit und Gesprächseinstieg umsetzen"
+          },
+          {
+            "id": "H4R-67",
+            "title": "Stations-Infostand mit kontextbezogenem Mechanik-Handbuch und Übungsablauf umsetzen"
+          },
+          {
+            "id": "H4R-66",
+            "title": "Stations-Schaffner mit Sessionübersicht und nachvollziehbaren Aktivitätsempfehlungen umsetzen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-58",
+            "title": "Valentine-Aktivitäten mit Regeln, Orten und Teilnahmeablauf spezifizieren"
+          },
+          {
+            "id": "H4R-62",
+            "title": "Private Sessions mit Lobby, Einladungen und tatsächlicher Kapazitätsanzeige umsetzen"
+          },
+          {
+            "id": "H4R-37",
+            "title": "POIs, Logbook, Fast Travel, Wetter und Dialogbestand revalidieren"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-70",
+      "uuid": "9fbb383e-60b7-4294-82a6-20bd10b1eb22",
+      "title": "HTTPS-Musikstreams für Browser und Discord mit klarer Anbieterfähigkeit erproben",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "6f848657-0ffd-424c-97ca-e1127ad01c9c",
+        "name": "S2 – Sozialer Hub, Bahnhof und Saloons"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-70/https-musikstreams-fur-browser-und-discord-mit-klarer",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-71",
+            "title": "Saloon-Musik mit Host-Warteschlange und lokalen Lautstärken synchronisieren"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-57",
+            "title": "Einstellungsoptionen gegen echte Laufzeitfähigkeiten prüfen und katalogisieren"
+          },
+          {
+            "id": "H4R-65",
+            "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-68",
+      "uuid": "f245c7f7-3609-459e-b1f8-ae293e822c5b",
+      "title": "Saloon-Treffpunkte mit lokaler Anwesenheit und Gesprächseinstieg umsetzen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "6f848657-0ffd-424c-97ca-e1127ad01c9c",
+        "name": "S2 – Sozialer Hub, Bahnhof und Saloons"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-68/saloon-treffpunkte-mit-lokaler-anwesenheit-und-gesprachseinstieg",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-71",
+            "title": "Saloon-Musik mit Host-Warteschlange und lokalen Lautstärken synchronisieren"
+          },
+          {
+            "id": "H4R-69",
+            "title": "Eigene Saloon-Getränkekarten mit Rollen und kosmetischer Bestellung bereitstellen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-65",
+            "title": "Sessionrollen, Textchat und Moderation für gemeinsame Inhalte abgrenzen"
+          },
+          {
+            "id": "H4R-64",
+            "title": "Ortsgebundene Aktivitäten mit Teilnahme, Sitzen und Rückkehr zur Welt kapseln"
+          },
+          {
+            "id": "H4R-47",
+            "title": "MLO-Innenräume nach Exterior-Abnahme getrennt integrieren"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-63",
+      "uuid": "15ac30c1-cd12-4f2c-8d0d-168857856eb0",
+      "title": "Fähigkeitsbasierte lokale Einstellungen mit wirksamen Adaptern integrieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "c7c42a86-795b-48b1-8b3d-792e622626a8",
+        "name": "S1 – Solo und private Valentine-Session"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-63/fahigkeitsbasierte-lokale-einstellungen-mit-wirksamen-adaptern",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-57",
+            "title": "Einstellungsoptionen gegen echte Laufzeitfähigkeiten prüfen und katalogisieren"
+          },
+          {
+            "id": "H4R-60",
+            "title": "Produktive App-Shell mit Navigation und sicherem Spiele-Lebenszyklus integrieren"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-54",
+            "title": "Valentine Social Hub: App-Aufbau, Spielmodi und Aktivitäten als Roadmap spezifizieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-46",
+      "uuid": "5532df12-9213-49b8-ab82-8b44f32f90a9",
+      "title": "Discord App Review Readiness prüfen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "2569f22f-ba54-4dc1-8e49-f9bc982322a3",
+        "name": "M3 – Outlaw Territories & spätere Verfeinerung"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-46/discord-app-review-readiness-prufen",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-82",
+            "title": "Valentine-Social-Hub mit zwei Clients und Browser-/Discord-Fähigkeitsmatrix abnehmen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-34",
+            "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren"
+          },
+          {
+            "id": "H4R-35",
+            "title": "Server-Persistenz und Autosave auf Supabase integrieren"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-35",
+      "uuid": "2c7016bb-39c5-444d-b05d-3b6b935e4a51",
+      "title": "Server-Persistenz und Autosave auf Supabase integrieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "bd57c59b-16d9-496b-8f3f-e24dd9529601",
+        "name": "M1 – The Outlaw Skeleton"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-35/server-persistenz-und-autosave-auf-supabase-integrieren",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-81",
+            "title": "Persistente Erinnerungsgegenstände mit Eigentumsprüfung und Moderation integrieren"
+          },
+          {
+            "id": "H4R-80",
+            "title": "Einfachen Erinnerungsraum mit kuratierten Gegenständen und Eigentum planen"
+          },
+          {
+            "id": "H4R-69",
+            "title": "Eigene Saloon-Getränkekarten mit Rollen und kosmetischer Bestellung bereitstellen"
+          },
+          {
+            "id": "H4R-46",
+            "title": "Discord App Review Readiness prüfen"
+          },
+          {
+            "id": "H4R-44",
+            "title": "Camp- und Posse-System spezifizieren"
+          },
+          {
+            "id": "H4R-41",
+            "title": "Inventar-Gewichtslimit und Drop-Mechanik ergänzen"
+          },
+          {
+            "id": "H4R-40",
+            "title": "Tier-FSM und Drei-Sterne-Jagdsystem implementieren"
+          },
+          {
+            "id": "H4R-38",
+            "title": "Quest-Engine mit deterministischen Dialogen und Belohnungen verbinden"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-51",
+            "title": "Git-/Asset-Grenzen, Supabase-Migrationen und gezielten Runtime-Upload vorbereiten"
+          },
+          {
+            "id": "H4R-34",
+            "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-47",
+      "uuid": "19e34bba-489c-499a-9d6d-35c3b1d4da54",
+      "title": "MLO-Innenräume nach Exterior-Abnahme getrennt integrieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "2569f22f-ba54-4dc1-8e49-f9bc982322a3",
+        "name": "M3 – Outlaw Territories & spätere Verfeinerung"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-47/mlo-innenraume-nach-exterior-abnahme-getrennt-integrieren",
+      "priority": {
+        "value": 4,
+        "name": "Low"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-81",
+            "title": "Persistente Erinnerungsgegenstände mit Eigentumsprüfung und Moderation integrieren"
+          },
+          {
+            "id": "H4R-80",
+            "title": "Einfachen Erinnerungsraum mit kuratierten Gegenständen und Eigentum planen"
+          },
+          {
+            "id": "H4R-77",
+            "title": "Kinozelt mit Sitzteilnahme und synchroner Host-Zeitleiste integrieren"
+          },
+          {
+            "id": "H4R-68",
+            "title": "Saloon-Treffpunkte mit lokaler Anwesenheit und Gesprächseinstieg umsetzen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-27",
+            "title": "Valentine-Manifest, GLB-Platzierungen und Media-Referenzen abgleichen"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-36",
+      "uuid": "88372333-67a5-4ed9-baed-d22d723e5e69",
+      "title": "30 Sekunden Graceful Reconnection für Colyseus umsetzen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "bd57c59b-16d9-496b-8f3f-e24dd9529601",
+        "name": "M1 – The Outlaw Skeleton"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-36/30-sekunden-graceful-reconnection-fur-colyseus-umsetzen",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-72",
+            "title": "Autoritativen Tischkern für Karten und Würfel mit privaten Spielersichten bauen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-34",
+            "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-29",
+      "uuid": "a46b9f99-89b0-4688-85f0-0edd8ad3dad1",
+      "title": "Kollisionsquellen entlang der Außenroute mit Client und Server abgleichen",
+      "status": "In Progress",
+      "projectMilestone": {
+        "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+        "name": "M0 – Valentine Exterior: verifizierte Kernroute"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-29/kollisionsquellen-entlang-der-aussenroute-mit-client-und-server",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-34",
+            "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren"
+          },
+          {
+            "id": "H4R-79",
+            "title": "Pferderennen mit autoritativen Checkpoints, Zielzeit und Ergebnis umsetzen"
+          },
+          {
+            "id": "H4R-62",
+            "title": "Private Sessions mit Lobby, Einladungen und tatsächlicher Kapazitätsanzeige umsetzen"
+          },
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-25",
+            "title": "Welttransformation und Achsenmapping an Referenzmodell kalibrieren"
+          },
+          {
+            "id": "H4R-26",
+            "title": "Außenweltfilter für MLO-Kinder, VFX und Hilfsobjekte nachweisbar machen"
+          },
+          {
+            "id": "H4R-27",
+            "title": "Valentine-Manifest, GLB-Platzierungen und Media-Referenzen abgleichen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-53",
+            "title": "Valentine auf DEV quellenbasiert in 2.5D mit Karteninspektor darstellen"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-28",
+      "uuid": "1d9be38e-0ae5-4781-9444-3a5c61e25388",
+      "title": "Terrain mit echter Höhe und einfacher Basistextur sichtbar integrieren",
+      "status": "In Progress",
+      "projectMilestone": {
+        "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+        "name": "M0 – Valentine Exterior: verifizierte Kernroute"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-28/terrain-mit-echter-hohe-und-einfacher-basistextur-sichtbar-integrieren",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-78",
+            "title": "Pferderennen auf belegter Valentine-Route und zugänglichem Stallzugang entwerfen"
+          },
+          {
+            "id": "H4R-48",
+            "title": "Terrain-Materialmischung nach Basisabnahme verfeinern"
+          },
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-25",
+            "title": "Welttransformation und Achsenmapping an Referenzmodell kalibrieren"
+          },
+          {
+            "id": "H4R-24",
+            "title": "Batch-01-Exporte inventarisieren und Pipeline-Eingang vereinheitlichen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-27",
+            "title": "Valentine-Manifest, GLB-Platzierungen und Media-Referenzen abgleichen"
+          },
+          {
+            "id": "H4R-53",
+            "title": "Valentine auf DEV quellenbasiert in 2.5D mit Karteninspektor darstellen"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-27",
+      "uuid": "0ca0516e-054e-41eb-ae6c-27880acea856",
+      "title": "Valentine-Manifest, GLB-Platzierungen und Media-Referenzen abgleichen",
+      "status": "In Progress",
+      "projectMilestone": {
+        "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+        "name": "M0 – Valentine Exterior: verifizierte Kernroute"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-27/valentine-manifest-glb-platzierungen-und-media-referenzen-abgleichen",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-78",
+            "title": "Pferderennen auf belegter Valentine-Route und zugänglichem Stallzugang entwerfen"
+          },
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          },
+          {
+            "id": "H4R-29",
+            "title": "Kollisionsquellen entlang der Außenroute mit Client und Server abgleichen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-26",
+            "title": "Außenweltfilter für MLO-Kinder, VFX und Hilfsobjekte nachweisbar machen"
+          },
+          {
+            "id": "H4R-25",
+            "title": "Welttransformation und Achsenmapping an Referenzmodell kalibrieren"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-47",
+            "title": "MLO-Innenräume nach Exterior-Abnahme getrennt integrieren"
+          },
+          {
+            "id": "H4R-31",
+            "title": "Dachüberhänge aller aktiven Valentine-Gebäude auditieren"
+          },
+          {
+            "id": "H4R-28",
+            "title": "Terrain mit echter Höhe und einfacher Basistextur sichtbar integrieren"
+          },
+          {
+            "id": "H4R-53",
+            "title": "Valentine auf DEV quellenbasiert in 2.5D mit Karteninspektor darstellen"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-32",
+      "uuid": "b240192c-04a6-4e6d-9892-8c6b0f93245b",
+      "title": "Kamera-Occlusion mit stufenloser Materialtransparenz abnehmen",
+      "status": "In Progress",
+      "projectMilestone": {
+        "id": "bd57c59b-16d9-496b-8f3f-e24dd9529601",
+        "name": "M1 – The Outlaw Skeleton"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-32/kamera-occlusion-mit-stufenloser-materialtransparenz-abnehmen",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-30",
+      "uuid": "a78ddaac-c7c1-49ee-8597-77fdbc9f4c1d",
+      "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen",
+      "status": "In Progress",
+      "projectMilestone": {
+        "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+        "name": "M0 – Valentine Exterior: verifizierte Kernroute"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-30/kernroute-bahnhof-hauptstrasse-saloon-kirche-abnehmen",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-78",
+            "title": "Pferderennen auf belegter Valentine-Route und zugänglichem Stallzugang entwerfen"
+          },
+          {
+            "id": "H4R-49",
+            "title": "GLB-Größen, Draw Calls und Ladezeit vor Optimierungen messen"
+          },
+          {
+            "id": "H4R-48",
+            "title": "Terrain-Materialmischung nach Basisabnahme verfeinern"
+          },
+          {
+            "id": "H4R-47",
+            "title": "MLO-Innenräume nach Exterior-Abnahme getrennt integrieren"
+          },
+          {
+            "id": "H4R-43",
+            "title": "Saint-Denis-Chunkdefinitionen aus Originaldaten vorbereiten"
+          },
+          {
+            "id": "H4R-37",
+            "title": "POIs, Logbook, Fast Travel, Wetter und Dialogbestand revalidieren"
+          },
+          {
+            "id": "H4R-34",
+            "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren"
+          },
+          {
+            "id": "H4R-32",
+            "title": "Kamera-Occlusion mit stufenloser Materialtransparenz abnehmen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-29",
+            "title": "Kollisionsquellen entlang der Außenroute mit Client und Server abgleichen"
+          },
+          {
+            "id": "H4R-28",
+            "title": "Terrain mit echter Höhe und einfacher Basistextur sichtbar integrieren"
+          },
+          {
+            "id": "H4R-27",
+            "title": "Valentine-Manifest, GLB-Platzierungen und Media-Referenzen abgleichen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-53",
+            "title": "Valentine auf DEV quellenbasiert in 2.5D mit Karteninspektor darstellen"
+          },
+          {
+            "id": "H4R-52",
+            "title": "OpenIV-Export: Basis-YMAPs für Bahnhof und Kirche nachweisen"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-24",
+      "uuid": "72203b6e-5214-4477-b201-174330f48476",
+      "title": "Batch-01-Exporte inventarisieren und Pipeline-Eingang vereinheitlichen",
+      "status": "Done",
+      "projectMilestone": {
+        "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+        "name": "M0 – Valentine Exterior: verifizierte Kernroute"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-24/batch-01-exporte-inventarisieren-und-pipeline-eingang-vereinheitlichen",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-28",
+            "title": "Terrain mit echter Höhe und einfacher Basistextur sichtbar integrieren"
+          },
+          {
+            "id": "H4R-26",
+            "title": "Außenweltfilter für MLO-Kinder, VFX und Hilfsobjekte nachweisbar machen"
+          },
+          {
+            "id": "H4R-25",
+            "title": "Welttransformation und Achsenmapping an Referenzmodell kalibrieren"
+          }
+        ],
+        "blockedBy": [],
+        "relatedTo": [
+          {
+            "id": "H4R-22",
+            "title": "Codex–Linear-Projektführung und Bestandsübernahme einrichten"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-26",
+      "uuid": "b9503988-ad07-466e-8eef-754b24ba20e7",
+      "title": "Außenweltfilter für MLO-Kinder, VFX und Hilfsobjekte nachweisbar machen",
+      "status": "In Progress",
+      "projectMilestone": {
+        "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+        "name": "M0 – Valentine Exterior: verifizierte Kernroute"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-26/aussenweltfilter-fur-mlo-kinder-vfx-und-hilfsobjekte-nachweisbar",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-29",
+            "title": "Kollisionsquellen entlang der Außenroute mit Client und Server abgleichen"
+          },
+          {
+            "id": "H4R-27",
+            "title": "Valentine-Manifest, GLB-Platzierungen und Media-Referenzen abgleichen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-24",
+            "title": "Batch-01-Exporte inventarisieren und Pipeline-Eingang vereinheitlichen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-22",
+            "title": "Codex–Linear-Projektführung und Bestandsübernahme einrichten"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-25",
+      "uuid": "d40b41ca-a8eb-4717-8328-c2d7b4d1f6e7",
+      "title": "Welttransformation und Achsenmapping an Referenzmodell kalibrieren",
+      "status": "In Progress",
+      "projectMilestone": {
+        "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+        "name": "M0 – Valentine Exterior: verifizierte Kernroute"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-25/welttransformation-und-achsenmapping-an-referenzmodell-kalibrieren",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-29",
+            "title": "Kollisionsquellen entlang der Außenroute mit Client und Server abgleichen"
+          },
+          {
+            "id": "H4R-28",
+            "title": "Terrain mit echter Höhe und einfacher Basistextur sichtbar integrieren"
+          },
+          {
+            "id": "H4R-27",
+            "title": "Valentine-Manifest, GLB-Platzierungen und Media-Referenzen abgleichen"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-24",
+            "title": "Batch-01-Exporte inventarisieren und Pipeline-Eingang vereinheitlichen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-52",
+            "title": "OpenIV-Export: Basis-YMAPs für Bahnhof und Kirche nachweisen"
+          },
+          {
+            "id": "H4R-22",
+            "title": "Codex–Linear-Projektführung und Bestandsübernahme einrichten"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-31",
+      "uuid": "f6366f37-179a-4a6a-8db0-8343385df2bf",
+      "title": "Dachüberhänge aller aktiven Valentine-Gebäude auditieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "bd57c59b-16d9-496b-8f3f-e24dd9529601",
+        "name": "M1 – The Outlaw Skeleton"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-31/dachuberhange-aller-aktiven-valentine-gebaude-auditieren",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [],
+        "relatedTo": [
+          {
+            "id": "H4R-27",
+            "title": "Valentine-Manifest, GLB-Platzierungen und Media-Referenzen abgleichen"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-50",
+      "uuid": "9e1ac5c5-1590-431f-9712-b7aa5a5c1c6f",
+      "title": "Historische Planungsdokumente und Architekturangaben konsolidieren",
+      "status": "In Review",
+      "projectMilestone": {
+        "id": "bd57c59b-16d9-496b-8f3f-e24dd9529601",
+        "name": "M1 – The Outlaw Skeleton"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-50/historische-planungsdokumente-und-architekturangaben-konsolidieren",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [],
+        "relatedTo": [
+          {
+            "id": "H4R-52",
+            "title": "OpenIV-Export: Basis-YMAPs für Bahnhof und Kirche nachweisen"
+          },
+          {
+            "id": "H4R-22",
+            "title": "Codex–Linear-Projektführung und Bestandsübernahme einrichten"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-53",
+      "uuid": "da3e9758-050c-49a0-8e77-f3253ae2b63a",
+      "title": "Valentine auf DEV quellenbasiert in 2.5D mit Karteninspektor darstellen",
+      "status": "Done",
+      "projectMilestone": {
+        "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+        "name": "M0 – Valentine Exterior: verifizierte Kernroute"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-53/valentine-auf-dev-quellenbasiert-in-25d-mit-karteninspektor-darstellen",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [],
+        "relatedTo": [
+          {
+            "id": "H4R-29",
+            "title": "Kollisionsquellen entlang der Außenroute mit Client und Server abgleichen"
+          },
+          {
+            "id": "H4R-28",
+            "title": "Terrain mit echter Höhe und einfacher Basistextur sichtbar integrieren"
+          },
+          {
+            "id": "H4R-27",
+            "title": "Valentine-Manifest, GLB-Platzierungen und Media-Referenzen abgleichen"
+          },
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-52",
+      "uuid": "f0c0d8e5-4fda-4277-b287-2db0aaec53a0",
+      "title": "OpenIV-Export: Basis-YMAPs für Bahnhof und Kirche nachweisen",
+      "status": "Done",
+      "projectMilestone": {
+        "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+        "name": "M0 – Valentine Exterior: verifizierte Kernroute"
+      },
+      "parentId": "H4R-27",
+      "url": "https://linear.app/h4real82/issue/H4R-52/openiv-export-basis-ymaps-fur-bahnhof-und-kirche-nachweisen",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [],
+        "relatedTo": [
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          },
+          {
+            "id": "H4R-50",
+            "title": "Historische Planungsdokumente und Architekturangaben konsolidieren"
+          },
+          {
+            "id": "H4R-25",
+            "title": "Welttransformation und Achsenmapping an Referenzmodell kalibrieren"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-51",
+      "uuid": "dbb0d0be-efae-4db3-9ffb-a0e08d37abc0",
+      "title": "Git-/Asset-Grenzen, Supabase-Migrationen und gezielten Runtime-Upload vorbereiten",
+      "status": "In Review",
+      "projectMilestone": {
+        "id": "bd57c59b-16d9-496b-8f3f-e24dd9529601",
+        "name": "M1 – The Outlaw Skeleton"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-51/git-asset-grenzen-supabase-migrationen-und-gezielten-runtime-upload",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-35",
+            "title": "Server-Persistenz und Autosave auf Supabase integrieren"
+          }
+        ],
+        "blockedBy": [],
+        "relatedTo": [
+          {
+            "id": "H4R-49",
+            "title": "GLB-Größen, Draw Calls und Ladezeit vor Optimierungen messen"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-49",
+      "uuid": "13582da2-6498-41fd-9953-6dbc958a5c76",
+      "title": "GLB-Größen, Draw Calls und Ladezeit vor Optimierungen messen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "2569f22f-ba54-4dc1-8e49-f9bc982322a3",
+        "name": "M3 – Outlaw Territories & spätere Verfeinerung"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-49/glb-grossen-draw-calls-und-ladezeit-vor-optimierungen-messen",
+      "priority": {
+        "value": 4,
+        "name": "Low"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-23",
+            "title": "Empfohlene Referenz-Repositories und glTF-Transform bereitstellen"
+          },
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          }
+        ],
+        "relatedTo": [
+          {
+            "id": "H4R-51",
+            "title": "Git-/Asset-Grenzen, Supabase-Migrationen und gezielten Runtime-Upload vorbereiten"
+          },
+          {
+            "id": "H4R-22",
+            "title": "Codex–Linear-Projektführung und Bestandsübernahme einrichten"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-22",
+      "uuid": "74b66cc2-8fb4-4d0e-8bf0-950bbadc76ca",
+      "title": "Codex–Linear-Projektführung und Bestandsübernahme einrichten",
+      "status": "Done",
+      "projectMilestone": {
+        "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+        "name": "M0 – Valentine Exterior: verifizierte Kernroute"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-22/codex-linear-projektfuhrung-und-bestandsubernahme-einrichten",
+      "priority": {
+        "value": 2,
+        "name": "High"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [],
+        "relatedTo": [
+          {
+            "id": "H4R-26",
+            "title": "Außenweltfilter für MLO-Kinder, VFX und Hilfsobjekte nachweisbar machen"
+          },
+          {
+            "id": "H4R-50",
+            "title": "Historische Planungsdokumente und Architekturangaben konsolidieren"
+          },
+          {
+            "id": "H4R-25",
+            "title": "Welttransformation und Achsenmapping an Referenzmodell kalibrieren"
+          },
+          {
+            "id": "H4R-24",
+            "title": "Batch-01-Exporte inventarisieren und Pipeline-Eingang vereinheitlichen"
+          },
+          {
+            "id": "H4R-49",
+            "title": "GLB-Größen, Draw Calls und Ladezeit vor Optimierungen messen"
+          }
+        ],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-48",
+      "uuid": "ef3fa50d-89e4-4013-9d66-c9dd2175d839",
+      "title": "Terrain-Materialmischung nach Basisabnahme verfeinern",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "2569f22f-ba54-4dc1-8e49-f9bc982322a3",
+        "name": "M3 – Outlaw Territories & spätere Verfeinerung"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-48/terrain-materialmischung-nach-basisabnahme-verfeinern",
+      "priority": {
+        "value": 4,
+        "name": "Low"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-28",
+            "title": "Terrain mit echter Höhe und einfacher Basistextur sichtbar integrieren"
+          },
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-45",
+      "uuid": "1b005b93-9387-4014-96df-4112f9ff49f7",
+      "title": "Multi-Room-Redis-Sharding anhand messbarer Last planen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "2569f22f-ba54-4dc1-8e49-f9bc982322a3",
+        "name": "M3 – Outlaw Territories & spätere Verfeinerung"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-45/multi-room-redis-sharding-anhand-messbarer-last-planen",
+      "priority": {
+        "value": 4,
+        "name": "Low"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-34",
+            "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-44",
+      "uuid": "1ce93588-e37c-410e-b0ce-a59288716fbf",
+      "title": "Camp- und Posse-System spezifizieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "2569f22f-ba54-4dc1-8e49-f9bc982322a3",
+        "name": "M3 – Outlaw Territories & spätere Verfeinerung"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-44/camp-und-posse-system-spezifizieren",
+      "priority": {
+        "value": 4,
+        "name": "Low"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-35",
+            "title": "Server-Persistenz und Autosave auf Supabase integrieren"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-43",
+      "uuid": "b0597cfa-e438-47c2-b775-4b2e2b2fbdfe",
+      "title": "Saint-Denis-Chunkdefinitionen aus Originaldaten vorbereiten",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "2569f22f-ba54-4dc1-8e49-f9bc982322a3",
+        "name": "M3 – Outlaw Territories & spätere Verfeinerung"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-43/saint-denis-chunkdefinitionen-aus-originaldaten-vorbereiten",
+      "priority": {
+        "value": 4,
+        "name": "Low"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-42",
+      "uuid": "20563b21-d676-478f-b026-bc846ec8ed84",
+      "title": "Echtzeit-Waffen und Dead Eye als begrenzten Gameplay-Schnitt umsetzen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "fd9c8f7e-486e-4c39-b2ff-7f9715e3c93f",
+        "name": "M2 – The Frontiersman Loop"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-42/echtzeit-waffen-und-dead-eye-als-begrenzten-gameplay-schnitt-umsetzen",
+      "priority": {
+        "value": 4,
+        "name": "Low"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-34",
+            "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-41",
+      "uuid": "1e7e2618-cc16-4bd9-be20-590e8d49b8cd",
+      "title": "Inventar-Gewichtslimit und Drop-Mechanik ergänzen",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "fd9c8f7e-486e-4c39-b2ff-7f9715e3c93f",
+        "name": "M2 – The Frontiersman Loop"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-41/inventar-gewichtslimit-und-drop-mechanik-erganzen",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-35",
+            "title": "Server-Persistenz und Autosave auf Supabase integrieren"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-40",
+      "uuid": "36939467-e540-4039-9856-e2c6ad7f3543",
+      "title": "Tier-FSM und Drei-Sterne-Jagdsystem implementieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "fd9c8f7e-486e-4c39-b2ff-7f9715e3c93f",
+        "name": "M2 – The Frontiersman Loop"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-40/tier-fsm-und-drei-sterne-jagdsystem-implementieren",
+      "priority": {
+        "value": 4,
+        "name": "Low"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-35",
+            "title": "Server-Persistenz und Autosave auf Supabase integrieren"
+          },
+          {
+            "id": "H4R-34",
+            "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-39",
+      "uuid": "9099dbda-d6a2-4e07-8ad7-2dd36932d896",
+      "title": "O'Driscoll-Camp mit servergesteuerten NPC-Zuständen vorbereiten",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "fd9c8f7e-486e-4c39-b2ff-7f9715e3c93f",
+        "name": "M2 – The Frontiersman Loop"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-39/odriscoll-camp-mit-servergesteuerten-npc-zustanden-vorbereiten",
+      "priority": {
+        "value": 4,
+        "name": "Low"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-34",
+            "title": "Historischen Foundation-Stand mit Discord und zwei Clients revalidieren"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-38",
+      "uuid": "eff2f32a-73ca-4b5b-aaa8-ca862bb66727",
+      "title": "Quest-Engine mit deterministischen Dialogen und Belohnungen verbinden",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "fd9c8f7e-486e-4c39-b2ff-7f9715e3c93f",
+        "name": "M2 – The Frontiersman Loop"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-38/quest-engine-mit-deterministischen-dialogen-und-belohnungen-verbinden",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [],
+        "blockedBy": [
+          {
+            "id": "H4R-35",
+            "title": "Server-Persistenz und Autosave auf Supabase integrieren"
+          },
+          {
+            "id": "H4R-37",
+            "title": "POIs, Logbook, Fast Travel, Wetter und Dialogbestand revalidieren"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-37",
+      "uuid": "53979693-794d-4dcc-9874-9613b834d884",
+      "title": "POIs, Logbook, Fast Travel, Wetter und Dialogbestand revalidieren",
+      "status": "Backlog",
+      "projectMilestone": {
+        "id": "fd9c8f7e-486e-4c39-b2ff-7f9715e3c93f",
+        "name": "M2 – The Frontiersman Loop"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-37/pois-logbook-fast-travel-wetter-und-dialogbestand-revalidieren",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-67",
+            "title": "Stations-Infostand mit kontextbezogenem Mechanik-Handbuch und Übungsablauf umsetzen"
+          },
+          {
+            "id": "H4R-66",
+            "title": "Stations-Schaffner mit Sessionübersicht und nachvollziehbaren Aktivitätsempfehlungen umsetzen"
+          },
+          {
+            "id": "H4R-64",
+            "title": "Ortsgebundene Aktivitäten mit Teilnahme, Sitzen und Rückkehr zur Welt kapseln"
+          },
+          {
+            "id": "H4R-38",
+            "title": "Quest-Engine mit deterministischen Dialogen und Belohnungen verbinden"
+          }
+        ],
+        "blockedBy": [
+          {
+            "id": "H4R-33",
+            "title": "Input- und Menü-Guards auf Null-Zustände und Exceptions prüfen"
+          },
+          {
+            "id": "H4R-30",
+            "title": "Kernroute Bahnhof → Hauptstraße → Saloon → Kirche abnehmen"
+          }
+        ],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    },
+    {
+      "id": "H4R-23",
+      "uuid": "52e05518-b978-4111-a38f-7b8812b62401",
+      "title": "Empfohlene Referenz-Repositories und glTF-Transform bereitstellen",
+      "status": "Done",
+      "projectMilestone": {
+        "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+        "name": "M0 – Valentine Exterior: verifizierte Kernroute"
+      },
+      "parentId": null,
+      "url": "https://linear.app/h4real82/issue/H4R-23/empfohlene-referenz-repositories-und-gltf-transform-bereitstellen",
+      "priority": {
+        "value": 3,
+        "name": "Medium"
+      },
+      "relations": {
+        "blocks": [
+          {
+            "id": "H4R-49",
+            "title": "GLB-Größen, Draw Calls und Ladezeit vor Optimierungen messen"
+          }
+        ],
+        "blockedBy": [],
+        "relatedTo": [],
+        "duplicateOf": null
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "9db5bfd9-59c7-4dc8-a5ed-be5c11c173bc",
+      "name": "M0 – Valentine Exterior: verifizierte Kernroute",
+      "description": "Abnahme: Exportinventar nachvollziehbar, asymmetrisches Referenzmodell korrekt orientiert und platziert, Außenweltfilter begründet, Terrain mit echter Höhe und sichtbarer Basistextur, Route Bahnhof → Hauptstraße → Saloon → Kirche mit aktiver Kollision bestanden. Keine Shader-Dekompilierung im kritischen Pfad.",
+      "progress": 59.09,
+      "sortOrder": -50
+    },
+    {
+      "id": "bd57c59b-16d9-496b-8f3f-e24dd9529601",
+      "name": "M1 – The Outlaw Skeleton",
+      "description": "Discord-Start und OAuth, autoritativer 20-Hz-Multiplayer, Client-/Server-Kollision konsistent, Persistenz und 30s Reconnection verifiziert. Dach-, Occlusion-, Input- und Build-Guards eingehalten. Historische Fertigmeldungen neu prüfen.",
+      "progress": 9.38,
+      "sortOrder": 1016
+    },
+    {
+      "id": "fd9c8f7e-486e-4c39-b2ff-7f9715e3c93f",
+      "name": "M2 – The Frontiersman Loop",
+      "description": "Verifizierte Interaktionen und Dialoge, Questabschluss mit serverseitiger Belohnung, Inventarlimit/Drop, Kampf und Jagd als prüfbarer Gameplay-Loop. Bestehende Komponenten vor Erweiterungen auditieren.",
+      "progress": 0,
+      "sortOrder": 2007
+    },
+    {
+      "id": "2569f22f-ba54-4dc1-8e49-f9bc982322a3",
+      "name": "M3 – Outlaw Territories & spätere Verfeinerung",
+      "description": "Saint Denis und weitere Regionen, Camps/Posse, Redis-Sharding und Discord Review Readiness. Innenräume und Terrain-Materialverfeinerung nach Außenroute getrennt bearbeiten.",
+      "progress": 0,
+      "sortOrder": 2950
+    },
+    {
+      "id": "01137b25-ff8f-4d04-b9ca-9b9e489a300a",
+      "name": "UX – App-Struktur und bedienbarer Menü-Entwurf",
+      "description": "Parallel zu M0: bestätigte Nutzerziele, aktuelle Stitch-Sichtung, Screen-/Navigationsfluss, Zustände, Nutzbarkeit echter Einstellungen, Desktop/Mobil und Keyboard. Abnahme: nachvollziehbarer Plan, eindeutig gekennzeichneter DEV-Prototyp ohne Fake-Telemetrie; keine vorzeitige Produktionsintegration.",
+      "progress": 100,
+      "sortOrder": 3975
+    },
+    {
+      "id": "c7c42a86-795b-48b1-8b3d-792e622626a8",
+      "name": "S1 – Solo und private Valentine-Session",
+      "description": "Nach M0 und relevanten M1-Gates: ein Renderer-Lebenszyklus, Solo-Erkundung, privater Session-Einstieg, serverauthentifizierte Identität, metrische Quellphysik, Menü-Inputgates, Wiederverbindung und sauberer Austritt. Kein öffentlicher Hub oder 60-Hz-Versprechen ohne Beleg.",
+      "progress": 0,
+      "sortOrder": 5051
+    },
+    {
+      "id": "6f848657-0ffd-424c-97ca-e1127ad01c9c",
+      "name": "S2 – Sozialer Hub, Bahnhof und Saloons",
+      "description": "Stations-Concierge und Mechanik-Infostand, ortsgebundene Aktivitäten, Text-/Discord-Voice-Kontext, lokale Medienzustimmung, Saloon-Musik und konfigurierbare Getränkekarten. Rollen, Moderation und Raumwechsel vor öffentlichem Betrieb prüfen.",
+      "progress": 0,
+      "sortOrder": 6146
+    },
+    {
+      "id": "cd5bd6f0-3117-477f-a281-fc9ad0e52a4f",
+      "name": "S3 – Karten- und Würfeltische",
+      "description": "Gemeinsamer autoritativer Tisch-Lebenszyklus mit Sitzen, privaten Sichten, Regelsätzen, Server-Zufall, Abbruch und Reconnection. Erst Mäxchen, anschließend Poker und Skat als eigene abnehmbare Varianten. Keine Echtgeld-/Einsatzwirtschaft als Standard.",
+      "progress": 0,
+      "sortOrder": 7163
+    },
+    {
+      "id": "8222821a-c74e-4bad-bfbe-daa3c90c05cd",
+      "name": "S4 – Kino, Pferderennen und Erinnerungsorte",
+      "description": "Kino-Medienfähigkeit für Browser und Discord getrennt nachweisen, servergeführte Zeitleiste; Pferderennen nur auf belegter begehbarer Route mit Abkürzungsschutz; einfaches begehbares Erinnerungszimmer und moderierte persistente Gegenstände ohne Wirtschaftsduplikation. Interiors bleiben eigener Quell-Gate [H4R-47](https://linear.app/h4real82/issue/H4R-47/mlo-innenraume-nach-exterior-abnahme-getrennt-integrieren).",
+      "progress": 0,
+      "sortOrder": 8174
+    }
+  ],
+  "documents": [
+    {
+      "id": "d4bfe0f1-9c89-4a3c-ab4e-378aa182d968",
+      "title": "Valentine – Exakt benötigte Benutzer-Zuarbeit",
+      "url": "https://linear.app/h4real82/document/valentine-exakt-benotigte-benutzer-zuarbeit-59e79b3d8f06",
+      "updatedAt": "2026-10-17T12:48:47.315Z"
+    },
+    {
+      "id": "68b83d7a-3307-4e18-941c-db203f915c21",
+      "title": "Valentine – Musik- und Kino-Machbarkeit",
+      "url": "https://linear.app/h4real82/document/valentine-musik-und-kino-machbarkeit-10917c523515",
+      "updatedAt": "2026-10-17T12:48:46.198Z"
+    },
+    {
+      "id": "6159c168-e4e1-4c6b-b263-d160bf4a66a4",
+      "title": "Valentine – Aktivitäten und Minigame-Design",
+      "url": "https://linear.app/h4real82/document/valentine-aktivitaten-und-minigame-design-29db88b6374d",
+      "updatedAt": "2026-10-17T12:48:44.900Z"
+    },
+    {
+      "id": "f57bcaa1-d040-463a-87c4-607ecf525927",
+      "title": "App – Einstellungs- und Fähigkeitskatalog",
+      "url": "https://linear.app/h4real82/document/app-einstellungs-und-fahigkeitskatalog-8584bdf51fa4",
+      "updatedAt": "2026-10-17T12:59:19.293Z"
+    },
+    {
+      "id": "a61b8599-7aba-4234-bb0a-730a7f650ef8",
+      "title": "App – Solo, Multiplayer und Session-Architektur",
+      "url": "https://linear.app/h4real82/document/app-solo-multiplayer-und-session-architektur-305f76ad32e5",
+      "updatedAt": "2026-10-17T12:48:42.559Z"
+    },
+    {
+      "id": "f1ef6ec1-3c10-470f-a57b-8ba943d66d83",
+      "title": "App – Bildschirmarchitektur und Stitch-Abgleich",
+      "url": "https://linear.app/h4real82/document/app-bildschirmarchitektur-und-stitch-abgleich-323c29953c4e",
+      "updatedAt": "2026-10-17T12:48:41.437Z"
+    },
+    {
+      "id": "713b96a5-9f94-4b0a-82cf-a370b5d4b74b",
+      "title": "Valentine Social Hub – Meilenstein-Fahrplan",
+      "url": "https://linear.app/h4real82/document/valentine-social-hub-meilenstein-fahrplan-8e9b6bab4e03",
+      "updatedAt": "2026-10-17T12:59:17.932Z"
+    },
+    {
+      "id": "d96ccf37-2161-497c-8da4-9e97f9a1f95b",
+      "title": "Infrastruktur: GitHub, lokale Assets und Supabase",
+      "url": "https://linear.app/h4real82/document/infrastruktur-github-lokale-assets-und-supabase-70c3dd7e6055",
+      "updatedAt": "2026-10-15T19:21:42.122Z"
+    },
+    {
+      "id": "6c4ad1e5-f71a-4ff6-8994-104741ea398e",
+      "title": "Bestandsübernahme: Aufgabenindex und historische Abnahmen",
+      "url": "https://linear.app/h4real82/document/bestandsubernahme-aufgabenindex-und-historische-abnahmen-3baefed6fce2",
+      "updatedAt": "2026-10-17T11:32:41.652Z"
+    },
+    {
+      "id": "5685237e-3025-4f04-81ce-6cfc0a99ad8a",
+      "title": "Codex–Linear: Arbeitsablauf und Abnahmeregeln",
+      "url": "https://linear.app/h4real82/document/codex-linear-arbeitsablauf-und-abnahmeregeln-1bf5650c3ccb",
+      "updatedAt": "2026-10-15T19:21:41.202Z"
+    },
+    {
+      "id": "b147187a-351d-437e-b5c9-edd54f448382",
+      "title": "Gemini-Empfehlungen: geprüfte Bewertung und Entscheidungen",
+      "url": "https://linear.app/h4real82/document/gemini-empfehlungen-geprufte-bewertung-und-entscheidungen-420f1255935c",
+      "updatedAt": "2026-10-15T19:05:20.235Z"
+    }
+  ],
+  "newProjectDocuments": [
+    {
+      "title": "Valentine Social Hub – Meilenstein-Fahrplan",
+      "path": "docs/planning/Valentine-Milestone-Roadmap-2026-10-17.md",
+      "id": "713b96a5-9f94-4b0a-82cf-a370b5d4b74b",
+      "url": "https://linear.app/h4real82/document/valentine-social-hub-meilenstein-fahrplan-8e9b6bab4e03"
+    },
+    {
+      "title": "App – Bildschirmarchitektur und Stitch-Abgleich",
+      "path": "docs/planning/App-Screens-2026-10-17.md",
+      "id": "f1ef6ec1-3c10-470f-a57b-8ba943d66d83",
+      "url": "https://linear.app/h4real82/document/app-bildschirmarchitektur-und-stitch-abgleich-323c29953c4e"
+    },
+    {
+      "title": "App – Solo, Multiplayer und Session-Architektur",
+      "path": "docs/planning/App-Architecture-2026-10-17.md",
+      "id": "a61b8599-7aba-4234-bb0a-730a7f650ef8",
+      "url": "https://linear.app/h4real82/document/app-solo-multiplayer-und-session-architektur-305f76ad32e5"
+    },
+    {
+      "title": "App – Einstellungs- und Fähigkeitskatalog",
+      "path": "docs/planning/App-Settings-2026-10-17.md",
+      "id": "f57bcaa1-d040-463a-87c4-607ecf525927",
+      "url": "https://linear.app/h4real82/document/app-einstellungs-und-fahigkeitskatalog-8584bdf51fa4"
+    },
+    {
+      "title": "Valentine – Aktivitäten und Minigame-Design",
+      "path": "docs/planning/Valentine-Activities-2026-10-17.md",
+      "id": "6159c168-e4e1-4c6b-b263-d160bf4a66a4",
+      "url": "https://linear.app/h4real82/document/valentine-aktivitaten-und-minigame-design-29db88b6374d"
+    },
+    {
+      "title": "Valentine – Musik- und Kino-Machbarkeit",
+      "path": "docs/planning/Media-Feasibility-2026-10-17.md",
+      "id": "68b83d7a-3307-4e18-941c-db203f915c21",
+      "url": "https://linear.app/h4real82/document/valentine-musik-und-kino-machbarkeit-10917c523515"
+    },
+    {
+      "title": "Valentine – Exakt benötigte Benutzer-Zuarbeit",
+      "path": "D:/Projects/RDO-RPG/docs/Valentine-Benoetigte-Zuarbeit-2026-10-17.md",
+      "id": "d4bfe0f1-9c89-4a3c-ab4e-378aa182d968",
+      "url": "https://linear.app/h4real82/document/valentine-exakt-benotigte-benutzer-zuarbeit-59e79b3d8f06"
+    }
+  ]
+}

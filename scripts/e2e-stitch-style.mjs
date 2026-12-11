@@ -1,0 +1,35 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+const base=process.env.ACCOUNT_UI_URL??'http://127.0.0.1:4180';
+const out='data/runtime/valentine/account-evidence';
+await mkdir(out,{recursive:true});
+const browser=await chromium.launch();
+try {
+ const page=await browser.newPage({viewport:{width:1440,height:1050},reducedMotion:'no-preference'});
+ let unavailable=false;
+ await page.route('**/api/**',r=>r.fulfill({status:unavailable?503:r.request().url().includes('capabilities')?200:401,contentType:'application/json',body:unavailable?JSON.stringify({error:'accounts_unavailable'}):r.request().url().includes('capabilities')?JSON.stringify({accounts:true,discordLink:false}):JSON.stringify({error:'sign_in_required'})}));
+ await page.goto(base);
+ await page.evaluate(()=>localStorage.removeItem('rdo-rpg:app-settings:v1'));
+ await page.reload();
+ await page.locator('[data-action=character]').first().waitFor();
+ assert.ok(await page.locator('.app-atmosphere').evaluate(e=>getComputedStyle(e).backgroundImage.includes('/frontier/saloon-backdrop.jpg')));
+ assert.equal((await page.request.get(base+'/frontier/saloon-backdrop.jpg')).status(),200);
+ const moving=()=>page.locator('.app-atmosphere').evaluate(e=>getComputedStyle(e,'::after').transform);
+ const first=await moving();await page.waitForTimeout(500);assert.notEqual(await moving(),first);
+ await page.screenshot({path:out+'/stitch-menu-fixed.png'});
+ await page.locator('[data-action=character]').first().click();
+ await page.locator('.app-character-directory').waitFor();
+ assert.equal(await page.locator('.app-model-slot').count(),16);
+ await page.waitForFunction(()=>{const e=document.querySelector('.app-character-identity img');return e?.complete&&e.naturalWidth>0;});
+ await page.screenshot({path:out+'/stitch-character-fixed.png',fullPage:true});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ assert.equal(await page.locator('.app-atmosphere').evaluate(e=>getComputedStyle(e,'::before').animationName),'none');
+ await page.setViewportSize({width:390,height:844});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.screenshot({path:out+'/stitch-character-mobile.png',fullPage:true});
+ unavailable=true;await page.reload();await page.locator('[data-action=character]').first().click();
+ await page.locator('.app-character-directory').waitFor();
+ assert.equal(await page.locator('.app-coin-balance').count(),0);
+ console.log('Original assets; actual animation progress; character and portrait; reduced motion; mobile; outage without fake balance: PASS');
+} finally {await browser.close();}

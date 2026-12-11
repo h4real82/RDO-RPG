@@ -36,12 +36,23 @@ test('excludes sensitive names/content and local binary stores even if tracked',
 });
 test('rejects output inside source and symlink aliases into source',async t=>{
  const f=await fixture(t);await assert.rejects(createHandoff({...f,outputRoot:path.join(f.source,'backup')}),/outside|außerhalb/i);
- const alias=path.join(f.dir,'alias');await fs.symlink(f.source,alias,process.platform==='win32'?'junction':'dir');
+ const alias=path.join(f.dir,'alias');
+ try {
+  await fs.symlink(f.source,alias,process.platform==='win32'?'junction':'dir');
+ } catch (error) {
+  if (error.code === 'EPERM') return t.skip('Symlinks/junctions not permitted on this environment');
+  throw error;
+ }
  await assert.rejects(createHandoff({...f,outputRoot:path.join(alias,'backup')}),/outside|außerhalb/i);
 });
 test('never follows a junction to files outside the source tree',async t=>{
  const f=await fixture(t);const external=path.join(f.dir,'external');await fs.mkdir(external);await fs.writeFile(path.join(external,'private.txt'),'must not export');
- await fs.symlink(external,path.join(f.source,'linked'),process.platform==='win32'?'junction':'dir');
+ try {
+  await fs.symlink(external,path.join(f.source,'linked'),process.platform==='win32'?'junction':'dir');
+ } catch (error) {
+  if (error.code === 'EPERM') return t.skip('Symlinks/junctions not permitted on this environment');
+  throw error;
+ }
  const r=await createHandoff(f);assert.equal(r.manifest.files.some(x=>x.path.startsWith('linked/')),false);
 });
 test('rejects tampered payload and live drift',async t=>{

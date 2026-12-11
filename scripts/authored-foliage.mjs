@@ -1,4 +1,9 @@
 /** Authored branch/leaf sprites. Not a recovered Rockstar vegetation asset. */
+export function grassTuftSvg(){
+ let image='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#a1ab62"/><stop offset="1" stop-color="#405330"/></linearGradient></defs>';
+ for(let i=0;i<28;i++){const x=20+(i*47)%216,h=65+(i*31)%160,bend=(i*19)%75-37,w=2+i%3;image+=`<path d="M${x} 256 Q${x+bend} ${256-h*.45} ${x+bend*1.7} ${256-h} Q${x+bend+w} ${256-h*.4} ${x+w} 256" fill="${i%5===0?'#aaa071':'url(#g)'}"/>`;}
+ return image+'</svg>';
+}
 export function foliageSvg(pine=false){
  let s='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">';
  s+='<path d="M128 250 Q118 135 132 15" fill="none" stroke="#635137" stroke-width="4"/>';

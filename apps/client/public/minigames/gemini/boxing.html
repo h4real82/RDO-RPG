@@ -1,0 +1,2985 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- RDO wrapper: isolated practice; original intake retained unchanged. -->
+<script>
+(() => {
+  const listen = EventTarget.prototype.addEventListener;
+  const report = (error) => {
+    try { console.error('[RDO imported game]', error); } catch (_) {}
+  };
+  window.__rdoImportedError = report;
+  window.__rdoImportedListen = (target, type, callback, options) => {
+    if (!target || typeof target.addEventListener !== 'function' || !callback) return;
+    const guarded = function(event) {
+      try {
+        if (!event || !event.currentTarget) return;
+        const result = typeof callback === 'function'
+          ? callback.call(this, event)
+          : typeof callback.handleEvent === 'function' ? callback.handleEvent(event) : undefined;
+        if (result && typeof result.catch === 'function') result.catch(report);
+      } catch (error) { report(error); }
+    };
+    try { listen.call(target, type, guarded, options); } catch (error) { report(error); }
+  };
+  listen.call(window, 'keydown', (event) => {
+    try {
+      if (!event || event.key !== 'Escape') return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (window.parent !== window) window.parent.postMessage({type:'rdo-imported-minigame:close'}, '*');
+    } catch (error) { report(error); }
+  }, true);
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Outlaw Brawlers - RDR2 Edition</title>
+    <link rel="stylesheet" href="/minigames/gemini/vendor/tailwind.css">
+    <link rel="stylesheet" href="/minigames/gemini/vendor/fonts-boxing.css">
+    <style>
+        :root {
+            --rdr-red: #9e1b1b;
+            --rdr-dark-red: #520909;
+            --rdr-gold: #d4af37;
+            --rdr-brass: #b8860b;
+            --rdr-wood: #2a1810;
+            --rdr-leather: #3d2314;
+        }
+
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0f0906;
+            font-family: 'Oswald', sans-serif;
+            color: #f5ebd6;
+        }
+
+        .font-western {
+            font-family: 'Rye', serif;
+            letter-spacing: 0.04em;
+        }
+
+        /* RDR2 Gritty Vignette & Film Grain Overlay */
+        .rdr-vignette {
+            pointer-events: none;
+            background: radial-gradient(circle at center, transparent 55%, rgba(10, 5, 2, 0.78) 100%);
+        }
+
+        /* Metallic / Wood Beveled Panels matching reference UI geometry */
+        .panel-skew-left {
+            background: linear-gradient(180deg, #4b382a 0%, #2b1d14 55%, #1c120c 100%);
+            border-top: 2px solid #8a6d4b;
+            border-bottom: 3px solid #120b07;
+            border-right: 3px solid #70553a;
+            clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.65);
+        }
+
+        .panel-skew-plus {
+            background: linear-gradient(180deg, #3c2b1e 0%, #1f150e 100%);
+            border-top: 2px solid #755b3e;
+            border-bottom: 3px solid #0e0906;
+            clip-path: polygon(25% 0, 100% 0, 75% 100%, 0 100%);
+        }
+
+        .top-money-trapezoid {
+            background: linear-gradient(180deg, #3b271a 0%, #1f140d 100%);
+            clip-path: polygon(0 0, 100% 0, 82% 100%, 18% 100%);
+            border-bottom: 4px solid #8c6639;
+        }
+
+        .bottom-kampf-trapezoid {
+            background: linear-gradient(180deg, #b82828 0%, #7c1111 55%, #4d0707 100%);
+            clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+            border-top: 3px solid #f07575;
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+        .bottom-kampf-trapezoid:hover {
+            filter: brightness(1.15);
+            transform: translateY(-2px);
+        }
+        .bottom-kampf-trapezoid:active {
+            transform: translateY(2px);
+        }
+
+        .corner-top-left {
+            background: linear-gradient(180deg, #543d2b 0%, #2e1f14 100%);
+            clip-path: polygon(0 0, 100% 0, 68% 100%, 0 100%);
+            border-bottom: 3px solid #8c6d46;
+        }
+
+        .corner-top-right {
+            background: linear-gradient(180deg, #543d2b 0%, #2e1f14 100%);
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 32% 100%);
+            border-bottom: 3px solid #8c6d46;
+        }
+
+        .corner-bottom-left {
+            background: linear-gradient(180deg, #543d2b 0%, #2e1f14 100%);
+            clip-path: polygon(0 0, 68% 0, 100% 100%, 0 100%);
+            border-top: 3px solid #8c6d46;
+        }
+
+        .corner-bottom-right {
+            background: linear-gradient(180deg, #543d2b 0%, #2e1f14 100%);
+            clip-path: polygon(32% 0, 100% 0, 100% 100%, 0 100%);
+            border-top: 3px solid #8c6d46;
+        }
+
+        /* League Cards */
+        .league-card {
+            background: linear-gradient(180deg, #332217 0%, #1c120b 100%);
+            border: 3px solid #6e5236;
+            border-radius: 18px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.75), inset 0 2px 12px rgba(255, 210, 140, 0.15);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .league-card:hover {
+            transform: translateY(-5px);
+            border-color: #d4af37;
+        }
+
+        .btn-pill-green {
+            background: linear-gradient(180deg, #2e6b34 0%, #1b4320 100%);
+            border: 2px solid #58b861;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+        }
+        .btn-pill-green:hover {
+            filter: brightness(1.15);
+        }
+
+        .btn-pill-locked {
+            background: linear-gradient(180deg, #3b3734 0%, #1f1c1a 100%);
+            border: 2px solid #635c56;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+        }
+
+        /* Keycap styling for tutorial & HUD */
+        .keycap {
+            background: linear-gradient(180deg, #a69580 0%, #6e5e4d 100%);
+            border: 2px solid #d8cbb8;
+            border-bottom-width: 5px;
+            border-bottom-color: #3d3329;
+            border-radius: 8px;
+            color: #fff;
+            text-shadow: 0 2px 2px rgba(0,0,0,0.8);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+        }
+        .keycap:active, .keycap.active-key {
+            transform: translateY(3px);
+            border-bottom-width: 2px;
+            filter: brightness(1.2);
+        }
+
+        /* Warm saloon spotlight rays */
+        .spotlight-left {
+            background: conic-gradient(from 115deg at 8% 8%, rgba(255, 196, 112, 0.28) 0deg, rgba(255, 165, 65, 0.08) 25deg, transparent 45deg);
+            pointer-events: none;
+        }
+        .spotlight-right {
+            background: conic-gradient(from 200deg at 92% 8%, transparent 0deg, rgba(255, 165, 65, 0.08) 20deg, rgba(255, 196, 112, 0.28) 45deg);
+            pointer-events: none;
+        }
+
+        /* Dead Eye Red Filter when triggered */
+        .deadeye-active {
+            filter: sepia(0.65) saturate(2.5) hue-rotate(-25deg) contrast(1.15);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(212, 175, 55, 0.6); }
+            50% { box-shadow: 0 0 26px rgba(255, 60, 40, 0.95); }
+        }
+        .deadeye-ready {
+            animation: pulseGlow 1.2s infinite;
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden select-none">
+
+    <!--SHARED TOP BAR (Lobby, League, VS)-->
+    <div id="sharedTopBar" class="absolute top-0 left-0 w-full h-16 z-40 flex justify-between items-start pointer-events-none">
+        <!-- Top-Left Fullscreen Button -->
+        <button id="btnFullscreen" onclick="if (!event || !event.currentTarget) return; try { toggleFullScreen() } catch (error) { window.__rdoImportedError(error); }" class="corner-top-left w-24 h-14 flex items-center justify-center pr-5 pointer-events-auto hover:brightness-125 active:scale-95 transition" title="Vollbild">
+            <svg class="w-7 h-7 text-[#f5ebd6]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+            </svg>
+        </button>
+
+        <!-- Top-Center Money Display (Matches 0$ / 118$ trapezoid in reference) -->
+        <div class="top-money-trapezoid w-72 h-14 flex items-center justify-center shadow-2xl pointer-events-auto">
+            <div class="bg-[#0d0805] border border-[#523924] rounded px-8 py-1 flex items-center gap-2 shadow-inner">
+                <span id="moneyDisplay" class="text-3xl font-extrabold tracking-wider text-[#56f000] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">50$</span>
+            </div>
+        </div>
+
+        <!-- Top-Right Sound Button -->
+        <button id="btnSound" onclick="if (!event || !event.currentTarget) return; try { toggleSound() } catch (error) { window.__rdoImportedError(error); }" class="corner-top-right w-24 h-14 flex items-center justify-center pl-5 pointer-events-auto hover:brightness-125 active:scale-95 transition" title="Ton An/Aus">
+            <svg id="iconSoundOn" class="w-7 h-7 text-[#f5ebd6]" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+            </svg>
+            <svg id="iconSoundOff" class="w-7 h-7 text-red-500 hidden" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+            </svg>
+        </button>
+    </div>
+
+    <!--======================================================================-->
+    <!-- SCREEN 1: UPGRADE / LOBBY SCREEN (Matches Screenshot 1)              -->
+    <!--======================================================================-->
+    <section id="screenLobby" class="relative w-full h-full flex flex-col justify-between overflow-hidden" style="background: radial-gradient(circle at 65% 52%, #3d2210 0%, #1c0f07 55%, #0c0603 100%);">
+        <!-- Warm Saloon Lantern Light Beams -->
+        <div class="spotlight-left absolute inset-0"></div>
+        <div class="spotlight-right absolute inset-0"></div>
+
+        <!-- Subtle Western Saloon Wood Background Lines -->
+        <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: repeating-linear-gradient(0deg, transparent, transparent 38px, #000 39px, transparent 40px);"></div>
+
+        <!-- Top Lantern Fixtures Visual -->
+        <div class="absolute top-3 left-16 flex gap-1.5 rotate-[25deg] opacity-90 pointer-events-none">
+            <div class="w-4 h-6 rounded-full bg-amber-200 blur-[2px] shadow-[0_0_20px_8px_rgba(255,190,80,0.85)]"></div>
+            <div class="w-4 h-6 rounded-full bg-amber-200 blur-[2px] shadow-[0_0_20px_8px_rgba(255,190,80,0.85)]"></div>
+            <div class="w-4 h-6 rounded-full bg-amber-200 blur-[2px] shadow-[0_0_20px_8px_rgba(255,190,80,0.85)]"></div>
+        </div>
+        <div class="absolute top-3 right-16 flex gap-1.5 -rotate-[25deg] opacity-90 pointer-events-none">
+            <div class="w-4 h-6 rounded-full bg-amber-200 blur-[2px] shadow-[0_0_20px_8px_rgba(255,190,80,0.85)]"></div>
+            <div class="w-4 h-6 rounded-full bg-amber-200 blur-[2px] shadow-[0_0_20px_8px_rgba(255,190,80,0.85)]"></div>
+            <div class="w-4 h-6 rounded-full bg-amber-200 blur-[2px] shadow-[0_0_20px_8px_rgba(255,190,80,0.85)]"></div>
+        </div>
+
+        <!-- Main Center Content -->
+        <div class="relative z-10 flex-1 grid grid-cols-12 items-center px-2 sm:px-6 pt-14 pb-16">
+            
+            <!-- Left Column: 4 Upgrade Bars (Exact match to Screenshot 1) -->
+            <div class="col-span-12 md:col-span-6 lg:col-span-5 flex flex-col gap-3 sm:gap-5 pr-2">
+                <!-- Title Badge -->
+                <div class="pl-4 mb-1 flex items-center gap-3">
+                    <span class="font-western text-xl sm:text-2xl text-[#e8c27a] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">OUTLAW UPGRADES</span>
+                    <span class="text-xs bg-amber-900/70 border border-amber-600/60 px-2.5 py-0.5 rounded text-amber-200 uppercase tracking-wider">Valentine 1899</span>
+                </div>
+
+                <!-- 1. LEISTUNG -->
+                <div class="flex items-center h-16 sm:h-20">
+                    <div class="panel-skew-left flex-1 h-full flex items-center justify-between pl-3 sm:pl-5 pr-10">
+                        <div class="flex items-center gap-3 sm:gap-4">
+                            <div id="lvlPower" class="w-12 h-11 sm:w-14 sm:h-12 bg-[#080503] border border-[#5e4732] flex items-center justify-center text-2xl sm:text-3xl font-extrabold text-white shadow-inner">1</div>
+                            <div>
+                                <div class="text-lg sm:text-2xl font-extrabold tracking-wide text-white leading-tight">LEISTUNG</div>
+                                <div class="text-xs sm:text-sm font-bold text-[#f59e0b] leading-tight">stärkere Angriffe</div>
+                            </div>
+                        </div>
+                        <div id="costPower" class="text-xl sm:text-2xl font-extrabold text-[#56f000] drop-shadow">50 $</div>
+                    </div>
+                    <div class="panel-skew-plus w-24 sm:w-28 h-full -ml-4 flex items-center justify-center">
+                        <button onclick="if (!event || !event.currentTarget) return; try { buyUpgrade('power') } catch (error) { window.__rdoImportedError(error); }" class="w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-gradient-to-b from-[#4e3828] to-[#241810] border-2 border-[#8c6849] shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition group">
+                            <span class="text-3xl sm:text-4xl font-black text-[#4ef000] group-hover:text-[#7aff38] drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] leading-none -mt-0.5">+</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. VERTEIDIGUNG -->
+                <div class="flex items-center h-16 sm:h-20">
+                    <div class="panel-skew-left flex-1 h-full flex items-center justify-between pl-3 sm:pl-5 pr-10">
+                        <div class="flex items-center gap-3 sm:gap-4">
+                            <div id="lvlDefense" class="w-12 h-11 sm:w-14 sm:h-12 bg-[#080503] border border-[#5e4732] flex items-center justify-center text-2xl sm:text-3xl font-extrabold text-white shadow-inner">1</div>
+                            <div>
+                                <div class="text-lg sm:text-2xl font-extrabold tracking-wide text-white leading-tight">VERTEIDIGUNG</div>
+                                <div class="text-xs sm:text-sm font-bold text-[#f59e0b] leading-tight">bessere Blocks & Paraden</div>
+                            </div>
+                        </div>
+                        <div id="costDefense" class="text-xl sm:text-2xl font-extrabold text-[#56f000] drop-shadow">50 $</div>
+                    </div>
+                    <div class="panel-skew-plus w-24 sm:w-28 h-full -ml-4 flex items-center justify-center">
+                        <button onclick="if (!event || !event.currentTarget) return; try { buyUpgrade('defense') } catch (error) { window.__rdoImportedError(error); }" class="w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-gradient-to-b from-[#4e3828] to-[#241810] border-2 border-[#8c6849] shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition group">
+                            <span class="text-3xl sm:text-4xl font-black text-[#4ef000] group-hover:text-[#7aff38] drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] leading-none -mt-0.5">+</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. GESUNDHEIT -->
+                <div class="flex items-center h-16 sm:h-20">
+                    <div class="panel-skew-left flex-1 h-full flex items-center justify-between pl-3 sm:pl-5 pr-10">
+                        <div class="flex items-center gap-3 sm:gap-4">
+                            <div id="lvlHealth" class="w-12 h-11 sm:w-14 sm:h-12 bg-[#080503] border border-[#5e4732] flex items-center justify-center text-2xl sm:text-3xl font-extrabold text-white shadow-inner">1</div>
+                            <div>
+                                <div class="text-lg sm:text-2xl font-extrabold tracking-wide text-white leading-tight">GESUNDHEIT</div>
+                                <div class="text-xs sm:text-sm font-bold text-[#f59e0b] leading-tight">mehr Körperwiderstand</div>
+                            </div>
+                        </div>
+                        <div id="costHealth" class="text-xl sm:text-2xl font-extrabold text-[#56f000] drop-shadow">50 $</div>
+                    </div>
+                    <div class="panel-skew-plus w-24 sm:w-28 h-full -ml-4 flex items-center justify-center">
+                        <button onclick="if (!event || !event.currentTarget) return; try { buyUpgrade('health') } catch (error) { window.__rdoImportedError(error); }" class="w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-gradient-to-b from-[#4e3828] to-[#241810] border-2 border-[#8c6849] shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition group">
+                            <span class="text-3xl sm:text-4xl font-black text-[#4ef000] group-hover:text-[#7aff38] drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] leading-none -mt-0.5">+</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. REGENERATION -->
+                <div class="flex items-center h-16 sm:h-20">
+                    <div class="panel-skew-left flex-1 h-full flex items-center justify-between pl-3 sm:pl-5 pr-10">
+                        <div class="flex items-center gap-3 sm:gap-4">
+                            <div id="lvlRegen" class="w-12 h-11 sm:w-14 sm:h-12 bg-[#080503] border border-[#5e4732] flex items-center justify-center text-2xl sm:text-3xl font-extrabold text-white shadow-inner">1</div>
+                            <div>
+                                <div class="text-lg sm:text-2xl font-extrabold tracking-wide text-white leading-tight">REGENERATION</div>
+                                <div class="text-xs sm:text-sm font-bold text-[#f59e0b] leading-tight">schnellere Ausdauer</div>
+                            </div>
+                        </div>
+                        <div id="costRegen" class="text-xl sm:text-2xl font-extrabold text-[#56f000] drop-shadow">50 $</div>
+                    </div>
+                    <div class="panel-skew-plus w-24 sm:w-28 h-full -ml-4 flex items-center justify-center">
+                        <button onclick="if (!event || !event.currentTarget) return; try { buyUpgrade('regen') } catch (error) { window.__rdoImportedError(error); }" class="w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-gradient-to-b from-[#4e3828] to-[#241810] border-2 border-[#8c6849] shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition group">
+                            <span class="text-3xl sm:text-4xl font-black text-[#4ef000] group-hover:text-[#7aff38] drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] leading-none -mt-0.5">+</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Cowboy Character Pedestal & Skin Switcher -->
+            <div class="col-span-12 md:col-span-6 lg:col-span-7 flex flex-col items-center justify-center relative h-full">
+                <!-- Outlaw Name & Title -->
+                <div class="text-center mb-2 z-20">
+                    <div id="lobbyCharName" class="font-western text-2xl sm:text-3xl text-[#f3d292] drop-shadow-[0_3px_5px_rgba(0,0,0,0.95)]">ARTHUR "TACITUS" MORGAN</div>
+                    <div id="lobbyCharDesc" class="text-xs sm:text-sm text-amber-300/90 tracking-widest uppercase font-semibold">Van der Linde Vollstrecker • Ausgewogener Brawler</div>
+                </div>
+
+                <div class="relative flex items-center justify-center w-full max-w-lg h-72 sm:h-96">
+                    <!-- Left Arrow (<) -->
+                    <button onclick="if (!event || !event.currentTarget) return; try { changeSkin(-1) } catch (error) { window.__rdoImportedError(error); }" class="z-20 w-12 h-12 rounded-full bg-black/40 border border-amber-500/40 hover:bg-amber-900/60 hover:scale-110 active:scale-95 transition flex items-center justify-center text-white text-4xl font-black shadow-lg">
+                        &#10094;
+                    </button>
+
+                    <!-- Pedestal & Animated Cowboy Canvas -->
+                    <div class="relative flex-1 h-full flex items-center justify-center">
+                        <canvas id="lobbyCanvas" width="380" height="380" class="w-72 h-72 sm:w-96 sm:h-96 object-contain"></canvas>
+                    </div>
+
+                    <!-- Right Arrow (>) -->
+                    <button onclick="if (!event || !event.currentTarget) return; try { changeSkin(1) } catch (error) { window.__rdoImportedError(error); }" class="z-20 w-12 h-12 rounded-full bg-black/40 border border-amber-500/40 hover:bg-amber-900/60 hover:scale-110 active:scale-95 transition flex items-center justify-center text-white text-4xl font-black shadow-lg">
+                        &#10095;
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Bar (Back, KAMPF, Trophy) -->
+        <div class="absolute bottom-0 left-0 w-full h-20 z-30 flex justify-between items-end pointer-events-none">
+            <!-- Reset / Info Button Left -->
+            <button onclick="if (!event || !event.currentTarget) return; try { openControlsPreview() } catch (error) { window.__rdoImportedError(error); }" class="corner-bottom-left w-24 h-14 flex items-center justify-center pr-5 pointer-events-auto hover:brightness-125 active:scale-95 transition" title="Kampf-Steuerung & Hilfe">
+                <svg class="w-7 h-7 text-[#f5ebd6]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </button>
+
+            <!-- Center KAMPF Button -->
+            <button onclick="if (!event || !event.currentTarget) return; try { goToScreen('screenLeagues') } catch (error) { window.__rdoImportedError(error); }" class="bottom-kampf-trapezoid w-80 sm:w-96 h-16 sm:h-20 flex items-center justify-center pointer-events-auto shadow-2xl">
+                <span class="font-western text-3xl sm:text-5xl text-white tracking-wider drop-shadow-[0_4px_4px_rgba(0,0,0,0.85)]">KAMPF</span>
+            </button>
+
+            <!-- Trophy / Achievements Button Right -->
+            <button onclick="if (!event || !event.currentTarget) return; try { openTrophyModal() } catch (error) { window.__rdoImportedError(error); }" class="corner-bottom-right w-24 h-14 flex items-center justify-center pl-5 pointer-events-auto hover:brightness-125 active:scale-95 transition" title="Trophäen & Kopfgelder">
+                <svg class="w-7 h-7 text-[#f5c542]" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+                </svg>
+            </button>
+        </div>
+    </section>
+
+    <!--======================================================================-->
+    <!-- SCREEN 2: LEAGUE SELECTION (Matches 4-Card Screen at 0:02 in Video)  -->
+    <!--======================================================================-->
+    <section id="screenLeagues" class="hidden relative w-full h-full flex flex-col justify-between overflow-hidden" style="background: radial-gradient(circle at 50% 45%, #422613 0%, #1c0f07 65%, #0c0603 100%);">
+        <div class="spotlight-left absolute inset-0"></div>
+        <div class="spotlight-right absolute inset-0"></div>
+
+        <div class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 sm:px-10 pt-16 pb-16">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 w-full max-w-6xl">
+                
+                <!-- Card 1: Untergrund (Valentine Saloon Mud Pit) -->
+                <div class="flex flex-col items-center">
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-white mb-2 tracking-wide drop-shadow">Untergrund</h3>
+                    <div class="league-card w-full p-5 flex flex-col items-center justify-between h-80 sm:h-96 relative overflow-hidden">
+                        <!-- Western Emblem -->
+                        <div class="w-40 h-40 sm:w-44 sm:h-44 rounded-full bg-gradient-to-b from-[#2b1a10] to-[#120a05] border-4 border-[#c99b52] shadow-xl flex flex-col items-center justify-center relative p-3">
+                            <div class="text-[11px] font-bold tracking-widest text-amber-300 uppercase">VALENTINE</div>
+                            <div class="font-western text-xl text-white text-center leading-tight my-1">SALOON<br><span class="text-red-500 text-sm">BRAWL</span></div>
+                            <div class="text-3xl">🤠🥊</div>
+                            <div class="text-[10px] font-bold tracking-widest text-amber-400 uppercase mt-1">UNTERGRUND</div>
+                        </div>
+                        <div class="text-center mt-3">
+                            <div class="text-lg sm:text-xl font-extrabold text-[#56f000] drop-shadow">Gewinne 35$</div>
+                            <div class="text-xs text-amber-200/80">Gegner: Tommy (Valentine)</div>
+                        </div>
+                    </div>
+                    <button onclick="if (!event || !event.currentTarget) return; try { startLeagueMatch(0) } catch (error) { window.__rdoImportedError(error); }" class="btn-pill-green mt-4 w-48 py-2.5 rounded-full text-xl font-extrabold text-[#56f000] tracking-wide">
+                        Spielen
+                    </button>
+                </div>
+
+                <!-- Card 2: Club (Blackwater Fight Club) -->
+                <div class="flex flex-col items-center">
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-white mb-2 tracking-wide drop-shadow">Club</h3>
+                    <div class="league-card w-full p-5 flex flex-col items-center justify-between h-80 sm:h-96 relative overflow-hidden">
+                        <div class="w-40 h-40 sm:w-44 sm:h-44 rounded-2xl rotate-3 bg-gradient-to-b from-[#1f1f1f] to-[#0a0a0a] border-4 border-[#e0a938] shadow-xl flex flex-col items-center justify-center relative p-3">
+                            <div class="text-xs font-bold tracking-widest text-amber-400">★ CLUB ★</div>
+                            <div class="font-western text-xl text-white text-center leading-none my-1.5">BLACKWATER</div>
+                            <div class="bg-red-700 text-white text-xs font-extrabold px-2 py-0.5 rounded">SEIT 1899</div>
+                            <div class="text-3xl mt-1">🥃🥊</div>
+                        </div>
+                        <div class="text-center mt-3">
+                            <div id="clubStatusText" class="text-base sm:text-lg font-extrabold text-[#56f000] leading-tight">Zahle zum<br>Freischalten 200$</div>
+                        </div>
+                    </div>
+                    <button id="btnClubAction" onclick="if (!event || !event.currentTarget) return; try { handleClubClick() } catch (error) { window.__rdoImportedError(error); }" class="btn-pill-locked mt-4 w-48 py-2.5 rounded-full text-xl font-extrabold text-[#56f000] tracking-wide">
+                        Freischalten
+                    </button>
+                </div>
+
+                <!-- Card 3: Turnier (Saint Denis Bastille Alley) -->
+                <div class="flex flex-col items-center">
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-white mb-2 tracking-wide drop-shadow">Turnier</h3>
+                    <div class="league-card w-full p-5 flex flex-col items-center justify-between h-80 sm:h-96 relative overflow-hidden">
+                        <div class="w-40 h-40 sm:w-44 sm:h-44 rounded-b-full bg-gradient-to-b from-[#7a1616] to-[#2e0606] border-4 border-[#f5c542] shadow-xl flex flex-col items-center justify-center relative p-3">
+                            <div class="bg-[#f5c542] text-black text-xs font-black px-3 py-0.5 rounded uppercase">SAINT DENIS</div>
+                            <div class="font-western text-xl text-white text-center my-1">TURNIER</div>
+                            <div class="text-3xl">🏆🥊</div>
+                            <div class="text-[11px] text-amber-200 font-bold mt-1">Gegen Charles Châtenay</div>
+                        </div>
+                        <div class="text-center mt-3">
+                            <div id="tourneyStatusText" class="text-base sm:text-lg font-extrabold text-[#56f000] leading-tight">Gewinne 1x im Club<br>zum Freischalten</div>
+                        </div>
+                    </div>
+                    <button id="btnTourneyAction" onclick="if (!event || !event.currentTarget) return; try { handleTourneyClick() } catch (error) { window.__rdoImportedError(error); }" class="btn-pill-locked mt-4 w-48 py-2.5 rounded-full text-xl font-extrabold text-[#56f000] tracking-wide">
+                        Gesperrt
+                    </button>
+                </div>
+
+                <!-- Card 4: Meisterschaft (Mount Hagen Outlaw Finale) -->
+                <div class="flex flex-col items-center">
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-white mb-2 tracking-wide drop-shadow">Meisterschaft</h3>
+                    <div class="league-card w-full p-5 flex flex-col items-center justify-between h-80 sm:h-96 relative overflow-hidden">
+                        <div class="w-40 h-40 sm:w-44 sm:h-44 rounded-full bg-gradient-to-b from-[#9c1c1c] to-[#3b0606] border-4 border-white shadow-xl flex flex-col items-center justify-center relative p-3">
+                            <div class="text-xs font-black text-amber-300 tracking-widest">MOUNT HAGEN</div>
+                            <div class="font-western text-lg text-white text-center leading-tight my-1">LEGENDE DES<br>OSTENS</div>
+                            <div class="text-3xl">👑🤠</div>
+                            <div class="text-[11px] text-red-200 font-bold mt-1">Endboss: Micah Bell</div>
+                        </div>
+                        <div class="text-center mt-3">
+                            <div id="champStatusText" class="text-base sm:text-lg font-extrabold text-[#56f000] leading-tight">Gewinne das Turnier<br>(500$ Preisgeld)</div>
+                        </div>
+                    </div>
+                    <button id="btnChampAction" onclick="if (!event || !event.currentTarget) return; try { handleChampClick() } catch (error) { window.__rdoImportedError(error); }" class="btn-pill-locked mt-4 w-48 py-2.5 rounded-full text-xl font-extrabold text-[#56f000] tracking-wide">
+                        Gesperrt
+                    </button>
+                    <span class="text-xs font-bold text-[#f59e0b] mt-1">Hohes Risiko & Kopfgeld!</span>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Bottom Left Back Button -->
+        <div class="absolute bottom-0 left-0 w-full h-16 z-30 flex justify-between items-end pointer-events-none">
+            <button onclick="if (!event || !event.currentTarget) return; try { goToScreen('screenLobby') } catch (error) { window.__rdoImportedError(error); }" class="corner-bottom-left w-24 h-14 flex items-center justify-center pr-5 pointer-events-auto hover:brightness-125 active:scale-95 transition">
+                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                </svg>
+            </button>
+        </div>
+    </section>
+
+    <!--======================================================================-->
+    <!-- SCREEN 3: VS INTRO SCREEN (Matches 0:05 Split Red/Blue Screen)       -->
+    <!--======================================================================-->
+    <section id="screenVS" class="hidden relative w-full h-full overflow-hidden flex items-center justify-center">
+        <!-- Split Crimson Left / Midnight Blue-Teal Right Background -->
+        <div class="absolute inset-0 grid grid-cols-2">
+            <div class="h-full w-full" style="background: radial-gradient(circle at 60% 50%, #992211 0%, #4d0d06 70%, #240502 100%);"></div>
+            <div class="h-full w-full" style="background: radial-gradient(circle at 40% 50%, #114b5f 0%, #072530 70%, #031117 100%);"></div>
+        </div>
+
+        <div class="spotlight-left absolute inset-0"></div>
+        <div class="spotlight-right absolute inset-0"></div>
+
+        <!-- Center Burst & VS Logo -->
+        <div class="relative z-10 w-full max-w-5xl flex items-center justify-between px-8">
+            <!-- Left Opponent Pedestal -->
+            <div class="flex flex-col items-center">
+                <canvas id="vsLeftCanvas" width="320" height="340" class="w-64 h-64 sm:w-80 sm:h-80"></canvas>
+                <div id="vsEnemyName" class="font-western text-2xl sm:text-3xl text-red-300 drop-shadow mt-2">TOMMY DER SCHLÄGER</div>
+                <div id="vsEnemySubtitle" class="text-xs uppercase tracking-widest text-amber-200/80 font-bold">Valentine Herausforderer</div>
+            </div>
+
+            <!-- VS Emblem -->
+            <div class="flex flex-col items-center justify-center mx-4">
+                <div class="relative flex items-center justify-center">
+                    <div class="absolute w-44 h-44 rounded-full bg-white/10 blur-xl animate-pulse"></div>
+                    <div class="font-western text-6xl sm:text-7xl font-black tracking-tighter drop-shadow-[0_6px_12px_rgba(0,0,0,0.95)]">
+                        <span class="text-red-500">V</span><span class="text-sky-400">S</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Player Pedestal -->
+            <div class="flex flex-col items-center">
+                <canvas id="vsRightCanvas" width="320" height="340" class="w-64 h-64 sm:w-80 sm:h-80"></canvas>
+                <div id="vsPlayerName" class="font-western text-2xl sm:text-3xl text-amber-200 drop-shadow mt-2">ARTHUR MORGAN</div>
+                <div class="text-xs uppercase tracking-widest text-emerald-300 font-bold">Spieler (Rechts)</div>
+            </div>
+        </div>
+    </section>
+
+    <!--======================================================================-->
+    <!-- SCREEN 4: FIGHT RING SCREEN (Matches 0:07 - 1:15 in Video)           -->
+    <!--======================================================================-->
+    <section id="screenFight" class="hidden relative w-full h-full overflow-hidden flex flex-col justify-between bg-[#140c07]">
+        
+        <!-- FIGHT TOP HUD (Health Bars, Stamina Bars, Timer, Pkte) -->
+        <div class="absolute top-0 left-0 w-full z-30 flex items-start justify-between px-2 sm:px-4 pt-1 pointer-events-none">
+            <!-- Fullscreen Left -->
+            <button onclick="if (!event || !event.currentTarget) return; try { toggleFullScreen() } catch (error) { window.__rdoImportedError(error); }" class="corner-top-left w-16 sm:w-20 h-12 flex items-center justify-center pr-3 pointer-events-auto">
+                <svg class="w-6 h-6 text-[#f5ebd6]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+            </button>
+
+            <!-- Center Health/Timer Cluster (Matches Video HUD) -->
+            <div class="flex-1 max-w-4xl mx-2 flex items-start justify-center">
+                <!-- Left Fighter (Opponent) Bars -->
+                <div class="flex-1 flex flex-col items-end">
+                    <div class="w-full bg-[#24160e] border-2 border-[#75573b] p-1 rounded-l-lg shadow-lg">
+                        <!-- Health Bar (Fills right-to-left) -->
+                        <div class="w-full h-5 sm:h-6 bg-[#120b07] overflow-hidden flex justify-end">
+                            <div id="enemyHpBar" class="h-full transition-all duration-100" style="width: 100%; background: linear-gradient(90deg, #ef4444 0%, #eab308 50%, #4ade80 100%);"></div>
+                        </div>
+                        <!-- Stamina / Guard Bar underneath -->
+                        <div class="w-full h-2 bg-[#0d0805] mt-1 overflow-hidden flex justify-end">
+                            <div id="enemyStamBar" class="h-full bg-sky-400 transition-all duration-75" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                    <!-- Pkte Counter & Stance Badge -->
+                    <div class="flex items-center justify-between w-full px-2 mt-1">
+                        <span id="enemyNameHud" class="text-xs sm:text-sm font-bold text-amber-200/90 uppercase tracking-wider">TOMMY</span>
+                        <div class="text-center">
+                            <div class="text-[10px] sm:text-xs text-gray-300 uppercase font-bold leading-none">Pkte</div>
+                            <div id="enemyScoreHud" class="text-lg sm:text-2xl font-extrabold text-white leading-tight">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Center Timer Box (90) -->
+                <div class="w-20 sm:w-24 h-14 sm:h-16 bg-gradient-to-b from-[#3d281a] to-[#1a100a] border-2 border-[#a67c52] rounded-b-xl flex flex-col items-center justify-center shadow-2xl mx-1">
+                    <span id="fightTimer" class="text-3xl sm:text-4xl font-extrabold text-white leading-none">90</span>
+                </div>
+
+                <!-- Right Fighter (Player) Bars -->
+                <div class="flex-1 flex flex-col items-start">
+                    <div class="w-full bg-[#24160e] border-2 border-[#75573b] p-1 rounded-r-lg shadow-lg">
+                        <!-- Health Bar (Fills left-to-right) -->
+                        <div class="w-full h-5 sm:h-6 bg-[#120b07] overflow-hidden">
+                            <div id="playerHpBar" class="h-full transition-all duration-100" style="width: 100%; background: linear-gradient(90deg, #4ade80 0%, #eab308 50%, #ef4444 100%);"></div>
+                        </div>
+                        <!-- Stamina Bar underneath -->
+                        <div class="w-full h-2 bg-[#0d0805] mt-1 overflow-hidden">
+                            <div id="playerStamBar" class="h-full bg-sky-400 transition-all duration-75" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                    <!-- Pkte Counter & Dead-Eye Adrenaline Meter -->
+                    <div class="flex items-center justify-between w-full px-2 mt-1">
+                        <div class="text-center">
+                            <div class="text-[10px] sm:text-xs text-gray-300 uppercase font-bold leading-none">Pkte</div>
+                            <div id="playerScoreHud" class="text-lg sm:text-2xl font-extrabold text-white leading-tight">0</div>
+                        </div>
+                        <!-- Dead Eye Meter -->
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold text-red-400 uppercase tracking-wider">DEAD-EYE [LEERTASTE]</span>
+                            <div class="w-24 sm:w-32 h-3 bg-black/80 border border-red-800 rounded overflow-hidden">
+                                <div id="deadEyeBar" class="h-full bg-gradient-to-r from-amber-500 via-red-500 to-red-600 transition-all duration-150" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sound Right -->
+            <button onclick="if (!event || !event.currentTarget) return; try { toggleSound() } catch (error) { window.__rdoImportedError(error); }" class="corner-top-right w-16 sm:w-20 h-12 flex items-center justify-center pl-3 pointer-events-auto">
+                <svg class="w-6 h-6 text-[#f5ebd6]" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- MAIN FIGHT CANVAS -->
+        <div id="fightCanvasWrapper" class="relative w-full h-full flex-1">
+            <canvas id="fightCanvas" class="w-full h-full block"></canvas>
+        </div>
+
+        <!-- ON-SCREEN INTERACTIVE COMBAT CONTROLS & RANGE INDICATOR BAR (Bottom) -->
+        <div class="absolute bottom-2 left-0 w-full z-30 px-3 sm:px-6 flex flex-wrap items-end justify-between pointer-events-none gap-2">
+            
+            <!-- Left Cluster: Expanded Precision Attacks & Defenses -->
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto bg-black/55 border border-amber-700/50 p-2 rounded-xl backdrop-blur-sm">
+                <button onmousedown="if (!event || !event.currentTarget) return; try { triggerPlayerAction('jab') } catch (error) { window.__rdoImportedError(error); }" ontouchstart="if (!event || !event.currentTarget) return; try { triggerPlayerAction('jab'); event.preventDefault(); } catch (error) { window.__rdoImportedError(error); }" id="key_Q" class="keycap px-2.5 py-1.5 flex flex-col items-center min-w-[54px]">
+                    <span class="text-sm sm:text-base font-black text-amber-300">Q</span>
+                    <span class="text-[10px] uppercase font-bold leading-none">Jab (Hoch)</span>
+                </button>
+                <button onmousedown="if (!event || !event.currentTarget) return; try { triggerPlayerAction('body') } catch (error) { window.__rdoImportedError(error); }" ontouchstart="if (!event || !event.currentTarget) return; try { triggerPlayerAction('body'); event.preventDefault(); } catch (error) { window.__rdoImportedError(error); }" id="key_W" class="keycap px-2.5 py-1.5 flex flex-col items-center min-w-[54px]">
+                    <span class="text-sm sm:text-base font-black text-amber-300">W</span>
+                    <span class="text-[10px] uppercase font-bold leading-none">Körper (Tief)</span>
+                </button>
+                <button onmousedown="if (!event || !event.currentTarget) return; try { triggerPlayerAction('heavy') } catch (error) { window.__rdoImportedError(error); }" ontouchstart="if (!event || !event.currentTarget) return; try { triggerPlayerAction('heavy'); event.preventDefault(); } catch (error) { window.__rdoImportedError(error); }" id="key_E" class="keycap px-2.5 py-1.5 flex flex-col items-center min-w-[54px]">
+                    <span class="text-sm sm:text-base font-black text-red-300">E</span>
+                    <span class="text-[10px] uppercase font-bold leading-none">KO-Haken</span>
+                </button>
+                <button onmousedown="if (!event || !event.currentTarget) return; try { triggerPlayerAction('uppercut') } catch (error) { window.__rdoImportedError(error); }" ontouchstart="if (!event || !event.currentTarget) return; try { triggerPlayerAction('uppercut'); event.preventDefault(); } catch (error) { window.__rdoImportedError(error); }" id="key_A" class="keycap px-2.5 py-1.5 flex flex-col items-center min-w-[54px]">
+                    <span class="text-sm sm:text-base font-black text-orange-300">A</span>
+                    <span class="text-[10px] uppercase font-bold leading-none">Uppercut</span>
+                </button>
+                <button onmousedown="if (!event || !event.currentTarget) return; try { setBlockHigh(true) } catch (error) { window.__rdoImportedError(error); }" onmouseup="if (!event || !event.currentTarget) return; try { setBlockHigh(false) } catch (error) { window.__rdoImportedError(error); }" onmouseleave="if (!event || !event.currentTarget) return; try { setBlockHigh(false) } catch (error) { window.__rdoImportedError(error); }" ontouchstart="if (!event || !event.currentTarget) return; try { setBlockHigh(true); event.preventDefault(); } catch (error) { window.__rdoImportedError(error); }" ontouchend="if (!event || !event.currentTarget) return; try { setBlockHigh(false) } catch (error) { window.__rdoImportedError(error); }" id="key_S" class="keycap px-2.5 py-1.5 flex flex-col items-center min-w-[54px]">
+                    <span class="text-sm sm:text-base font-black text-sky-300">S</span>
+                    <span class="text-[10px] uppercase font-bold leading-none">Block/Parry</span>
+                </button>
+                <button onmousedown="if (!event || !event.currentTarget) return; try { triggerPlayerAction('shove') } catch (error) { window.__rdoImportedError(error); }" ontouchstart="if (!event || !event.currentTarget) return; try { triggerPlayerAction('shove'); event.preventDefault(); } catch (error) { window.__rdoImportedError(error); }" id="key_D" class="keycap px-2.5 py-1.5 flex flex-col items-center min-w-[54px]">
+                    <span class="text-sm sm:text-base font-black text-purple-300">D</span>
+                    <span class="text-[10px] uppercase font-bold leading-none">Rückstoß</span>
+                </button>
+                <button onmousedown="if (!event || !event.currentTarget) return; try { setDuckLow(true) } catch (error) { window.__rdoImportedError(error); }" onmouseup="if (!event || !event.currentTarget) return; try { setDuckLow(false) } catch (error) { window.__rdoImportedError(error); }" onmouseleave="if (!event || !event.currentTarget) return; try { setDuckLow(false) } catch (error) { window.__rdoImportedError(error); }" ontouchstart="if (!event || !event.currentTarget) return; try { setDuckLow(true); event.preventDefault(); } catch (error) { window.__rdoImportedError(error); }" ontouchend="if (!event || !event.currentTarget) return; try { setDuckLow(false) } catch (error) { window.__rdoImportedError(error); }" id="key_X" class="keycap px-2.5 py-1.5 flex flex-col items-center min-w-[54px]">
+                    <span class="text-sm sm:text-base font-black text-emerald-300">X / ↓</span>
+                    <span class="text-[10px] uppercase font-bold leading-none">Abducken</span>
+                </button>
+                <button onmousedown="if (!event || !event.currentTarget) return; try { triggerPlayerAction('deadeye') } catch (error) { window.__rdoImportedError(error); }" ontouchstart="if (!event || !event.currentTarget) return; try { triggerPlayerAction('deadeye'); event.preventDefault(); } catch (error) { window.__rdoImportedError(error); }" id="key_SPACE" class="keycap px-3 py-1.5 flex flex-col items-center min-w-[68px]">
+                    <span class="text-sm sm:text-base font-black text-red-400">SPACE</span>
+                    <span class="text-[10px] uppercase font-bold leading-none">Dead-Eye</span>
+                </button>
+            </div>
+
+            <!-- Right Cluster: Movement & Pause (Matches Bottom Right of Video) -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <div class="bg-black/55 border border-amber-700/50 p-2 rounded-xl flex items-center gap-2 backdrop-blur-sm">
+                    <button onmousedown="if (!event || !event.currentTarget) return; try { setMoveLeft(true) } catch (error) { window.__rdoImportedError(error); }" onmouseup="if (!event || !event.currentTarget) return; try { setMoveLeft(false) } catch (error) { window.__rdoImportedError(error); }" onmouseleave="if (!event || !event.currentTarget) return; try { setMoveLeft(false) } catch (error) { window.__rdoImportedError(error); }" ontouchstart="if (!event || !event.currentTarget) return; try { setMoveLeft(true); event.preventDefault(); } catch (error) { window.__rdoImportedError(error); }" ontouchend="if (!event || !event.currentTarget) return; try { setMoveLeft(false) } catch (error) { window.__rdoImportedError(error); }" id="key_LEFT" class="keycap w-12 h-11 flex items-center justify-center text-xl font-black">
+                        &#8592;
+                    </button>
+                    <button onmousedown="if (!event || !event.currentTarget) return; try { setMoveRight(true) } catch (error) { window.__rdoImportedError(error); }" onmouseup="if (!event || !event.currentTarget) return; try { setMoveRight(false) } catch (error) { window.__rdoImportedError(error); }" onmouseleave="if (!event || !event.currentTarget) return; try { setMoveRight(false) } catch (error) { window.__rdoImportedError(error); }" ontouchstart="if (!event || !event.currentTarget) return; try { setMoveRight(true); event.preventDefault(); } catch (error) { window.__rdoImportedError(error); }" ontouchend="if (!event || !event.currentTarget) return; try { setMoveRight(false) } catch (error) { window.__rdoImportedError(error); }" id="key_RIGHT" class="keycap w-12 h-11 flex items-center justify-center text-xl font-black">
+                        &#8594;
+                    </button>
+                </div>
+
+                <!-- Pause Button (||) -->
+                <button onclick="if (!event || !event.currentTarget) return; try { togglePauseTutorial() } catch (error) { window.__rdoImportedError(error); }" class="corner-bottom-right w-16 h-12 flex items-center justify-center pl-4 hover:brightness-125 transition" title="Pause / Steuerung">
+                    <span class="text-xl font-black tracking-widest text-white">||</span>
+                </button>
+            </div>
+        </div>
+
+        <!--==================================================================-->
+        <!-- TUTORIAL / PAUSE OVERLAY (Matches 0:08 Overlay in Video)         -->
+        <!--==================================================================-->
+        <div id="fightTutorialOverlay" class="hidden absolute inset-0 z-40 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-gradient-to-b from-[#291910]/95 to-[#140b06]/95 border-2 border-[#a67c52] rounded-2xl p-6 shadow-2xl">
+                
+                <!-- Left Side: Detailed Precision Combat Keys -->
+                <div class="md:col-span-8 flex flex-col gap-2.5">
+                    <div class="font-western text-2xl text-[#f3d292] mb-1">PRÄZISIONS-SCHLÄGEREI (KEIN ZUFALL!)</div>
+                    <p class="text-xs text-amber-200/90 mb-2">Jeder Schlag prüft die exakte <b>Distanz (Reichweite am Boden)</b> und die <b>Trefferzone (Hoch vs. Tief)</b>:</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-amber-900/60">
+                            <div class="keycap w-11 h-11 flex items-center justify-center text-xl font-black shrink-0">Q</div>
+                            <div class="text-xs leading-snug"><b class="text-amber-300">SCHNELLER JAB (HOCH):</b> Große Reichweite, unterbricht langsame Aushol-Schläge des Gegners.</div>
+                        </div>
+                        <div class="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-amber-900/60">
+                            <div class="keycap w-11 h-11 flex items-center justify-center text-xl font-black shrink-0">W</div>
+                            <div class="text-xs leading-snug"><b class="text-amber-300">KÖRPER-HAKEN (TIEF):</b> Trifft unter dem hohen Block (S) durch und raubt dem Gegner Ausdauer!</div>
+                        </div>
+                        <div class="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-amber-900/60">
+                            <div class="keycap w-11 h-11 flex items-center justify-center text-xl font-black shrink-0">E</div>
+                            <div class="text-xs leading-snug"><b class="text-red-400">HEUMACHER / KO-SCHLAG:</b> Schwerer Kopftreffer mit hoher K.O.-Chance bei angeschlagenen Gegnern.</div>
+                        </div>
+                        <div class="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-amber-900/60">
+                            <div class="keycap w-11 h-11 flex items-center justify-center text-xl font-black shrink-0">A</div>
+                            <div class="text-xs leading-snug"><b class="text-orange-300">UPPERCUT (AUFWÄRTS):</b> Kritischer Konter gegen Gegner, die sich abducken, oder nach einer Parade!</div>
+                        </div>
+                        <div class="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-amber-900/60">
+                            <div class="keycap w-11 h-11 flex items-center justify-center text-xl font-black shrink-0">S</div>
+                            <div class="text-xs leading-snug"><b class="text-sky-300">HOHER BLOCK & PARADE:</b> Blockt hohe Schläge. Kurz vor Einschlag gedrückt = <b>PERFEKTE PARADE!</b></div>
+                        </div>
+                        <div class="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-amber-900/60">
+                            <div class="keycap w-11 h-11 flex items-center justify-center text-xl font-black shrink-0">D</div>
+                            <div class="text-xs leading-snug"><b class="text-purple-300">RÜCKSTOSS (KICKBACK):</b> Bricht die gegnerische Deckung (Guard Break) und stößt ihn zurück.</div>
+                        </div>
+                        <div class="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-amber-900/60">
+                            <div class="keycap w-11 h-11 flex items-center justify-center text-lg font-black shrink-0">X / ↓</div>
+                            <div class="text-xs leading-snug"><b class="text-emerald-300">ABDUCKEN (WEAVE):</b> Taucht unter hohen Schlägen (Q, E, D) komplett weg (<i>PASSED!</i>).</div>
+                        </div>
+                        <div class="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-amber-900/60">
+                            <div class="keycap px-2 h-11 flex items-center justify-center text-xs font-black shrink-0">SPACE</div>
+                            <div class="text-xs leading-snug"><b class="text-red-400">DEAD-EYE FINISHER:</b> Wenn Leiste voll ist: Verlangsamt die Zeit und landet eine 3er-Kombo!</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Side: Movement & Resume Button -->
+                <div class="md:col-span-4 flex flex-col items-center justify-center border-t md:border-t-0 md:border-l border-amber-800/50 pt-4 md:pt-0 md:pl-6">
+                    <div class="text-xl font-extrabold text-white tracking-wider mb-3">BEWEGUNG & DISTANZ</div>
+                    <div class="flex gap-3 mb-3">
+                        <div class="keycap w-14 h-14 flex items-center justify-center text-3xl font-black">&#8592;</div>
+                        <div class="keycap w-14 h-14 flex items-center justify-center text-3xl font-black">&#8594;</div>
+                    </div>
+                    <p class="text-xs text-center text-amber-100/80 mb-6">
+                        Achte auf den <b>Reichweiten-Balken am Ringboden</b> zwischen den Kämpfern! Grün = Optimale Schlagdistanz.
+                    </p>
+                    <button onclick="if (!event || !event.currentTarget) return; try { closePauseTutorial() } catch (error) { window.__rdoImportedError(error); }" class="btn-pill-green px-8 py-3 rounded-full text-xl font-extrabold text-[#56f000] flex items-center gap-2 shadow-xl hover:scale-105 transition">
+                        <span>WEITERKÄMPFEN</span>
+                        <span>&#9654;</span>
+                    </button>
+                    <button onclick="if (!event || !event.currentTarget) return; try { abortFightToLobby() } catch (error) { window.__rdoImportedError(error); }" class="mt-3 text-xs text-amber-400/80 underline hover:text-white">
+                        Zurück zum Saloon-Menü
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!--==================================================================-->
+        <!-- KAMPF VORBEI - END SCREEN MODAL (Matches 1:14 in Video)          -->
+        <!--==================================================================-->
+        <div id="fightEndModal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="w-full max-w-xl bg-gradient-to-b from-[#2b1a10] via-[#1a0f09] to-[#0f0804] border-4 border-[#b8860b] rounded-2xl p-6 shadow-[0_0_50px_rgba(0,0,0,0.95)] flex flex-col items-center text-center">
+                
+                <div class="text-xl sm:text-2xl font-extrabold text-amber-100 tracking-widest uppercase mb-1">KAMPF VORBEI</div>
+
+                <!-- Crossed Western Boxing Gloves Banner -->
+                <div class="relative w-full py-3 my-1 flex items-center justify-center bg-gradient-to-r from-transparent via-white/10 to-transparent">
+                    <div class="flex items-center gap-4">
+                        <span class="text-4xl sm:text-5xl transform -scale-x-100">🥊</span>
+                        <div>
+                            <div class="text-sm font-bold text-amber-200 uppercase tracking-widest">DU HAST</div>
+                            <div id="endResultTitle" class="font-western text-4xl sm:text-5xl font-black text-[#4ef000] drop-shadow-[0_4px_6px_rgba(0,0,0,0.95)]">SIEG</div>
+                        </div>
+                        <span class="text-4xl sm:text-5xl">🥊</span>
+                    </div>
+                </div>
+
+                <!-- Breakdown Table matching 1:14 of video -->
+                <div class="w-full max-w-md my-4 space-y-2 text-base sm:text-lg font-extrabold">
+                    <div class="flex justify-between items-center border-b border-amber-900/40 pb-1">
+                        <span class="text-white">KAMPFGELD</span>
+                        <span id="endBasePurse" class="text-[#56f000]">+35$</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-amber-900/40 pb-1">
+                        <span class="text-white">ERZIELTE TREFFER</span>
+                        <div class="flex gap-6">
+                            <span id="endHitsCount" class="text-amber-300">x0</span>
+                            <span id="endHitsMoney" class="text-[#56f000] w-16 text-right">+0$</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-amber-900/40 pb-1">
+                        <span class="text-white">GEBLOCKTE SCHLÄGE</span>
+                        <div class="flex gap-6">
+                            <span id="endBlocksCount" class="text-amber-300">x0</span>
+                            <span id="endBlocksMoney" class="text-[#56f000] w-16 text-right">+0$</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-amber-900/40 pb-1">
+                        <span class="text-white">PARADEN & AUSWEICHEN</span>
+                        <div class="flex gap-6">
+                            <span id="endParriesCount" class="text-amber-300">x0</span>
+                            <span id="endParriesMoney" class="text-[#56f000] w-16 text-right">+0$</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center pb-1">
+                        <span class="text-white">KOS / NIEDERSCHLÄGE</span>
+                        <div class="flex gap-6">
+                            <span id="endKosCount" class="text-amber-300">x0</span>
+                            <span id="endKosMoney" class="text-[#56f000] w-16 text-right">+0$</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Collect Button (+118$ ABHOLEN) -->
+                <button onclick="if (!event || !event.currentTarget) return; try { collectFightReward() } catch (error) { window.__rdoImportedError(error); }" class="btn-pill-green px-10 py-3 rounded-full flex flex-col items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition">
+                    <span id="endTotalReward" class="text-xl sm:text-2xl font-black text-[#4ef000] leading-none">+118$</span>
+                    <span class="text-base sm:text-lg font-extrabold text-white tracking-wider leading-tight">ABHOLEN</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!--======================================================================-->
+    <!-- TROPHY / BOUNTY MODAL                                                -->
+    <!--======================================================================-->
+    <div id="trophyModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-lg bg-gradient-to-b from-[#331f14] to-[#170d08] border-4 border-[#c99b52] rounded-2xl p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-western text-2xl text-[#f5c542]">OUTLAW RUHM & REKORDE</h3>
+                <button onclick="if (!event || !event.currentTarget) return; try { closeTrophyModal() } catch (error) { window.__rdoImportedError(error); }" class="text-2xl font-black text-amber-200 hover:text-white">&times;</button>
+            </div>
+            <div id="trophyList" class="space-y-3 text-sm"></div>
+            <div class="mt-6 flex justify-end">
+                <button onclick="if (!event || !event.currentTarget) return; try { closeTrophyModal() } catch (error) { window.__rdoImportedError(error); }" class="btn-pill-green px-6 py-2 rounded-full font-extrabold text-white">Schließen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RDR2 Vignette Overlay -->
+    <div class="rdr-vignette fixed inset-0 z-30"></div>
+
+    <!--======================================================================-->
+    <!-- GAME ENGINE & LOGIC                                                  -->
+    <!--======================================================================-->
+    <script>
+        /**********************************************************************
+         * 1. SOUND SYNTHESIZER (Web Audio API - No External Files Needed)
+         **********************************************************************/
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'punch_light') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.exponentialRampToValueAtTime(45, now + 0.09);
+                gain.gain.setValueAtTime(0.45, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.09);
+            } else if (type === 'punch_heavy') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(130, now);
+                osc.frequency.exponentialRampToValueAtTime(28, now + 0.18);
+                gain.gain.setValueAtTime(0.65, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.18);
+            } else if (type === 'block') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(95, now);
+                osc.frequency.exponentialRampToValueAtTime(50, now + 0.07);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.07);
+            } else if (type === 'parry') {
+                // Metallic Western Spur / Brass Ring Clink
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, now);
+                osc.frequency.exponentialRampToValueAtTime(1320, now + 0.16);
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.18);
+            } else if (type === 'whiff') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(260, now);
+                osc.frequency.exponentialRampToValueAtTime(90, now + 0.08);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'bell') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(660, now);
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.75);
+            } else if (type === 'coin') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(987, now);
+                osc.frequency.setValueAtTime(1318, now + 0.07);
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('iconSoundOn').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('iconSoundOff').classList.toggle('hidden', soundEnabled);
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        /**********************************************************************
+         * 2. COWBOY SKINS & OPPONENTS DATA (RDR2 Characters)
+         **********************************************************************/
+        const COWBOY_SKINS = [
+            {
+                id: 'arthur',
+                name: 'ARTHUR "TACITUS" MORGAN',
+                shortName: 'ARTHUR',
+                desc: 'Van der Linde Vollstrecker • Ausgewogener Brawler',
+                skinColor: '#d99b72',
+                hairColor: '#5c3c24',
+                beardStyle: 'stubble',
+                hatColor: '#292019',
+                hatBand: '#8c5830',
+                shirtColor: '#36586e',
+                vestColor: '#4a2e1b',
+                pantsColor: '#2e261f',
+                gloveColor: '#5c3317',
+                bandanaColor: '#1f1a17'
+            },
+            {
+                id: 'john',
+                name: 'JOHN "RIP VAN WINKLE" MARSTON',
+                shortName: 'JOHN',
+                desc: 'Vernarbter Revolverheld • Schnelle Konter',
+                skinColor: '#d4956a',
+                hairColor: '#1f1610',
+                beardStyle: 'scruff',
+                scar: true,
+                hatColor: '#4a3c31',
+                hatBand: '#a88454',
+                shirtColor: '#c9beab',
+                vestColor: '#6e4226',
+                pantsColor: '#262930',
+                gloveColor: '#2b1d13',
+                bandanaColor: '#7a1818'
+            },
+            {
+                id: 'dutch',
+                name: 'DUTCH VAN DER LINDE',
+                shortName: 'DUTCH',
+                desc: 'Charismatischer Anführer • Schwere Haken',
+                skinColor: '#d69971',
+                hairColor: '#171412',
+                beardStyle: 'mustache',
+                hatColor: '#1c1917',
+                hatBand: '#d4af37',
+                shirtColor: '#f2ece1',
+                vestColor: '#8f1d1d',
+                pantsColor: '#1a1817',
+                gloveColor: '#3b1212',
+                bandanaColor: '#d4af37'
+            },
+            {
+                id: 'charles',
+                name: 'CHARLES SMITH',
+                shortName: 'CHARLES',
+                desc: 'Meister-Faustkämpfer • Hohe Ausdauer & Kraft',
+                skinColor: '#9c5f3b',
+                hairColor: '#120f0d',
+                beardStyle: 'clean',
+                hatColor: '#3b2c20',
+                hatBand: '#c44d29',
+                shirtColor: '#7d3222',
+                vestColor: '#382516',
+                pantsColor: '#29231e',
+                gloveColor: '#4f2d16',
+                bandanaColor: '#2b475c'
+            },
+            {
+                id: 'sadie',
+                name: 'SADIE ADLER',
+                shortName: 'SADIE',
+                desc: 'Furchtlose Kopfgeldjägerin • Blitzschnelle Jabs',
+                skinColor: '#f0b893',
+                hairColor: '#d9a441',
+                beardStyle: 'none',
+                hatColor: '#6e5239',
+                hatBand: '#3d2716',
+                shirtColor: '#d9c7ab',
+                vestColor: '#54351e',
+                pantsColor: '#38291e',
+                gloveColor: '#703e1c',
+                bandanaColor: '#9e1b1b'
+            }
+        ];
+
+        const LEAGUE_OPPONENTS = [
+            {
+                leagueId: 0,
+                leagueName: 'Valentine Hinterhof',
+                purse: 35,
+                name: 'TOMMY DER SCHLÄGER',
+                shortName: 'TOMMY',
+                subtitle: 'Valentine Schwergewicht',
+                hpMult: 1.0,
+                dmgMult: 0.9,
+                aiSpeed: 1.0,
+                aiSmartness: 0.45,
+                skin: {
+                    skinColor: '#c98863',
+                    hairColor: '#4a321f',
+                    beardStyle: 'mustache',
+                    hatColor: '#4d392c',
+                    hatBand: '#291d16',
+                    shirtColor: '#75382c',
+                    vestColor: '#302219',
+                    pantsColor: '#253342',
+                    gloveColor: '#254275',
+                    bandanaColor: '#3d2b1f'
+                }
+            },
+            {
+                leagueId: 1,
+                leagueName: 'Blackwater Fight Club',
+                purse: 90,
+                name: 'BILL WILLIAMSON',
+                shortName: 'BILL',
+                subtitle: 'Raubeiniger Ex-Kavallerist',
+                hpMult: 1.35,
+                dmgMult: 1.2,
+                aiSpeed: 1.15,
+                aiSmartness: 0.65,
+                skin: {
+                    skinColor: '#d18e69',
+                    hairColor: '#694225',
+                    beardStyle: 'full',
+                    hatColor: '#2b303a',
+                    hatBand: '#d4af37',
+                    shirtColor: '#33445c',
+                    vestColor: '#4a321e',
+                    pantsColor: '#382d24',
+                    gloveColor: '#632917',
+                    bandanaColor: '#8c2222'
+                }
+            },
+            {
+                leagueId: 2,
+                leagueName: 'Saint Denis Turnier',
+                purse: 180,
+                name: 'ANGELO BRONTE SÖLDNER',
+                shortName: 'LUCA',
+                subtitle: 'Champion von Saint Denis',
+                hpMult: 1.75,
+                dmgMult: 1.45,
+                aiSpeed: 1.3,
+                aiSmartness: 0.8,
+                skin: {
+                    skinColor: '#c78c68',
+                    hairColor: '#1c1815',
+                    beardStyle: 'scruff',
+                    hatColor: '#1a1a1a',
+                    hatBand: '#9e1b1b',
+                    shirtColor: '#2b2b2b',
+                    vestColor: '#6e1414',
+                    pantsColor: '#171717',
+                    gloveColor: '#8a1919',
+                    bandanaColor: '#d4af37'
+                }
+            },
+            {
+                leagueId: 3,
+                leagueName: 'Outlaw Meisterschaft',
+                purse: 500,
+                name: 'MICAH "DIE RATTE" BELL',
+                shortName: 'MICAH',
+                subtitle: 'Skrupelloser Endgegner',
+                hpMult: 2.3,
+                dmgMult: 1.75,
+                aiSpeed: 1.45,
+                aiSmartness: 0.92,
+                skin: {
+                    skinColor: '#e0a27e',
+                    hairColor: '#bd9348',
+                    beardStyle: 'mustache',
+                    hatColor: '#ded5c5',
+                    hatBand: '#4a3a2a',
+                    shirtColor: '#9c1c1c',
+                    vestColor: '#1c1917',
+                    pantsColor: '#332920',
+                    gloveColor: '#1a1a1a',
+                    bandanaColor: '#000000'
+                }
+            }
+        ];
+
+        /**********************************************************************
+         * 3. PLAYER PROGRESSION STATE
+         **********************************************************************/
+        const state = {
+            money: 50, // Start with 50$ so player can immediately test an upgrade or save it
+            skinIndex: 0,
+            upgrades: {
+                power: 1,
+                defense: 1,
+                health: 1,
+                regen: 1
+            },
+            leagues: {
+                clubUnlocked: false,
+                clubWins: 0,
+                tourneyWins: 0,
+                champWins: 0
+            },
+            stats: {
+                totalWins: 0,
+                totalKOs: 0,
+                totalParries: 0
+            },
+            currentScreen: 'screenLobby',
+            selectedLeague: 0
+        };
+
+        function getUpgradeCost(level) {
+            return level * 50;
+        }
+
+        function updateLobbyUI() {
+            document.getElementById('moneyDisplay').textContent = `${state.money}$`;
+
+            const map = [
+                { key: 'power', lvlEl: 'lvlPower', costEl: 'costPower' },
+                { key: 'defense', lvlEl: 'lvlDefense', costEl: 'costDefense' },
+                { key: 'health', lvlEl: 'lvlHealth', costEl: 'costHealth' },
+                { key: 'regen', lvlEl: 'lvlRegen', costEl: 'costRegen' }
+            ];
+
+            map.forEach(item => {
+                const lvl = state.upgrades[item.key];
+                const cost = getUpgradeCost(lvl);
+                document.getElementById(item.lvlEl).textContent = lvl;
+                const costNode = document.getElementById(item.costEl);
+                costNode.textContent = `${cost} $`;
+                costNode.className = state.money >= cost
+                    ? 'text-xl sm:text-2xl font-extrabold text-[#56f000] drop-shadow'
+                    : 'text-xl sm:text-2xl font-extrabold text-red-400/80 drop-shadow';
+            });
+
+            const skin = COWBOY_SKINS[state.skinIndex];
+            document.getElementById('lobbyCharName').textContent = skin.name;
+            document.getElementById('lobbyCharDesc').textContent = skin.desc;
+
+            updateLeaguesUI();
+        }
+
+        function buyUpgrade(statKey) {
+            const lvl = state.upgrades[statKey];
+            const cost = getUpgradeCost(lvl);
+            if (state.money >= cost) {
+                state.money -= cost;
+                state.upgrades[statKey]++;
+                playSound('coin');
+                updateLobbyUI();
+            } else {
+                playSound('block');
+            }
+        }
+
+        function changeSkin(dir) {
+            state.skinIndex = (state.skinIndex + dir + COWBOY_SKINS.length) % COWBOY_SKINS.length;
+            playSound('whiff');
+            updateLobbyUI();
+        }
+
+        function updateLeaguesUI() {
+            // Club card
+            const btnClub = document.getElementById('btnClubAction');
+            const txtClub = document.getElementById('clubStatusText');
+            if (state.leagues.clubUnlocked) {
+                txtClub.innerHTML = 'Gewinne 90$<br><span class="text-xs text-amber-200">Gegner: Bill Williamson</span>';
+                btnClub.textContent = 'Spielen';
+                btnClub.className = 'btn-pill-green mt-4 w-48 py-2.5 rounded-full text-xl font-extrabold text-[#56f000] tracking-wide';
+            } else {
+                txtClub.innerHTML = 'Zahle zum<br>Freischalten 200$';
+                btnClub.textContent = 'Freischalten';
+                btnClub.className = state.money >= 200
+                    ? 'btn-pill-green mt-4 w-48 py-2.5 rounded-full text-xl font-extrabold text-[#56f000] tracking-wide'
+                    : 'btn-pill-locked mt-4 w-48 py-2.5 rounded-full text-xl font-extrabold text-[#56f000] tracking-wide';
+            }
+
+            // Tourney card
+            const btnTourney = document.getElementById('btnTourneyAction');
+            const txtTourney = document.getElementById('tourneyStatusText');
+            if (state.leagues.clubWins > 0) {
+                txtTourney.innerHTML = 'Gewinne 180$<br><span class="text-xs text-amber-200">Saint Denis Champion</span>';
+                btnTourney.textContent = 'Spielen';
+                btnTourney.className = 'btn-pill-green mt-4 w-48 py-2.5 rounded-full text-xl font-extrabold text-[#56f000] tracking-wide';
+            } else {
+                txtTourney.innerHTML = 'Gewinne zum<br>Freischalten Club Pokale';
+                btnTourney.textContent = 'Gesperrt';
+                btnTourney.className = 'btn-pill-locked mt-4 w-48 py-2.5 rounded-full text-xl font-extrabold text-[#56f000] tracking-wide';
+            }
+
+            // Championship card
+            const btnChamp = document.getElementById('btnChampAction');
+            const txtChamp = document.getElementById('champStatusText');
+            if (state.leagues.tourneyWins > 0) {
+                txtChamp.innerHTML = 'Gewinne 500$<br><span class="text-xs text-amber-200">Endboss: Micah Bell</span>';
+                btnChamp.textContent = 'Spielen';
+                btnChamp.className = 'btn-pill-green mt-4 w-48 py-2.5 rounded-full text-xl font-extrabold text-[#56f000] tracking-wide';
+            } else {
+                txtChamp.innerHTML = 'Freigeschaltet nach<br>Turnier-Sieg';
+                btnChamp.textContent = 'Gesperrt';
+                btnChamp.className = 'btn-pill-locked mt-4 w-48 py-2.5 rounded-full text-xl font-extrabold text-[#56f000] tracking-wide';
+            }
+        }
+
+        function handleClubClick() {
+            if (state.leagues.clubUnlocked) {
+                startLeagueMatch(1);
+            } else if (state.money >= 200) {
+                state.money -= 200;
+                state.leagues.clubUnlocked = true;
+                playSound('coin');
+                updateLobbyUI();
+            } else {
+                playSound('block');
+            }
+        }
+
+        function handleTourneyClick() {
+            if (state.leagues.clubWins > 0) {
+                startLeagueMatch(2);
+            } else {
+                playSound('block');
+            }
+        }
+
+        function handleChampClick() {
+            if (state.leagues.tourneyWins > 0) {
+                startLeagueMatch(3);
+            } else {
+                playSound('block');
+            }
+        }
+
+        function goToScreen(screenId) {
+            ['screenLobby', 'screenLeagues', 'screenVS', 'screenFight'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+            state.currentScreen = screenId;
+
+            // Hide shared top bar during active fight (fight has its own top HUD)
+            document.getElementById('sharedTopBar').classList.toggle('hidden', screenId === 'screenFight');
+            updateLobbyUI();
+        }
+
+        /**********************************************************************
+         * 4. ARTICULATED 2D COWBOY FIGHTER RENDERER (Matches Chibi-Proportional
+         *    Side-Profile Cartoon Look of Reference Game in RDR2 Attire)
+         **********************************************************************/
+        function drawPedestal(ctx, cx, cy, scale = 1, isRedSide = false) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(scale, scale);
+
+            // Outer shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(0, 18, 128, 34, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Lower tier rim
+            const gradBase = ctx.createLinearGradient(-120, 0, 120, 0);
+            if (isRedSide) {
+                gradBase.addColorStop(0, '#3b110b');
+                gradBase.addColorStop(0.5, '#7a2519');
+                gradBase.addColorStop(1, '#2b0b07');
+            } else {
+                gradBase.addColorStop(0, '#2b190d');
+                gradBase.addColorStop(0.5, '#6e4526');
+                gradBase.addColorStop(1, '#1f1108');
+            }
+            ctx.fillStyle = gradBase;
+            ctx.beginPath();
+            ctx.ellipse(0, 10, 118, 28, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#a87e4c';
+            ctx.stroke();
+
+            // Upper tier cylinder
+            ctx.fillStyle = isRedSide ? '#52170f' : '#422815';
+            ctx.fillRect(-92, -16, 184, 18);
+
+            ctx.beginPath();
+            ctx.ellipse(0, 2, 92, 21, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Top platform surface
+            const topGrad = ctx.createRadialGradient(0, -16, 10, 0, -16, 95);
+            topGrad.addColorStop(0, isRedSide ? '#9e3528' : '#8a5a32');
+            topGrad.addColorStop(1, isRedSide ? '#47120b' : '#382110');
+            ctx.fillStyle = topGrad;
+            ctx.beginPath();
+            ctx.ellipse(0, -16, 92, 21, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#d4af37';
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        /**
+         * Renders a complete side-view Cowboy Brawler matching the reference game's proportions
+         * facing: -1 (faces left, like Player on right side) or +1 (faces right, like Opponent on left side)
+         */
+        function drawCowboyFighter(ctx, x, y, facing, skin, pose) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(facing, 1); // Standardized drawing faces RIGHT (+X), flipped when facing === -1
+
+            const bob = Math.sin(pose.animTime * 6) * 3;
+            const isDucking = pose.state === 'duck';
+            const isBlocking = pose.state === 'block';
+            const isParry = pose.state === 'parry';
+            const isHit = pose.state === 'hit';
+            const isKO = pose.state === 'knockdown' || pose.state === 'ko';
+
+            // Knockdown rotation
+            if (isKO) {
+                const fallProgress = Math.min(1, pose.stateTimer / 0.35);
+                ctx.translate(-fallProgress * 45, fallProgress * 12);
+                ctx.rotate(-fallProgress * (Math.PI / 2.2));
+            }
+
+            const crouchOffset = isDucking ? 34 : 0;
+            const hitLean = isHit ? -16 : 0;
+            const torsoLean = isDucking ? 18 : (pose.attackType === 'heavy' ? 14 : hitLean);
+
+            // Ground shadow
+            if (!isKO) {
+                ctx.fillStyle = 'rgba(0,0,0,0.42)';
+                ctx.beginPath();
+                ctx.ellipse(0, 4, 48, 13, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.lineWidth = 3.2;
+            ctx.strokeStyle = '#140b06';
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+
+            // --- 1. LEGS & COWBOY BOOTS WITH SPURS ---
+            const stepOffset = Math.sin(pose.walkPhase) * 14;
+
+            // Back Leg (Left leg)
+            drawLegAndBoot(ctx, -20 - stepOffset * 0.5, -52 + crouchOffset * 0.5, -24 - stepOffset, 0, skin, true);
+            // Front Leg (Right leg)
+            drawLegAndBoot(ctx, 16 + stepOffset * 0.5, -52 + crouchOffset * 0.5, 22 + stepOffset, 0, skin, false);
+
+            // --- 2. TORSO (Western Shirt, Leather Vest, Gunbelt Buckle) ---
+            ctx.save();
+            ctx.translate(torsoLean * 0.4, -56 + bob + crouchOffset);
+            ctx.rotate((torsoLean * Math.PI) / 180);
+
+            // Back Arm (Left Arm) if not punching in front
+            let backArmExt = 0;
+            let backArmY = -28;
+            if (pose.attackType === 'jab' && pose.attackPhase > 0) {
+                backArmExt = Math.sin(pose.attackPhase * Math.PI) * 78;
+                backArmY = -36;
+            } else if (pose.attackType === 'shove' && pose.attackPhase > 0) {
+                backArmExt = Math.sin(pose.attackPhase * Math.PI) * 65;
+                backArmY = -24;
+            }
+            drawCowboyArm(ctx, 8, -36, 36 + backArmExt, backArmY, skin, true, isBlocking, isParry);
+
+            // Torso Body Shape (Broad chest like reference boxer)
+            ctx.fillStyle = skin.shirtColor;
+            ctx.beginPath();
+            ctx.moveTo(-26, -54);
+            ctx.quadraticCurveTo(0, -62, 28, -50);
+            ctx.quadraticCurveTo(32, -20, 22, 4);
+            ctx.lineTo(-22, 4);
+            ctx.quadraticCurveTo(-30, -24, -26, -54);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Western Vest Overlay
+            ctx.fillStyle = skin.vestColor;
+            ctx.beginPath();
+            ctx.moveTo(-22, -53);
+            ctx.lineTo(14, -50);
+            ctx.lineTo(18, 2);
+            ctx.lineTo(-20, 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Vest lapel & pocket watch chain (RDR2 detail)
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-4, -12);
+            ctx.quadraticCurveTo(6, -4, 14, -10);
+            ctx.stroke();
+            ctx.strokeStyle = '#140b06';
+            ctx.lineWidth = 3.2;
+
+            // Leather Gunbelt & Brass Buckle
+            ctx.fillStyle = '#24150b';
+            ctx.fillRect(-23, -4, 46, 11);
+            ctx.strokeRect(-23, -4, 46, 11);
+            ctx.fillStyle = '#d4af37';
+            ctx.fillRect(10, -5, 12, 13);
+            ctx.strokeRect(10, -5, 12, 13);
+
+            // Red Bandana around neck
+            ctx.fillStyle = skin.bandanaColor;
+            ctx.beginPath();
+            ctx.moveTo(-18, -54);
+            ctx.lineTo(24, -50);
+            ctx.lineTo(16, -36);
+            ctx.lineTo(-14, -44);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // --- 3. OVERSIZED EXPRESSIVE HEAD (Chibi/Cartoon Proportions matching Video) ---
+            ctx.save();
+            const headTilt = isDucking ? 0.22 : (isHit ? -0.35 : 0);
+            ctx.translate(4, -62);
+            ctx.rotate(headTilt);
+
+            // Head base
+            ctx.fillStyle = skin.skinColor;
+            ctx.beginPath();
+            ctx.roundRect(-26, -54, 56, 54, 18);
+            ctx.fill();
+            ctx.stroke();
+
+            // Ear
+            ctx.beginPath();
+            ctx.arc(-14, -26, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Hair back/sideburn
+            ctx.fillStyle = skin.hairColor;
+            ctx.beginPath();
+            ctx.moveTo(-26, -48);
+            ctx.lineTo(18, -48);
+            ctx.lineTo(6, -34);
+            ctx.lineTo(-8, -20);
+            ctx.lineTo(-26, -24);
+            ctx.closePath();
+            ctx.fill();
+
+            // John Marston Iconic Facial Scar
+            if (skin.scar) {
+                ctx.strokeStyle = '#8c4332';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(6, -28);
+                ctx.lineTo(18, -14);
+                ctx.moveTo(4, -22);
+                ctx.lineTo(15, -9);
+                ctx.stroke();
+                ctx.strokeStyle = '#140b06';
+                ctx.lineWidth = 3.2;
+            }
+
+            // Beard / Mustache
+            if (skin.beardStyle === 'mustache' || skin.beardStyle === 'full') {
+                ctx.fillStyle = skin.hairColor;
+                ctx.beginPath();
+                ctx.moveTo(12, -16);
+                ctx.quadraticCurveTo(28, -17, 32, -8);
+                ctx.quadraticCurveTo(18, -10, 10, -12);
+                ctx.closePath();
+                ctx.fill();
+            }
+            if (skin.beardStyle === 'stubble' || skin.beardStyle === 'scruff' || skin.beardStyle === 'full') {
+                ctx.fillStyle = 'rgba(40, 25, 15, 0.32)';
+                ctx.beginPath();
+                ctx.roundRect(-4, -22, 34, 21, 8);
+                ctx.fill();
+            }
+
+            // Brow & Eye (Fierce scowl or dizzy X when KO)
+            if (isKO || isHit) {
+                ctx.strokeStyle = '#140b06';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(12, -36);
+                ctx.lineTo(22, -26);
+                ctx.moveTo(22, -36);
+                ctx.lineTo(12, -26);
+                ctx.stroke();
+            } else {
+                // White eye
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.ellipse(17, -31, 6, 4.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                // Pupil
+                ctx.fillStyle = '#1a110b';
+                ctx.beginPath();
+                ctx.arc(19, -31, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                // Angry Eyebrow
+                ctx.strokeStyle = skin.hairColor;
+                ctx.lineWidth = 4.5;
+                ctx.beginPath();
+                ctx.moveTo(7, -38);
+                ctx.lineTo(26, -34);
+                ctx.stroke();
+            }
+
+            // Prominent Nose
+            ctx.fillStyle = skin.skinColor;
+            ctx.strokeStyle = '#140b06';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(26, -33);
+            ctx.quadraticCurveTo(37, -25, 28, -20);
+            ctx.fill();
+            ctx.stroke();
+
+            // Mouth / Gritted Teeth
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(14, -12, 13, 5);
+            ctx.strokeRect(14, -12, 13, 5);
+
+            // --- COWBOY HAT (Stetson) ---
+            if (!pose.hatKnockedOff) {
+                ctx.save();
+                ctx.translate(2, -50);
+                ctx.rotate(-0.08);
+                // Crown
+                ctx.fillStyle = skin.hatColor;
+                ctx.beginPath();
+                ctx.moveTo(-26, 4);
+                ctx.quadraticCurveTo(-22, -22, -6, -18);
+                ctx.quadraticCurveTo(4, -14, 14, -20);
+                ctx.quadraticCurveTo(26, -16, 28, 4);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Hat Leather Band
+                ctx.fillStyle = skin.hatBand;
+                ctx.fillRect(-25, -2, 52, 6);
+                ctx.strokeRect(-25, -2, 52, 6);
+
+                // Curved Western Brim
+                ctx.fillStyle = skin.hatColor;
+                ctx.beginPath();
+                ctx.moveTo(-44, 4);
+                ctx.quadraticCurveTo(0, 12, 46, 0);
+                ctx.quadraticCurveTo(0, 4, -44, 4);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Dizzy stars when knocked down
+            if (isKO) {
+                for (let s = 0; s < 3; s++) {
+                    const ang = pose.animTime * 5 + (s * Math.PI * 2) / 3;
+                    const sx = Math.cos(ang) * 28;
+                    const sy = -65 + Math.sin(ang) * 9;
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+            }
+
+            ctx.restore(); // End Head
+
+            // --- 4. FRONT ARM & LEATHER BRAWLING GLOVE ---
+            let frontX = 24;
+            let frontY = -28;
+
+            if (isBlocking || isParry) {
+                frontX = 30;
+                frontY = -48; // High guard protecting face
+            } else if (isDucking) {
+                frontX = 26;
+                frontY = -18; // Low guard protecting ribs
+            } else if (pose.attackPhase > 0) {
+                const swing = Math.sin(pose.attackPhase * Math.PI);
+                if (pose.attackType === 'body') {
+                    frontX = 24 + swing * 76;
+                    frontY = -10; // Low body hook
+                } else if (pose.attackType === 'heavy') {
+                    // Wind-up telegraph then huge haymaker
+                    const windup = pose.attackPhase < 0.32 ? -24 : Math.sin(((pose.attackPhase - 0.32) / 0.68) * Math.PI) * 92;
+                    frontX = 22 + windup;
+                    frontY = -42;
+                } else if (pose.attackType === 'uppercut') {
+                    frontX = 24 + swing * 66;
+                    frontY = -12 - swing * 54; // Rising uppercut arc
+                } else if (pose.attackType === 'deadeye') {
+                    frontX = 28 + Math.sin(pose.attackPhase * Math.PI * 3) * 84;
+                    frontY = -36;
+                }
+            }
+
+            drawCowboyArm(ctx, -10, -34, frontX, frontY, skin, false, isBlocking, isParry);
+
+            // Shield / Parry Aura Visual
+            if (isBlocking || isParry) {
+                ctx.save();
+                ctx.strokeStyle = isParry ? '#facc15' : 'rgba(56, 189, 248, 0.75)';
+                ctx.lineWidth = isParry ? 5 : 3;
+                ctx.beginPath();
+                ctx.arc(38, -42, 28, -Math.PI * 0.45, Math.PI * 0.45);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            ctx.restore(); // End Torso
+            ctx.restore(); // End Fighter
+        }
+
+        function drawLegAndBoot(ctx, hipX, hipY, footX, footY, skin, isBack) {
+            ctx.save();
+            const kneeX = (hipX + footX) * 0.5 + 8;
+            const kneeY = (hipY + footY) * 0.5;
+
+            // Pants
+            ctx.strokeStyle = '#140b06';
+            ctx.lineWidth = 20;
+            ctx.beginPath();
+            ctx.moveTo(hipX, hipY);
+            ctx.lineTo(kneeX, kneeY);
+            ctx.lineTo(footX, footY - 12);
+            ctx.stroke();
+
+            ctx.strokeStyle = isBack ? shadeHex(skin.pantsColor, -18) : skin.pantsColor;
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.moveTo(hipX, hipY);
+            ctx.lineTo(kneeX, kneeY);
+            ctx.lineTo(footX, footY - 12);
+            ctx.stroke();
+
+            // Cowboy Boot
+            ctx.fillStyle = '#3b1e0e';
+            ctx.strokeStyle = '#140b06';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(footX - 10, footY - 22, 30, 22, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Golden Western Spur at heel
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(footX - 12, footY - 6, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawCowboyArm(ctx, shoulderX, shoulderY, handX, handY, skin, isBack, isBlocking, isParry) {
+            ctx.save();
+            const elbowX = (shoulderX + handX) * 0.5 - 8;
+            const elbowY = (shoulderY + handY) * 0.5 + 12;
+
+            // Sleeve outline
+            ctx.strokeStyle = '#140b06';
+            ctx.lineWidth = 19;
+            ctx.beginPath();
+            ctx.moveTo(shoulderX, shoulderY);
+            ctx.lineTo(elbowX, elbowY);
+            ctx.lineTo(handX, handY);
+            ctx.stroke();
+
+            // Sleeve fill
+            ctx.strokeStyle = isBack ? shadeHex(skin.shirtColor, -15) : skin.shirtColor;
+            ctx.lineWidth = 13;
+            ctx.beginPath();
+            ctx.moveTo(shoulderX, shoulderY);
+            ctx.lineTo(elbowX, elbowY);
+            ctx.lineTo(handX, handY);
+            ctx.stroke();
+
+            // Heavy Leather Outlaw Brawling Glove
+            ctx.fillStyle = isParry ? '#facc15' : skin.gloveColor;
+            ctx.strokeStyle = '#140b06';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.arc(handX, handY, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Rawhide wrist wrap
+            ctx.fillStyle = '#d6c3a5';
+            ctx.fillRect(handX - 14, handY - 7, 7, 14);
+            ctx.strokeRect(handX - 14, handY - 7, 7, 14);
+
+            ctx.restore();
+        }
+
+        function shadeHex(hex, percent) {
+            const num = parseInt(hex.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+            const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00ff) + amt));
+            const B = Math.max(0, Math.min(255, (num & 0x0000ff) + amt));
+            return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+        }
+
+        /**********************************************************************
+         * 5. PRECISION DETERMINISTIC COMBAT ENGINE
+         *    - No random miss rolls!
+         *    - Attacks have exact Reach, Zone (High/Low/Mid), Windup, Active
+         *      Impact Frame, and Recovery.
+         **********************************************************************/
+        const ATTACK_SPECS = {
+            jab: {
+                name: 'JAB',
+                zone: 'high',       // Blocked by High Block (S), Ducked by Weave (X)
+                reach: 122,         // Long reach
+                staminaCost: 11,
+                duration: 0.26,
+                hitMoment: 0.48,
+                baseDmg: 7,
+                knockback: 14,
+                koPower: 0.05,
+                points: 1
+            },
+            body: {
+                name: 'KÖRPER-HAKEN',
+                zone: 'low',        // Bypasses High Block (S)! Blocked by Low Weave (X)
+                reach: 108,
+                staminaCost: 16,
+                duration: 0.34,
+                hitMoment: 0.52,
+                baseDmg: 10,
+                staminaDrain: 24,   // Drains opponent stamina
+                knockback: 12,
+                koPower: 0.1,
+                points: 2
+            },
+            heavy: {
+                name: 'HEUMACHER',
+                zone: 'high',       // High damage & Knockdown chance, slower telegraph
+                reach: 128,
+                staminaCost: 26,
+                duration: 0.52,
+                hitMoment: 0.62,
+                baseDmg: 20,
+                knockback: 38,
+                koPower: 0.65,
+                points: 3
+            },
+            uppercut: {
+                name: 'UPPERCUT',
+                zone: 'anti_duck',  // Punishes ducking opponents for massive crit!
+                reach: 106,
+                staminaCost: 22,
+                duration: 0.40,
+                hitMoment: 0.52,
+                baseDmg: 16,
+                knockback: 26,
+                koPower: 0.50,
+                points: 3
+            },
+            shove: {
+                name: 'RÜCKSTOSS',
+                zone: 'guard_break',// Breaks High Block & shoves opponent back
+                reach: 112,
+                staminaCost: 18,
+                duration: 0.34,
+                hitMoment: 0.5,
+                baseDmg: 5,
+                knockback: 78,
+                koPower: 0.0,
+                points: 1
+            },
+            deadeye: {
+                name: 'DEAD-EYE KOMBO',
+                zone: 'unblockable',
+                reach: 145,
+                staminaCost: 0,
+                duration: 0.65,
+                hitMoment: 0.55,
+                baseDmg: 34,
+                knockback: 55,
+                koPower: 0.95,
+                points: 5
+            }
+        };
+
+        let fight = null;
+
+        function createFighter(isPlayer, x, facing, skin, statsMult) {
+            const maxHp = isPlayer
+                ? 100 + (state.upgrades.health - 1) * 22
+                : Math.round(105 * statsMult.hpMult);
+
+            const maxStam = 100;
+            const dmgScale = isPlayer
+                ? 1 + (state.upgrades.power - 1) * 0.18
+                : statsMult.dmgMult;
+
+            const defScale = isPlayer
+                ? 1 + (state.upgrades.defense - 1) * 0.15
+                : 1.0;
+
+            const regenRate = isPlayer
+                ? 22 + (state.upgrades.regen - 1) * 4.5
+                : 20 * statsMult.aiSpeed;
+
+            return {
+                isPlayer,
+                x,
+                facing,
+                skin,
+                hp: maxHp,
+                maxHp,
+                stam: maxStam,
+                maxStam,
+                dmgScale,
+                defScale,
+                regenRate,
+                score: 0,
+                state: 'idle',        // idle, attack, block, parry, duck, hit, stun, knockdown, ko
+                stateTimer: 0,
+                blockStartTime: 0,    // Used for <220ms Perfect Parry window
+                attackType: null,
+                attackPhase: 0,
+                attackResolved: false,
+                animTime: Math.random() * 5,
+                walkPhase: 0,
+                knockdowns: 0,
+                kdCount: 0,
+                kdTimer: 0,
+                hatKnockedOff: false,
+                aiCooldown: 0.4
+            };
+        }
+
+        function startLeagueMatch(leagueIdx) {
+            state.selectedLeague = leagueIdx;
+            const oppData = LEAGUE_OPPONENTS[leagueIdx];
+            const playerSkin = COWBOY_SKINS[state.skinIndex];
+
+            // Show VS Screen first (Matches 0:05 in Video)
+            goToScreen('screenVS');
+            document.getElementById('vsEnemyName').textContent = oppData.name;
+            document.getElementById('vsEnemySubtitle').textContent = oppData.subtitle;
+            document.getElementById('vsPlayerName').textContent = playerSkin.name;
+
+            renderVSCanvases(oppData.skin, playerSkin);
+            playSound('bell');
+
+            setTimeout(() => {
+                if (state.currentScreen === 'screenVS') {
+                    initFightRoom(leagueIdx);
+                }
+            }, 1900);
+        }
+
+        function renderVSCanvases(enemySkin, playerSkin) {
+            const cLeft = document.getElementById('vsLeftCanvas');
+            const ctxL = cLeft.getContext('2d');
+            ctxL.clearRect(0, 0, cLeft.width, cLeft.height);
+            drawPedestal(ctxL, 160, 290, 0.95, true);
+            drawCowboyFighter(ctxL, 160, 275, 1, enemySkin, { animTime: 0, walkPhase: 0, state: 'idle', attackPhase: 0 });
+
+            const cRight = document.getElementById('vsRightCanvas');
+            const ctxR = cRight.getContext('2d');
+            ctxR.clearRect(0, 0, cRight.width, cRight.height);
+            drawPedestal(ctxR, 160, 290, 0.95, false);
+            drawCowboyFighter(ctxR, 160, 275, -1, playerSkin, { animTime: 1, walkPhase: 0, state: 'idle', attackPhase: 0 });
+        }
+
+        function initFightRoom(leagueIdx) {
+            const oppData = LEAGUE_OPPONENTS[leagueIdx];
+            const playerSkin = COWBOY_SKINS[state.skinIndex];
+
+            fight = {
+                league: oppData,
+                timer: 90,
+                timerAccum: 0,
+                paused: false,
+                over: false,
+                deadEyeMeter: 0,
+                slowMoTimer: 0,
+                ringLeft: 170,
+                ringRight: 830,
+                enemy: createFighter(false, 370, 1, oppData.skin, oppData),
+                player: createFighter(true, 630, -1, playerSkin, { hpMult: 1, dmgMult: 1, aiSpeed: 1 }),
+                inputs: {
+                    left: false,
+                    right: false,
+                    blockHigh: false,
+                    duckLow: false
+                },
+                metrics: {
+                    hitsLanded: 0,
+                    blocksMade: 0,
+                    parriesAndDucks: 0,
+                    kosScored: 0
+                },
+                floatingTexts: [],
+                particles: [],
+                flyingHats: []
+            };
+
+            document.getElementById('enemyNameHud').textContent = oppData.shortName;
+            document.getElementById('fightEndModal').classList.add('hidden');
+            goToScreen('screenFight');
+            resizeFightCanvas();
+            updateFightHUD();
+
+            // Show tutorial overlay automatically on the very first fight
+            if (state.stats.totalWins === 0 && leagueIdx === 0) {
+                openPauseTutorial();
+            }
+        }
+
+        function openPauseTutorial() {
+            if (!fight || fight.over) return;
+            fight.paused = true;
+            document.getElementById('fightTutorialOverlay').classList.remove('hidden');
+        }
+
+        function closePauseTutorial() {
+            if (!fight) return;
+            fight.paused = false;
+            document.getElementById('fightTutorialOverlay').classList.add('hidden');
+        }
+
+        function togglePauseTutorial() {
+            if (!fight || fight.over) return;
+            if (fight.paused) closePauseTutorial();
+            else openPauseTutorial();
+        }
+
+        function abortFightToLobby() {
+            fight = null;
+            document.getElementById('fightTutorialOverlay').classList.add('hidden');
+            goToScreen('screenLobby');
+        }
+
+        /**********************************************************************
+         * 6. PLAYER INPUT HANDLERS (Keyboard + Mouse/Touch Buttons)
+         **********************************************************************/
+        function setMoveLeft(val) {
+            if (!fight) return;
+            fight.inputs.left = val;
+            document.getElementById('key_LEFT')?.classList.toggle('active-key', val);
+        }
+
+        function setMoveRight(val) {
+            if (!fight) return;
+            fight.inputs.right = val;
+            document.getElementById('key_RIGHT')?.classList.toggle('active-key', val);
+        }
+
+        function setBlockHigh(val) {
+            if (!fight || fight.over || fight.paused) return;
+            const p = fight.player;
+            fight.inputs.blockHigh = val;
+            document.getElementById('key_S')?.classList.toggle('active-key', val);
+
+            if (val && (p.state === 'idle' || p.state === 'duck')) {
+                p.state = 'block';
+                p.blockStartTime = performance.now();
+            } else if (!val && p.state === 'block') {
+                p.state = 'idle';
+            }
+        }
+
+        function setDuckLow(val) {
+            if (!fight || fight.over || fight.paused) return;
+            const p = fight.player;
+            fight.inputs.duckLow = val;
+            document.getElementById('key_X')?.classList.toggle('active-key', val);
+
+            if (val && (p.state === 'idle' || p.state === 'block')) {
+                p.state = 'duck';
+            } else if (!val && p.state === 'duck') {
+                p.state = 'idle';
+            }
+        }
+
+        function triggerPlayerAction(actionType) {
+            if (!fight || fight.over || fight.paused) return;
+            const p = fight.player;
+
+            // If player is knocked down, pressing keys speeds up recovery!
+            if (p.state === 'knockdown') {
+                p.stateTimer += 0.25;
+                spawnFloatingText(p.x, 220, 'AUFSTEHEN!', '#4ade80', 18);
+                return;
+            }
+
+            if (p.state !== 'idle' && p.state !== 'block' && p.state !== 'duck') return;
+
+            if (actionType === 'deadeye') {
+                if (fight.deadEyeMeter < 100) {
+                    spawnFloatingText(p.x, 190, 'DEAD-EYE NOCH NICHT VOLL', '#f87171', 15);
+                    return;
+                }
+                fight.deadEyeMeter = 0;
+                fight.slowMoTimer = 1.1;
+                document.getElementById('fightCanvasWrapper').classList.add('deadeye-active');
+                setTimeout(() => {
+                    document.getElementById('fightCanvasWrapper')?.classList.remove('deadeye-active');
+                }, 1050);
+            }
+
+            startFighterAttack(p, actionType);
+        }
+
+        function startFighterAttack(fighter, attackKey) {
+            const spec = ATTACK_SPECS[attackKey];
+            if (!spec) return;
+
+            if (fighter.stam < spec.staminaCost) {
+                if (fighter.isPlayer) {
+                    spawnFloatingText(fighter.x, 200, 'KEINE AUSDAUER!', '#38bdf8', 16);
+                }
+                return;
+            }
+
+            fighter.stam = Math.max(0, fighter.stam - spec.staminaCost);
+            fighter.state = 'attack';
+            fighter.attackType = attackKey;
+            fighter.attackPhase = 0.001;
+            fighter.attackResolved = false;
+            playSound('whiff');
+        }
+
+        window.__rdoImportedListen.bind(null, window)('keydown', (e) => {
+            if (state.currentScreen !== 'screenFight' || !fight) return;
+            const code = e.code;
+
+            if (code === 'ArrowLeft' || code === 'KeyJ') setMoveLeft(true);
+            else if (code === 'ArrowRight' || code === 'KeyL') setMoveRight(true);
+            else if (code === 'KeyS') setBlockHigh(true);
+            else if (code === 'KeyX' || code === 'ArrowDown') setDuckLow(true);
+            else if (code === 'KeyQ' && !e.repeat) {
+                document.getElementById('key_Q')?.classList.add('active-key');
+                triggerPlayerAction('jab');
+            } else if (code === 'KeyW' && !e.repeat) {
+                document.getElementById('key_W')?.classList.add('active-key');
+                triggerPlayerAction('body');
+            } else if (code === 'KeyE' && !e.repeat) {
+                document.getElementById('key_E')?.classList.add('active-key');
+                triggerPlayerAction('heavy');
+            } else if (code === 'KeyA' && !e.repeat) {
+                document.getElementById('key_A')?.classList.add('active-key');
+                triggerPlayerAction('uppercut');
+            } else if (code === 'KeyD' && !e.repeat) {
+                document.getElementById('key_D')?.classList.add('active-key');
+                triggerPlayerAction('shove');
+            } else if (code === 'Space' && !e.repeat) {
+                e.preventDefault();
+                document.getElementById('key_SPACE')?.classList.add('active-key');
+                triggerPlayerAction('deadeye');
+            } else if (code === 'Escape' && !e.repeat) {
+                togglePauseTutorial();
+            }
+        });
+
+        window.__rdoImportedListen.bind(null, window)('keyup', (e) => {
+            if (!fight) return;
+            const code = e.code;
+            if (code === 'ArrowLeft' || code === 'KeyJ') setMoveLeft(false);
+            else if (code === 'ArrowRight' || code === 'KeyL') setMoveRight(false);
+            else if (code === 'KeyS') setBlockHigh(false);
+            else if (code === 'KeyX' || code === 'ArrowDown') setDuckLow(false);
+            else if (code === 'KeyQ') document.getElementById('key_Q')?.classList.remove('active-key');
+            else if (code === 'KeyW') document.getElementById('key_W')?.classList.remove('active-key');
+            else if (code === 'KeyE') document.getElementById('key_E')?.classList.remove('active-key');
+            else if (code === 'KeyA') document.getElementById('key_A')?.classList.remove('active-key');
+            else if (code === 'KeyD') document.getElementById('key_D')?.classList.remove('active-key');
+            else if (code === 'Space') document.getElementById('key_SPACE')?.classList.remove('active-key');
+        });
+
+        /**********************************************************************
+         * 7. DETERMINISTIC HIT RESOLUTION & AI BRAIN
+         **********************************************************************/
+        function resolveAttackImpact(attacker, defender) {
+            const spec = ATTACK_SPECS[attacker.attackType];
+            const dist = Math.abs(defender.x - attacker.x);
+            const impactX = (attacker.x + defender.x) * 0.5;
+            const impactY = spec.zone === 'low' ? 285 : 225;
+
+            // 1. Deterministic Reach Check (No RNG!)
+            if (dist > spec.reach) {
+                spawnFloatingText(attacker.x + attacker.facing * 50, 215, 'ZU WEIT (MISS)', '#9ca3af', 16);
+                return;
+            }
+
+            // Cannot hit someone already on the floor
+            if (defender.state === 'knockdown' || defender.state === 'ko') return;
+
+            // 2. Check Duck / Weave (X / Down)
+            if (defender.state === 'duck') {
+                if (spec.zone === 'high' || spec.zone === 'guard_break') {
+                    // Cleanly ducked underneath high swing! Matches "PASSED!" in reference video
+                    spawnFloatingText(defender.x, 200, 'PASSED!', '#fb923c', 24);
+                    defender.stam = Math.min(defender.maxStam, defender.stam + 12);
+                    if (defender.isPlayer) {
+                        fight.metrics.parriesAndDucks++;
+                        fight.deadEyeMeter = Math.min(100, fight.deadEyeMeter + 18);
+                    }
+                    return;
+                } else if (spec.zone === 'low') {
+                    // Ducking blocks body blows
+                    spawnFloatingText(defender.x, 240, 'BLOCKED', '#facc15', 20);
+                    playSound('block');
+                    if (defender.isPlayer) fight.metrics.blocksMade++;
+                    return;
+                } else if (spec.zone === 'anti_duck') {
+                    // UPPERCUT crits ducking opponent!
+                    applyDamageToFighter(attacker, defender, spec, 1.55, 'UPPERCUT CRIT!', impactX, impactY);
+                    return;
+                }
+            }
+
+            // 3. Check High Block & Perfect Parry (S)
+            if (defender.state === 'block') {
+                const msSinceBlock = performance.now() - defender.blockStartTime;
+
+                if (spec.zone === 'guard_break') {
+                    // Kickback / Shove shatters High Block!
+                    defender.state = 'hit';
+                    defender.stateTimer = 0.42;
+                    defender.x = clampRing(defender.x + attacker.facing * spec.knockback);
+                    spawnFloatingText(defender.x, 200, 'KICKBACK! GUARD BREAK!', '#f43f5e', 24);
+                    spawnHitSparks(impactX, impactY, '#f43f5e', 14);
+                    playSound('punch_heavy');
+                    return;
+                }
+
+                if (spec.zone === 'low') {
+                    // Body blow slips under high guard!
+                    applyDamageToFighter(attacker, defender, spec, 1.15, 'KÖRPERTREFFER!', impactX, impactY);
+                    return;
+                }
+
+                if (spec.zone === 'high' || spec.zone === 'anti_duck') {
+                    // Check Perfect Parry Window (<220ms)
+                    if (msSinceBlock <= 220) {
+                        defender.state = 'parry';
+                        defender.stateTimer = 0.22;
+                        attacker.state = 'hit'; // Stuns attacker open for counter!
+                        attacker.stateTimer = 0.58;
+                        spawnFloatingText(defender.x, 185, 'PARRIED! KONTER!', '#facc15', 26);
+                        spawnHitSparks(impactX, impactY, '#facc15', 18);
+                        playSound('parry');
+                        if (defender.isPlayer) {
+                            fight.metrics.parriesAndDucks++;
+                            state.stats.totalParries++;
+                            fight.deadEyeMeter = Math.min(100, fight.deadEyeMeter + 28);
+                        }
+                        return;
+                    }
+
+                    // Standard High Block
+                    const chipDmg = Math.max(1, Math.round((spec.baseDmg * attacker.dmgScale) / (4.5 * defender.defScale)));
+                    defender.hp = Math.max(1, defender.hp - chipDmg);
+                    defender.stam = Math.max(0, defender.stam - 8);
+                    defender.x = clampRing(defender.x + attacker.facing * 10);
+                    spawnFloatingText(defender.x, 205, 'BLOCKED', '#facc15', 22);
+                    spawnHitSparks(impactX, impactY, '#38bdf8', 8);
+                    playSound('block');
+                    if (defender.isPlayer) {
+                        fight.metrics.blocksMade++;
+                        fight.deadEyeMeter = Math.min(100, fight.deadEyeMeter + 8);
+                    }
+                    return;
+                }
+            }
+
+            // 4. Counter-Hit Check (Hitting opponent during their wind-up interrupts them!)
+            let mult = 1.0;
+            let banner = 'HIT';
+            if (defender.state === 'attack') {
+                mult = 1.25;
+                banner = 'KONTER-HIT!';
+            }
+            if (spec.zone === 'guard_break') {
+                banner = 'KICKBACK';
+            }
+
+            applyDamageToFighter(attacker, defender, spec, mult, banner, impactX, impactY);
+        }
+
+        function applyDamageToFighter(attacker, defender, spec, mult, bannerText, impactX, impactY) {
+            const rawDmg = Math.round(spec.baseDmg * attacker.dmgScale * mult);
+            defender.hp = Math.max(0, defender.hp - rawDmg);
+
+            if (spec.staminaDrain) {
+                defender.stam = Math.max(0, defender.stam - spec.staminaDrain);
+            }
+
+            // Score points like in reference HUD ("Pkte")
+            attacker.score += spec.points;
+            if (attacker.isPlayer) {
+                fight.metrics.hitsLanded++;
+                fight.deadEyeMeter = Math.min(100, fight.deadEyeMeter + 14);
+            } else {
+                fight.deadEyeMeter = Math.min(100, fight.deadEyeMeter + 6);
+            }
+
+            // Pushback
+            defender.x = clampRing(defender.x + attacker.facing * spec.knockback);
+
+            // Floating Damage & HIT! text matching video
+            spawnFloatingText(defender.x + (Math.random() * 20 - 10), 195, bannerText, '#ef4444', 24);
+            spawnFloatingText(defender.x + attacker.facing * 24, 225, `-${rawDmg}`, '#ffffff', 20);
+            spawnHitSparks(impactX, impactY, '#fde047', 16);
+
+            const isHeavySound = spec.koPower >= 0.4 || mult > 1.2;
+            playSound(isHeavySound ? 'punch_heavy' : 'punch_light');
+
+            // Check Knockdown Condition (HP depleted OR Heavy blow against low stamina/low HP)
+            const shouldKnockdown =
+                defender.hp <= 0 ||
+                (spec.koPower >= 0.5 && defender.hp < defender.maxHp * 0.38 && defender.stam < 35);
+
+            if (shouldKnockdown) {
+                triggerKnockdown(attacker, defender);
+            } else {
+                defender.state = 'hit';
+                defender.stateTimer = 0.26;
+                defender.attackPhase = 0;
+            }
+        }
+
+        function triggerKnockdown(attacker, defender) {
+            defender.state = 'knockdown';
+            defender.stateTimer = 0;
+            defender.kdCount = 1;
+            defender.kdTimer = 0;
+            defender.knockdowns++;
+
+            if (attacker.isPlayer) {
+                fight.metrics.kosScored++;
+                state.stats.totalKOs++;
+            }
+
+            // Knock Cowboy Hat flying into the air!
+            if (!defender.hatKnockedOff) {
+                defender.hatKnockedOff = true;
+                fight.flyingHats.push({
+                    x: defender.x,
+                    y: 195,
+                    vx: attacker.facing * 110,
+                    vy: -220,
+                    rot: 0,
+                    vRot: attacker.facing * 8,
+                    color: defender.skin.hatColor
+                });
+            }
+
+            spawnFloatingText(defender.x, 165, 'KNOCKEDDOWN!', '#ef4444', 30);
+            playSound('bell');
+        }
+
+        function clampRing(x) {
+            if (!fight) return x;
+            return Math.max(fight.ringLeft, Math.min(fight.ringRight, x));
+        }
+
+        function updateAI(dt) {
+            const ai = fight.enemy;
+            const player = fight.player;
+
+            // Cannot act during knockdown or hit stun
+            if (ai.state === 'knockdown' || ai.state === 'ko' || ai.state === 'hit') return;
+            if (player.state === 'knockdown') {
+                // Step back respectfully to neutral corner during count
+                if (ai.x > 280) {
+                    ai.x = clampRing(ai.x - 130 * dt);
+                    ai.walkPhase += dt * 10;
+                }
+                return;
+            }
+
+            const dist = player.x - ai.x;
+            const smart = fight.league.aiSmartness;
+
+            // Movement spacing toward fighting range (~108px)
+            if (ai.state === 'idle') {
+                if (dist > 116) {
+                    ai.x = clampRing(ai.x + 135 * fight.league.aiSpeed * dt);
+                    ai.walkPhase += dt * 12;
+                } else if (dist < 78) {
+                    ai.x = clampRing(ai.x - 95 * dt);
+                    ai.walkPhase -= dt * 10;
+                }
+            }
+
+            ai.aiCooldown -= dt;
+            if (ai.aiCooldown > 0) return;
+
+            // Reactive Defense when player attacks inside range
+            if (player.state === 'attack' && dist < 132 && ai.state === 'idle') {
+                const pSpec = ATTACK_SPECS[player.attackType];
+                if (Math.random() < smart) {
+                    if (pSpec.zone === 'low') {
+                        ai.state = 'duck';
+                        ai.stateTimer = 0.35;
+                    } else if (pSpec.zone === 'high' && Math.random() < 0.45) {
+                        ai.state = 'duck';
+                        ai.stateTimer = 0.35;
+                    } else {
+                        ai.state = 'block';
+                        ai.blockStartTime = performance.now() - 300; // Normal block (not auto-parry)
+                        ai.stateTimer = 0.38;
+                    }
+                    ai.aiCooldown = 0.35;
+                    return;
+                }
+            }
+
+            // Release AI defensive stance after timer
+            if ((ai.state === 'block' || ai.state === 'duck') && ai.stateTimer <= 0) {
+                ai.state = 'idle';
+            }
+
+            // Offensive choices based on distance & player stance
+            if (ai.state === 'idle' && dist <= 126 && ai.stam >= 18) {
+                ai.aiCooldown = Math.max(0.28, 0.72 - smart * 0.35);
+
+                if (player.state === 'block') {
+                    // Use Body Hook or Shove to break player's high guard
+                    startFighterAttack(ai, Math.random() < 0.6 ? 'body' : 'shove');
+                } else if (player.state === 'duck') {
+                    // Punish ducking player with Uppercut
+                    startFighterAttack(ai, 'uppercut');
+                } else {
+                    const roll = Math.random();
+                    if (roll < 0.42) startFighterAttack(ai, 'jab');
+                    else if (roll < 0.72) startFighterAttack(ai, 'body');
+                    else startFighterAttack(ai, 'heavy');
+                }
+            }
+        }
+
+        /**********************************************************************
+         * 8. MAIN UPDATE LOOP & RING CANVAS RENDERING
+         **********************************************************************/
+        function updateFighterState(f, opponent, dt) {
+            f.animTime += dt;
+
+            // Stamina Regeneration (slower while holding block)
+            if (f.state === 'idle' || f.state === 'duck') {
+                f.stam = Math.min(f.maxStam, f.stam + f.regenRate * dt);
+            } else if (f.state === 'block') {
+                f.stam = Math.min(f.maxStam, f.stam + f.regenRate * 0.25 * dt);
+            }
+
+            if (f.state === 'attack') {
+                const spec = ATTACK_SPECS[f.attackType];
+                const prevPhase = f.attackPhase;
+                f.attackPhase += dt / spec.duration;
+
+                if (!f.attackResolved && prevPhase < spec.hitMoment && f.attackPhase >= spec.hitMoment) {
+                    f.attackResolved = true;
+                    resolveAttackImpact(f, opponent);
+                }
+
+                if (f.attackPhase >= 1) {
+                    f.attackPhase = 0;
+                    f.attackType = null;
+                    f.state = f.isPlayer && fight.inputs.blockHigh ? 'block' : (f.isPlayer && fight.inputs.duckLow ? 'duck' : 'idle');
+                }
+            } else if (f.state === 'hit' || f.state === 'parry') {
+                f.stateTimer -= dt;
+                if (f.stateTimer <= 0) {
+                    f.state = f.isPlayer && fight.inputs.blockHigh ? 'block' : 'idle';
+                }
+            } else if (f.state === 'block' || f.state === 'duck') {
+                if (!f.isPlayer) {
+                    f.stateTimer -= dt;
+                    if (f.stateTimer <= 0) f.state = 'idle';
+                }
+            } else if (f.state === 'knockdown') {
+                f.stateTimer += dt;
+                f.kdTimer += dt;
+                if (f.kdTimer >= 0.85) {
+                    f.kdTimer = 0;
+                    f.kdCount++;
+                    playSound('block');
+
+                    // Get up before 10 if fighter still has reserves (<3 knockdowns)
+                    const recoveryCount = Math.min(9, 3 + f.knockdowns * 2);
+                    if (f.kdCount >= recoveryCount && f.knockdowns < 3) {
+                        f.state = 'idle';
+                        f.hp = Math.round(f.maxHp * (0.45 - f.knockdowns * 0.1));
+                        f.stam = f.maxStam * 0.75;
+                        spawnFloatingText(f.x, 190, 'ZURÜCK IM KAMPF!', '#4ade80', 22);
+                    } else if (f.kdCount >= 10 || f.knockdowns >= 3) {
+                        f.state = 'ko';
+                        finishMatch(opponent.isPlayer);
+                    }
+                }
+            }
+        }
+
+        function updateFight(rawDt) {
+            if (!fight || fight.paused || fight.over) return;
+
+            let dt = rawDt;
+            if (fight.slowMoTimer > 0) {
+                fight.slowMoTimer -= rawDt;
+                dt = rawDt * 0.38;
+            }
+
+            // Match Timer (90s)
+            if (fight.player.state !== 'knockdown' && fight.enemy.state !== 'knockdown') {
+                fight.timerAccum += rawDt;
+                if (fight.timerAccum >= 1.0) {
+                    fight.timerAccum -= 1.0;
+                    fight.timer = Math.max(0, fight.timer - 1);
+                    if (fight.timer === 0) {
+                        // Decision by Points ("Pkte")
+                        finishMatch(fight.player.score >= fight.enemy.score);
+                        return;
+                    }
+                }
+            }
+
+            // Player Horizontal Movement & Spacing
+            const p = fight.player;
+            const e = fight.enemy;
+            if (p.state === 'idle' || p.state === 'block') {
+                const moveSpeed = p.state === 'block' ? 95 : 185;
+                if (fight.inputs.left) {
+                    p.x = Math.max(e.x + 76, p.x - moveSpeed * dt);
+                    p.walkPhase += dt * 14;
+                }
+                if (fight.inputs.right) {
+                    p.x = clampRing(p.x + moveSpeed * dt);
+                    p.walkPhase -= dt * 14;
+                }
+            }
+
+            // Prevent fighters overlapping closer than 74px
+            if (p.x - e.x < 74) {
+                const mid = (p.x + e.x) * 0.5;
+                e.x = clampRing(mid - 37);
+                p.x = clampRing(mid + 37);
+            }
+
+            updateAI(dt);
+            updateFighterState(p, e, dt);
+            updateFighterState(e, p, dt);
+
+            // Update Particles, Flying Hats & Floating Combat Texts
+            fight.floatingTexts.forEach(t => {
+                t.y -= 42 * rawDt;
+                t.life -= rawDt;
+            });
+            fight.floatingTexts = fight.floatingTexts.filter(t => t.life > 0);
+
+            fight.particles.forEach(pt => {
+                pt.x += pt.vx * rawDt;
+                pt.y += pt.vy * rawDt;
+                pt.vy += 480 * rawDt;
+                pt.life -= rawDt;
+            });
+            fight.particles = fight.particles.filter(pt => pt.life > 0);
+
+            fight.flyingHats.forEach(h => {
+                h.x += h.vx * rawDt;
+                h.y += h.vy * rawDt;
+                h.vy += 520 * rawDt;
+                h.rot += h.vRot * rawDt;
+            });
+            fight.flyingHats = fight.flyingHats.filter(h => h.y < 420);
+
+            updateFightHUD();
+        }
+
+        function updateFightHUD() {
+            if (!fight) return;
+            document.getElementById('fightTimer').textContent = fight.timer;
+
+            const eHpPct = Math.max(0, (fight.enemy.hp / fight.enemy.maxHp) * 100);
+            const eStamPct = Math.max(0, (fight.enemy.stam / fight.enemy.maxStam) * 100);
+            document.getElementById('enemyHpBar').style.width = `${eHpPct}%`;
+            document.getElementById('enemyStamBar').style.width = `${eStamPct}%`;
+            document.getElementById('enemyScoreHud').textContent = fight.enemy.score;
+
+            const pHpPct = Math.max(0, (fight.player.hp / fight.player.maxHp) * 100);
+            const pStamPct = Math.max(0, (fight.player.stam / fight.player.maxStam) * 100);
+            document.getElementById('playerHpBar').style.width = `${pHpPct}%`;
+            document.getElementById('playerStamBar').style.width = `${pStamPct}%`;
+            document.getElementById('playerScoreHud').textContent = fight.player.score;
+
+            document.getElementById('deadEyeBar').style.width = `${fight.deadEyeMeter}%`;
+            document.getElementById('key_SPACE')?.classList.toggle('deadeye-ready', fight.deadEyeMeter >= 100);
+        }
+
+        function spawnFloatingText(x, y, text, color, size = 22) {
+            if (!fight) return;
+            fight.floatingTexts.push({ x, y, text, color, size, life: 0.95, maxLife: 0.95 });
+        }
+
+        function spawnHitSparks(x, y, color, count = 12) {
+            if (!fight) return;
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 60 + Math.random() * 190;
+                fight.particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 50,
+                    color,
+                    size: 2.5 + Math.random() * 3.5,
+                    life: 0.25 + Math.random() * 0.25
+                });
+            }
+        }
+
+        function finishMatch(playerWon) {
+            if (!fight || fight.over) return;
+            fight.over = true;
+            playSound('bell');
+
+            const m = fight.metrics;
+            const basePurse = playerWon ? fight.league.purse : Math.round(fight.league.purse * 0.25);
+            const hitsMoney = m.hitsLanded * 1;
+            const blocksMoney = m.blocksMade * 2;
+            const parriesMoney = m.parriesAndDucks * 5;
+            const kosMoney = m.kosScored * 15;
+            const totalReward = basePurse + hitsMoney + blocksMoney + parriesMoney + kosMoney;
+
+            fight.calculatedReward = totalReward;
+
+            if (playerWon) {
+                state.stats.totalWins++;
+                if (state.selectedLeague === 1) state.leagues.clubWins++;
+                if (state.selectedLeague === 2) state.leagues.tourneyWins++;
+                if (state.selectedLeague === 3) state.leagues.champWins++;
+            }
+
+            // Populate End Modal matching 1:14 of video
+            const titleEl = document.getElementById('endResultTitle');
+            titleEl.textContent = playerWon ? 'SIEG' : 'NIEDERLAGE';
+            titleEl.className = playerWon
+                ? 'font-western text-4xl sm:text-5xl font-black text-[#4ef000] drop-shadow-[0_4px_6px_rgba(0,0,0,0.95)]'
+                : 'font-western text-4xl sm:text-5xl font-black text-red-500 drop-shadow-[0_4px_6px_rgba(0,0,0,0.95)]';
+
+            document.getElementById('endBasePurse').textContent = `+${basePurse}$`;
+            document.getElementById('endHitsCount').textContent = `x${m.hitsLanded}`;
+            document.getElementById('endHitsMoney').textContent = `+${hitsMoney}$`;
+            document.getElementById('endBlocksCount').textContent = `x${m.blocksMade}`;
+            document.getElementById('endBlocksMoney').textContent = `+${blocksMoney}$`;
+            document.getElementById('endParriesCount').textContent = `x${m.parriesAndDucks}`;
+            document.getElementById('endParriesMoney').textContent = `+${parriesMoney}$`;
+            document.getElementById('endKosCount').textContent = `x${m.kosScored}`;
+            document.getElementById('endKosMoney').textContent = `+${kosMoney}$`;
+            document.getElementById('endTotalReward').textContent = `+${totalReward}$`;
+
+            setTimeout(() => {
+                document.getElementById('fightEndModal').classList.remove('hidden');
+            }, 900);
+        }
+
+        function collectFightReward() {
+            if (!fight) return;
+            state.money += fight.calculatedReward || 0;
+            playSound('coin');
+            fight = null;
+            document.getElementById('fightEndModal').classList.add('hidden');
+            goToScreen('screenLobby');
+        }
+
+        /**********************************************************************
+         * 9. FIGHT SCENE RENDERER (Western Saloon Arena, Ropes, Posts, Floor)
+         **********************************************************************/
+        function resizeFightCanvas() {
+            const canvas = document.getElementById('fightCanvas');
+            if (!canvas) return;
+            canvas.width = 1000;
+            canvas.height = 540;
+        }
+
+        function renderFightScene() {
+            const canvas = document.getElementById('fightCanvas');
+            if (!canvas || !fight) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+
+            ctx.clearRect(0, 0, W, H);
+
+            // 1. Dark Smoky Western Saloon Ceiling & Lantern Rays
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+            bgGrad.addColorStop(0, '#120a05');
+            bgGrad.addColorStop(0.55, '#2b180c');
+            bgGrad.addColorStop(1, '#120904');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Warm Overhead Saloon Lantern Cones
+            const leftCone = ctx.createLinearGradient(80, 30, 380, 360);
+            leftCone.addColorStop(0, 'rgba(255, 198, 105, 0.35)');
+            leftCone.addColorStop(1, 'rgba(255, 198, 105, 0)');
+            ctx.fillStyle = leftCone;
+            ctx.beginPath();
+            ctx.moveTo(40, 20);
+            ctx.lineTo(170, 20);
+            ctx.lineTo(520, 380);
+            ctx.lineTo(20, 380);
+            ctx.closePath();
+            ctx.fill();
+
+            const rightCone = ctx.createLinearGradient(920, 30, 620, 360);
+            rightCone.addColorStop(0, 'rgba(255, 198, 105, 0.35)');
+            rightCone.addColorStop(1, 'rgba(255, 198, 105, 0)');
+            ctx.fillStyle = rightCone;
+            ctx.beginPath();
+            ctx.moveTo(830, 20);
+            ctx.lineTo(960, 20);
+            ctx.lineTo(980, 380);
+            ctx.lineTo(480, 380);
+            ctx.closePath();
+            ctx.fill();
+
+            // Silhouette Crowd cheering in the Saloon Background
+            ctx.fillStyle = '#0e0704';
+            for (let i = 0; i < 22; i++) {
+                const cx = 40 + i * 44;
+                const cy = 278 + Math.sin(performance.now() * 0.004 + i) * 4;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+                ctx.fill();
+                // Cowboy hat silhouette on spectators
+                if (i % 2 === 0) {
+                    ctx.fillRect(cx - 18, cy - 11, 36, 4);
+                }
+                ctx.fillRect(cx - 16, cy + 10, 32, 30);
+            }
+
+            // 2. RING CANVAS FLOOR (Matches Perspective Trapezoid in Reference Video)
+            const floorGrad = ctx.createLinearGradient(0, 295, 0, 510);
+            floorGrad.addColorStop(0, '#78502b');
+            floorGrad.addColorStop(0.5, '#59391d');
+            floorGrad.addColorStop(1, '#2e1c0d');
+            ctx.fillStyle = floorGrad;
+            ctx.beginPath();
+            ctx.moveTo(115, 300);
+            ctx.lineTo(885, 300);
+            ctx.lineTo(1000, 495);
+            ctx.lineTo(0, 495);
+            ctx.closePath();
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#331f0f';
+            ctx.stroke();
+
+            // Inner Ring Mat Lines & "OUTLAW BRAWLERS" Stencil (Matches "BOXING STARS" floor logo)
+            ctx.save();
+            ctx.strokeStyle = 'rgba(245, 222, 179, 0.22)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(165, 322);
+            ctx.lineTo(835, 322);
+            ctx.lineTo(915, 455);
+            ctx.lineTo(85, 455);
+            ctx.closePath();
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(245, 222, 179, 0.18)';
+            ctx.font = '900 54px "Rye", serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('OUTLAW', W / 2, 392);
+            ctx.font = '800 30px "Oswald", sans-serif';
+            ctx.fillText('★  B R A W L E R S  ★', W / 2, 432);
+            ctx.restore();
+
+            // 3. BACK POSTS & HEMP ROPES (Matches Ring Geometry at 0:07 in Video)
+            drawCornerPost(ctx, 122, 178, 130, 0.85);
+            drawCornerPost(ctx, 878, 178, 130, 0.85);
+
+            // Ropes connecting Back Posts and Front Posts
+            const ropeHeightsBack = [202, 238, 274];
+            const ropeHeightsFront = [212, 260, 308];
+
+            ropeHeightsBack.forEach((ry, idx) => {
+                // Back horizontal rope
+                ctx.strokeStyle = idx === 1 ? '#b8860b' : '#9e2a2b';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(122, ry);
+                ctx.lineTo(878, ry);
+                ctx.stroke();
+
+                // Left side angled rope
+                ctx.beginPath();
+                ctx.moveTo(122, ry);
+                ctx.lineTo(42, ropeHeightsFront[idx]);
+                ctx.stroke();
+
+                // Right side angled rope
+                ctx.beginPath();
+                ctx.moveTo(878, ry);
+                ctx.lineTo(958, ropeHeightsFront[idx]);
+                ctx.stroke();
+            });
+
+            // Front Corner Posts (Left & Right)
+            drawCornerPost(ctx, 42, 172, 175, 1.08);
+            drawCornerPost(ctx, 958, 172, 175, 1.08);
+
+            // 4. PRECISION RANGE BAR ON RING FLOOR (Visual Tactile Aid so Player knows exact Hit Reach!)
+            const dist = Math.abs(fight.player.x - fight.enemy.x);
+            const inJabRange = dist <= ATTACK_SPECS.jab.reach;
+            const inHookRange = dist <= ATTACK_SPECS.body.reach;
+
+            ctx.save();
+            const midX = (fight.player.x + fight.enemy.x) * 0.5;
+            ctx.strokeStyle = inHookRange ? 'rgba(74, 222, 128, 0.75)' : (inJabRange ? 'rgba(250, 204, 21, 0.7)' : 'rgba(255,255,255,0.22)');
+            ctx.lineWidth = 5;
+            ctx.setLineDash([10, 6]);
+            ctx.beginPath();
+            ctx.moveTo(fight.enemy.x + 20, 368);
+            ctx.lineTo(fight.player.x - 20, 368);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = inHookRange ? '#4ade80' : (inJabRange ? '#facc15' : '#d6d3d1');
+            ctx.font = '700 12px "Oswald", sans-serif';
+            ctx.textAlign = 'center';
+            const rangeLabel = inHookRange ? 'NAH-DISTANZ (ALLE SCHLÄGE TREFFEN)' : (inJabRange ? 'JAB / HEUMACHER DISTANZ' : 'AUSSER REICHWEITE');
+            ctx.fillText(rangeLabel, midX, 384);
+            ctx.restore();
+
+            // 5. DRAW BOTH COWBOY FIGHTERS
+            drawCowboyFighter(ctx, fight.enemy.x, 355, 1, fight.enemy.skin, fight.enemy);
+            drawCowboyFighter(ctx, fight.player.x, 355, -1, fight.player.skin, fight.player);
+
+            // Flying Hats
+            fight.flyingHats.forEach(h => {
+                ctx.save();
+                ctx.translate(h.x, h.y);
+                ctx.rotate(h.rot);
+                ctx.fillStyle = h.color;
+                ctx.strokeStyle = '#140b06';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 28, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // Hit Particles
+            fight.particles.forEach(pt => {
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Floating Combat Texts (HIT, BLOCKED, PASSED!, KICKBACK, -1)
+            fight.floatingTexts.forEach(t => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
+                ctx.font = `900 ${t.size}px "Oswald", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#000000';
+                ctx.strokeText(t.text, t.x, t.y);
+                ctx.fillStyle = t.color;
+                ctx.fillText(t.text, t.x, t.y);
+                ctx.restore();
+            });
+
+            // 6. KNOCKDOWN REFEREE COUNT (1 .. 10 in Center Top like 0:17 & 0:25 in Video)
+            const downedFighter = fight.enemy.state === 'knockdown' ? fight.enemy : (fight.player.state === 'knockdown' ? fight.player : null);
+            if (downedFighter) {
+                ctx.save();
+                ctx.font = '900 86px "Rye", serif';
+                ctx.textAlign = 'center';
+                ctx.lineWidth = 8;
+                ctx.strokeStyle = '#000000';
+                ctx.strokeText(downedFighter.kdCount, W / 2, 165);
+                const countGrad = ctx.createLinearGradient(0, 100, 0, 175);
+                countGrad.addColorStop(0, '#f87171');
+                countGrad.addColorStop(1, '#991b1b');
+                ctx.fillStyle = countGrad;
+                ctx.fillText(downedFighter.kdCount, W / 2, 165);
+                ctx.restore();
+            }
+        }
+
+        function drawCornerPost(ctx, x, y, height, scale) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            // Wooden Post
+            ctx.fillStyle = '#3d2312';
+            ctx.strokeStyle = '#140b06';
+            ctx.lineWidth = 3;
+            ctx.fillRect(-10, 0, 20, height);
+            ctx.strokeRect(-10, 0, 20, height);
+
+            // Brass/Leather Turnbuckle Cushion (Orange/Amber like reference video)
+            const padGrad = ctx.createLinearGradient(-14, 0, 14, 0);
+            padGrad.addColorStop(0, '#b45309');
+            padGrad.addColorStop(0.5, '#f59e0b');
+            padGrad.addColorStop(1, '#78350f');
+            ctx.fillStyle = padGrad;
+            ctx.beginPath();
+            ctx.roundRect(-14, 14, 28, height - 34, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        /**********************************************************************
+         * 10. LOBBY ANIMATION & MODALS
+         **********************************************************************/
+        function renderLobbyCanvas(timeSec) {
+            const canvas = document.getElementById('lobbyCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Pedestal matching Screenshot 1
+            drawPedestal(ctx, 190, 325, 1.05, false);
+
+            // Selected Cowboy Idle Animation
+            const skin = COWBOY_SKINS[state.skinIndex];
+            drawCowboyFighter(ctx, 190, 308, -1, skin, {
+                animTime: timeSec,
+                walkPhase: 0,
+                state: 'idle',
+                attackPhase: 0
+            });
+        }
+
+        function openControlsPreview() {
+            // Show controls info modal from Lobby
+            openTrophyModal(true);
+        }
+
+        function openTrophyModal(showControlsHelp = false) {
+            const modal = document.getElementById('trophyModal');
+            const list = document.getElementById('trophyList');
+            modal.classList.remove('hidden');
+
+            if (showControlsHelp) {
+                list.innerHTML = `
+                    <div class="bg-black/40 p-3 rounded-lg border border-amber-700/50 space-y-2">
+                        <div class="text-amber-300 font-bold text-base">PRÄZISIONS-STEUERUNG IM RING:</div>
+                        <div><b>Q</b>: Schneller Jab (Hoch, große Reichweite)</div>
+                        <div><b>W</b>: Körper-Haken (Tief, trifft unter hohem Block durch & raubt Ausdauer)</div>
+                        <div><b>E</b>: Schwerer Heumacher (Hoch, hohe K.O.-Wirkung)</div>
+                        <div><b>A</b>: Uppercut (Vernichtender Konter gegen abgeduckte Gegner)</div>
+                        <div><b>S (Halten)</b>: Hoher Block (Kurz vor Einschlag drücken = <b>Perfekte Parade!</b>)</div>
+                        <div><b>D</b>: Schulterstoß / Kickback (Bricht gegnerischen Block & stößt zurück)</div>
+                        <div><b>X oder Pfeil Runter</b>: Abducken / Weave (Weicht hohen Schlägen komplett aus: <i>PASSED!</i>)</div>
+                        <div><b>LEERTASTE</b>: Dead-Eye Spezial-Kombo (wenn Anzeige voll ist)</div>
+                    </div>
+                `;
+                return;
+            }
+
+            const items = [
+                { title: 'Valentine Champion', desc: 'Gewinne deinen ersten Saloon-Kampf', done: state.stats.totalWins >= 1 },
+                { title: 'Knochenbrecher', desc: 'Erziele 3 Knockdowns / K.O.s', done: state.stats.totalKOs >= 3 },
+                { title: 'Meister der Parade', desc: 'Lande 5 perfekte Paraden oder Ausweichmanöver', done: state.stats.totalParries >= 5 },
+                { title: 'Legende des Ostens', desc: 'Besiege Micah Bell in der Meisterschaft', done: state.leagues.champWins >= 1 }
+            ];
+
+            list.innerHTML = items.map(it => `
+                <div class="flex items-center justify-between p-3 rounded-xl border ${it.done ? 'bg-amber-900/40 border-amber-400' : 'bg-black/40 border-amber-900/40 opacity-70'}">
+                    <div>
+                        <div class="font-extrabold text-base text-white">${it.title}</div>
+                        <div class="text-xs text-amber-200/80">${it.desc}</div>
+                    </div>
+                    <span class="text-2xl">${it.done ? '🏆' : '🔒'}</span>
+                </div>
+            `).join('');
+        }
+
+        function closeTrophyModal() {
+            document.getElementById('trophyModal').classList.add('hidden');
+        }
+
+        /**********************************************************************
+         * 11. MASTER ANIMATION LOOP
+         **********************************************************************/
+        let lastFrameTime = performance.now();
+
+        function mainLoop(now) {
+            const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            if (state.currentScreen === 'screenLobby') {
+                renderLobbyCanvas(now / 1000);
+            } else if (state.currentScreen === 'screenFight') {
+                updateFight(rawDt);
+                renderFightScene();
+            }
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.__rdoImportedListen(window, 'load', function () {
+            updateLobbyUI();
+            requestAnimationFrame(mainLoop);
+        });
+    </script>
+</body>
+</html>

@@ -31,6 +31,47 @@ describe('InteractionRuntime', () => {
     expect(() => runtime.handleKey({ key: 'Escape' } as KeyboardEvent)).not.toThrow();
   });
 
+  it('uses the nearby exit only when no other interaction owns F', () => {
+    const poi = { id: 'desk', category: 'building-action' };
+    const getActivePoi = vi.fn().mockReturnValueOnce(poi).mockReturnValue(undefined);
+    const onInteract = vi.fn();
+    const onUnclaimedInteract = vi.fn();
+    const runtime = new InteractionRuntime({ getActivePoi, onInteract, onUnclaimedInteract, menu: undefined });
+
+    runtime.handleKey({ key: 'f' } as KeyboardEvent);
+    expect(onInteract).toHaveBeenCalledWith(poi);
+    expect(onUnclaimedInteract).not.toHaveBeenCalled();
+
+    runtime.handleKey({ key: 'F', repeat: true } as KeyboardEvent);
+    expect(onUnclaimedInteract).not.toHaveBeenCalled();
+    runtime.handleKey({ key: 'F' } as KeyboardEvent);
+    expect(onUnclaimedInteract).toHaveBeenCalledTimes(1);
+  });
+
+  it('prioritizes a reachable exit over a building action and keeps HUD priority aligned', () => {
+    const poi = { id: 'bank-clerk', category: 'building-action' };
+    const onInteract = vi.fn();
+    const onExit = vi.fn();
+    const isExitPriority = vi.fn().mockReturnValue(true);
+    const runtime = new InteractionRuntime({
+      getActivePoi: () => poi,
+      isExitPriority,
+      onExit,
+      onInteract,
+      menu: undefined,
+    });
+
+    runtime.handleKey({ key: 'f' } as KeyboardEvent);
+    expect(isExitPriority).toHaveBeenCalledOnce();
+    expect(onExit).toHaveBeenCalledOnce();
+    expect(onInteract).not.toHaveBeenCalled();
+
+    isExitPriority.mockReturnValue(false);
+    runtime.handleKey({ key: 'f' } as KeyboardEvent);
+    expect(onInteract).toHaveBeenCalledWith(poi);
+    expect(onExit).toHaveBeenCalledOnce();
+  });
+
   it('opens a closable fallback for an unknown POI category', () => {
     const open = vi.fn();
     const close = vi.fn();

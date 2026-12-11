@@ -13,7 +13,7 @@
     "doorX": -276.1919,
     "doorWidth": 3.4,
     "rampStart": -644.5513000000001,
-    "rampLow": 112.42849595335399,
+    "rampLow": 112.38221628118619,
     "frontDirection": 1,
     "yaw": 0.6108652381980153,
     "wallHeight": 2.7,
@@ -80,10 +80,25 @@
           ]
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
         },
         "furnitureWood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
+        },
+        "wallpaper": {
+          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png",
+          "repeat": [
+            2,
+            1
+          ]
         }
       }
     },
@@ -100,7 +115,7 @@
           "y": 115.75,
           "z": -659.2513000000001
         },
-        "width": 1.5,
+        "width": 2,
         "toFloorId": "upper"
       }
     ]
@@ -109,5 +124,21 @@
     "kind": "authored-gameplay",
     "source": "interior-completion.json + preserved source bounds",
     "note": "Source GLB/placement retained; own simplified room, floor and entry; native ramp-foot height sampled."
+  },
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  },
+  "materialEvidence": {
+    "classification": "authored-gameplay",
+    "note": "Existing timber albedo reused on authored stall walls. Donor material, with no claim of original stall finishes.",
+    "source": "scripts/repair-loft-storage.mjs"
   }
 }

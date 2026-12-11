@@ -1,0 +1,171 @@
+{
+  "$ref": "#/definitions/AssetCatalogItem",
+  "definitions": {
+    "AssetCatalogItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "furniture",
+            "decor",
+            "structure",
+            "lighting",
+            "prop",
+            "interactive"
+          ]
+        },
+        "channels": {
+          "type": "object",
+          "properties": {
+            "glbUrl": {
+              "type": "string"
+            },
+            "albedoUrl": {
+              "type": "string"
+            },
+            "normalUrl": {
+              "type": "string"
+            },
+            "roughnessUrl": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "thumbnailUrl": {
+              "type": "string",
+              "minLength": 1
+            },
+            "iconUrl": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "thumbnailUrl"
+          ],
+          "additionalProperties": false
+        },
+        "dimensions": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "original-rockstar",
+            "authored",
+            "cc0"
+          ]
+        },
+        "sourceReference": {
+          "type": "string"
+        },
+        "runtimeApproved": {
+          "type": "boolean",
+          "default": false
+        },
+        "collision": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "box",
+                "capsule",
+                "mesh",
+                "none"
+              ]
+            },
+            "size": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "additionalProperties": false
+            },
+            "walkable": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "supportedActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "channels",
+        "preview",
+        "dimensions",
+        "license",
+        "origin",
+        "collision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

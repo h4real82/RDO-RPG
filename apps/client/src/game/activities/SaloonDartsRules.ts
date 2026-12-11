@@ -1,1 +1,1 @@
-export * from '../minigames/darts/rules';
+export * from '../../minigames/darts/rules';

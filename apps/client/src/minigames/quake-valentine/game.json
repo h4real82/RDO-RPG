@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "quake-valentine",
+  "name": "Quake Valentine Edition",
+  "implementationStatus": "planned",
+  "rulesVersion": "quake-valentine-v1",
+  "implementedModes": [],
+  "plannedModes": [
+    "private-session"
+  ],
+  "runtimeRegistryWired": false,
+  "variants": [
+    {
+      "id": "valentine-ffa",
+      "file": "variants/valentine-ffa.json"
+    }
+  ],
+  "worldPlacement": "bound through building/floor/action IDs; bank clerk counter entry",
+  "lifecycleContract": [
+    "available",
+    "joining",
+    "active",
+    "leaving",
+    "closed",
+    "error"
+  ],
+  "notes": "Isolated First-Person Arena Shooter inside Valentine Sectors A+B with Q3 movement, 6 weapons, 3 jump pads, Quad Damage, Web Audio SFX/Announcer, Colyseus room and 3-bot solo fallback.",
+  "runtimeModule": "apps/client/src/minigames/quake-valentine/definition.ts"
+}

@@ -1,0 +1,70 @@
+{
+  "stitchProject": "13198547175565752607",
+  "favoriteScreen": "17793f8d75524de78d9f738e82b7699d",
+  "unavailable": [
+    "Favorite HTML old aida-public saloon backdrop and logo return HTTP403; not used or bypassed"
+  ],
+  "assets": [
+    {
+      "role": "font",
+      "file": "fonts/font-0.woff2",
+      "source": "https://fonts.gstatic.com/s/crimsontext/v19/wlp2gwHKFkZgtmSR3NB0oRJfbwhT.woff2",
+      "sha256": "538c7067580f457dd3dd98ebaabeb19405c12bdd01674d3db8fd9948ee73c862"
+    },
+    {
+      "role": "font",
+      "file": "fonts/font-1.woff2",
+      "source": "https://fonts.gstatic.com/s/crimsontext/v19/wlppgwHKFkZgtmSR3NB0oRJXsCxGDNNQ.woff2",
+      "sha256": "e2ca4f57a77f4db70d61c4d16e748545ce2000e0252be1f67fa1c964040f9b9b"
+    },
+    {
+      "role": "font",
+      "file": "fonts/font-2.woff2",
+      "source": "https://fonts.gstatic.com/s/crimsontext/v19/wlppgwHKFkZgtmSR3NB0oRJX1C1GDNNQ.woff2",
+      "sha256": "60b9b9640fc716abd752df41f38ad81052f4905e42be2ff3c1f78e851863aee0"
+    },
+    {
+      "role": "font",
+      "file": "fonts/font-3.woff2",
+      "source": "https://fonts.gstatic.com/s/playfairdisplay/v40/nuFiD-vYSZviVYUb_rj3ij__anPXDTzYgA.woff2",
+      "sha256": "e0c764a8e9e1cce92163c55bac4b2ad6cd4cf8c696ce2289ab5c41565e65b7e2"
+    },
+    {
+      "role": "font",
+      "file": "fonts/font-4.woff2",
+      "source": "https://fonts.gstatic.com/s/rye/v17/r05XGLJT86YzEZ7t.woff2",
+      "sha256": "00de26ff9e435fb8f9e3ad15877f9deb4b70f3945ae0abcf7f0ed278d593014b"
+    },
+    {
+      "role": "outlaw-portrait",
+      "file": "outlaw-portrait.png",
+      "screen": "16875024699575197487",
+      "source": "https://lh3.googleusercontent.com/aida/AEtjO1VQw_ymx7uF5Vw07Tv21R5e6jtRGbBmIBrFaLDc48BtVds_K46r_1C3h6PfuSCDKzd6Ep-GuXiFlRmM5SU8OQw-Ck2VMGnbN_c94KQ4sls9TnS3rLKXao92vrtiAeLBINM0DBOrQoFElIpaafbyI7D2nIHso_Qjmb4DSHE9RigT8DMG1CsvLGS3UFU_dX5FFP7W9KCjq76mIjc0kU_McaDOsTlgI-xJF4aF6fExgzBeFnoiGPKMKiIsp6gAmc0j0NdmlM53mu_xNg",
+      "sha256": "479ab5c73ac848b088d4eca20a062abd419557f0d63c0c7819a33083ac02e5b6"
+    },
+    {
+      "role": "solo-emblem",
+      "file": "solo-emblem.png",
+      "screen": "16875024699575197487",
+      "source": "https://lh3.googleusercontent.com/aida/AEtjO1VQw_ymx7uF5Vw07Tv21R5e6jtRGbBmIBrFaLDc48BtVds_K46r_1C3h6PfuSCDKzd6Ep-GuXiFlRmM5SU8OQw-Ck2VMGnbN_c94KQ4sls9TnS3rLKXao92vrtiAeLBINM0DBOrQoFElIpaafbyI7D2nIHso_Qjmb4DSHE9RigT8DMG1CsvLGS3UFU_dX5FFP7W9KCjq76mIjc0kU_McaDOsTlgI-xJF4aF6fExgzBeFnoiGPKMKiIsp6gAmc0j0NdmlM53mu_xNg",
+      "sha256": "479ab5c73ac848b088d4eca20a062abd419557f0d63c0c7819a33083ac02e5b6",
+      "note": "Use available dark framed project variant; other isolated-frame export has a baked white interior background"
+    },
+    {
+      "role": "posse-emblem",
+      "file": "posse-emblem.png",
+      "screen": "512a54d7712c441abdfe22341c4f753b",
+      "source": "https://lh3.googleusercontent.com/aida/AEtjO1X-LNNl4OzyiUHH67mQXVC9BDEAuQHDtKj6H1M5WyM5yMyLD65a-qWVfNmqdt7ofZFDvauf4a0KMjki_lLhCJiCFQkEe_za9yKPQjIxp8wSRK-O7i-4va-eSkFU1gIqUivS4PiJXgjEgHoNgZhTaqLTLr3y6icV455f58fNWExNB3lqBOalMH5ORXWEU6ACJHAUr9DzANCaijwL66SjGpTXnpq5hRkN-3Czw37iJlnEogzAgjWJ-HipSXM",
+      "sha256": "fda35743cb0fe5e8bb5d966b9e9f30d0fab0a1cd8742ff2e5ab726842f127023"
+    },
+    {
+      "role": "discord-emblem",
+      "file": "discord-emblem.png",
+      "screen": "1d329911dae64d5985058c3c22875ee0",
+      "source": "https://lh3.googleusercontent.com/aida/AEtjO1VS_lZywa8feecw9Nu_zqWlkzC2YRWS0yzS9GQWmg2yjRVSacDn3bwWH6LQc2JcM0k4ql1pyzi_Pqi1W_17Pm8RYfVMri5XQFzwCOyhbacoW23JBQdBquueXaaU7CTcWH_vGvttgE08rra3NY5iRmxna2P0sftzCdpcBHjZSlcO-cEjCW5WlY3lEd8uDLxtAU_Pt_YyYH0EqNp8Asx9HqVFQ9DEjPQgUlZd6IMEwKhatPIi1tHztEn3HRLG",
+      "sha256": "1a208612cef69c5d9ebbaf3a02823cbaccc67ab787968f555ee3955bcf6cc33d"
+    }
+  ],
+  "currentLayoutScreen": "3685448016174192a49f29d4d05186f2",
+  "currentLayoutHtmlSha256": "865db5325ad906148bf4e71ee4df6fc0405453be137bfd3f6c75c92c2fe7d91c"
+}

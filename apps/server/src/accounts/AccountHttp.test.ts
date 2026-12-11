@@ -11,6 +11,8 @@ test('provider secrets are authenticated-encrypted and opaque session identifier
  assert.notEqual(hashToken('session-secret'),'session-secret');
 });
 test('unconfigured accounts fail closed and mutations require trusted origin',async()=>{
+ const previousTrustedOrigins = process.env.RDO_TRUSTED_ORIGINS;
+ process.env.RDO_TRUSTED_ORIGINS = 'https://1575991694216667146.discordsays.com,https://evolution-sensitivity-celebration-documented.trycloudflare.com';
  const app=express();app.use(express.json());
  app.use('/api',createAccountRouter({origin:'http://localhost:4180'}));
  const server=createServer(app);await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));
@@ -21,5 +23,15 @@ test('unconfigured accounts fail closed and mutations require trusted origin',as
   assert.equal(cross.status,403);assert.equal(cross.headers.get('set-cookie'),null);
   const own=await fetch(`http://127.0.0.1:${port}/api/auth/login`,{method:'POST',headers:{origin:'http://localhost:4180','content-type':'application/json','x-rdo-request':'1'},body:'{}'});
   assert.equal(own.status,503);
- }finally{await new Promise<void>((resolve,reject)=>server.close(e=>e?reject(e):resolve()));}
+  const activity=await fetch(`http://127.0.0.1:${port}/api/auth/login`,{method:'POST',headers:{origin:'https://1575991694216667146.discordsays.com','content-type':'application/json','x-rdo-request':'1'},body:'{}'});
+  assert.equal(activity.status,503);
+  assert.equal(activity.headers.get('set-cookie'),null);
+  const tunnel=await fetch(`http://127.0.0.1:${port}/api/auth/login`,{method:'POST',headers:{origin:'https://evolution-sensitivity-celebration-documented.trycloudflare.com','content-type':'application/json','x-rdo-request':'1'},body:'{}'});
+  assert.equal(tunnel.status,503);
+  assert.equal(tunnel.headers.get('set-cookie'),null);
+ }finally{
+  await new Promise<void>((resolve,reject)=>server.close(e=>e?reject(e):resolve()));
+  if (previousTrustedOrigins === undefined) delete process.env.RDO_TRUSTED_ORIGINS;
+  else process.env.RDO_TRUSTED_ORIGINS = previousTrustedOrigins;
+ }
 });

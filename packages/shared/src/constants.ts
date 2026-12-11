@@ -1,3 +1,7 @@
+export const SESSION_RECONNECT_SECONDS = 30;
+export const SESSION_DUPLICATE_CLOSE_CODE = 4002;
+export const SESSION_CONSENTED_CLOSE_CODE = 4000;
+
 export const SERVER_TICK_RATE = 20; // 20 Hz simulation loop
 export const TICK_INTERVAL_MS = 1000 / SERVER_TICK_RATE; // 50ms
 
@@ -15,6 +19,16 @@ export const PLAYER_JOG_SPEED = 180; // px/sec (brisk travel jog)
 export const PLAYER_SPRINT_SPEED = 270; // px/sec (full sprint with Shift)
 export const PLAYER_COLLISION_RADIUS = 7; // Small boot-level ground collision radius (px)
 export const PLAYER_FEET_OFFSET_Y = 18; // Offset from sprite center to ground boots level (px)
+
+export enum SessionRole {
+  HOST = 'host',
+  MODERATOR = 'moderator',
+  MEMBER = 'member'
+}
+
+export const MAX_CHAT_MESSAGE_LENGTH = 250;
+export const CHAT_RATE_LIMIT_WINDOW_MS = 5000;
+export const CHAT_RATE_LIMIT_MAX_MESSAGES = 5;
 
 export enum GaitMode {
   WALK = 'walk',
@@ -55,77 +69,21 @@ export enum RoomMessage {
   PONG = 'pong',
   SET_TIME_OF_DAY = 'set_time_of_day',
   SET_WEATHER = 'set_weather',
-  PET_COMMAND = 'pet_command',
-  EAGLE_SHOT = 'eagle_shot',
-  VENDOR_INTIMIDATE = 'vendor_intimidate',
-  WHISTLE_COMPANION = 'whistle_companion',
-  CAT_GANG_FATALITY = 'cat_gang_fatality',
-  NEST_INTERACT = 'nest_interact',
-  ASSASSINATION_EVENT = 'assassination_event',
-  GIZMO_PICKUP = 'gizmo_pickup',
-  GIZMO_THROW_TROUGH = 'gizmo_throw_trough',
-  FECES_ACTION = 'feces_action',
-  BUY_CONTRABAND = 'buy_contraband',
-  REPORT_GREMLIN_GSG9 = 'report_gremlin_gsg9',
-  BRIBE_CLEANER = 'bribe_cleaner',
-  ALF_FEED_EVENT = 'alf_feed_event',
-  CINEMA_SYNC = 'cinema_sync',
-  SET_WAYPOINT = 'set_waypoint',
-  CORNHOLE_ACTION = 'cornhole_action',
-  GREMLIN_WALL_BREAK = 'gremlin_wall_break',
-  GREMLIN_LOOT = 'gremlin_loot',
-  SPLATTER_EVENT = 'splatter_event'
-}
-
-export enum SpecialEntityType {
-  GIZMO = 'gizmo',
-  GREMLIN = 'gremlin',
-  CARE_BEAR = 'care_bear',
-  ALF = 'alf',
-  GSG9_OPERATIVE = 'gsg9_operative'
-}
-
-export enum FecesActionType {
-  PICKUP = 'pickup',
-  THROW = 'throw',
-  DUNK_FACE = 'dunk_face'
-}
-
-export enum FaunaType {
-  BUZZARD = 'buzzard',
-  EAGLE = 'eagle',
-  DUCK = 'duck',
-  GOOSE = 'goose',
-  SWAN = 'swan',
-  STORK = 'stork',
-  OSTRICH = 'ostrich',
-  PIGEON = 'pigeon',
-  BAT = 'bat',
-  VULTURE = 'vulture',
-  RAT = 'rat',
-  MOUSE = 'mouse',
-  CAT = 'cat',
-  DOG = 'dog'
-}
-
-export enum FaunaState {
-  SOARING = 'soaring',
-  DIVING = 'diving',
-  AIRBRAKE = 'airbrake',
-  SNATCHING = 'snatching',
-  PERCHED = 'perched',
-  HUNTING = 'hunting',
-  BEGGING = 'begging',
-  BURGLARY = 'burglary',
-  FLEEING = 'fleeing',
-  DEAD = 'dead'
-}
-
-export enum NestStateEnum {
-  EMPTY = 'empty',
-  EGGS = 'eggs',
-  BROODING = 'brooding',
-  CHICKS = 'chicks'
+  PROMOTE_MODERATOR = 'promote_moderator',
+  DEMOTE_MODERATOR = 'demote_moderator',
+  TRANSFER_HOST = 'transfer_host',
+  KICK_PLAYER = 'kick_player',
+  MUTE_PLAYER = 'mute_player',
+  UNMUTE_PLAYER = 'unmute_player',
+  REPORT_PLAYER = 'report_player',
+  DELETE_CHAT_MESSAGE = 'delete_chat_message',
+  CHAT_ERROR = 'chat_error',
+  CHAT_DELETED = 'chat_deleted',
+  MODERATION_ACTION = 'moderation_action',
+  SESSION_ROLE_CHANGED = 'session_role_changed',
+  LOCK_SESSION = 'lock_session',
+  UNLOCK_SESSION = 'unlock_session',
+  SET_CAPACITY = 'set_capacity'
 }
 
 export enum ItemType {

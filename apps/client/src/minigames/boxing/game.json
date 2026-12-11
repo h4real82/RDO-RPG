@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "boxing",
+  "name": "Outlaw Brawlers · RDR2 Edition",
+  "implementationStatus": "planned",
+  "rulesVersion": "gemini-outlaw-brawlers-2026-10-28",
+  "implementedModes": [],
+  "plannedModes": [],
+  "runtimeRegistryWired": false,
+  "variants": [
+    {
+      "id": "saloon-brawl",
+      "file": "variants/saloon-brawl.json"
+    }
+  ],
+  "worldPlacement": "bound through building/floor/action IDs; no embedded world coordinates",
+  "lifecycleContract": [
+    "available",
+    "joining",
+    "active",
+    "leaving",
+    "closed",
+    "error"
+  ],
+  "sourceManifest": "../imported/four-export-provenance.json",
+  "economy": "Export-owned practice currency, league progress and upgrades only; no project wallet or Coin payout.",
+  "notes": "Preserved user HTML with character selection, punch/guard/dodge controls, Dead Eye, leagues, trophies, upgrades and original audio. Session state resets on reopening; existing saloon-brawl world action binding is preserved.",
+  "runtimeModule": "apps/client/src/minigames/boxing/definition.ts"
+}

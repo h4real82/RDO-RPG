@@ -1,0 +1,2926 @@
+{
+  "schemaVersion": 1,
+  "project": "Valentine Map (1899 Western)",
+  "generatedBy": "AG (Asset Generation Manager)",
+  "totalCount": 110,
+  "modelCount": 84,
+  "materialCount": 26,
+  "metaTable": {
+    "props": {
+      "label": "Innen- & Außenbereiche / Requisiten",
+      "adminCategoryKey": "props_world",
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500
+    },
+    "furniture": {
+      "label": "Innen- & Außenbereiche / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000
+    },
+    "structures": {
+      "label": "Innen- & Außenbereiche / Bauten & Zäune",
+      "adminCategoryKey": "props_world",
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000
+    },
+    "lighting": {
+      "label": "Innen- & Außenbereiche / Beleuchtung",
+      "adminCategoryKey": "props_world",
+      "collision": "box",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2"
+      ],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 3000
+    },
+    "vehicles": {
+      "label": "Fahrzeuge",
+      "adminCategoryKey": "vehicles_mounts",
+      "collision": "mesh",
+      "physics": "kinematic",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 32,
+      "targetPolycount": 15000
+    },
+    "vegetation": {
+      "label": "Vegetation & Terrain",
+      "adminCategoryKey": "props_world",
+      "collision": "capsule",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": false,
+      "vramBudgetMb": 10,
+      "targetPolycount": 4000
+    },
+    "materials": {
+      "label": "Material / Oberflächen",
+      "adminCategoryKey": "textures_materials",
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0
+    }
+  },
+  "assets": [
+    {
+      "id": "V_GEN_001",
+      "slug": "saloon_tresen",
+      "name": "Saloon_Tresen",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Theke & Bar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Langer Holztresen mit Messingbeschlägen",
+      "variations": [
+        "Hellholz",
+        "Dunkelholz",
+        "Abgenutzt"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Saloon Tresen, Langer Holztresen mit Messingbeschlägen, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Saloon Tresen, Langer Holztresen mit Messingbeschlägen, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_002",
+      "slug": "saloon_spucknapf",
+      "name": "Saloon_Spucknapf",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Boden-Spucknapf aus Messing/Bronze",
+      "variations": [
+        "Sauber",
+        "Benutzter Zustand"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Saloon Spucknapf, Boden-Spucknapf aus Messing/Bronze, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Saloon Spucknapf, Boden-Spucknapf aus Messing/Bronze, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_003",
+      "slug": "general_store_regal",
+      "name": "General_Store_Regal",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / General Store / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Offenes Holzregal für Waren",
+      "variations": [
+        "Groß",
+        "Klein",
+        "Eckregal"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, General Store Regal, Offenes Holzregal für Waren, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western General Store Regal, Offenes Holzregal für Waren, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_004",
+      "slug": "lebensmittel_konserve",
+      "name": "Lebensmittel_Konserve",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / General Store / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Dose mit Western-Label",
+      "variations": [
+        "Bohnen",
+        "Fleisch",
+        "Pfirsiche"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Lebensmittel Konserve, Dose mit Western-Label, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Lebensmittel Konserve, Dose mit Western-Label, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_005",
+      "slug": "saloon_barhocker",
+      "name": "Saloon_Barhocker",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Runder Holz-Barhocker",
+      "variations": [
+        "Ohne Lehne",
+        "Mit Lehne"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Saloon Barhocker, Runder Holz-Barhocker, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Saloon Barhocker, Runder Holz-Barhocker, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_006",
+      "slug": "saloon_tapete_rot",
+      "name": "Saloon_Tapete_Rot",
+      "hierarchicalCategory": "Material / Oberflächen / Wand & Boden / Tapete",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Rote Damast-Tapete mit Goldmuster",
+      "variations": [
+        "Diffuse",
+        "Normal Map",
+        "Specular Map"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Saloon Tapete Rot, Rote Damast-Tapete mit Goldmuster, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_007",
+      "slug": "zug_lokomotive",
+      "name": "Zug_Lokomotive",
+      "hierarchicalCategory": "Fahrzeuge / Eisenbahn / Lokomotiven",
+      "adminCategoryKey": "vehicles_mounts",
+      "assetType": "model",
+      "description": "Western-Dampflok (Park-Objekt)",
+      "variations": [
+        "LOD0-3",
+        "Zerstörungsmap"
+      ],
+      "collision": "mesh",
+      "physics": "kinematic",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 32,
+      "targetPolycount": 15000,
+      "falPrompt": "1899 American Western game asset, Zug Lokomotive, Western-Dampflok (Park-Objekt), isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Zug Lokomotive, Western-Dampflok (Park-Objekt), realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_008",
+      "slug": "holzplanke_lange",
+      "name": "Holzplanke_Lange",
+      "hierarchicalCategory": "Vegetation & Terrain / Bauholz & Rohstoffe / Planken",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Lange, verwitterte Holzbohle",
+      "variations": [
+        "Saubere Kante",
+        "Abgerundete Kante"
+      ],
+      "collision": "capsule",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": false,
+      "vramBudgetMb": 10,
+      "targetPolycount": 4000,
+      "falPrompt": "1899 American Western game asset, Holzplanke Lange, Lange, verwitterte Holzbohle, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Holzplanke Lange, Lange, verwitterte Holzbohle, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_009",
+      "slug": "hotel_bettgestell",
+      "name": "Hotel_Bettgestell",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Hotel & Wohnhäuser / Schlafzimmer",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Metall-Bettgestell, Single",
+      "variations": [
+        "Rostfrei",
+        "Rostig"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Hotel Bettgestell, Metall-Bettgestell, Single, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Hotel Bettgestell, Metall-Bettgestell, Single, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_010",
+      "slug": "hotel_bettdecke_karo",
+      "name": "Hotel_Bettdecke_Karo",
+      "hierarchicalCategory": "Material / Oberflächen / Stoffmuster & Leder / Stoffe",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Rote Karo-Decke",
+      "variations": [
+        "Stoff-Texturen-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Hotel Bettdecke Karo, Rote Karo-Decke, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_011",
+      "slug": "aussen_zaun_picket",
+      "name": "Aussen_Zaun_Picket",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Außenbereich / Bauten & Zäune",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Weißer Picket-Zaun, Modul",
+      "variations": [
+        "Gerade",
+        "Ecke"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Aussen Zaun Picket, Weißer Picket-Zaun, Modul, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Aussen Zaun Picket, Weißer Picket-Zaun, Modul, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_012",
+      "slug": "general_store_waage",
+      "name": "General_Store_Waage",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / General Store / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Alte Kaufmannswaage aus Gusseisen",
+      "variations": [
+        "Schwarz",
+        "Grün"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, General Store Waage, Alte Kaufmannswaage aus Gusseisen, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western General Store Waage, Alte Kaufmannswaage aus Gusseisen, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_013",
+      "slug": "material_holz_western",
+      "name": "Material_Holz_Western",
+      "hierarchicalCategory": "Material / Oberflächen / Holz / Verwittert",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Verwitterte Holzplanke (Standard-Material)",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Holz Western, Verwitterte Holzplanke (Standard-Material), flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_014",
+      "slug": "saloon_stuhl_windsor",
+      "name": "Saloon_Stuhl_Windsor",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Windsor-Stuhl",
+      "variations": [
+        "Dunkles Holz",
+        "Helles Holz"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Saloon Stuhl Windsor, Windsor-Stuhl, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Saloon Stuhl Windsor, Windsor-Stuhl, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_015",
+      "slug": "saloon_tisch_rund",
+      "name": "Saloon_Tisch_Rund",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Runder Pokertisch",
+      "variations": [
+        "Mit Tuch",
+        "Ohne Tuch"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Saloon Tisch Rund, Runder Pokertisch, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Saloon Tisch Rund, Runder Pokertisch, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_016",
+      "slug": "bank_tresor",
+      "name": "Bank_Tresor",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Bank & Verwaltung / Bank / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Großer, schwerer Bank-Tresor (stationär)",
+      "variations": [
+        "LOD0-3",
+        "Zerstörungsmap"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Bank Tresor, Großer, schwerer Bank-Tresor (stationär), isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Bank Tresor, Großer, schwerer Bank-Tresor (stationär), realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_017",
+      "slug": "aussen_pferd_traenke",
+      "name": "Aussen_Pferd_Traenke",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Außenbereich / Viehhof & Farm / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Holz-Wassertrog",
+      "variations": [
+        "Sauber",
+        "Wasser gefüllt"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Aussen Pferd Traenke, Holz-Wassertrog, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Aussen Pferd Traenke, Holz-Wassertrog, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_018",
+      "slug": "material_messing_alt",
+      "name": "Material_Messing_Alt",
+      "hierarchicalCategory": "Material / Oberflächen / Metall / Messing",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Altes, angelaufenes Messing",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Messing Alt, Altes, angelaufenes Messing, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_019",
+      "slug": "hotel_waschbecken",
+      "name": "Hotel_Waschbecken",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Hotel & Wohnhäuser / Schlafzimmer",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Stand-Waschbecken mit Krug",
+      "variations": [
+        "Porzellan",
+        "Metall"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Hotel Waschbecken, Stand-Waschbecken mit Krug, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Hotel Waschbecken, Stand-Waschbecken mit Krug, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_020",
+      "slug": "aussen_marktstand_planwagen",
+      "name": "Aussen_Marktstand_Planwagen",
+      "hierarchicalCategory": "Fahrzeuge / Kutschen & Fuhrwerke / Planwagen & Karren",
+      "adminCategoryKey": "vehicles_mounts",
+      "assetType": "model",
+      "description": "Planwagen-Gestell",
+      "variations": [
+        "Überdacht",
+        "Offen"
+      ],
+      "collision": "mesh",
+      "physics": "kinematic",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 32,
+      "targetPolycount": 15000,
+      "falPrompt": "1899 American Western game asset, Aussen Marktstand Planwagen, Planwagen-Gestell, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Aussen Marktstand Planwagen, Planwagen-Gestell, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_021",
+      "slug": "saloon_schwingtuer",
+      "name": "Saloon_Schwingtuer",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Theke & Bar",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Doppelflügelige Saloon-Schwingtür",
+      "variations": [
+        "Dunkelholz",
+        "Verwittert"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Saloon Schwingtuer, Doppelflügelige Saloon-Schwingtür, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Saloon Schwingtuer, Doppelflügelige Saloon-Schwingtür, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_022",
+      "slug": "saloon_klavier",
+      "name": "Saloon_Klavier",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Aufrechtes Western-Klavier (Upright Piano)",
+      "variations": [
+        "Poliert",
+        "Abgenutzt"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Saloon Klavier, Aufrechtes Western-Klavier (Upright Piano), isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Saloon Klavier, Aufrechtes Western-Klavier (Upright Piano), realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_023",
+      "slug": "saloon_flaschenregal",
+      "name": "Saloon_Flaschenregal",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Theke & Bar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Hohes Rückwandregal mit Spiegel",
+      "variations": [
+        "Mit Spiegel",
+        "Ohne Spiegel"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Saloon Flaschenregal, Hohes Rückwandregal mit Spiegel, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Saloon Flaschenregal, Hohes Rückwandregal mit Spiegel, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_024",
+      "slug": "saloon_whiskeyflasche",
+      "name": "Saloon_Whiskeyflasche",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Glasflasche mit Etikett und Korken",
+      "variations": [
+        "Voll",
+        "Halbvoll",
+        "Leer"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Saloon Whiskeyflasche, Glasflasche mit Etikett und Korken, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Saloon Whiskeyflasche, Glasflasche mit Etikett und Korken, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_025",
+      "slug": "saloon_bierkrug",
+      "name": "Saloon_Bierkrug",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Schwerer Glas- oder Zinnkrug",
+      "variations": [
+        "Glas",
+        "Zinn"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Saloon Bierkrug, Schwerer Glas- oder Zinnkrug, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Saloon Bierkrug, Schwerer Glas- oder Zinnkrug, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_026",
+      "slug": "saloon_kronleuchter",
+      "name": "Saloon_Kronleuchter",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Beleuchtung / Petroleumlampen & Kerzenleuchter",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Hängender Wagenrad-Kronleuchter",
+      "variations": [
+        "Mit Kerzen",
+        "Mit Öllampen"
+      ],
+      "collision": "box",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2"
+      ],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 3000,
+      "falPrompt": "1899 American Western game asset, Saloon Kronleuchter, Hängender Wagenrad-Kronleuchter, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Saloon Kronleuchter, Hängender Wagenrad-Kronleuchter, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_027",
+      "slug": "theater_projektor",
+      "name": "Theater_Projektor",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Bühne & Theater",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Historischer Laterna-Magica-Projektor",
+      "variations": [
+        "Messing/Holz"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Theater Projektor, Historischer Laterna-Magica-Projektor, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Theater Projektor, Historischer Laterna-Magica-Projektor, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_028",
+      "slug": "theater_leinwand",
+      "name": "Theater_Leinwand",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Bühne & Theater",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Aufrollbare Projektionsleinwand im Holzrahmen",
+      "variations": [
+        "Offen",
+        "Aufgerollt"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Theater Leinwand, Aufrollbare Projektionsleinwand im Holzrahmen, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Theater Leinwand, Aufrollbare Projektionsleinwand im Holzrahmen, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_029",
+      "slug": "theater_sitzbank",
+      "name": "Theater_Sitzbank",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Saloon & Entertainment / Bühne & Theater",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Einfache Holzbank für Zuschauer",
+      "variations": [
+        "2-Sitzer",
+        "4-Sitzer"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Theater Sitzbank, Einfache Holzbank für Zuschauer, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Theater Sitzbank, Einfache Holzbank für Zuschauer, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_030",
+      "slug": "gaslampe_wand",
+      "name": "Gaslampe_Wand",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Beleuchtung / Gaslampen / Wandlampen",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Wandhalterung mit Milchglas-Schirm",
+      "variations": [
+        "An",
+        "Aus"
+      ],
+      "collision": "box",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2"
+      ],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 3000,
+      "falPrompt": "1899 American Western game asset, Gaslampe Wand, Wandhalterung mit Milchglas-Schirm, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Gaslampe Wand, Wandhalterung mit Milchglas-Schirm, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_031",
+      "slug": "gaslampe_strasse",
+      "name": "Gaslampe_Strasse",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Beleuchtung / Gaslampen / Straßenlaternen",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Gusseiserner Laternenpfahl",
+      "variations": [
+        "Sauber",
+        "Rostig"
+      ],
+      "collision": "box",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2"
+      ],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 3000,
+      "falPrompt": "1899 American Western game asset, Gaslampe Strasse, Gusseiserner Laternenpfahl, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Gaslampe Strasse, Gusseiserner Laternenpfahl, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_032",
+      "slug": "petroleumlampe_tisch",
+      "name": "Petroleumlampe_Tisch",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Beleuchtung / Petroleumlampen & Kerzenleuchter",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Tragbare Tisch-Öllampe",
+      "variations": [
+        "Messing",
+        "Kupfer"
+      ],
+      "collision": "box",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2"
+      ],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 3000,
+      "falPrompt": "1899 American Western game asset, Petroleumlampe Tisch, Tragbare Tisch-Öllampe, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Petroleumlampe Tisch, Tragbare Tisch-Öllampe, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_033",
+      "slug": "general_store_theke",
+      "name": "General_Store_Theke",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / General Store / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Verkaufstheke mit Glasvitrine",
+      "variations": [
+        "Sauber",
+        "Abgenutzt"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, General Store Theke, Verkaufstheke mit Glasvitrine, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western General Store Theke, Verkaufstheke mit Glasvitrine, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_034",
+      "slug": "general_store_kasse",
+      "name": "General_Store_Kasse",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / General Store / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Mechanische Messing-Registrierkasse",
+      "variations": [
+        "Offen",
+        "Geschlossen"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, General Store Kasse, Mechanische Messing-Registrierkasse, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western General Store Kasse, Mechanische Messing-Registrierkasse, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_035",
+      "slug": "general_store_mehlsack",
+      "name": "General_Store_Mehlsack",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / General Store / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Zugebundener Jutesack mit Aufdruck",
+      "variations": [
+        "Stehend",
+        "Liegend"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, General Store Mehlsack, Zugebundener Jutesack mit Aufdruck, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western General Store Mehlsack, Zugebundener Jutesack mit Aufdruck, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_036",
+      "slug": "general_store_kaffeebohne_fass",
+      "name": "General_Store_Kaffeebohne_Fass",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / General Store / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Kleines Holzfass mit Schaufel",
+      "variations": [
+        "Offen",
+        "Mit Deckel"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, General Store Kaffeebohne Fass, Kleines Holzfass mit Schaufel, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western General Store Kaffeebohne Fass, Kleines Holzfass mit Schaufel, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_037",
+      "slug": "general_store_hutstaender",
+      "name": "General_Store_Hutstaender",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / General Store / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Drehbare Auslage für Cowboyhüte",
+      "variations": [
+        "Leer",
+        "Bestückt"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, General Store Hutstaender, Drehbare Auslage für Cowboyhüte, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western General Store Hutstaender, Drehbare Auslage für Cowboyhüte, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_038",
+      "slug": "gunsmith_waffenregal",
+      "name": "Gunsmith_Waffenregal",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / Gunsmith / Mobiliar & Waffenständer",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Wandregal für Gewehre und Revolver",
+      "variations": [
+        "Horizontal",
+        "Vertikal"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Gunsmith Waffenregal, Wandregal für Gewehre und Revolver, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Gunsmith Waffenregal, Wandregal für Gewehre und Revolver, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_039",
+      "slug": "gunsmith_werkbank",
+      "name": "Gunsmith_Werkbank",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / Gunsmith / Mobiliar & Waffenständer",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Robuste Werkbank mit Schraubstock",
+      "variations": [
+        "Mit Werkzeug",
+        "Leer"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Gunsmith Werkbank, Robuste Werkbank mit Schraubstock, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Gunsmith Werkbank, Robuste Werkbank mit Schraubstock, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_040",
+      "slug": "gunsmith_munitionskiste",
+      "name": "Gunsmith_Munitionskiste",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / Gunsmith / Mobiliar & Waffenständer",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Holzkiste mit Schablonen-Aufdruck",
+      "variations": [
+        "Geschlossen",
+        "Offen"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Gunsmith Munitionskiste, Holzkiste mit Schablonen-Aufdruck, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Gunsmith Munitionskiste, Holzkiste mit Schablonen-Aufdruck, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_041",
+      "slug": "gunsmith_zielscheibe",
+      "name": "Gunsmith_Zielscheibe",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / Gunsmith / Mobiliar & Waffenständer",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Holz-Zielscheibe auf Ständer",
+      "variations": [
+        "Neu",
+        "Durchlöchert"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Gunsmith Zielscheibe, Holz-Zielscheibe auf Ständer, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Gunsmith Zielscheibe, Holz-Zielscheibe auf Ständer, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_042",
+      "slug": "butcher_hackblock",
+      "name": "Butcher_Hackblock",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / Butcher / Requisiten",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Schwerer runder Holz-Hackblock",
+      "variations": [
+        "Sauber",
+        "Benutzter Zustand"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Butcher Hackblock, Schwerer runder Holz-Hackblock, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Butcher Hackblock, Schwerer runder Holz-Hackblock, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_043",
+      "slug": "butcher_fleischhaken",
+      "name": "Butcher_Fleischhaken",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Shop & Handel / Butcher / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Schmiedeeiserner Hakenständer",
+      "variations": [
+        "Leer",
+        "Mit Schinken"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Butcher Fleischhaken, Schmiedeeiserner Hakenständer, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Butcher Fleischhaken, Schmiedeeiserner Hakenständer, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_044",
+      "slug": "butcher_marktstand_dach",
+      "name": "Butcher_Marktstand_Dach",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Außenbereich / Bauten & Zäune",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Eingestürztes/einfaches Holz-Vordach",
+      "variations": [
+        "Intakt",
+        "Beschädigt"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Butcher Marktstand Dach, Eingestürztes/einfaches Holz-Vordach, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Butcher Marktstand Dach, Eingestürztes/einfaches Holz-Vordach, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_045",
+      "slug": "bank_schaltergitter",
+      "name": "Bank_Schaltergitter",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Bank & Verwaltung / Bank / Mobiliar",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Holzschalter mit Messing-Gitterstäben",
+      "variations": [
+        "Gerade",
+        "Ecke"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Bank Schaltergitter, Holzschalter mit Messing-Gitterstäben, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Bank Schaltergitter, Holzschalter mit Messing-Gitterstäben, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_046",
+      "slug": "bank_schreibtisch",
+      "name": "Bank_Schreibtisch",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Bank & Verwaltung / Bank / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Massiver Mahagoni-Schreibtisch",
+      "variations": [
+        "Poliert",
+        "Abgenutzt"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Bank Schreibtisch, Massiver Mahagoni-Schreibtisch, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Bank Schreibtisch, Massiver Mahagoni-Schreibtisch, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_047",
+      "slug": "bank_goldsack",
+      "name": "Bank_Goldsack",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Bank & Verwaltung / Bank / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Kleiner Leinensack mit Dollar-Symbol",
+      "variations": [
+        "Stehend",
+        "Gestapelt"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Bank Goldsack, Kleiner Leinensack mit Dollar-Symbol, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Bank Goldsack, Kleiner Leinensack mit Dollar-Symbol, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_048",
+      "slug": "hotel_rezeption_pult",
+      "name": "Hotel_Rezeption_Pult",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Hotel & Wohnhäuser / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Rezeptionstresen mit Schlüsselbrett",
+      "variations": [
+        "Dunkelholz"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Hotel Rezeption Pult, Rezeptionstresen mit Schlüsselbrett, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Hotel Rezeption Pult, Rezeptionstresen mit Schlüsselbrett, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_049",
+      "slug": "hotel_kleiderschrank",
+      "name": "Hotel_Kleiderschrank",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Hotel & Wohnhäuser / Schlafzimmer",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Zweitüriger Holzschrank",
+      "variations": [
+        "Geschlossen",
+        "Leicht offen"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Hotel Kleiderschrank, Zweitüriger Holzschrank, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Hotel Kleiderschrank, Zweitüriger Holzschrank, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_050",
+      "slug": "hotel_nachttisch",
+      "name": "Hotel_Nachttisch",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Hotel & Wohnhäuser / Schlafzimmer",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Kleiner Beistelltisch mit Schublade",
+      "variations": [
+        "Dunkelholz",
+        "Hellholz"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Hotel Nachttisch, Kleiner Beistelltisch mit Schublade, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Hotel Nachttisch, Kleiner Beistelltisch mit Schublade, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_051",
+      "slug": "wohnhaus_esstisch",
+      "name": "Wohnhaus_Esstisch",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Hotel & Wohnhäuser / Küche & Essbereich",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Rechteckiger Bauernholztisch",
+      "variations": [
+        "Sauber",
+        "Mit Tischdecke"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Wohnhaus Esstisch, Rechteckiger Bauernholztisch, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Wohnhaus Esstisch, Rechteckiger Bauernholztisch, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_052",
+      "slug": "wohnhaus_kochherd",
+      "name": "Wohnhaus_Kochherd",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Hotel & Wohnhäuser / Küche & Essbereich",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Gusseiserner Holzofen mit Ofenrohr",
+      "variations": [
+        "Kalt",
+        "Glühend"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Wohnhaus Kochherd, Gusseiserner Holzofen mit Ofenrohr, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Wohnhaus Kochherd, Gusseiserner Holzofen mit Ofenrohr, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_053",
+      "slug": "wohnhaus_schaukelstuhl",
+      "name": "Wohnhaus_Schaukelstuhl",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Hotel & Wohnhäuser / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Veranda-Schaukelstuhl aus Holz",
+      "variations": [
+        "Verwittert",
+        "Lackiert"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Wohnhaus Schaukelstuhl, Veranda-Schaukelstuhl aus Holz, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Wohnhaus Schaukelstuhl, Veranda-Schaukelstuhl aus Holz, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_054",
+      "slug": "wohnhaus_standuhr",
+      "name": "Wohnhaus_Standuhr",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Hotel & Wohnhäuser / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Hohe Pendeluhr aus Eiche",
+      "variations": [
+        "Dunkelholz"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Wohnhaus Standuhr, Hohe Pendeluhr aus Eiche, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Wohnhaus Standuhr, Hohe Pendeluhr aus Eiche, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_055",
+      "slug": "sheriff_zellengitter",
+      "name": "Sheriff_Zellengitter",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Bank & Verwaltung / Law Office & Jail / Mobiliar",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Schmiedeeisernes Zellengitter mit Tür",
+      "variations": [
+        "Geschlossen",
+        "Offen"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Sheriff Zellengitter, Schmiedeeisernes Zellengitter mit Tür, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Sheriff Zellengitter, Schmiedeeisernes Zellengitter mit Tür, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_056",
+      "slug": "sheriff_pritsche",
+      "name": "Sheriff_Pritsche",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Bank & Verwaltung / Law Office & Jail / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Einfache Wandpritsche mit Kette",
+      "variations": [
+        "Holz/Eisen"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Sheriff Pritsche, Einfache Wandpritsche mit Kette, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Sheriff Pritsche, Einfache Wandpritsche mit Kette, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_057",
+      "slug": "sheriff_steckbrief_brett",
+      "name": "Sheriff_Steckbrief_Brett",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Bank & Verwaltung / Law Office & Jail / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Holztafel mit Wanted-Postern",
+      "variations": [
+        "3 Poster-Layouts"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Sheriff Steckbrief Brett, Holztafel mit Wanted-Postern, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Sheriff Steckbrief Brett, Holztafel mit Wanted-Postern, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_058",
+      "slug": "sheriff_aktenschrank",
+      "name": "Sheriff_Aktenschrank",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Bank & Verwaltung / Law Office & Jail / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Hoher Schubladenschrank für Akten",
+      "variations": [
+        "Eiche",
+        "Metall"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Sheriff Aktenschrank, Hoher Schubladenschrank für Akten, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Sheriff Aktenschrank, Hoher Schubladenschrank für Akten, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_059",
+      "slug": "sheriff_waffenschrank",
+      "name": "Sheriff_Waffenschrank",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Bank & Verwaltung / Law Office & Jail / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Verschließbarer Gewehrschrank",
+      "variations": [
+        "Geschlossen",
+        "Offen"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Sheriff Waffenschrank, Verschließbarer Gewehrschrank, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Sheriff Waffenschrank, Verschließbarer Gewehrschrank, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_060",
+      "slug": "sheriff_handschellen",
+      "name": "Sheriff_Handschellen",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Bank & Verwaltung / Law Office & Jail / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Schwere Eisen-Handschellen",
+      "variations": [
+        "Offen",
+        "Geschlossen"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Sheriff Handschellen, Schwere Eisen-Handschellen, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Sheriff Handschellen, Schwere Eisen-Handschellen, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_061",
+      "slug": "law_buecherregal",
+      "name": "Law_Buecherregal",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Bank & Verwaltung / Law Office & Jail / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Hohes Regal mit Gesetzbüchern",
+      "variations": [
+        "Voll",
+        "Teilweise gefüllt"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Law Buecherregal, Hohes Regal mit Gesetzbüchern, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Law Buecherregal, Hohes Regal mit Gesetzbüchern, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_062",
+      "slug": "galgen_plattform",
+      "name": "Galgen_Plattform",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Außenbereich / Bauten & Zäune",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Holzgerüst am Ortsrand",
+      "variations": [
+        "Standard"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Galgen Plattform, Holzgerüst am Ortsrand, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Galgen Plattform, Holzgerüst am Ortsrand, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_063",
+      "slug": "schmiede_amboss",
+      "name": "Schmiede_Amboss",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Handwerk & Medizin / Schmiede / Werkzeuge & Essen",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Schwerer Stahl-Amboss auf Holzklotz",
+      "variations": [
+        "Sauber",
+        "Zunder"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Schmiede Amboss, Schwerer Stahl-Amboss auf Holzklotz, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Schmiede Amboss, Schwerer Stahl-Amboss auf Holzklotz, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_064",
+      "slug": "schmiede_esse",
+      "name": "Schmiede_Esse",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Handwerk & Medizin / Schmiede / Werkzeuge & Essen",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Gemauerte Schmiedefeuerstelle mit Blasebalg",
+      "variations": [
+        "Aus",
+        "Glühend"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Schmiede Esse, Gemauerte Schmiedefeuerstelle mit Blasebalg, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Schmiede Esse, Gemauerte Schmiedefeuerstelle mit Blasebalg, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_065",
+      "slug": "schmiede_wagenrad_rohling",
+      "name": "Schmiede_Wagenrad_Rohling",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Handwerk & Medizin / Schmiede / Werkzeuge & Essen",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Holz-Wagenrad mit Eisenreifen",
+      "variations": [
+        "Fertig",
+        "Beschädigt"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Schmiede Wagenrad Rohling, Holz-Wagenrad mit Eisenreifen, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Schmiede Wagenrad Rohling, Holz-Wagenrad mit Eisenreifen, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_066",
+      "slug": "schmiede_werkzeugwand",
+      "name": "Schmiede_Werkzeugwand",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Handwerk & Medizin / Schmiede / Werkzeuge & Essen",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Halterung mit Zangen, Hämmern, Hufeisen",
+      "variations": [
+        "Bestückt"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Schmiede Werkzeugwand, Halterung mit Zangen, Hämmern, Hufeisen, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Schmiede Werkzeugwand, Halterung mit Zangen, Hämmern, Hufeisen, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_067",
+      "slug": "arzt_untersuchungsliege",
+      "name": "Arzt_Untersuchungsliege",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Handwerk & Medizin / Arztpraxis / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Lederbezogene Behandlungsliege",
+      "variations": [
+        "Dunkles Leder",
+        "Abgenutzt"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Arzt Untersuchungsliege, Lederbezogene Behandlungsliege, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Arzt Untersuchungsliege, Lederbezogene Behandlungsliege, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_068",
+      "slug": "arzt_medizinschrank",
+      "name": "Arzt_Medizinschrank",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Handwerk & Medizin / Arztpraxis / Mobiliar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Vitrinenschrank mit Arzneiflaschen",
+      "variations": [
+        "Weiß lackiert",
+        "Holz"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Arzt Medizinschrank, Vitrinenschrank mit Arzneiflaschen, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Arzt Medizinschrank, Vitrinenschrank mit Arzneiflaschen, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_069",
+      "slug": "arzt_arzneiflasche",
+      "name": "Arzt_Arzneiflasche",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Handwerk & Medizin / Arztpraxis / Medizinische Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Braune/blaue Apothekerflasche",
+      "variations": [
+        "3 Größen"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Arzt Arzneiflasche, Braune/blaue Apothekerflasche, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Arzt Arzneiflasche, Braune/blaue Apothekerflasche, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_070",
+      "slug": "arzt_instrumententablett",
+      "name": "Arzt_Instrumententablett",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Handwerk & Medizin / Arztpraxis / Medizinische Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Metalltablett mit Skalpell & Zange",
+      "variations": [
+        "Sauber"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Arzt Instrumententablett, Metalltablett mit Skalpell & Zange, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Arzt Instrumententablett, Metalltablett mit Skalpell & Zange, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_071",
+      "slug": "kirche_kirchenbank",
+      "name": "Kirche_Kirchenbank",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Kirche & Friedhof / Kirche / Mobiliar & Altar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Lange hölzerne Kirchenbank",
+      "variations": [
+        "Eiche hell",
+        "Eiche dunkel"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Kirche Kirchenbank, Lange hölzerne Kirchenbank, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Kirche Kirchenbank, Lange hölzerne Kirchenbank, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_072",
+      "slug": "kirche_altar",
+      "name": "Kirche_Altar",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Kirche & Friedhof / Kirche / Mobiliar & Altar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Geschnitzter Holzaltar mit Tuch",
+      "variations": [
+        "Mit Tuch",
+        "Ohne Tuch"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Kirche Altar, Geschnitzter Holzaltar mit Tuch, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Kirche Altar, Geschnitzter Holzaltar mit Tuch, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_073",
+      "slug": "kirche_kanzel",
+      "name": "Kirche_Kanzel",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Kirche & Friedhof / Kirche / Mobiliar & Altar",
+      "adminCategoryKey": "furniture_rooms",
+      "assetType": "model",
+      "description": "Erhöhte Holzkanzel",
+      "variations": [
+        "Standard"
+      ],
+      "collision": "convex_hull",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 12,
+      "targetPolycount": 5000,
+      "falPrompt": "1899 American Western game asset, Kirche Kanzel, Erhöhte Holzkanzel, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Kirche Kanzel, Erhöhte Holzkanzel, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_074",
+      "slug": "kirche_glocke",
+      "name": "Kirche_Glocke",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Kirche & Friedhof / Kirche / Mobiliar & Altar",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Große Bronze-Kirchenglocke",
+      "variations": [
+        "Sauber",
+        "Patina"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Kirche Glocke, Große Bronze-Kirchenglocke, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Kirche Glocke, Große Bronze-Kirchenglocke, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_075",
+      "slug": "friedhof_grabstein_stein",
+      "name": "Friedhof_Grabstein_Stein",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Kirche & Friedhof / Friedhof / Grabsteine & Zäune",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Verwitterter Granit-Grabstein",
+      "variations": [
+        "Rundbogen",
+        "Kreuzform",
+        "Schief"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Friedhof Grabstein Stein, Verwitterter Granit-Grabstein, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Friedhof Grabstein Stein, Verwitterter Granit-Grabstein, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_076",
+      "slug": "friedhof_holzkreuz",
+      "name": "Friedhof_Holzkreuz",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Kirche & Friedhof / Friedhof / Grabsteine & Zäune",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Einfaches gezimmertes Holzkreuz",
+      "variations": [
+        "Gerade",
+        "Verwittert"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Friedhof Holzkreuz, Einfaches gezimmertes Holzkreuz, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Friedhof Holzkreuz, Einfaches gezimmertes Holzkreuz, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_077",
+      "slug": "friedhof_eisenzaun",
+      "name": "Friedhof_Eisenzaun",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Kirche & Friedhof / Friedhof / Grabsteine & Zäune",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Schmiedeeisernes Zaunmodul",
+      "variations": [
+        "Gerade",
+        "Tor"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Friedhof Eisenzaun, Schmiedeeisernes Zaunmodul, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Friedhof Eisenzaun, Schmiedeeisernes Zaunmodul, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_078",
+      "slug": "friedhof_sarg_holz",
+      "name": "Friedhof_Sarg_Holz",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Kirche & Friedhof / Friedhof / Grabsteine & Zäune",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Sechseckiger Western-Holzsarg",
+      "variations": [
+        "Geschlossen",
+        "Offen"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Friedhof Sarg Holz, Sechseckiger Western-Holzsarg, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Friedhof Sarg Holz, Sechseckiger Western-Holzsarg, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_079",
+      "slug": "bahnhof_waggon_gueter",
+      "name": "Bahnhof_Waggon_Gueter",
+      "hierarchicalCategory": "Fahrzeuge / Eisenbahn / Waggons & Draisinen",
+      "adminCategoryKey": "vehicles_mounts",
+      "assetType": "model",
+      "description": "Hölzerner Güterwaggon (Boxcar)",
+      "variations": [
+        "Rotbraun",
+        "Verwittert"
+      ],
+      "collision": "mesh",
+      "physics": "kinematic",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 32,
+      "targetPolycount": 15000,
+      "falPrompt": "1899 American Western game asset, Bahnhof Waggon Gueter, Hölzerner Güterwaggon (Boxcar), isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Bahnhof Waggon Gueter, Hölzerner Güterwaggon (Boxcar), realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_080",
+      "slug": "bahnhof_wasserturm",
+      "name": "Bahnhof_Wasserturm",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Außenbereich / Bauten & Zäune",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Hölzerner Eisenbahn-Wasserturm",
+      "variations": [
+        "Standard (LOD0-3)"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Bahnhof Wasserturm, Hölzerner Eisenbahn-Wasserturm, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Bahnhof Wasserturm, Hölzerner Eisenbahn-Wasserturm, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_081",
+      "slug": "bahnhof_gepaeckkarren",
+      "name": "Bahnhof_Gepaeckkarren",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Außenbereich / Straßenmobiliar & Schilder",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Zweirädriger Plattform-Handkarren",
+      "variations": [
+        "Leer",
+        "Mit Koffern"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Bahnhof Gepaeckkarren, Zweirädriger Plattform-Handkarren, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Bahnhof Gepaeckkarren, Zweirädriger Plattform-Handkarren, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_082",
+      "slug": "postkutsche_standard",
+      "name": "Postkutsche_Standard",
+      "hierarchicalCategory": "Fahrzeuge / Kutschen & Fuhrwerke / Postkutschen",
+      "adminCategoryKey": "vehicles_mounts",
+      "assetType": "model",
+      "description": "Klassische Concord-Postkutsche",
+      "variations": [
+        "Rot/Gold",
+        "Abgenutzt"
+      ],
+      "collision": "mesh",
+      "physics": "kinematic",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 32,
+      "targetPolycount": 15000,
+      "falPrompt": "1899 American Western game asset, Postkutsche Standard, Klassische Concord-Postkutsche, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Postkutsche Standard, Klassische Concord-Postkutsche, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_083",
+      "slug": "aussen_anbindepfosten",
+      "name": "Aussen_Anbindepfosten",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Außenbereich / Straßenmobiliar & Schilder",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Holz-Anbindebalken für Pferde",
+      "variations": [
+        "1-Pferd",
+        "3-Pferde"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Aussen Anbindepfosten, Holz-Anbindebalken für Pferde, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Aussen Anbindepfosten, Holz-Anbindebalken für Pferde, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_084",
+      "slug": "aussen_holzfass",
+      "name": "Aussen_Holzfass",
+      "hierarchicalCategory": "Vegetation & Terrain / Bauholz & Rohstoffe / Fässer & Kisten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Klassisches Eichenfass mit Eisenringen",
+      "variations": [
+        "Intakt",
+        "Beschädigt"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Aussen Holzfass, Klassisches Eichenfass mit Eisenringen, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Aussen Holzfass, Klassisches Eichenfass mit Eisenringen, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_085",
+      "slug": "aussen_transportkiste",
+      "name": "Aussen_Transportkiste",
+      "hierarchicalCategory": "Vegetation & Terrain / Bauholz & Rohstoffe / Fässer & Kisten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Geschlossene Lattenkiste",
+      "variations": [
+        "Klein",
+        "Mittel",
+        "Groß"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Aussen Transportkiste, Geschlossene Lattenkiste, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Aussen Transportkiste, Geschlossene Lattenkiste, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_086",
+      "slug": "viehhof_heuballen",
+      "name": "Viehhof_Heuballen",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Außenbereich / Viehhof & Farm / Requisiten",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Gebundener Heuballen",
+      "variations": [
+        "Quader",
+        "Rund"
+      ],
+      "collision": "box",
+      "physics": "dynamic",
+      "spawnerPermission": "all",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 6,
+      "targetPolycount": 2500,
+      "falPrompt": "1899 American Western game asset, Viehhof Heuballen, Gebundener Heuballen, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Viehhof Heuballen, Gebundener Heuballen, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_087",
+      "slug": "aussen_wegweiser_holz",
+      "name": "Aussen_Wegweiser_Holz",
+      "hierarchicalCategory": "Innen- & Außenbereiche / Außenbereich / Straßenmobiliar & Schilder",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Holzpfosten mit Richtungsschildern",
+      "variations": [
+        "2-fach",
+        "3-fach"
+      ],
+      "collision": "mesh",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": true,
+      "vramBudgetMb": 18,
+      "targetPolycount": 8000,
+      "falPrompt": "1899 American Western game asset, Aussen Wegweiser Holz, Holzpfosten mit Richtungsschildern, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Aussen Wegweiser Holz, Holzpfosten mit Richtungsschildern, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_088",
+      "slug": "terrain_kiefer_western",
+      "name": "Terrain_Kiefer_Western",
+      "hierarchicalCategory": "Vegetation & Terrain / Pflanzen & Natur / Bäume & Sträucher",
+      "adminCategoryKey": "props_world",
+      "assetType": "model",
+      "description": "Nadelbaum für dekorativen Waldrand",
+      "variations": [
+        "Klein",
+        "Mittel",
+        "Groß"
+      ],
+      "collision": "capsule",
+      "physics": "static",
+      "spawnerPermission": "admin",
+      "lodLevels": [
+        "LOD0",
+        "LOD1",
+        "LOD2",
+        "LOD3"
+      ],
+      "destructionMap": false,
+      "vramBudgetMb": 10,
+      "targetPolycount": 4000,
+      "falPrompt": "1899 American Western game asset, Terrain Kiefer Western, Nadelbaum für dekorativen Waldrand, isolated on pure solid white background, neutral studio lighting, crisp silhouette, photorealistic",
+      "meshyPrompt": "1899 American Western Terrain Kiefer Western, Nadelbaum für dekorativen Waldrand, realistic weathered materials, game-ready prop"
+    },
+    {
+      "id": "V_GEN_089",
+      "slug": "material_holz_poliert",
+      "name": "Material_Holz_Poliert",
+      "hierarchicalCategory": "Material / Oberflächen / Holz / Poliert",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Lackiertes Mahagoni/Kirschholz (Saloon/Bank)",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Holz Poliert, Lackiertes Mahagoni/Kirschholz (Saloon/Bank), flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_090",
+      "slug": "material_holzdielen_alt",
+      "name": "Material_Holzdielen_Alt",
+      "hierarchicalCategory": "Material / Oberflächen / Holz / Dielen",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Breite abgenutzte Bodendielen",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Holzdielen Alt, Breite abgenutzte Bodendielen, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_091",
+      "slug": "material_holz_weiss_lack",
+      "name": "Material_Holz_Weiss_Lack",
+      "hierarchicalCategory": "Material / Oberflächen / Holz / Verwittert",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Abblätternde weiße Holzfarbe (Hotel/Zäune)",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Holz Weiss Lack, Abblätternde weiße Holzfarbe (Hotel/Zäune), flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_092",
+      "slug": "material_gusseisen_schwarz",
+      "name": "Material_Gusseisen_Schwarz",
+      "hierarchicalCategory": "Material / Oberflächen / Metall / Gusseisen",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Mattes Gusseisen (Öfen, Waagen, Laternen)",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Gusseisen Schwarz, Mattes Gusseisen (Öfen, Waagen, Laternen), flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_093",
+      "slug": "material_eisen_rostig",
+      "name": "Material_Eisen_Rostig",
+      "hierarchicalCategory": "Material / Oberflächen / Metall / Rostig",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Stark oxidiertes Eisen (Schienen, Zäune)",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Eisen Rostig, Stark oxidiertes Eisen (Schienen, Zäune), flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_094",
+      "slug": "material_kupfer_patina",
+      "name": "Material_Kupfer_Patina",
+      "hierarchicalCategory": "Material / Oberflächen / Metall / Kupfer",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Gealtertes Kupfer mit leichtem Grünspan",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Kupfer Patina, Gealtertes Kupfer mit leichtem Grünspan, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_095",
+      "slug": "material_zinn_matt",
+      "name": "Material_Zinn_Matt",
+      "hierarchicalCategory": "Material / Oberflächen / Metall / Messing",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Mattes Zinn/Blech für Becher und Dächer",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Zinn Matt, Mattes Zinn/Blech für Becher und Dächer, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_096",
+      "slug": "material_tapete_hotel_blumen",
+      "name": "Material_Tapete_Hotel_Blumen",
+      "hierarchicalCategory": "Material / Oberflächen / Wand & Boden / Tapete",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Gedämpftes viktorianisches Blumenmuster",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Tapete Hotel Blumen, Gedämpftes viktorianisches Blumenmuster, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_097",
+      "slug": "material_tapete_streifen_beige",
+      "name": "Material_Tapete_Streifen_Beige",
+      "hierarchicalCategory": "Material / Oberflächen / Wand & Boden / Tapete",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Gestreifte Tapete für Wohnhäuser/Büros",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Tapete Streifen Beige, Gestreifte Tapete für Wohnhäuser/Büros, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_098",
+      "slug": "material_ziegel_rot_alt",
+      "name": "Material_Ziegel_Rot_Alt",
+      "hierarchicalCategory": "Material / Oberflächen / Wand & Boden / Putz & Ziegel",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Verwittertes rotes Ziegelmauerwerk (Bank/Kamine)",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Ziegel Rot Alt, Verwittertes rotes Ziegelmauerwerk (Bank/Kamine), flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_099",
+      "slug": "material_putz_weiss_rissig",
+      "name": "Material_Putz_Weiss_Rissig",
+      "hierarchicalCategory": "Material / Oberflächen / Wand & Boden / Putz & Ziegel",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Alter Kalkputz für Innenwände",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Putz Weiss Rissig, Alter Kalkputz für Innenwände, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_100",
+      "slug": "material_dachschindel_holz",
+      "name": "Material_Dachschindel_Holz",
+      "hierarchicalCategory": "Material / Oberflächen / Wand & Boden / Dachschindeln",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Graubraune Holzschindeln (Cedar Shakes)",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Dachschindel Holz, Graubraune Holzschindeln (Cedar Shakes), flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_101",
+      "slug": "material_wellblech_rost",
+      "name": "Material_Wellblech_Rost",
+      "hierarchicalCategory": "Material / Oberflächen / Wand & Boden / Dachschindeln",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Gewelltes Dachblech für Schuppen/Ställe",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Wellblech Rost, Gewelltes Dachblech für Schuppen/Ställe, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_102",
+      "slug": "material_pflasterstein_grau",
+      "name": "Material_Pflasterstein_Grau",
+      "hierarchicalCategory": "Material / Oberflächen / Wand & Boden / Stein & Pflaster",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Grober Naturstein für Fundamente & Wege",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Pflasterstein Grau, Grober Naturstein für Fundamente & Wege, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_103",
+      "slug": "material_schlamm_strasse",
+      "name": "Material_Schlamm_Strasse",
+      "hierarchicalCategory": "Material / Oberflächen / Wand & Boden / Stein & Pflaster",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Typischer matschiger Valentine-Straßenboden",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Schlamm Strasse, Typischer matschiger Valentine-Straßenboden, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_104",
+      "slug": "material_teppich_perser_rot",
+      "name": "Material_Teppich_Perser_Rot",
+      "hierarchicalCategory": "Material / Oberflächen / Stoffmuster & Leder / Teppiche",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Abgenutzter roter Läufer (Saloon/Hotel)",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Teppich Perser Rot, Abgenutzter roter Läufer (Saloon/Hotel), flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_105",
+      "slug": "material_leinen_sack",
+      "name": "Material_Leinen_Sack",
+      "hierarchicalCategory": "Material / Oberflächen / Stoffmuster & Leder / Stoffe",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Grobes Jute-/Sackleinen (Mehl, Planwagen)",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Leinen Sack, Grobes Jute-/Sackleinen (Mehl, Planwagen), flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_106",
+      "slug": "material_samt_gruen",
+      "name": "Material_Samt_Gruen",
+      "hierarchicalCategory": "Material / Oberflächen / Stoffmuster & Leder / Stoffe",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Grüner Filz/Samt für Pokertische",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Samt Gruen, Grüner Filz/Samt für Pokertische, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_107",
+      "slug": "material_leder_braun_alt",
+      "name": "Material_Leder_Braun_Alt",
+      "hierarchicalCategory": "Material / Oberflächen / Stoffmuster & Leder / Leder",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Gebrochenes braunes Sattelleder",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Leder Braun Alt, Gebrochenes braunes Sattelleder, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_108",
+      "slug": "material_glas_milchig",
+      "name": "Material_Glas_Milchig",
+      "hierarchicalCategory": "Material / Oberflächen / Wand & Boden / Putz & Ziegel",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Leicht trübes, altes Fensterglas",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Glas Milchig, Leicht trübes, altes Fensterglas, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_109",
+      "slug": "material_porzellan_weiss",
+      "name": "Material_Porzellan_Weiss",
+      "hierarchicalCategory": "Material / Oberflächen / Wand & Boden / Putz & Ziegel",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Glasiertes Porzellan mit feinen Haarrissen",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Porzellan Weiss, Glasiertes Porzellan mit feinen Haarrissen, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    },
+    {
+      "id": "V_GEN_110",
+      "slug": "material_stroh_heu",
+      "name": "Material_Stroh_Heu",
+      "hierarchicalCategory": "Material / Oberflächen / Stoffmuster & Leder / Stoffe",
+      "adminCategoryKey": "textures_materials",
+      "assetType": "texture",
+      "description": "Trockenes goldenes Stroh für Ställe/Ballen",
+      "variations": [
+        "PBR Material-Set"
+      ],
+      "collision": "none",
+      "physics": "none",
+      "spawnerPermission": "none",
+      "lodLevels": [],
+      "destructionMap": false,
+      "vramBudgetMb": 8,
+      "targetPolycount": 0,
+      "falPrompt": "Seamless tileable PBR texture, 1899 American Western style: Material Stroh Heu, Trockenes goldenes Stroh für Ställe/Ballen, flat top-down orthographic view, even neutral studio lighting, photorealistic, 4k",
+      "meshyPrompt": null
+    }
+  ]
+}

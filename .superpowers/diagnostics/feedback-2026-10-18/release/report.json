@@ -1,0 +1,326 @@
+{
+  "phase": "release",
+  "timestamp": "2026-10-18T03:46:33.775Z",
+  "errors": [],
+  "phases": [
+    {
+      "name": "idle",
+      "before": {
+        "frame": 9,
+        "player": {
+          "x": -310.1441,
+          "y": 116.6460919869765,
+          "z": -788.7001
+        },
+        "cameraType": "OrthographicCamera",
+        "viewHeight": 36
+      },
+      "after": {
+        "frame": 34,
+        "player": {
+          "x": -310.1441,
+          "y": 116.6460919869765,
+          "z": -788.7001
+        },
+        "cameraType": "OrthographicCamera",
+        "viewHeight": 36
+      },
+      "frameIntervals": 23,
+      "p50": 249.89999999999964,
+      "p95": 266.7000000000007,
+      "hot": [
+        {
+          "function": "(program)",
+          "url": "",
+          "line": 0,
+          "ms": 5351.409
+        },
+        {
+          "function": "needsUpdate",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 33113,
+          "ms": 15.779
+        },
+        {
+          "function": "getParameters",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 36418,
+          "ms": 11.449
+        },
+        {
+          "function": "render",
+          "url": "http://127.0.0.1:4178/src/game/ValentineRuntime.ts?t=1792294992821",
+          "line": 471,
+          "ms": 6.265
+        },
+        {
+          "function": "multiplyMatrices",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 5617,
+          "ms": 6.232
+        },
+        {
+          "function": "setProgram",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 42771,
+          "ms": 5.239
+        },
+        {
+          "function": "updateMatrixWorld",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 7337,
+          "ms": 4.663
+        },
+        {
+          "function": "getProgramCacheKey",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 36643,
+          "ms": 4.614
+        },
+        {
+          "function": "getProgram",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 42664,
+          "ms": 3.827
+        },
+        {
+          "function": "refreshUniformsCommon",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 40746,
+          "ms": 3.16
+        },
+        {
+          "function": "setTexture2D",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 38942,
+          "ms": 3.153
+        },
+        {
+          "function": "collectMaterials",
+          "url": "http://127.0.0.1:4178/src/game/player/OcclusionController.ts?t=1792294778079",
+          "line": 57,
+          "ms": 3.141
+        },
+        {
+          "function": "WebGLRenderer.renderBufferDirect",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 42191,
+          "ms": 3.135
+        },
+        {
+          "function": "sort",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 36994,
+          "ms": 3.102
+        },
+        {
+          "function": "copy",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 2169,
+          "ms": 3.101
+        },
+        {
+          "function": "copy",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 10451,
+          "ms": 2.82
+        },
+        {
+          "function": "updateProjectionMatrix",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 25088,
+          "ms": 1.577
+        },
+        {
+          "function": "update",
+          "url": "http://127.0.0.1:4178/src/game/presentation/Hud.ts",
+          "line": 14,
+          "ms": 1.571
+        },
+        {
+          "function": "(garbage collector)",
+          "url": "",
+          "line": 0,
+          "ms": 1.566
+        },
+        {
+          "function": "",
+          "url": "http://127.0.0.1:4178/src/game/player/RoadRecovery.ts",
+          "line": 30,
+          "ms": 1.561
+        }
+      ]
+    },
+    {
+      "name": "approach-saloon",
+      "before": {
+        "frame": 42,
+        "player": {
+          "x": -310.1441,
+          "y": 116.6460919869765,
+          "z": -788.7001
+        },
+        "cameraType": "OrthographicCamera",
+        "viewHeight": 36
+      },
+      "after": {
+        "frame": 67,
+        "player": {
+          "x": -310.1441,
+          "y": 116.70499427872421,
+          "z": -794.6999000000001
+        },
+        "cameraType": "OrthographicCamera",
+        "viewHeight": 36,
+        "block": {
+          "reason": "obstacle",
+          "from": {
+            "x": -310.1441,
+            "y": 116.70499427872421,
+            "z": -794.6999000000001
+          },
+          "attempt": {
+            "x": -310.1441,
+            "y": 116.70499427872421,
+            "z": -795.1999000000001
+          },
+          "hit": {
+            "asset": "models/valentine/val_03_saloon_ext.glb",
+            "mesh": "geometry7__model0__lod_hi__0val_03_saloon_ext"
+          }
+        }
+      },
+      "frameIntervals": 23,
+      "p50": 250,
+      "p95": 283.40000000000146,
+      "hot": [
+        {
+          "function": "(program)",
+          "url": "",
+          "line": 0,
+          "ms": 5535.666
+        },
+        {
+          "function": "getProgramInfoLog",
+          "url": "",
+          "line": 0,
+          "ms": 16.959
+        },
+        {
+          "function": "needsUpdate",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 33113,
+          "ms": 13.355
+        },
+        {
+          "function": "getParameters",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 36418,
+          "ms": 9.756
+        },
+        {
+          "function": "render",
+          "url": "http://127.0.0.1:4178/src/game/ValentineRuntime.ts?t=1792294992821",
+          "line": 471,
+          "ms": 6.258
+        },
+        {
+          "function": "getProgram",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 42664,
+          "ms": 6.125
+        },
+        {
+          "function": "updateMatrixWorld",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 7337,
+          "ms": 5.903
+        },
+        {
+          "function": "blocksTransition",
+          "url": "http://127.0.0.1:4178/src/game/world/VisibleMeshCollision.ts",
+          "line": 70,
+          "ms": 5.867
+        },
+        {
+          "function": "updateMatrixWorld",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 7337,
+          "ms": 4.814
+        },
+        {
+          "function": "setup",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 33037,
+          "ms": 4.67
+        },
+        {
+          "function": "refreshUniformsStandard",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 40874,
+          "ms": 3.138
+        },
+        {
+          "function": "setProgram",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 42771,
+          "ms": 3.101
+        },
+        {
+          "function": "getProgramCacheKey",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 36643,
+          "ms": 3.101
+        },
+        {
+          "function": "getBindingState",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 33066,
+          "ms": 2.966
+        },
+        {
+          "function": "seqWithValue",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 35709,
+          "ms": 2.023
+        },
+        {
+          "function": "cloneUniforms",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/chunk-GC5DF2JX.js?v=2f1082a7",
+          "line": 21082,
+          "ms": 1.709
+        },
+        {
+          "function": "pointDistance",
+          "url": "http://127.0.0.1:4178/@fs/C:/Users/h4rea/.codex/worktrees/rdo-restart-foundation/RDO-RPG/packages/world-contracts/dist/boundary.js?t=1792294992758",
+          "line": 3,
+          "ms": 1.615
+        },
+        {
+          "function": "intersectsNodeBounds",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/three-mesh-bvh.js?v=2f1082a7",
+          "line": 2880,
+          "ms": 1.611
+        },
+        {
+          "function": "intersectTri",
+          "url": "http://127.0.0.1:4178/node_modules/.vite/deps/three-mesh-bvh.js?v=2f1082a7",
+          "line": 2610,
+          "ms": 1.605
+        },
+        {
+          "function": "texSubImage2D",
+          "url": "",
+          "line": 0,
+          "ms": 1.597
+        }
+      ]
+    }
+  ],
+  "gpu": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "width": 1440,
+    "height": 900,
+    "dpr": 1
+  }
+}

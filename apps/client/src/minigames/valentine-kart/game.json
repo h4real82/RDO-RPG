@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "valentine-kart",
+  "name": "Valentine Kart",
+  "implementationStatus": "planned",
+  "rulesVersion": "gemini-valentine-kart-v1",
+  "implementedModes": [],
+  "plannedModes": [
+    "private-session"
+  ],
+  "runtimeRegistryWired": false,
+  "variants": [
+    {
+      "id": "valentine-routes",
+      "file": "variants/valentine-routes.json"
+    }
+  ],
+  "notes": "User Gemini export mechanics, project Valentine map, five traced courses, isolated practice. Route5 free branch counts common checkpoints."
+}

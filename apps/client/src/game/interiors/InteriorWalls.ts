@@ -3,6 +3,11 @@ const normal=new Vector3(),center=new Vector3();
 export function updateInteriorWalls(group:Group,cameraPosition:Vector3,dt:number):void {
  group.getWorldPosition(center);const toward=cameraPosition.clone().sub(center);toward.y=0;toward.normalize();
  group.traverse(object=>{
+  const decorNormal = object.userData.wallDecorNormal;
+  if (decorNormal) {
+    normal.set(decorNormal.x, 0, decorNormal.z).transformDirection(group.matrixWorld);
+    object.visible = normal.dot(toward) <= .08;
+  }
   if(!(object instanceof Mesh) || !object.userData.wallNormal)return;
   const n=object.userData.wallNormal;normal.set(n.x,0,n.z).transformDirection(group.matrixWorld);
   const opacity=normal.dot(toward)>.08?.15:.55;

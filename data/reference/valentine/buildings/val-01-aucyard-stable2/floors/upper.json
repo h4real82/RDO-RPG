@@ -56,23 +56,28 @@
     "floorHoles": [
       [
         {
-          "x": -274.64189999999996,
+          "x": -272.59189999999995,
+          "z": -653.1013000000002
+        },
+        {
+          "x": -274.99189999999993,
+          "z": -653.1013000000002
+        },
+        {
+          "x": -274.99189999999993,
           "z": -659.1013000000002
         },
         {
-          "x": -272.9418999999999,
+          "x": -272.59189999999995,
           "z": -659.1013000000002
-        },
-        {
-          "x": -272.9418999999999,
-          "z": -653.1513000000001
-        },
-        {
-          "x": -274.64189999999996,
-          "z": -653.1513000000001
         }
       ]
     ]
   },
-  "designStatus": "Authored gameplay loft, not a verified original upper-floor layout."
+  "designStatus": "Authored gameplay loft, not a verified original upper-floor layout.",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  }
 }

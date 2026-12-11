@@ -4,6 +4,53 @@ import struct
 import pytest
 
 
+def test_preview_metadata_maps_source_buckets_and_preserves_cpv_role():
+    from rdo_pipeline.drawable_materials import material_preview_metadata
+    assert material_preview_metadata({'hash': '0x512937b5', 'drawBucket': 0, 'constants': []})['rdo_alpha_mode'] == 'OPAQUE'
+    assert material_preview_metadata({'hash': '0x512937b5', 'drawBucket': 3, 'constants': []})['rdo_alpha_mode'] == 'MASK'
+    assert material_preview_metadata({'hash': '0xe0b4c573', 'drawBucket': 2, 'constants': []})['rdo_alpha_mode'] == 'BLEND'
+    assert material_preview_metadata({'hash': '0xe5d7af85', 'drawBucket': 0, 'constants': []})['rdo_color_role'] == 'vertex-color'
+    assert 'rdo_alpha_mode' not in material_preview_metadata({'hash': '0x00000001', 'drawBucket': 99, 'constants': []})
+
+
+def test_ground_decal_preserves_its_actual_zero_albedo_write_opacity():
+    from rdo_pipeline.drawable_materials import material_preview_metadata
+    metadata = material_preview_metadata({'hash': '0xec8e6107', 'drawBucket': 2,
+        'constants': [{'parameterHash': '0x0bc0cd58', 'bytes': '00000000'}]})
+    assert metadata['rdo_decal_albedo_opacity'] == 0
+
+
+def test_explicit_cc0_fallback_is_hashed_and_original_identity_stays_missing(tmp_path):
+    from hashlib import sha256
+    from rdo_pipeline.drawable_materials import explicit_fallback_plan
+    fallback = tmp_path/'wood.png'; fallback.write_bytes(b'fixture texture')
+    bindings = {'shaders': [{'hash': '0x512937b5', 'textures': [
+        {'parameterHash': '0xc8e8c282', 'name': 'val_ew_woodplank13_ab'}]}]}
+    config = {'val_ew_woodplank13_ab': {'file': str(fallback), 'sha256': sha256(fallback.read_bytes()).hexdigest(),
+        'license': 'CC0-1.0', 'sourceUrl': 'https://polyhaven.com/a/weathered_brown_planks'}}
+    plan = explicit_fallback_plan(bindings, {}, config)
+    assert plan[0]['path'] == str(fallback)
+    assert plan[0]['originalTexture'] == 'val_ew_woodplank13_ab'
+    assert plan[0]['status'] == 'cc0-fallback-preview'
+    assert explicit_fallback_plan(bindings, {'val_ew_woodplank13_ab': ['original.png']}, config)[0]['path'] is None
+    fallback.write_bytes(b'changed')
+    with pytest.raises(ValueError, match='fallback hash'):
+        explicit_fallback_plan(bindings, {}, config)
+
+
+def test_explicit_layer_zero_preview_never_uses_a_guessed_texture():
+    from rdo_pipeline.drawable_materials import layer_zero_texture_plan
+    bindings = {'shaders': [
+        {'hash': '0x77d8ab27', 'textures': [{'parameterHash': '0x346394ea', 'name': 'wood'}]},
+        {'hash': '0x00000001', 'textures': [{'parameterHash': '0x346394ea', 'name': 'wood'}]},
+    ]}
+    plan = layer_zero_texture_plan(bindings, {'wood': ['wood.png']})
+    assert plan[0]['path'] == 'wood.png'
+    assert plan[0]['status'] == 'source-layer0-only-preview'
+    assert plan[1]['path'] is None
+    assert layer_zero_texture_plan(bindings, {'wood': ['wood.png', 'other.png']})[0]['path'] is None
+
+
 def fixture_drawable():
     data = bytearray(1024)
     def pointer(offset, target):

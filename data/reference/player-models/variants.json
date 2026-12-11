@@ -1,0 +1,379 @@
+{
+  "version": 1,
+  "description": "Authored CC BY derivatives of the two preserved Sketchfab references; 7 variants each. Colors sRGB, root scale in glTF Y-up coordinates. No original game assets claimed.",
+  "characters": [
+    {
+      "id": "cowboy-02",
+      "label": "Outlaw · Bordeaux",
+      "scale": [
+        1.04,
+        1,
+        1.04
+      ],
+      "hat": "wide",
+      "colors": {
+        "shirt": [
+          114,
+          37,
+          35
+        ],
+        "pants": [
+          38,
+          47,
+          64
+        ],
+        "hat": [
+          48,
+          35,
+          28
+        ]
+      }
+    },
+    {
+      "id": "cowboy-03",
+      "label": "Spurenleser · Blau",
+      "scale": [
+        0.94,
+        1.06,
+        0.96
+      ],
+      "hat": "standard",
+      "colors": {
+        "shirt": [
+          35,
+          69,
+          105
+        ],
+        "pants": [
+          57,
+          47,
+          38
+        ],
+        "hat": [
+          125,
+          89,
+          51
+        ]
+      }
+    },
+    {
+      "id": "cowboy-04",
+      "label": "Ranger · Waldgrün",
+      "scale": [
+        1.13,
+        0.98,
+        1.12
+      ],
+      "hat": "wide",
+      "colors": {
+        "shirt": [
+          46,
+          77,
+          49
+        ],
+        "pants": [
+          42,
+          44,
+          40
+        ],
+        "hat": [
+          67,
+          57,
+          37
+        ]
+      }
+    },
+    {
+      "id": "cowboy-05",
+      "label": "Reisender · Sand",
+      "scale": [
+        0.97,
+        1.08,
+        0.98
+      ],
+      "hat": "standard",
+      "colors": {
+        "shirt": [
+          154,
+          128,
+          83
+        ],
+        "pants": [
+          49,
+          61,
+          81
+        ],
+        "hat": [
+          147,
+          116,
+          65
+        ]
+      }
+    },
+    {
+      "id": "cowboy-06",
+      "label": "Revolverheld · Ohne Hut",
+      "scale": [
+        1.08,
+        0.95,
+        1.1
+      ],
+      "hat": "none",
+      "colors": {
+        "shirt": [
+          87,
+          38,
+          31
+        ],
+        "pants": [
+          42,
+          38,
+          35
+        ],
+        "hat": [
+          55,
+          44,
+          36
+        ]
+      }
+    },
+    {
+      "id": "cowboy-07",
+      "label": "Kundschafter · Ohne Hut",
+      "scale": [
+        0.9,
+        1.04,
+        0.92
+      ],
+      "hat": "none",
+      "colors": {
+        "shirt": [
+          43,
+          68,
+          88
+        ],
+        "pants": [
+          85,
+          66,
+          45
+        ],
+        "hat": [
+          100,
+          80,
+          60
+        ]
+      }
+    },
+    {
+      "id": "cowboy-08",
+      "label": "Veteran · Schiefer",
+      "scale": [
+        1.1,
+        1.02,
+        1.08
+      ],
+      "hat": "wide",
+      "colors": {
+        "shirt": [
+          76,
+          82,
+          87
+        ],
+        "pants": [
+          42,
+          55,
+          45
+        ],
+        "hat": [
+          43,
+          43,
+          41
+        ]
+      }
+    }
+  ],
+  "horses": [
+    {
+      "id": "horse-02",
+      "label": "Rappe",
+      "scale": [
+        1.02,
+        1.04,
+        1.06
+      ],
+      "colors": {
+        "coat": [
+          29,
+          27,
+          25
+        ],
+        "saddle": [
+          92,
+          52,
+          27
+        ],
+        "trim": [
+          42,
+          26,
+          19
+        ]
+      }
+    },
+    {
+      "id": "horse-03",
+      "label": "Schimmel",
+      "scale": [
+        0.97,
+        1.03,
+        0.98
+      ],
+      "colors": {
+        "coat": [
+          197,
+          195,
+          181
+        ],
+        "saddle": [
+          42,
+          37,
+          34
+        ],
+        "trim": [
+          92,
+          66,
+          43
+        ]
+      }
+    },
+    {
+      "id": "horse-04",
+      "label": "Fuchs",
+      "scale": [
+        0.96,
+        0.97,
+        0.98
+      ],
+      "colors": {
+        "coat": [
+          151,
+          71,
+          30
+        ],
+        "saddle": [
+          87,
+          48,
+          24
+        ],
+        "trim": [
+          36,
+          27,
+          21
+        ]
+      }
+    },
+    {
+      "id": "horse-05",
+      "label": "Falbe",
+      "scale": [
+        1.02,
+        1.01,
+        1
+      ],
+      "colors": {
+        "coat": [
+          185,
+          151,
+          92
+        ],
+        "saddle": [
+          52,
+          32,
+          22
+        ],
+        "trim": [
+          111,
+          67,
+          31
+        ]
+      }
+    },
+    {
+      "id": "horse-06",
+      "label": "Dunkelbrauner · Kräftig",
+      "scale": [
+        1.08,
+        1.06,
+        1.17
+      ],
+      "colors": {
+        "coat": [
+          61,
+          36,
+          24
+        ],
+        "saddle": [
+          117,
+          79,
+          44
+        ],
+        "trim": [
+          51,
+          27,
+          18
+        ]
+      }
+    },
+    {
+      "id": "horse-07",
+      "label": "Palomino · Klein",
+      "scale": [
+        0.91,
+        0.88,
+        0.94
+      ],
+      "colors": {
+        "coat": [
+          205,
+          168,
+          95
+        ],
+        "saddle": [
+          118,
+          58,
+          32
+        ],
+        "trim": [
+          61,
+          35,
+          24
+        ]
+      }
+    },
+    {
+      "id": "horse-08",
+      "label": "Kohlfuchs · Groß",
+      "scale": [
+        1.07,
+        1.12,
+        1.03
+      ],
+      "colors": {
+        "coat": [
+          89,
+          43,
+          26
+        ],
+        "saddle": [
+          40,
+          39,
+          38
+        ],
+        "trim": [
+          143,
+          107,
+          59
+        ]
+      }
+    }
+  ]
+}

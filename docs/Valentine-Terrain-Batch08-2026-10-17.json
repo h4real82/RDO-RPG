@@ -1,0 +1,258 @@
+{
+  "models": [
+    {
+      "model": "l_09__hd_0_-4_-1",
+      "originalFilename": "l_09__hd_0_-4_-1.ydr",
+      "rawPath": "D:\\Projects\\RDO-RPG\\data\\raw\\openiv-batches\\valentine-spatial\\06-boundary-gaps\\l_09_.rpf\\models\\l_09__hd_0_-4_-1_ydr\\l_09__hd_0_-4_-1.ydr.full",
+      "rawSha256": "3a43b7f75a1df4c9fe3a8c4a50903653fe66048cab7db0240e497d7d178cc974",
+      "rawBytes": 351504,
+      "glbPath": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\terrain-gap-runtime-2026-10-17\\l_09__hd_0_-4_-1.glb",
+      "glbSha256": "2b24e4a43a933a56b1e5e3e26c69c99b086b3247d95642908a27031245c81628",
+      "glbBytes": 2192496,
+      "archetypeHash": "0x3e1128c7",
+      "entityIndex": 48,
+      "gamePosition": [
+        -288.0,
+        544.0,
+        97.64792
+      ],
+      "worldPlacements": [
+        {
+          "archetype": "0x3e1128c7",
+          "bindingFiles": [
+            "terrain/jklm_07_10/metadata/jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+            "ymap/jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml"
+          ],
+          "entityIndex": 48,
+          "lodLevel": "LODTYPES_DEPTH_HD",
+          "position": [
+            -288.0,
+            544.0,
+            97.64792
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "sourceFile": "terrain/jklm_07_10/metadata/l_09__strm_0_ymap.xml"
+        }
+      ],
+      "shaderCount": 7,
+      "terrainTexturePlansComplete": true,
+      "bounds": {
+        "minX": -320.0,
+        "maxX": -256.0,
+        "minZ": -576.0,
+        "maxZ": -512.0
+      }
+    },
+    {
+      "model": "l_09__hd_0_-2_-4",
+      "originalFilename": "l_09__hd_0_-2_-4.ydr",
+      "rawPath": "D:\\Projects\\RDO-RPG\\data\\raw\\openiv-batches\\valentine-spatial\\06-boundary-gaps\\l_09_.rpf\\models\\l_09__hd_0_-2_-4_ydr\\l_09__hd_0_-2_-4.ydr.full",
+      "rawSha256": "d3b6008a3891dbd2287a3b251ec958f9a827050782cd63dc5ee36336d5491a73",
+      "rawBytes": 161488,
+      "glbPath": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\terrain-gap-runtime-2026-10-17\\l_09__hd_0_-2_-4.glb",
+      "glbSha256": "1588976e08fa17a7f36c5bc0ddcfeea39046dcc3ea082492bf4298a62ccf7897",
+      "glbBytes": 1034380,
+      "archetypeHash": "0xaaf36a78",
+      "entityIndex": 35,
+      "gamePosition": [
+        -479.9954,
+        672.001,
+        106.4014
+      ],
+      "worldPlacements": [
+        {
+          "archetype": "0xaaf36a78",
+          "bindingFiles": [
+            "terrain/jklm_07_10/metadata/jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+            "ymap/jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml"
+          ],
+          "entityIndex": 35,
+          "lodLevel": "LODTYPES_DEPTH_HD",
+          "position": [
+            -479.9954,
+            672.001,
+            106.4014
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "sourceFile": "terrain/jklm_07_10/metadata/l_09__strm_0_ymap.xml"
+        }
+      ],
+      "shaderCount": 4,
+      "terrainTexturePlansComplete": true,
+      "bounds": {
+        "minX": -512.00004,
+        "maxX": -447.99076,
+        "minZ": -704.01369,
+        "maxZ": -639.9883
+      }
+    },
+    {
+      "model": "l_09__hd_0_-1_-3",
+      "originalFilename": "l_09__hd_0_-1_-3.ydr",
+      "rawPath": "D:\\Projects\\RDO-RPG\\data\\raw\\openiv-batches\\valentine-spatial\\06-boundary-gaps\\l_09_.rpf\\models\\l_09__hd_0_-1_-3_ydr\\l_09__hd_0_-1_-3.ydr.full",
+      "rawSha256": "0a4abd0d09fbba9974edd18f7e464ea518c7b91709de474a1ce4991b19728b54",
+      "rawBytes": 196608,
+      "glbPath": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\terrain-gap-runtime-2026-10-17\\l_09__hd_0_-1_-3.glb",
+      "glbSha256": "d4ddc4c36dd9ad194059d3091cb5e7bd51d5e0e53a8f2e554c41a8f242da0738",
+      "glbBytes": 967724,
+      "archetypeHash": "0x63648590",
+      "entityIndex": 26,
+      "gamePosition": [
+        -416.0,
+        736.0037,
+        112.9207
+      ],
+      "worldPlacements": [
+        {
+          "archetype": "0x63648590",
+          "bindingFiles": [
+            "terrain/jklm_07_10/metadata/jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+            "ymap/jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml"
+          ],
+          "entityIndex": 26,
+          "lodLevel": "LODTYPES_DEPTH_HD",
+          "position": [
+            -416.0,
+            736.0037,
+            112.9207
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "sourceFile": "terrain/jklm_07_10/metadata/l_09__strm_0_ymap.xml"
+        }
+      ],
+      "shaderCount": 9,
+      "terrainTexturePlansComplete": true,
+      "bounds": {
+        "minX": -448.0,
+        "maxX": -384.0,
+        "minZ": -768.00736,
+        "maxZ": -704.00004
+      }
+    }
+  ],
+  "priorPlacementsAndAssetsUnchanged": 147,
+  "priorUniqueAssetsUnchanged": 143,
+  "placementCount": 150,
+  "terrainCount": 25,
+  "newTileBrowser": {
+    "passed": true,
+    "previouslyMissingSamples": 118,
+    "nowGroundHits": 111,
+    "remainingNoGround": 7,
+    "errors": [],
+    "walks": [
+      {
+        "model": "l_09__hd_0_-4_-1",
+        "forward": {
+          "reached": true,
+          "player": {
+            "x": -286.4999999999999,
+            "y": 96.32428585934986,
+            "z": -544
+          }
+        },
+        "reverse": {
+          "reached": true,
+          "player": {
+            "x": -289.1993999999999,
+            "y": 96.02330942493803,
+            "z": -544
+          }
+        }
+      },
+      {
+        "model": "l_09__hd_0_-2_-4",
+        "forward": {
+          "reached": true,
+          "player": {
+            "x": -478.4953999999999,
+            "y": 108.92828941143054,
+            "z": -672.0009961853027
+          }
+        },
+        "reverse": {
+          "reached": true,
+          "player": {
+            "x": -481.09579999999994,
+            "y": 108.65453748595972,
+            "z": -672.0009961853027
+          }
+        }
+      },
+      {
+        "model": "l_09__hd_0_-1_-3",
+        "forward": {
+          "reached": true,
+          "player": {
+            "x": -414.4999999999999,
+            "y": 113.29268943456319,
+            "z": -736.0037
+          }
+        },
+        "reverse": {
+          "reached": true,
+          "player": {
+            "x": -417.0997999999999,
+            "y": 113.18579923634313,
+            "z": -736.0037
+          }
+        }
+      }
+    ]
+  },
+  "boundary": {
+    "entities": 150,
+    "edgeProbes": 126,
+    "hitsBefore": 898,
+    "hitsAfter": 1009,
+    "missing": 648,
+    "samples": 1657,
+    "boundsOutside": 0,
+    "errors": []
+  },
+  "remainingSourceBounds": {
+    "total": 64,
+    "integrated": 25,
+    "missing": 39,
+    "missingKnownNames": 30,
+    "missingUnknownNames": 9
+  },
+  "runtimeValidationExitCode": 0,
+  "buildExitCode": 0,
+  "visualInspection": {
+    "inspectorViews": 3,
+    "walkViews": 3,
+    "observed": "Source meshes visible; adjacent holes and material seams remain; no new transform/display blocker",
+    "completedLocalDate": "2026-10-18"
+  }
+}

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ground",
   "label": "Erdgeschoss & Lobby",
-  "status": "built-pilot",
+  "status": "built-authored",
   "layout": {
     "x": -322.7087,
     "z": -767.6314,
@@ -10,45 +10,32 @@
     "depth": 18.6,
     "floorY": 117.1,
     "front": -776.9314,
-    "doorX": -322.7087,
-    "doorWidth": 2.4,
-    "rampStart": -782.6314,
-    "rampLow": 115.58251867002339,
+    "doorX": -325.1587,
+    "doorWidth": 1.65,
+    "rampStart": -781.3014,
+    "rampLow": 115.48,
     "frontDirection": -1,
     "yaw": 0.17453292519943295,
     "porch": {
-      "x": -322.7087,
+      "x": -318.8587,
       "z": -778.3564,
-      "width": 15.8,
+      "width": 8.15,
       "depth": 2.85,
       "stairs": [
         {
-          "id": "front",
+          "id": "lobby-threshold",
+          "role": "threshold",
           "from": {
-            "x": -322.7087,
-            "y": 115.58251867002339,
-            "z": -782.6314
+            "x": -325.1587,
+            "y": 116.41,
+            "z": -778.6114
           },
           "to": {
-            "x": -322.7087,
+            "x": -325.1587,
             "y": 117.1,
-            "z": -779.7814
+            "z": -776.8114
           },
-          "width": 2.4
-        },
-        {
-          "id": "west",
-          "from": {
-            "x": -334.30870000000004,
-            "y": 114.96280008971773,
-            "z": -778.3564
-          },
-          "to": {
-            "x": -330.3587,
-            "y": 117.1,
-            "z": -778.3564
-          },
-          "width": 2.4
+          "width": 1.65
         },
         {
           "id": "east",
@@ -63,10 +50,165 @@
             "z": -778.3564
           },
           "width": 2.4
+        },
+        {
+          "id": "lower-west",
+          "from": {
+            "x": -325.1587,
+            "y": 115.48,
+            "z": -781.3014
+          },
+          "to": {
+            "x": -325.1587,
+            "y": 116.41,
+            "z": -779.7314
+          },
+          "width": 1.98
+        },
+        {
+          "id": "lower-to-main",
+          "from": {
+            "x": -324.18870000000004,
+            "y": 116.41,
+            "z": -778.4914
+          },
+          "to": {
+            "x": -322.42870000000005,
+            "y": 117.1,
+            "z": -778.4914
+          },
+          "width": 1.75,
+          "role": "connector"
+        }
+      ],
+      "solidDeck": true,
+      "extensions": [
+        {
+          "id": "lower-west",
+          "x": -327.1587,
+          "y": 116.41,
+          "z": -778.4214,
+          "width": 8.65,
+          "depth": 2.75
         }
       ]
     },
+    "windows": [
+      { "id": "hotel-window-reception", "wall": "west-wall", "center": -774.53, "width": 1.06, "sill": 0.88, "height": 1.08 },
+      { "id": "hotel-window-hearth", "wall": "west-wall", "center": -766.56, "width": 1.02, "sill": 0.88, "height": 1.08 },
+      { "id": "hotel-window-lobby", "wall": "rear-wall", "center": -321.85, "width": 1.08, "sill": 0.88, "height": 1.08 }
+    ],
     "fixtures": [
+      {
+        "id": "hotel-lobby-picture",
+        "kind": "picture",
+        "wallMounted": true,
+        "position": { "x": -329.63, "y": 118.85, "z": -761.46 },
+        "size": { "x": 2.15, "y": 0.12, "z": 1.42 },
+        "yaw": 1.5707963267948966,
+        "color": "#8c5c32",
+        "collision": false
+      },
+      {
+        "id": "hotel-trophy-tiger",
+        "kind": "hotel-trophy-tiger",
+        "wallMounted": true,
+        "position": { "x": -315.79, "y": 119.05, "z": -775.18 },
+        "size": { "x": 0.76, "y": 0.65, "z": 0.38 },
+        "yaw": -1.5707963267948966, "color": "#896040", "collision": false
+      },
+      {
+        "id": "hotel-trophy-unicorn",
+        "kind": "hotel-trophy-unicorn",
+        "wallMounted": true,
+        "position": { "x": -315.79, "y": 119.11, "z": -772.75 },
+        "size": { "x": 0.76, "y": 0.8, "z": 0.38 },
+        "yaw": -1.5707963267948966, "color": "#896040", "collision": false
+      },
+      {
+        "id": "hotel-trophy-elk",
+        "kind": "hotel-trophy-elk",
+        "wallMounted": true,
+        "position": { "x": -315.79, "y": 119.35, "z": -769.1 },
+        "size": { "x": 0.76, "y": 0.8, "z": 0.38 },
+        "yaw": -1.5707963267948966, "color": "#896040", "collision": false
+      },
+      {
+        "id": "hotel-trophy-outlaw",
+        "kind": "hotel-trophy-outlaw",
+        "wallMounted": true,
+        "position": { "x": -315.79, "y": 119.02, "z": -761.86 },
+        "size": { "x": 0.76, "y": 0.65, "z": 0.38 },
+        "yaw": -1.5707963267948966, "color": "#896040", "collision": false
+      },
+      {
+        "id": "reception-runner",
+        "kind": "hotel-lion-hide",
+        "position": {
+          "x": -323.45,
+          "y": 117.1,
+          "z": -773.9
+        },
+        "size": {
+          "x": 1.4,
+          "y": 0.28,
+          "z": 2.65
+        },
+        "yaw": 0.2,
+        "color": "#b78146",
+        "collision": false
+      },
+      {
+        "id": "lobby-hearth-rug",
+        "kind": "rug",
+        "position": {
+          "x": -327.53,
+          "y": 117.1,
+          "z": -764.62
+        },
+        "size": {
+          "x": 4.36,
+          "y": 0.022,
+          "z": 6.4
+        },
+        "yaw": 0,
+        "color": "#703f44",
+        "collision": false
+      },
+      {
+        "id": "reception-ledger",
+        "kind": "hotel-ledger",
+        "position": {
+          "x": -325.02,
+          "y": 118.35,
+          "z": -771.58
+        },
+        "size": {
+          "x": 0.37,
+          "y": 0.08,
+          "z": 0.26
+        },
+        "yaw": 0.17,
+        "color": "#735239",
+        "collision": false
+      },
+      {
+        "id": "reception-lamp",
+        "kind": "hotel-lamp",
+        "position": {
+          "x": -325.08,
+          "y": 118.34,
+          "z": -773.5
+        },
+        "size": {
+          "x": 0.24,
+          "y": 0.51,
+          "z": 0.24
+        },
+        "yaw": 0,
+        "color": "#735239",
+        "collision": false
+      },
       {
         "id": "reception-desk",
         "kind": "bar",
@@ -86,9 +228,9 @@
       },
       {
         "id": "key-rack",
-        "kind": "backbar",
+        "kind": "hotel-key-rack",
         "position": {
-          "x": -326.5,
+          "x": -327.05,
           "y": 117.1,
           "z": -772
         },
@@ -102,10 +244,43 @@
         "yaw": 0
       },
       {
+        "id": "hotel-atm",
+        "kind": "hotel-atm",
+        "position": { "x": -328.65, "y": 117.1, "z": -776.03 },
+        "size": { "x": 0.86, "y": 1.74, "z": 0.68 },
+        "color": "#365150",
+        "collision": true,
+        "keepOpaque": true
+      },
+      {
+        "id": "atm-alcove-return",
+        "kind": "hotel-partition",
+        "position": { "x": -328.47, "y": 117.1, "z": -770.32 },
+        "size": { "x": 2.88, "y": 2.62, "z": 0.16 },
+        "color": "#694632",
+        "collision": true
+      },
+      {
+        "id": "atm-alcove-front-jamb",
+        "kind": "hotel-partition",
+        "position": { "x": -327.06, "y": 117.1, "z": -776.4 },
+        "size": { "x": 0.17, "y": 2.62, "z": 1.06 },
+        "color": "#694632",
+        "collision": true
+      },
+      {
+        "id": "atm-alcove-rear-jamb",
+        "kind": "hotel-partition",
+        "position": { "x": -327.06, "y": 117.1, "z": -774.26 },
+        "size": { "x": 0.17, "y": 2.62, "z": 0.54 },
+        "color": "#694632",
+        "collision": true
+      },
+      {
         "id": "hotelier-clerk-npc",
         "kind": "npc-clerk",
         "position": {
-          "x": -325.8,
+          "x": -326.2,
           "y": 117.1,
           "z": -772
         },
@@ -117,23 +292,6 @@
         "color": "#ead8ba",
         "collision": false,
         "yaw": 1.5707963267948966
-      },
-      {
-        "id": "lounge-table",
-        "kind": "table-round",
-        "position": {
-          "x": -320,
-          "y": 117.1,
-          "z": -771.5
-        },
-        "size": {
-          "x": 1.8,
-          "y": 0.9,
-          "z": 1.4
-        },
-        "color": "#5c4028",
-        "collision": true,
-        "yaw": 0
       },
       {
         "id": "lounge-rug",
@@ -156,7 +314,7 @@
         "id": "lobby-sofa",
         "kind": "sofa",
         "position": {
-          "x": -326.4087,
+          "x": -329.3087,
           "y": 117.1,
           "z": -762.6314
         },
@@ -165,49 +323,79 @@
           "y": 1.05,
           "z": 0.95
         },
+        "yaw": 1.5707963267948966,
         "color": "#4a2d18",
         "collision": true,
-        "yaw": 0
+        "keepOpaque": true
       },
       {
-        "id": "lobby-stove",
-        "kind": "stove",
-        "size": {
-          "x": 0.7,
-          "y": 2.3,
-          "z": 0.7
-        },
+        "id": "lobby-hearth",
+        "kind": "hotel-hearth",
         "position": {
-          "x": -328.50870000000003,
+          "x": -329.51,
           "y": 117.1,
-          "z": -768.1314
+          "z": -768.04
         },
-        "yaw": 0,
-        "color": "#826d51",
-        "collision": true
+        "size": {
+          "x": 1.8,
+          "y": 2.41,
+          "z": 0.66
+        },
+        "yaw": 1.5707963267948966,
+        "color": "#867b70",
+        "collision": true,
+        "keepOpaque": true
       },
       {
         "id": "lobby-armchair",
         "kind": "armchair",
-        "size": {
-          "x": 0.9,
-          "y": 1.05,
-          "z": 0.9
-        },
         "position": {
-          "x": -327.4087,
+          "x": -326.42,
           "y": 117.1,
-          "z": -764.5314
+          "z": -766.86
         },
-        "yaw": 0.35,
+        "size": {
+          "x": 0.95,
+          "y": 1.05,
+          "z": 0.95
+        },
+        "yaw": -1.14,
         "color": "#826d51",
-        "collision": true
+        "collision": true,
+        "keepOpaque": true
+      },
+      {
+        "id": "hotel-coffee-table",
+        "kind": "hotel-coffee-table",
+        "position": { "x": -327.96, "y": 117.1, "z": -761 },
+        "size": { "x": 0.9, "y": 0.58, "z": 1.4 },
+        "yaw": 0,
+        "color": "#69543c",
+        "collision": true,
+        "keepOpaque": true
+      },
+      {
+        "id": "lobby-lady-seated",
+        "kind": "hotel-guest-marker",
+        "position": {
+          "x": -329.2387,
+          "y": 117.1,
+          "z": -763.0714
+        },
+        "size": {
+          "x": 0.7,
+          "y": 1.35,
+          "z": 0.7
+        },
+        "yaw": 1.5707963267948966,
+        "color": "#e0c4a8",
+        "collision": false
       }
     ],
     "appearance": {
       "textures": {
         "floor": {
-          "url": "interiors/hotel/textures/val_hotel_floor01_ab.png",
+          "url": "interiors/warm-palette/textures/val_warm_pine_floor_albedo.jpg",
           "repeat": [
             4,
             5
@@ -219,8 +407,13 @@
           "gain": 1.05
         },
         "wallpaper": {
-          "url": "interiors/hotel/textures/val_cs_hotelwallpaper_03_ab.png",
+          "url": "interiors/warm-palette/textures/val_victorian_damask_wallpaper.jpg",
           "gain": 1.04
+        },
+        "art": {
+          "url": "interiors/smithfields-saloon/textures/val_cs_salpaintings08_ab.png",
+          "repeat": [0.5, 0.5],
+          "offset": [0.5, 0]
         },
         "rug": {
           "url": "interiors/warm-palette/textures/val_ornate_saloon_carpet.jpg",
@@ -233,21 +426,32 @@
       },
       "models": [
         {
-          "url": "interiors/hotel/hotel-lobby-woman.glb",
+          "id": "saints-hotel-clerk",
+          "url": "interiors/npcs/saints-hotel-clerk.glb",
+          "replaces": ["hotelier-clerk-npc"],
+          "position": { "x": -3.4913, "y": 0, "z": -4.3686 },
+          "size": { "x": 0.65, "y": 1.8, "z": 0.53 },
+          "yaw": 1.5707963267948966,
+          "uniformScale": true,
+          "keepOpaque": true
+        },
+        {
+          "url": "interiors/npcs/smart-mesh-hotel-guest.glb",
           "replaces": [
-            "lobby-armchair"
+            "lobby-lady-seated"
           ],
           "position": {
-            "x": -4.7,
+            "x": -6.53,
             "y": 0,
-            "z": 3.1
+            "z": 4.56
           },
           "size": {
-            "x": 1.15,
-            "y": 1.3,
-            "z": 1.15
+            "x": 0.75,
+            "y": 1.72,
+            "z": 0.75
           },
-          "yaw": 0.35
+          "yaw": 1.5707963267948966,
+          "uniformScale": true
         }
       ]
     },
@@ -273,9 +477,11 @@
     "kind": "source-triangle-planes plus authored simplification",
     "source": "tools/measure_pilot_geometry.py",
     "yawDegrees": 10,
-    "note": "Aligned to val_hotel_ext.glb placement [-322.7087, 121.7168, -767.6314] with verified porch elevation 117.0 and ground approach at 116.4."
+    "note": "Aligned to val_hotel_ext.glb placement [-322.7087, 121.7168, -767.6314] with verified porch elevation 117.0 and ground approach at 116.4.",
+    "windows": "Centers aligned horizontally with two west-wall apertures and the eastern rear-wall aperture measured in val_hotel_ext.glb. Frames and sill heights are authored for the interior footprint.",
+    "access": "Visible street stairs and low porch sampled from val_hotel_ext_prch.glb. The low doorway in val_hotel_ext.glb has an authored threshold stair to the lobby floor."
   },
-  "designStatus": "Authored hotel lobby, reception desk, clerk and lounge; shared authentic western wood and wallpaper styling.",
+  "designStatus": "Authored hotel lobby with recessed key cubbies, brass keys, carpets, a stone hearth, clerk and reception counter. Layout is an authored adaptation of the Saints Hotel intake images.",
   "connectionNotes": "authored-gameplay: simplified connected stair and loft/upper landing; dimensions and internal route are authored, not an original MLO claim",
   "furnitureEvidence": "data/reference/valentine/buildings/hotel/interior-photo-evidence-2026-10-24.json",
   "accessDesign": {

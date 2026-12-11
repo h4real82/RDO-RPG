@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RDO-RPG Model &amp; Wireframe Walk Viewer</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #1a1a1a; font-family: monospace; color: #fff; }
+    #ui {
+      position: absolute; top: 12px; left: 12px; z-index: 10;
+      background: rgba(0,0,0,0.85); padding: 14px; border-radius: 6px;
+      display: flex; flex-direction: column; gap: 8px; border: 1px solid #444;
+      max-width: 520px;
+    }
+    label { font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    select, button, input { background: #2a2a2a; color: #fff; border: 1px solid #666; padding: 4px 8px; border-radius: 4px; font-family: monospace; }
+    #modelInput { width: 100%; box-sizing: border-box; }
+    #modelSelect { width: 100%; }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .hint { color: #777; font-size: 11px; }
+    #status { color: #9ad; font-size: 11px; white-space: pre-wrap; line-height: 1.45; }
+    #progress { height: 4px; background: #333; border-radius: 2px; overflow: hidden; }
+    #progress > div { height: 100%; width: 0%; background: #00ffcc; transition: width .1s linear; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="ui">
+    <strong>3D Asset Inspector — Rigg &amp; Wireframe</strong>
+
+    <label for="modelSelect">Geriggtes Modell (Repo-Auswahl):</label>
+    <select id="modelSelect"></select>
+
+    <label for="modelInput">Modell-Pfad:</label>
+    <div class="row">
+      <input type="text" id="modelInput" value="./data/runtime/NPC/anime maid 3d model_rigged.glb">
+      <button id="loadBtn">Laden</button>
+    </div>
+
+    <label>
+      <input type="checkbox" id="toggleWireframe" checked> Wireframe-Overlay anzeigen
+    </label>
+    <label>
+      <input type="checkbox" id="toggleWalk" checked> Durchs Bild laufen (Walk Loop)
+    </label>
+    <label>
+      <input type="checkbox" id="togglePose" checked> Prozedurale Knochen-Bewegung (Rigg-Test)
+    </label>
+    <label>
+      Lauf-Geschwindigkeit:
+      <input type="range" id="speedSlider" min="0.5" max="4.0" step="0.1" value="1.5">
+      <span id="speedValue">1.5</span>
+    </label>
+
+    <div id="progress"><div></div></div>
+    <div id="status">Bereit.</div>
+    <div class="hint">Alle Modelle sind unkali­briert (Höhe ca. 0.7–1.0 Einheiten) — die Kamera rahmt automatisch ein.</div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    // ---------------------------------------------------------------------
+    // Modell-Katalog (aus dem Repo gescannt: data/runtime/NPC + .../Animals)
+    // ---------------------------------------------------------------------
+    const MODEL_CATALOG = [
+      ['NPC · anime maid (4 MB)', './data/runtime/NPC/anime maid 3d model_rigged.glb'],
+      ['NPC · anime girl (4 MB)', './data/runtime/NPC/anime girl 3d model_rigged.glb'],
+      ['NPC · medieval knight (86 MB, 15 Teile)', './data/runtime/NPC/medieval knight 3d model_rigged.glb'],
+      ['NPC · medieval king (82 MB)', './data/runtime/NPC/medieval king 3d model_rigged.glb'],
+      ['NPC · fantasy gunslinger (74 MB)', './data/runtime/NPC/fantasy gunslinger 3d model_rigged.glb'],
+      ['NPC · female archer (82 MB)', './data/runtime/NPC/female archer 3d model_rigged.glb'],
+      ['Tier · horse (46 MB)', './data/runtime/Animals/horse 3d model_rigged.glb'],
+      ['Tier · domestic cat (50 MB)', './data/runtime/Animals/domestic cat 3d model_rigged.glb'],
+      ['Tier · hedgehog (48 MB)', './data/runtime/Animals/hedgehog 3d model_rigged.glb'],
+      ['Tier · Male elk (76 MB)', './data/runtime/Animals/Male elk 3d model_rigged.glb']
+    ];
+
+    // ---------------------------------------------------------------------
+    // Grundsetup
+    // ---------------------------------------------------------------------
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x141414);
+    scene.fog = new THREE.Fog(0x141414, 18, 42);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.01, 200);
+    camera.position.set(0, 1.6, 3.4);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.target.set(0, 0.5, 0);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x333333, 0.6));
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
+    dirLight.position.set(4, 8, 6);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.near = 0.5;
+    dirLight.shadow.camera.far = 30;
+    scene.add(dirLight);
+
+    const grid = new THREE.GridHelper(20, 20, 0x00ff88, 0x333333);
+    grid.position.y = 0;
+    scene.add(grid);
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 40),
+      new THREE.MeshStandardMaterial({ color: 0x1d1d1d, roughness: 1, metalness: 0 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.001;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // ---------------------------------------------------------------------
+    // UI-Referenzen
+    // ---------------------------------------------------------------------
+    const status = document.getElementById('status');
+    const progressBar = document.querySelector('#progress > div');
+    const modelInput = document.getElementById('modelInput');
+    const modelSelect = document.getElementById('modelSelect');
+    const wireframeToggle = document.getElementById('toggleWireframe');
+    const walkToggle = document.getElementById('toggleWalk');
+    const poseToggle = document.getElementById('togglePose');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedValue = document.getElementById('speedValue');
+
+    for (const [label, path] of MODEL_CATALOG) {
+      const option = document.createElement('option');
+      option.value = path;
+      option.textContent = label;
+      modelSelect.appendChild(option);
+    }
+    modelSelect.addEventListener('change', () => {
+      modelInput.value = modelSelect.value;
+      loadModel(modelSelect.value);
+    });
+
+    speedSlider.addEventListener('input', () => {
+      speedValue.textContent = Number(speedSlider.value).toFixed(1);
+    });
+
+    // ---------------------------------------------------------------------
+    // Zustand
+    // ---------------------------------------------------------------------
+    const loader = new GLTFLoader();
+    const clock = new THREE.Clock();
+
+    let currentModel = null;
+    let mixer = null;
+    let wireframes = [];
+    let bones = [];
+    let boneRest = [];
+    let walkDistance = 0;
+    let elapsed = 0;
+
+    const tmpQuaternion = new THREE.Quaternion();
+    const tmpAxis = new THREE.Vector3(1, 0, 0);
+
+    function setStatus(text) {
+      status.textContent = text;
+    }
+
+    function disposeModel() {
+      if (!currentModel) return;
+      scene.remove(currentModel);
+      currentModel.traverse((child) => {
+        if (!child.isMesh && !child.isSkinnedMesh) return;
+        if (child.geometry) child.geometry.dispose();
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        for (const material of materials) {
+          if (!material) continue;
+          for (const key of Object.keys(material)) {
+            const value = material[key];
+            if (value && value.isTexture) value.dispose();
+          }
+          material.dispose();
+        }
+      });
+      currentModel = null;
+      mixer = null;
+      wireframes = [];
+      bones = [];
+      boneRest = [];
+    }
+
+    // ---------------------------------------------------------------------
+    // Wireframe-Overlay: eigenes SkinnedMesh am selben Skelett (bleibt synchron)
+    // ---------------------------------------------------------------------
+    function toWireMaterial(material) {
+      const clone = material.clone();
+      clone.wireframe = true;
+      clone.color = new THREE.Color(0x00ffcc);
+      clone.emissive = new THREE.Color(0x006655);
+      clone.transparent = true;
+      clone.opacity = 0.55;
+      clone.depthWrite = false;
+      clone.map = null;
+      clone.normalMap = null;
+      if ('metalness' in clone) clone.metalness = 0;
+      if ('roughness' in clone) clone.roughness = 1;
+      clone.needsUpdate = true;
+      return clone;
+    }
+
+    function buildWireframeOverlay(mesh) {
+      const multi = Array.isArray(mesh.material);
+      const materials = multi ? mesh.material : [mesh.material];
+      const wireMaterials = materials.map(toWireMaterial);
+      const material = multi ? wireMaterials : wireMaterials[0];
+
+      let overlay;
+      if (mesh.isSkinnedMesh) {
+        overlay = new THREE.SkinnedMesh(mesh.geometry, material);
+        overlay.bindMode = mesh.bindMode;
+        overlay.bind(mesh.skeleton, mesh.bindMatrix);
+      } else {
+        overlay = new THREE.Mesh(mesh.geometry, material);
+      }
+      overlay.name = (mesh.name || 'mesh') + '__wireframe';
+      overlay.renderOrder = 2;
+      overlay.castShadow = false;
+      overlay.receiveShadow = false;
+      overlay.frustumCulled = mesh.frustumCulled;
+      // Als Kind des Original-Meshes: identische Weltmatrix, keine Doppel-Transformation.
+      overlay.matrixAutoUpdate = false;
+      overlay.matrix.identity();
+      mesh.add(overlay);
+      return overlay;
+    }
+
+    function collectBones(root) {
+      bones = [];
+      boneRest = [];
+      root.traverse((child) => {
+        if (child.isBone) {
+          bones.push(child);
+          boneRest.push(child.quaternion.clone());
+        }
+      });
+    }
+
+    function normalizeName(name) {
+      return name.toLowerCase().replace(/[._\-\s]/g, '');
+    }
+
+    // Prozedurale Knochen-Bewegung: die geriggten GLBs enthalten keine Clips.
+    // Funktioniert fuer Rigify-Zweibeiner (thigh.L) und die Tier-Rigs (thigh_l).
+    function poseBones(time) {
+      if (!bones.length) return;
+      const speed = Number(speedSlider.value);
+      const phase = time * 2.4 * speed;
+      for (let index = 0; index < bones.length; index += 1) {
+        const bone = bones[index];
+        const key = normalizeName(bone.name);
+        let swing = 0;
+        let side = null;
+        if (key.endsWith('l')) side = 0;
+        else if (key.endsWith('r')) side = Math.PI;
+
+        if (side !== null && /(thigh|upperarm)/.test(key)) swing = 0.55;
+        else if (side !== null && /(shin|calf|forearm|lowerarm)/.test(key)) swing = 0.40;
+        else if (side !== null && /(foot|hand)/.test(key)) swing = 0.20;
+        else if (/spine|chest/.test(key)) swing = 0.05;
+        else if (/head|neck/.test(key)) swing = 0.07;
+
+        if (swing === 0) {
+          bone.quaternion.copy(boneRest[index]);
+          continue;
+        }
+        const offset = side !== null ? side : 0;
+        tmpQuaternion.setFromAxisAngle(tmpAxis, Math.sin(phase + offset) * swing);
+        bone.quaternion.copy(boneRest[index]).multiply(tmpQuaternion);
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // Kamera passend zum Modell einrahmen (Modelle sind ~0.7–1.0 Einheiten hoch)
+    // ---------------------------------------------------------------------
+    function frameModel(root) {
+      const box = new THREE.Box3().setFromObject(root);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const extent = Math.max(size.x, size.y, size.z) || 1;
+
+      root.position.y -= box.min.y;               // Fuesse auf den Boden
+      controls.target.set(center.x, center.y - box.min.y, center.z);
+
+      const distance = extent * 2.2;
+      camera.position.set(
+        center.x + distance * 0.55,
+        center.y - box.min.y + extent * 0.45,
+        center.z + distance
+      );
+      camera.near = Math.max(0.001, extent * 0.01);
+      camera.far = Math.max(50, extent * 200);
+      camera.updateProjectionMatrix();
+      controls.update();
+      return { size, extent };
+    }
+
+    // ---------------------------------------------------------------------
+    // Laden
+    // ---------------------------------------------------------------------
+    function loadModel(rawPath) {
+      // Pfad idempotent normalisieren: Rohpfade mit Leerzeichen und bereits
+      // prozent-kodierte Pfade (%20) muessen beide funktionieren.
+      let normalized = (rawPath || '').trim();
+      try {
+        normalized = decodeURI(normalized);
+      } catch (error) {
+        // Pfad enthaelt ein literales Prozentzeichen - unveraendert weiterreichen.
+      }
+      const path = encodeURI(normalized);
+      if (!path) {
+        setStatus('Kein Pfad angegeben.');
+        return;
+      }
+
+      setStatus('Lade ' + path + ' ...');
+      progressBar.style.width = '0%';
+      disposeModel();
+
+      loader.load(
+        path,
+        (gltf) => {
+          currentModel = gltf.scene;
+          scene.add(currentModel);
+
+          const meshes = [];
+          currentModel.traverse((child) => {
+            if (child.isMesh || child.isSkinnedMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+              meshes.push(child);
+            }
+          });
+
+          collectBones(currentModel);
+          wireframes = meshes.map(buildWireframeOverlay);
+          updateWireframeVisibility();
+
+          if (gltf.animations && gltf.animations.length > 0) {
+            mixer = new THREE.AnimationMixer(currentModel);
+            mixer.clipAction(gltf.animations[0]).play();
+          } else {
+            mixer = null;
+          }
+
+          const framed = frameModel(currentModel);
+          const skinned = meshes.filter((mesh) => mesh.isSkinnedMesh).length;
+          const lines = [
+            'Geladen: ' + decodeURIComponent(path.split('/').pop()),
+            'Meshes: ' + meshes.length + ' · skinned: ' + skinned + ' · Bones: ' + bones.length,
+            'Bounding-Box: ' + framed.size.x.toFixed(2) + ' × ' + framed.size.y.toFixed(2) +
+              ' × ' + framed.size.z.toFixed(2) + ' (max ' + framed.extent.toFixed(2) + ')'
+          ];
+          if (gltf.animations && gltf.animations.length > 0) {
+            lines.push('Animation: "' + gltf.animations[0].name + '" (' +
+              gltf.animations.length + ' Clip(s))');
+          } else {
+            lines.push('Keine Animation im GLB → prozedurale Knochen-Bewegung aktiv');
+          }
+          setStatus(lines.join('\n'));
+          progressBar.style.width = '100%';
+        },
+        (event) => {
+          if (event && event.total) {
+            const percent = Math.round((event.loaded / event.total) * 100);
+            progressBar.style.width = percent + '%';
+            setStatus('Lade ' + path.split('/').pop() + ' — ' + percent + '% (' +
+              Math.round(event.loaded / 1048576) + ' MB von ' +
+              Math.round(event.total / 1048576) + ' MB)');
+          } else if (event && event.loaded) {
+            progressBar.style.width = '35%';
+            setStatus('Lade ' + path.split('/').pop() + ' — ' +
+              Math.round(event.loaded / 1048576) + ' MB');
+          }
+        },
+        (error) => {
+          progressBar.style.width = '0%';
+          const hint = location.protocol === 'file:'
+            ? '\nHinweis: file:// blockiert den GLB-Request (CORS). Bitte über einen HTTP-Server öffnen.'
+            : '';
+          setStatus('Fehler: ' + (error && error.message ? error.message : error) +
+            '\nPfad: ' + path + hint);
+          console.error(error);
+        }
+      );
+    }
+
+    function updateWireframeVisibility() {
+      const show = wireframeToggle.checked;
+      for (const wireframe of wireframes) wireframe.visible = show;
+    }
+
+    wireframeToggle.addEventListener('change', updateWireframeVisibility);
+    document.getElementById('loadBtn').addEventListener('click', () => {
+      loadModel(modelInput.value);
+    });
+    modelInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') loadModel(modelInput.value);
+    });
+
+    // ---------------------------------------------------------------------
+    // Render-Loop
+    // ---------------------------------------------------------------------
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.1);
+      elapsed += delta;
+
+      controls.update();
+      if (mixer) mixer.update(delta);
+
+      if (currentModel) {
+        if (walkToggle.checked) {
+          walkDistance += delta * Number(speedSlider.value);
+          const span = 5;
+          currentModel.position.z = (walkDistance % (2 * span)) - span;
+        }
+        if (poseToggle.checked && !mixer) poseBones(elapsed);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Debug-Handle fuer automatisierte Checks (in der Konsole: __preview.state)
+    window.__preview = {
+      scene, camera, renderer, controls,
+      get state() {
+        return {
+          loaded: !!currentModel,
+          meshes: wireframes.length,
+          visibleWireframes: wireframes.filter((wireframe) => wireframe.visible).length,
+          bones: bones.length,
+          hasClip: !!mixer,
+          z: currentModel ? Number(currentModel.position.z.toFixed(3)) : null
+        };
+      },
+      boneSnapshot() {
+        return bones.slice(0, 8).map((bone) => [
+          bone.name,
+          Number(bone.quaternion.x.toFixed(4)),
+          Number(bone.quaternion.y.toFixed(4)),
+          Number(bone.quaternion.z.toFixed(4)),
+          Number(bone.quaternion.w.toFixed(4))
+        ]);
+      },
+      sample() {
+        renderer.render(scene, camera);
+        const gl = renderer.getContext();
+        const width = renderer.domElement.width;
+        const height = renderer.domElement.height;
+        const pixels = new Uint8Array(width * height * 4);
+        gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        let lit = 0;
+        let teal = 0;
+        for (let index = 0; index < pixels.length; index += 4) {
+          const r = pixels[index];
+          const g = pixels[index + 1];
+          const b = pixels[index + 2];
+          if (r > 40 || g > 40 || b > 40) lit += 1;
+          if (g > 90 && b > 90 && r < g - 30) teal += 1;   // Wireframe 0x00ffcc
+        }
+        return {
+          width, height,
+          litPixels: lit,
+          tealPixels: teal,
+          triangles: renderer.info.render.triangles
+        };
+      }
+    };
+
+    // Initiales Laden
+    loadModel(modelInput.value);
+    animate();
+  </script>
+</body>
+</html>

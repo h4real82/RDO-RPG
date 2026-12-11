@@ -1,0 +1,88 @@
+{
+  "models": [
+    {
+      "model": "l_09__hd_0_3_-1",
+      "originalFilename": "l_09__hd_0_3_-1.ydr",
+      "rawPath": "D:\\Projects\\RDO-RPG\\data\\raw\\openiv-batches\\valentine-spatial\\06-boundary-gaps\\l_09_.rpf\\models\\l_09__hd_0_3_-1_ydr\\l_09__hd_0_3_-1.ydr.full",
+      "rawSha256": "6249b0ebb3b83047ffae671759c264c075b5dd227c5be938ba5e98b56da5381d",
+      "glbPath": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\terrain-gap-runtime-2026-10-17\\l_09__hd_0_3_-1.glb",
+      "glbSha256": "f541ef38a2f5695a319f5b3e082f341f71e0b0600f07eef93796eac848d21120",
+      "archetypeHash": "0xa8150e5f",
+      "entityIndex": 80,
+      "gamePosition": [
+        -288,
+        992,
+        131.083
+      ],
+      "worldPlacements": [
+        {
+          "archetype": "0xa8150e5f",
+          "bindingFiles": [
+            "terrain/jklm_07_10/metadata/jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml",
+            "ymap/jklm_7_10_lod_combine_metadata_005_strm_ytyp.xml"
+          ],
+          "entityIndex": 80,
+          "lodLevel": "LODTYPES_DEPTH_HD",
+          "position": [
+            -288.0,
+            992.0,
+            131.083
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "sourceFile": "terrain/jklm_07_10/metadata/l_09__strm_0_ymap.xml"
+        }
+      ],
+      "shaderCount": 8,
+      "terrainTexturePlansComplete": true
+    }
+  ],
+  "priorPlacementsAndAssetsUnchanged": 146,
+  "placementCount": 147,
+  "terrainCount": 22,
+  "priorUniqueAssetsUnchanged": 142,
+  "newGlbBytes": 1365768,
+  "groundAnchor": {
+    "id": "anchor:valentine:fe71a5879b866eab",
+    "placementId": "valentine:fe71a5879b866eab",
+    "model": "val_05_glue_02",
+    "x": -259.2714,
+    "z": -969.0496,
+    "status": "export-needed",
+    "candidateHashes": [
+      "0xa8150e5f"
+    ],
+    "height": 136.01904518235938
+  },
+  "browser": {
+    "newTilePassed": true,
+    "priorSevenTilesPassed": true,
+    "unexpectedErrors": []
+  },
+  "boundary": {
+    "edges": 126,
+    "groundSamples": 1657,
+    "hitsBefore": 856,
+    "hitsAfter": 898,
+    "missing": 759,
+    "boundsOutside": 0
+  },
+  "catalog": {
+    "visibleDrawables": 88,
+    "visibleHdNames": 64,
+    "intersectingNamesMatched": 55,
+    "missingKnownNames": 33,
+    "missingUnknownNames": 9
+  },
+  "pipelineTests": 145,
+  "buildExitCode": 0
+}

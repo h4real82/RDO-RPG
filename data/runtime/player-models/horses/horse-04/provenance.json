@@ -1,0 +1,11 @@
+{
+  "id": "horse-04",
+  "label": "Shire",
+  "source": "shire/shire-mesh_rigged.glb",
+  "generator": "meshy-blender-rigify",
+  "bake": "scripts/rigging/bake-shire-gaits.py",
+  "rigSource": "Shire-Rigify.blend (local pilot, 2026-11-27)",
+  "blenderVersion": "5.3.0",
+  "optimization": "glTF Transform 4.5.1 prune --keep-leaves true, dedup and resample",
+  "sha256": "56394fb1a53e49faf70b1207f5acda80cbd807b7e4e7f66c55ba3d12a216f632"
+}

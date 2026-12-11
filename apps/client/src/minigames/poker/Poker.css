@@ -1,0 +1,38 @@
+.rdo-venue.poker3d{padding:0;background:#100b08;color:#efdfbc;font-family:Georgia,'Times New Roman',serif}
+.poker3d *{box-sizing:border-box}
+.poker3d .rdo-venue__paper{width:min(1600px,100%);max-height:100dvh;padding:0;border:0;background:linear-gradient(110deg,#23170f,#372519 48%,#20140d);box-shadow:0 0 80px #000;overflow:auto}
+.poker3d header{display:flex;justify-content:space-between;align-items:center;padding:10px 22px;gap:12px;border-bottom:1px solid #876338;background:linear-gradient(#322319,#1c140f)}
+.poker3d header>div:last-child{display:flex;gap:18px;align-items:center}
+.poker3d header span{font:10px Arial,sans-serif;letter-spacing:.12em;color:#c5af8a}
+.poker3d header small{font:9px Arial,sans-serif;letter-spacing:.22em;color:#c2a16e}
+.poker3d h2{font-size:25px;line-height:1.1;font-weight:normal;margin:4px 0}
+.poker3d__stage{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:16/9;width:min(100%,calc((100dvh - 220px)*16/9));margin:0 auto;background:#31412b url('/runtime/minigames/poker/saloon-table-v1.png') center/100% 100% no-repeat}
+.poker3d__stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.poker3d__scores{position:absolute;inset:0;z-index:2;pointer-events:none;font:12px Arial,sans-serif;text-shadow:0 1px 3px #000}
+.poker3d__opponent,.poker3d__player{position:absolute;padding:7px 18px;background:linear-gradient(#211b15e8,#1c1713d9);border:1px solid #9f7a43;border-radius:2px;box-shadow:0 2px 12px #0007;letter-spacing:.07em;left:50%;transform:translateX(-50%);white-space:nowrap}
+.poker3d__opponent{top:4%}.poker3d__player{bottom:4%;color:#ffe1a2}
+.poker3d__pot{position:absolute;top:57%;left:50%;transform:translateX(-50%);font:20px Georgia,serif;color:#fae8b4;text-align:center;text-shadow:0 2px 5px #000}
+.poker3d__pot small{font:9px Arial,sans-serif;letter-spacing:.2em;color:#ddcaa2;margin-top:4px}
+.poker3d__brand{position:absolute;top:29%;left:50%;transform:translateX(-50%);font-size:20px;font-weight:bold;letter-spacing:.26em;color:#c9b57448;text-align:center;text-shadow:0 1px #1c291b80;pointer-events:none}
+.poker3d__brand small{font-size:8px;letter-spacing:.3em;color:inherit}
+.poker3d__info{min-height:36px;display:flex;justify-content:center;align-items:center;gap:28px;padding:5px 14px;border-top:1px solid #775330;border-bottom:1px solid #73522e;color:#cbb795;font-size:12px;background:#1a130fd9}
+.poker3d__info b{display:inline-block;background:#eee4cb;color:#212b29;padding:1px 5px;margin-left:4px;font-size:17px;box-shadow:0 1px 4px #0008;border-radius:2px}
+.poker3d [data-red=true]{color:#a23d30}
+.poker3d__info strong{font-weight:normal;color:#f3d8a0}
+.poker3d__actions{display:flex;align-items:center;justify-content:center;gap:9px;min-height:68px;padding:8px 12px}
+.poker3d button{margin:0;min-height:42px;padding:8px 22px;border:1px solid #a37e45;border-radius:4px;background:linear-gradient(#60452c,#362419);color:#f2dfb7;font-size:14px;box-shadow:inset 0 1px #efd6a42b,0 3px 8px #0005;transition:filter .15s}
+.poker3d button:hover{background:linear-gradient(#795737,#46301f);filter:brightness(1.1)}
+.poker3d button.poker3d__primary{background:linear-gradient(#ab8548,#6c4928);border-color:#e0ba70;color:#fff2d6;text-shadow:0 1px 2px #51391f}
+.poker3d button:disabled{opacity:.45;cursor:default}
+.poker3d header button{font-size:11px;padding:7px 12px;min-height:32px}
+.poker3d__actions label{margin:0 0 0 10px;display:flex;gap:8px;align-items:center;font-size:11px;color:#cbb795}
+.poker3d__actions input{display:inline-block;margin:0;width:88px;padding:9px;min-height:42px;border-radius:3px;background:#150f0b;font:15px Georgia,serif;color:#f6e0b4}
+.poker3d [role=status]{margin:0;padding:3px 14px 9px;min-height:28px;text-align:center;font-size:13px;color:#e7c78d}
+.poker3d details{padding:0 16px 7px;color:#b29a77;font:11px/1.5 Arial,sans-serif}
+.poker3d summary{cursor:pointer;text-align:center}
+.poker3d details p{max-width:780px;margin:8px auto}
+.poker3d__readable{max-width:780px;margin:auto;display:flex;gap:15px;justify-content:center;flex-wrap:wrap;font-size:12px;color:#ddcaa6}
+.poker3d__readable span{display:inline-block;padding:2px 5px;background:#eee5d1;color:#1d2926;border-radius:2px;margin:2px;font:16px Georgia,serif}
+.poker3d__fallback canvas{visibility:hidden}
+@media(max-width:650px){.poker3d header{padding:10px 12px}.poker3d h2{font-size:21px}.poker3d header span{display:none}.poker3d__stage{width:100%}.poker3d__brand{font-size:11px}.poker3d__brand small{font-size:5px}.poker3d__scores{font-size:8px}.poker3d__opponent,.poker3d__player{padding:3px 8px}.poker3d__pot{font-size:13px}.poker3d__pot small{font-size:6px}.poker3d__info{gap:7px;flex-wrap:wrap;font-size:11px;padding:9px}.poker3d__info>span:last-child{width:100%;text-align:center}.poker3d__info b{font-size:22px;padding:3px 7px}.poker3d__actions{flex-wrap:wrap;gap:7px;padding:12px}.poker3d button{font-size:13px;padding:9px 14px}.poker3d__actions label{margin:0}.poker3d [role=status]{font-size:12px;min-height:40px}.poker3d .rdo-venue__paper{align-self:center}}
+@media(prefers-reduced-motion:reduce){.poker3d button{transition:none}}

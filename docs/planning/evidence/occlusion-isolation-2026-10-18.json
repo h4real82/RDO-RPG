@@ -1,0 +1,157 @@
+{
+  "createdUtc": "2026-10-17T23:24:25.546419+00:00",
+  "issues": {
+    "H4R-32": "In Progress",
+    "H4R-29": "In Progress"
+  },
+  "implementationWorktree": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG",
+  "clientTests": {
+    "passed": 101,
+    "files": 23
+  },
+  "buildExit": {
+    "restart": 0,
+    "main": 0
+  },
+  "independentVerification": {
+    "focusedTests": 26,
+    "files": 3,
+    "buildExit": 0
+  },
+  "manifest": {
+    "sha256": "4823c2651fb5715573fa3582807734f07abf36186113731a77a99cc7def43be8",
+    "unchanged": true,
+    "placements": 150,
+    "terrain": 25
+  },
+  "originalFeedbackSha256": "956e1098d1929d2b354140bca01fa52b459fc16e0fbac307bfd36ba738280f90",
+  "runtime": {
+    "materialSlots": 565,
+    "aliases": 0
+  },
+  "sourceReuse": {
+    "placements": 7,
+    "uniqueAssets": 3,
+    "entries": [
+      {
+        "asset": "models/valentine/val_p_fenceagate.glb",
+        "placement": "source:85b1c8d53603c18e",
+        "aliasGroups": 2,
+        "affectedPrimitives": 4
+      },
+      {
+        "asset": "models/valentine/val_p_fenceagate_h.glb",
+        "placement": "source:8c40e858108995a0",
+        "aliasGroups": 1,
+        "affectedPrimitives": 2
+      },
+      {
+        "asset": "models/valentine/val_p_fenceagate_h.glb",
+        "placement": "valentine:0a88d738f8b3e039",
+        "aliasGroups": 1,
+        "affectedPrimitives": 2
+      },
+      {
+        "asset": "models/valentine/val_p_fenceagate.glb",
+        "placement": "valentine:22e60322b1713340",
+        "aliasGroups": 2,
+        "affectedPrimitives": 4
+      },
+      {
+        "asset": "models/valentine/val_03_saloon_ext.glb",
+        "placement": "valentine:7cbd24eb143b9ee6",
+        "aliasGroups": 1,
+        "affectedPrimitives": 2
+      },
+      {
+        "asset": "models/valentine/val_p_fenceagate.glb",
+        "placement": "valentine:81adeccf53707b84",
+        "aliasGroups": 2,
+        "affectedPrimitives": 4
+      },
+      {
+        "asset": "models/valentine/val_p_fenceagate.glb",
+        "placement": "valentine:86925af7fd5c6a1b",
+        "aliasGroups": 2,
+        "affectedPrimitives": 4
+      }
+    ]
+  },
+  "sourceProbes": [
+    {
+      "model": "val_03_saloon_ext",
+      "placementId": "valentine:7cbd24eb143b9ee6",
+      "activeSlots": 3,
+      "unchangedSlots": 15,
+      "restored": true,
+      "sourceTriangle": {
+        "x": -311.2138377604167,
+        "y": 127.34733203125,
+        "z": -818.73221953125,
+        "mesh": "geometry2__model0__lod_hi__0val_03_saloon_ext",
+        "triangle": 2782
+      }
+    },
+    {
+      "model": "val_01_trainstn_ext",
+      "placementId": "source:371094a16fdc5b5b",
+      "activeSlots": 2,
+      "unchangedSlots": 11,
+      "restored": true,
+      "sourceTriangle": {
+        "x": -175.94139635416667,
+        "y": 123.3976953125,
+        "z": -627.9785958333332,
+        "mesh": "geometry2__model0__lod_hi__0val_01_trainstn_ext",
+        "triangle": 243
+      }
+    },
+    {
+      "model": "val_05_church_ext",
+      "placementId": "source:e3d0a307f73a0fc4",
+      "activeSlots": 4,
+      "unchangedSlots": 7,
+      "restored": true,
+      "sourceTriangle": {
+        "x": -229.96859999999998,
+        "y": 140.44639869791666,
+        "z": -797.8760979166666,
+        "mesh": "geometry0__model1__lod_hi__0val_05_church_ext",
+        "triangle": 55
+      }
+    }
+  ],
+  "reports": [
+    {
+      "path": "data/runtime/valentine/test-artifacts/occlusion-isolation/final-report.json",
+      "sha256": "ae86c4995231d848d1ecdaf834674070b4cd917716ae6748d749ea3526188fcb",
+      "passed": true
+    },
+    {
+      "path": "data/runtime/valentine/test-artifacts/road-recovery/occlusion-final-report.json",
+      "sha256": "caeff34479232e8fb0524e3988525bd8602538c561e4ef86bf97219eac20dc68",
+      "passed": true
+    },
+    {
+      "path": "data/runtime/valentine/test-artifacts/frontier-shell/occlusion-final-report.json",
+      "sha256": "e8bf90e78d9d814a33b62c8eb36b6696bc8d3771be33eb502f2e9d8c70732208",
+      "passed": true
+    },
+    {
+      "path": ".superpowers/sdd/2026-10-18-occlusion-isolation/route-corrected.json",
+      "sha256": "e835f7ff78af21852a3515fe40f20f3aae8c378879765177d7aa3ae9be8ee239",
+      "passed": true
+    },
+    {
+      "path": ".superpowers/sdd/2026-10-18-occlusion-isolation/route-reverse.json",
+      "sha256": "11b22bf2a5c5878845abd65d1e4210ee16e5219b044a01adde4f027657306d45",
+      "passed": true
+    }
+  ],
+  "limits": [
+    "No verified storey/room mapping or full player silhouette/proximity/rotation acceptance",
+    "No whole route or original user stuck-cause acceptance",
+    "No source authoritative server collision/multiplayer/wallet integration",
+    "Main runtime unchanged; implementation remains in Restart"
+  ]
+}

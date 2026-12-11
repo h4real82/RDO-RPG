@@ -62,12 +62,15 @@ async function main() {
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
     await page.goto(url, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => document.querySelector('#game-container')?.getAttribute('data-game-ready') === 'true');
-    await page.evaluate((point) => window.__rdoPreview.teleport({ x: point.x, y: -999, z: point.z }), points[from]);
+    await page.evaluate((point) => window.__rdoPreview.teleport({ x: point.x, y: window.__rdoPreview.getState().player.y, z: point.z }), points[from]);
     await page.waitForTimeout(100);
     await page.evaluate(() => window.__rdoPreview.waitForChunks());
+    const ground = await page.evaluate(point => window.__rdoPreview.sampleGround(point.x, point.z), points[from]);
+    if (ground === undefined) throw new Error(`Source point ${from} has no loaded terrain after chunk preparation.`);
+    await page.evaluate(({point,y}) => window.__rdoPreview.teleport({x:point.x,y,z:point.z}), {point:points[from],y:ground});
     await page.waitForTimeout(150);
     const start = (await page.evaluate(() => window.__rdoPreview.getState())).player;
-    if (start.y < -900) throw new Error(`Source point ${from} has no loaded terrain at X ${start.x}, Z ${start.z}`);
+    if (!Number.isFinite(start.y)) throw new Error(`Invalid source ground height at point ${from}.`);
     const pressed = new Set();
     let failure;
     let reached = from;

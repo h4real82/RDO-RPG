@@ -1,0 +1,396 @@
+{
+  "generated_at": "2026-11-08T21:13:16",
+  "source_dir": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC",
+  "rig_suffix": "_rigged.glb",
+  "records": [
+    {
+      "file": "3d anime girl model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\3d anime girl model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1101885,
+      "meshes": 1,
+      "height": 0.983,
+      "seconds": 151.37,
+      "error": "",
+      "glb": {
+        "bytes": 85167608,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "Emil Toranescu - Curse Of Strahd D&D 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\Emil Toranescu - Curse Of Strahd D&D 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1134829,
+      "meshes": 1,
+      "height": 0.9789,
+      "seconds": 123.49,
+      "error": "",
+      "glb": {
+        "bytes": 87783016,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "Ewok Warrior - 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\Ewok Warrior - 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1100941,
+      "meshes": 1,
+      "height": 0.9801,
+      "seconds": 101.48,
+      "error": "",
+      "glb": {
+        "bytes": 84757248,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "anime girl 3d model (1).glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\anime girl 3d model (1)_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1162947,
+      "meshes": 1,
+      "height": 0.784,
+      "seconds": 93.82,
+      "error": "",
+      "glb": {
+        "bytes": 90648244,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "anime girl 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\anime girl 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 48017,
+      "meshes": 1,
+      "height": 0.9995,
+      "seconds": 2.02,
+      "error": "",
+      "glb": {
+        "bytes": 4163376,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "anime maid 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\anime maid 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 53786,
+      "meshes": 1,
+      "height": 0.9995,
+      "seconds": 2.51,
+      "error": "",
+      "glb": {
+        "bytes": 4636692,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "bunny girl cosplay 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\bunny girl cosplay 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1067808,
+      "meshes": 1,
+      "height": 0.9797,
+      "seconds": 111.16,
+      "error": "",
+      "glb": {
+        "bytes": 90121756,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "fantasy action figure 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\fantasy action figure 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1169600,
+      "meshes": 1,
+      "height": 1.0,
+      "seconds": 91.7,
+      "error": "",
+      "glb": {
+        "bytes": 91790700,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "fantasy gunslinger 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\fantasy gunslinger 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1011305,
+      "meshes": 1,
+      "height": 0.9787,
+      "seconds": 105.03,
+      "error": "",
+      "glb": {
+        "bytes": 77394608,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "female archer 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\female archer 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1099435,
+      "meshes": 1,
+      "height": 0.9784,
+      "seconds": 138.41,
+      "error": "",
+      "glb": {
+        "bytes": 86091200,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "female character 3d model (1).glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\female character 3d model (1)_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1156649,
+      "meshes": 1,
+      "height": 0.9789,
+      "seconds": 105.09,
+      "error": "",
+      "glb": {
+        "bytes": 90607928,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "female character 3d model (2).glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\female character 3d model (2)_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1134166,
+      "meshes": 1,
+      "height": 0.979,
+      "seconds": 164.95,
+      "error": "",
+      "glb": {
+        "bytes": 88676328,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "female character 3d model.glb",
+      "status": "SKIP_ALREADY_RIGGED",
+      "output": "",
+      "rig_operator": "",
+      "bind_method": "",
+      "weights": 0.0,
+      "bones": 39,
+      "vertices": 334176,
+      "meshes": 12,
+      "height": 0.0,
+      "seconds": 3.37,
+      "error": ""
+    },
+    {
+      "file": "female figure 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\female figure 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1051903,
+      "meshes": 1,
+      "height": 0.9818,
+      "seconds": 118.18,
+      "error": "",
+      "glb": {
+        "bytes": 81711276,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "medieval king 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\medieval king 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1097600,
+      "meshes": 1,
+      "height": 0.9804,
+      "seconds": 125.9,
+      "error": "",
+      "glb": {
+        "bytes": 85744820,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "medieval knight 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\medieval knight 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1222159,
+      "meshes": 15,
+      "height": 1.0,
+      "seconds": 214.27,
+      "error": "",
+      "glb": {
+        "bytes": 89832376,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 15
+      }
+    },
+    {
+      "file": "steampunk masked figure 3d model.glb",
+      "status": "SKIP_ALREADY_RIGGED",
+      "output": "",
+      "rig_operator": "",
+      "bind_method": "",
+      "weights": 0.0,
+      "bones": 61,
+      "vertices": 66397,
+      "meshes": 1,
+      "height": 0.0,
+      "seconds": 0.91,
+      "error": ""
+    },
+    {
+      "file": "thai waitress 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\thai waitress 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1139367,
+      "meshes": 1,
+      "height": 0.9801,
+      "seconds": 265.2,
+      "error": "",
+      "glb": {
+        "bytes": 96364412,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    },
+    {
+      "file": "tribal shaman 3d model.glb",
+      "status": "OK",
+      "output": "D:\\Projects\\RDO-RPG\\data\\runtime\\NPC\\tribal shaman 3d model_rigged.glb",
+      "rig_operator": "armature_human_metarig_add",
+      "bind_method": "DISTANCE_SKIN",
+      "weights": 1.0,
+      "bones": 159,
+      "vertices": 1067825,
+      "meshes": 1,
+      "height": 0.9785,
+      "seconds": 136.62,
+      "error": "",
+      "glb": {
+        "bytes": 81486684,
+        "skins": 1,
+        "joints": 159,
+        "animations": 0,
+        "meshes": 1
+      }
+    }
+  ],
+  "summary": {
+    "OK": 17,
+    "SKIP_ALREADY_RIGGED": 2
+  }
+}

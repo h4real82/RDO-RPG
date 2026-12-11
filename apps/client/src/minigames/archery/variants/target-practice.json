@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "target-practice",
+  "gameId": "archery",
+  "rulesVersion": "gemini-archery-outlaw-duel-2026-10-28",
+  "status": "runtime-loaded",
+  "runtimeExport": "/minigames/gemini/archery.html",
+  "practiceOnly": true,
+  "rulesSource": "Original HTML runtime. This stable variant ID keeps existing world action bindings; it no longer configures a target tournament or project Coin prizes."
+}

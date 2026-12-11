@@ -1,0 +1,32 @@
+{
+  "id": "V_GEN_031",
+  "slug": "gaslampe_strasse",
+  "name": "Gaslampe_Strasse",
+  "assetType": "model",
+  "hierarchicalCategory": "Innen- & Außenbereiche / Beleuchtung / Gaslampen / Straßenlaternen",
+  "adminCategoryKey": "props_world",
+  "collision": "box",
+  "physics": "static",
+  "spawnerPermission": "admin",
+  "lodLevels": [
+    "LOD0",
+    "LOD1",
+    "LOD2"
+  ],
+  "destructionMap": false,
+  "vramBudgetMb": 8,
+  "meshyTaskId": null,
+  "modelPath": "/runtime/valentine/ag/gaslampe_strasse/gaslampe_strasse_lod0.glb",
+  "lods": {
+    "lod0": "/runtime/valentine/ag/gaslampe_strasse/gaslampe_strasse_lod0.glb",
+    "lod1": "/runtime/valentine/ag/gaslampe_strasse/gaslampe_strasse_lod1.glb",
+    "lod2": "/runtime/valentine/ag/gaslampe_strasse/gaslampe_strasse_lod2.glb",
+    "lod3": "/runtime/valentine/ag/gaslampe_strasse/gaslampe_strasse_lod3.glb"
+  },
+  "thumbnailUrl": "/runtime/valentine/ag/gaslampe_strasse/gaslampe_strasse_thumb.png",
+  "vertexCount": 3245,
+  "polyCount": 3318,
+  "fileSizeBytes": 521744,
+  "sha256": "527bb59eb52fc56382a6a8e4901acdc543fa86f52e4d50d14c5de407d6135d85",
+  "createdAt": "2026-11-27T06:18:37.943Z"
+}

@@ -1,0 +1,22 @@
+/** Source-facade anchors are independent of the authored room registry. */
+import{chromium}from'playwright';import{mkdir,writeFile}from'node:fs/promises';import{stableMapPreview}from'./lib/stable-map-preview.mjs';
+const out='data/runtime/valentine/feedback-2026-10-28/visible-doors',report={errors:[],cases:[],scope:'Initial relocation to independently selected street points; real mouse entry, interior walk, return and exit. Native facade anchors, not registry-derived door targets.'};await mkdir(out,{recursive:true});
+const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1200,height:850}});report.hotReload=await stableMapPreview(page);page.on('pageerror',e=>report.errors.push(e.message));
+async function walk(point,allowExit=false){const pixel=await page.evaluate(p=>window.__rdoPreview.project(p),point);await page.mouse.click(pixel.x,pixel.y);await page.waitForFunction(({p,allowExit})=>{const s=window.__rdoPreview.getState();return !s.moveTarget&&(allowExit&&s.context.mode!=='indoor'||Math.hypot(s.player.x-p.x,s.player.z-p.z)<.4);},{p:point,allowExit},{timeout:25000});}
+try{
+ await page.goto('http://127.0.0.1:4178/');await page.locator('[data-game-ready=true]').waitFor({timeout:60000});
+ for(const test of[{id:'sheriff',building:'val-03-jail-ext',street:{x:-270,z:-793},door:{x:-276.1,y:119.5,z:-802.5},path:[{x:-276.3,y:118.4,z:-805.5}]},{id:'cinema',building:'val-07-magiclantern-ext',street:{x:-353,z:-714},door:{x:-351.8,y:117.05,z:-706.7},path:[{x:-349.73,y:115.85,z:-704.60},{x:-348.44,y:115.85,z:-699.77}]}]){
+  const result={...test};report.cases.push(result);
+  await page.keyboard.press('Escape');await page.evaluate(async c=>{const a=window.__rdoPreview;a.teleport({...c.street,y:a.sampleGround(c.street.x,c.street.z)});await a.waitForChunks();},test);await page.keyboard.press('0');await page.waitForTimeout(1000);result.before=await page.evaluate(()=>window.__rdoPreview.getState());
+  let pixel=await page.evaluate(p=>window.__rdoPreview.project(p),test.door);result.entryPick=await page.evaluate(p=>window.__rdoPreview.probeClick(p.x,p.y),pixel);await page.screenshot({path:`${out}/${test.id}-street.png`});await page.mouse.click(pixel.x,pixel.y);
+  await page.waitForFunction(id=>{const s=window.__rdoPreview.getState();return s.context.mode==='indoor'&&s.context.buildingId===id&&!s.moveTarget;},test.building,{timeout:30000});result.entered=true;
+  for(const point of test.path)await walk(point);result.interiorWalk=true;await page.screenshot({path:`${out}/${test.id}-inside.png`});
+  for(const point of [...test.path].reverse())await walk(point);
+  // Approach the source entrance before asking for an exit; no action through a room wall.
+  const inner=result.entryPick.point;await walk(inner,true);await page.waitForTimeout(600);result.exitDuringDoorApproach=await page.evaluate(()=>window.__rdoPreview.getState().context.mode!=='indoor');if(!result.exitDuringDoorApproach){pixel=await page.evaluate(p=>window.__rdoPreview.project(p),test.door);result.exitPick=await page.evaluate(p=>window.__rdoPreview.probeClick(p.x,p.y),pixel);await page.mouse.click(pixel.x,pixel.y);}
+  await page.waitForFunction(()=>{const s=window.__rdoPreview.getState();return s.context.mode!=='indoor'&&!s.moveTarget;},undefined,{timeout:30000});result.exited=true;result.after=await page.evaluate(()=>window.__rdoPreview.getState());result.terrain=await page.evaluate(p=>window.__rdoPreview.sampleGround(p.x,p.z),result.after.player);result.reachedTerrain=Math.abs(result.after.player.y-result.terrain)<.12;result.recovery=await page.evaluate(()=>window.__rdoPreview.getRecoveryState());await page.screenshot({path:`${out}/${test.id}-exit.png`});await writeFile(out+'/progress.json',JSON.stringify(report,null,2));
+ }
+ report.passed=report.errors.length===0&&report.cases.every(c=>c.entered&&c.interiorWalk&&c.exited&&c.reachedTerrain&&!c.recovery.recovering);
+}catch(error){report.failure=String(error);report.state=await page.evaluate(()=>window.__rdoPreview?.getState()).catch(()=>undefined);report.recovery=await page.evaluate(()=>window.__rdoPreview?.getRecoveryState()).catch(()=>undefined);report.passed=false;}
+finally{await writeFile(out+'/report.json',JSON.stringify(report,null,2));await browser.close();}
+console.log(JSON.stringify({passed:report.passed,errors:report.errors,failure:report.failure,cases:report.cases.map(c=>({id:c.id,entered:c.entered,walk:c.interiorWalk,exited:c.exited,terrain:c.reachedTerrain}))}));if(!report.passed)process.exitCode=1;

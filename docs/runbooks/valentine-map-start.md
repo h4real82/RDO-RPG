@@ -1,10 +1,11 @@
 # Lokale Valentine-Kartenfassung starten
 
 Im Hauptprojekt D:/Projects/RDO-RPG die Datei
-Start-Valentine-Karte-2026-10-24.cmd doppelt anklicken. Sie startet einen lokalen
+Start-Valentine-Karte.cmd doppelt anklicken. Der bisherige Starter
+Start-Valentine-Karte-2026-10-24.cmd startet ebenfalls die neue Fassung. Sie startet einen lokalen
 Webserver und öffnet die Karte im Browser. Das Terminalfenster offen lassen;
 Schließen beendet den Server. Benötigt Node.js und den lokal erzeugten Snapshot
-unter data/runtime/valentine/finished-map-2026-10-24. Die großen Modelle/Texturen
+unter data/runtime/valentine/map-preview-2026-10-28. Die großen Modelle/Texturen
 werden absichtlich nicht nach GitHub übertragen.
 
 Die CMD startet den eigenständigen Kartenbuild aus dem Restart-Arbeitsbranch.
@@ -14,6 +15,11 @@ Ein neuer Clone enthält keinen fertigen Asset-Snapshot. Nach lokalem Assetaufba
     npx pnpm -r build
     node scripts/package-valentine-map.mjs D:/Projects/RDO-RPG
 
-Bekannte Abnahmegrenzen am24.10.: Kirchen-Ausgangsprüfung noch rot;
-Stockwerksverbindungen und vollständige Ortsrunde noch nicht fertig abgenommen.
-Details: docs/planning/Valentine-Gesamtfertigstellung-2026-10-24.md, H4R-27/29/47.
+Aktuelle Fassung: valentine-geometry-repair-2026-10-28. Zusammenhängendes eigenes
+Terrain, neutraleres Tageslicht, zusätzliche Vegetation, Stall-/Campdetails und
+breitere Zugänge. Originalimporte bleiben erhalten. Aktuelle Prüfergebnisse:
+docs/planning/Valentine-Level-Design-2026-10-27.md, H4R-27/28/29/47.
+
+Fassung28.10.: Vier kartengest�tzte Erg�nzungsgeb�ude, Original-Auktionshoftor,
+gegl�ttete Stra�enprofile, Terrainshader und weniger unn�tige Bodendreiecke.
+Pr�fbericht: docs/planning/Valentine-Geometrie-Gesamtabgleich-2026-10-27.md.

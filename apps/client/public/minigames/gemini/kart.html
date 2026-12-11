@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- RDO wrapper: isolated practice; original intake retained unchanged. -->
+<script>
+(() => {
+  const listen = EventTarget.prototype.addEventListener;
+  const report = (error) => {
+    try { console.error('[RDO imported game]', error); } catch (_) {}
+  };
+  window.__rdoImportedError = report;
+  window.__rdoImportedListen = (target, type, callback, options) => {
+    if (!target || typeof target.addEventListener !== 'function' || !callback) return;
+    const guarded = function(event) {
+      try {
+        if (!event || !event.currentTarget) return;
+        const result = typeof callback === 'function'
+          ? callback.call(this, event)
+          : typeof callback.handleEvent === 'function' ? callback.handleEvent(event) : undefined;
+        if (result && typeof result.catch === 'function') result.catch(report);
+      } catch (error) { report(error); }
+    };
+    try { listen.call(target, type, guarded, options); } catch (error) { report(error); }
+  };
+  listen.call(window, 'keydown', (event) => {
+    try {
+      if (!event || event.key !== 'Escape') return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (window.parent !== window) window.parent.postMessage({type:'rdo-imported-minigame:close'}, '*');
+    } catch (error) { report(error); }
+  }, true);
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Red Dead Kart: Valentine Drift (2020 HD Remaster)</title>
+    <link rel="stylesheet" href="/minigames/gemini/vendor/tailwind.css">
+    <script src="/minigames/gemini/valentine-map-bridge.js"></script>
+    <link rel="stylesheet" href="/minigames/gemini/vendor/fonts-kart.css">
+    <style>
+        :root {
+            --rdr-red: #8c1414;
+            --rdr-gold: #f59e0b;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0f0906;
+            color: #fef3c7;
+            font-family: 'Chakra Petch', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .western-font {
+            font-family: 'Rye', serif;
+            text-shadow: 0 3px 6px rgba(0,0,0,0.9), 2px 2px 0px #5c0a0a;
+        }
+        .hud-panel {
+            background: linear-gradient(145deg, rgba(24, 13, 8, 0.88), rgba(12, 6, 4, 0.92));
+            border: 2px solid rgba(217, 119, 6, 0.65);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(6px);
+        }
+        .western-btn {
+            background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+            border: 2px solid #fbbf24;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+            transition: all 0.15s ease;
+        }
+        .western-btn:hover {
+            background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35);
+        }
+        .western-btn:active {
+            transform: translateY(2px);
+        }
+        .driver-card {
+            background: rgba(28, 16, 10, 0.85);
+            border: 2px solid rgba(146, 64, 14, 0.6);
+            transition: all 0.2s ease;
+        }
+        .driver-card:hover {
+            border-color: #f59e0b;
+        }
+        .driver-card.selected {
+            background: linear-gradient(180deg, rgba(146, 64, 14, 0.55) 0%, rgba(69, 26, 3, 0.85) 100%);
+            border-color: #fbbf24;
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.45);
+            transform: translateY(-2px);
+        }
+        #webglContainer canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen relative overflow-hidden">
+
+    <!-- 3D WebGL Viewport -->
+    <div id="webglContainer" class="absolute inset-0 z-0"></div>
+
+    <!-- IN-GAME 2020 HD HUD OVERLAY -->
+    <div id="hudLayer" class="absolute inset-0 z-10 pointer-events-none flex flex-col justify-between p-3 sm:p-5">
+        <!-- Top Row: Position, Lap, Item Slot, Timer & Quick Buttons -->
+        <div class="flex items-start justify-between gap-2 w-full">
+            <!-- Left: Rank & Lap -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="hud-panel rounded-xl px-4 py-2 flex flex-col items-center justify-center min-w-[90px]">
+                    <span class="text-[10px] tracking-widest text-amber-400/80 uppercase">Position</span>
+                    <div id="hudRank" class="text-2xl sm:text-4xl font-bold western-font text-amber-400">1<span class="text-base text-amber-200">/4</span></div>
+                </div>
+                <div class="hud-panel rounded-xl px-4 py-2 flex flex-col justify-center">
+                    <span class="text-[10px] tracking-widest text-amber-400/80 uppercase">Valentine GP</span>
+                    <div id="hudLap" class="text-lg sm:text-2xl font-bold text-amber-100">RUNDE 1 / 3</div>
+                    <div id="hudTime" class="text-xs text-amber-300/90 font-mono">ZEIT: 0:00.00</div>
+                </div>
+            </div>
+
+            <!-- Center: Western Power-Up Roulette Slot -->
+            <div class="flex flex-col items-center">
+                <div class="hud-panel rounded-2xl w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center relative border-2 border-amber-400">
+                    <span class="text-[9px] text-amber-300/80 uppercase tracking-wider mb-0.5">Power-Up</span>
+                    <div id="hudItemIcon" class="text-3xl sm:text-4xl leading-none">🤠</div>
+                    <div id="hudItemName" class="text-[9px] sm:text-[10px] font-bold text-amber-200 mt-1 text-center px-1 truncate w-full">BEREIT</div>
+                </div>
+                <div id="hudBanner" class="mt-2 hidden px-4 py-1.5 rounded-full bg-red-950/90 border border-amber-400 text-amber-200 text-xs sm:text-sm font-bold tracking-wide shadow-lg">
+                    ⚡ DEAD-EYE TURBO AKTIV!
+                </div>
+            </div>
+
+            <!-- Right: Audio / Camera / Menu Buttons -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <button id="btnAudio" class="hud-panel px-3 py-2 rounded-lg text-xs font-bold text-amber-200 hover:border-amber-400 transition">
+                    🔊 TON: AN
+                </button>
+                <button id="btnMenu" class="hud-panel px-3 py-2 rounded-lg text-xs font-bold text-amber-200 hover:border-amber-400 transition">
+                    ⚙️ MENÜ
+                </button>
+            </div>
+        </div>
+
+        <!-- Center Countdown Display -->
+        <div id="countdownBox" class="hidden self-center my-auto text-center">
+            <div id="countdownText" class="text-6xl sm:text-8xl western-font text-amber-400 drop-shadow-[0_6px_20px_rgba(0,0,0,0.95)]">3</div>
+            <div class="text-sm sm:text-lg text-amber-100 tracking-widest uppercase mt-2 bg-black/60 px-4 py-1 rounded-full">Pferde-Karts an der Startlinie in Valentine</div>
+        </div>
+
+        <!-- Bottom Row: Speedometer & Track Minimap -->
+        <div class="flex items-end justify-between w-full">
+            <!-- Bottom Left: Horsepower Speedometer & Drift Meter -->
+            <div class="hud-panel rounded-2xl p-3 sm:p-4 flex items-center gap-4 min-w-[210px] sm:min-w-[250px]">
+                <div>
+                    <div class="text-[10px] text-amber-400/80 uppercase tracking-wider">Tacho (Vollgalopp)</div>
+                    <div class="flex items-baseline gap-1">
+                        <span id="hudSpeed" class="text-3xl sm:text-4xl font-bold text-amber-300 font-mono">0</span>
+                        <span class="text-xs text-amber-100/80 font-bold">KM/H</span>
+                    </div>
+                    <div class="w-36 sm:w-44 h-2.5 bg-stone-800 rounded-full overflow-hidden mt-1.5 border border-amber-900/60">
+                        <div id="hudSpeedBar" class="h-full bg-gradient-to-r from-amber-600 via-amber-400 to-red-500 w-0 transition-all duration-75"></div>
+                    </div>
+                    <div id="hudDriftState" class="text-[10px] text-amber-400 mt-1 font-bold h-3.5"></div>
+                </div>
+            </div>
+
+            <!-- Mobile Touch Controls (Only on small screens) -->
+            <div class="flex sm:hidden items-center gap-2 pointer-events-auto">
+                <button id="touchLeft" class="western-btn w-12 h-12 rounded-xl text-lg font-bold">◀</button>
+                <button id="touchRight" class="western-btn w-12 h-12 rounded-xl text-lg font-bold">▶</button>
+                <button id="touchDrift" class="western-btn px-3 h-12 rounded-xl text-xs font-bold">DRIFT</button>
+                <button id="touchItem" class="western-btn px-3 h-12 rounded-xl text-xs font-bold">🧨</button>
+                <button id="touchGas" class="western-btn px-4 h-12 rounded-xl text-xs font-bold bg-amber-600">GAS</button>
+            </div>
+
+            <!-- Bottom Right: Live Radar Minimap with Landmark Labels -->
+            <div class="hud-panel rounded-2xl p-2 flex flex-col items-center">
+                <div class="text-[9px] text-amber-300/80 uppercase tracking-wider mb-1">Valentine Karte</div>
+                <canvas id="minimapCanvas" width="136" height="136" class="rounded-lg bg-stone-950/90 border border-amber-700/50"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- START & DRIVER SELECTION MODAL -->
+    <div id="menuModal" class="absolute inset-0 z-30 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="hud-panel rounded-2xl max-w-3xl w-full p-5 sm:p-7 border-2 border-amber-500/80 shadow-2xl my-auto">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-500/30 pb-4">
+                <div>
+                    <span class="text-[10px] sm:text-xs bg-red-900/90 text-amber-300 px-2.5 py-1 rounded-full font-bold tracking-widest uppercase border border-amber-500/40">
+                        2020 HD WebGL Engine • 60 FPS
+                    </span>
+                    <h1 class="text-2xl sm:text-4xl text-amber-400 western-font mt-2">RED DEAD KART: VALENTINE</h1>
+                    <p class="text-xs sm:text-sm text-amber-200/80">Pferde-Karts, Strohballen-Banden & Western-Action durch New Hanover</p>
+                </div>
+                <div class="text-right hidden sm:block">
+                    <div class="text-xs text-amber-400 font-bold">STRECKE: VALENTINE RING</div>
+                    <div class="text-[11px] text-amber-100/70">Saloon • Sheriff • Bahnhof • Pferdekoppeln</div>
+                </div>
+            </div>
+
+            <!-- Selectable Outlaws -->
+            <div class="mt-4">
+                <h2 class="text-xs sm:text-sm font-bold text-amber-300 uppercase tracking-wider mb-2.5">Wähle deinen Cowboy & Pferde-Kart (1:1 Maßstab):</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="driverSelectGrid">
+                    <div data-driver="0" class="driver-card selected cursor-pointer rounded-xl p-3 text-center">
+                        <div class="text-2xl mb-1">🤠🐎</div>
+                        <div class="text-sm font-bold text-amber-300">ARTHUR MORGAN</div>
+                        <div class="text-[11px] text-amber-100/75 mt-0.5">Brauner Mustang-Kart</div>
+                        <div class="text-[10px] text-amber-400 mt-1.5 font-mono">TEMPO ★★★★☆ | DRIFT ★★★★☆</div>
+                    </div>
+                    <div data-driver="1" class="driver-card cursor-pointer rounded-xl p-3 text-center">
+                        <div class="text-2xl mb-1">🎩🐎</div>
+                        <div class="text-sm font-bold text-red-400">DUTCH V.D. LINDE</div>
+                        <div class="text-[11px] text-amber-100/75 mt-0.5">Weißer Araber-Kart</div>
+                        <div class="text-[10px] text-amber-400 mt-1.5 font-mono">TEMPO ★★★★★ | DRIFT ★★★☆☆</div>
+                    </div>
+                    <div data-driver="2" class="driver-card cursor-pointer rounded-xl p-3 text-center">
+                        <div class="text-2xl mb-1">🤠🐴</div>
+                        <div class="text-sm font-bold text-yellow-300">SADIE ADLER</div>
+                        <div class="text-[11px] text-amber-100/75 mt-0.5">Goldener Turkoman-Kart</div>
+                        <div class="text-[10px] text-amber-400 mt-1.5 font-mono">TEMPO ★★★★☆ | DRIFT ★★★★★</div>
+                    </div>
+                    <div data-driver="3" class="driver-card cursor-pointer rounded-xl p-3 text-center">
+                        <div class="text-2xl mb-1">🐺🐎</div>
+                        <div class="text-sm font-bold text-stone-300">JOHN MARSTON</div>
+                        <div class="text-[11px] text-amber-100/75 mt-0.5">Schwarzer Hengst-Kart</div>
+                        <div class="text-[10px] text-amber-400 mt-1.5 font-mono">TEMPO ★★★★☆ | DRIFT ★★★★☆</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls & Features Overview -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 bg-black/45 p-3.5 rounded-xl border border-amber-700/40 text-xs">
+                <div>
+                    <div class="font-bold text-amber-400 mb-1 uppercase">🎮 Flüssige Arcade-Steuerung:</div>
+                    <ul class="space-y-1 text-amber-100/90">
+                        <li>• <strong class="text-white">W / ↑</strong> : Gas geben &nbsp;|&nbsp; <strong class="text-white">S / ↓</strong> : Bremsen / Rückwärts</li>
+                        <li>• <strong class="text-white">A, D / ←, →</strong> : Sanftes Einlenken (Pferdekopf lenkt mit)</li>
+                        <li>• <strong class="text-white">SHIFT</strong> : Hüpfen & Power-Drift (lädt Mini-Turbo auf!)</li>
+                        <li>• <strong class="text-white">LEERTASTE</strong> : Western-Power-Up abfeuern</li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="font-bold text-amber-400 mb-1 uppercase">🏜️ Valentine 3D-Strecken-Highlights:</div>
+                    <ul class="space-y-1 text-amber-100/90">
+                        <li>• <strong class="text-amber-300">Hinter den Strohballen:</strong> Smithfield's Saloon, Sheriff-Büro, Valentine Bahnhof mit Dampflok & 3 belebte Pferdekoppeln!</li>
+                        <li>• <strong class="text-amber-300">Auf der Strecke:</strong> Leuchtende Gold-Beschleunigungsstreifen & rotierende <strong class="text-white">?-Holzkisten</strong>.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-5 flex justify-end">
+                <button id="btnStartGame" class="western-btn w-full sm:w-auto px-8 py-3.5 rounded-xl text-base sm:text-lg font-bold text-amber-100 tracking-wide">
+                    🏁 RENNEN IN VALENTINE STARTEN
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FINISH RESULTS MODAL -->
+    <div id="finishModal" class="hidden absolute inset-0 z-30 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="hud-panel rounded-2xl max-w-lg w-full p-6 border-2 border-amber-400 text-center">
+            <h2 id="finishHeadline" class="text-3xl sm:text-4xl western-font text-amber-400">1. PLATZ!</h2>
+            <p id="finishSubtext" class="text-sm text-amber-200 mt-1 mb-4">Legendärer Ritt durch Valentine!</p>
+            <div id="finishStandings" class="space-y-2 text-left mb-5"></div>
+            <button id="btnRaceAgain" class="western-btn w-full py-3.5 rounded-xl text-base font-bold text-amber-100">
+                🤠 NOCHMAL FAHREN
+            </button>
+        </div>
+    </div>
+
+<script>const RDO_COURSES={"version":1,"id":"valentine-user-courses-2026-10-28","coordinateSpace":"three-xz-metres","geometryKind":"authored-gameplay","heightPolicy":"No elevation inferred from map pixels. Runtime must sample the existing support/terrain at x,z.","mapBoundary":[{"x":-289.2207,"z":-1039.989},{"x":-259.5658,"z":-1040.3229},{"x":-227.4001,"z":-1037.1604},{"x":-213.3283,"z":-1034.7319},{"x":-201.2678,"z":-1031.122},{"x":-187.5333,"z":-1025.5155},{"x":-176.8146,"z":-1019.7248},{"x":-163.7531,"z":-1009.7681},{"x":-148.0173,"z":-990.4649},{"x":-141.9933,"z":-979.4655},{"x":-140.9916,"z":-974.1217},{"x":-141.3314,"z":-967.0987},{"x":-140.164,"z":-959.2483},{"x":-137.49,"z":-949.4003},{"x":-133.476,"z":-939.0583},{"x":-131.9852,"z":-913.6569},{"x":-129.8154,"z":-901.4657},{"x":-125.6351,"z":-889.2858},{"x":-118.2721,"z":-876.2879},{"x":-112.0834,"z":-861.1103},{"x":-109.4103,"z":-849.9249},{"x":-108.9186,"z":-833.7122},{"x":-111.6093,"z":-818.819},{"x":-115.4723,"z":-804.5878},{"x":-117.4914,"z":-791.8716},{"x":-120.1777,"z":-783.498},{"x":-120.1834,"z":-775.1394},{"x":-122.2069,"z":-755.9035},{"x":-124.0538,"z":-750.0422},{"x":-133.6157,"z":-732.1013},{"x":-137.644,"z":-721.2126},{"x":-146.5331,"z":-707.2875},{"x":-147.3737,"z":-702.9363},{"x":-147.3767,"z":-698.5899},{"x":-145.7057,"z":-692.0797},{"x":-137.0011,"z":-680.9282},{"x":-132.3153,"z":-672.9304},{"x":-128.3044,"z":-658.0749},{"x":-126.3021,"z":-645.8827},{"x":-123.1257,"z":-635.7032},{"x":-120.9563,"z":-623.0105},{"x":-120.461,"z":-612.1473},{"x":-125.335,"z":-589.3848},{"x":-125.6813,"z":-572.833},{"x":-127.3603,"z":-567.4741},{"x":-135.0762,"z":-554.0572},{"x":-151.0035,"z":-537.9193},{"x":-167.5998,"z":-523.4494},{"x":-173.4664,"z":-519.5715},{"x":-187.5446,"z":-512.4712},{"x":-199.2757,"z":-507.7244},{"x":-209.1624,"z":-504.9941},{"x":-219.7184,"z":-503.5974},{"x":-248.3688,"z":-502.2661},{"x":-254.5657,"z":-505.4075},{"x":-275.8412,"z":-508.6312},{"x":-288.0679,"z":-514.2463},{"x":-293.5936,"z":-518.896},{"x":-301.2974,"z":-523.3662},{"x":-312.6836,"z":-533.1652},{"x":-317.8755,"z":-535.9779},{"x":-323.7351,"z":-542.2974},{"x":-327.7542,"z":-545.1167},{"x":-336.2966,"z":-548.4121},{"x":-346.1774,"z":-554.3746},{"x":-349.1927,"z":-555.0263},{"x":-368.6275,"z":-554.917},{"x":-380.6897,"z":-556.0194},{"x":-428.2714,"z":-555.919},{"x":-438.323,"z":-557.1998},{"x":-443.8509,"z":-558.5061},{"x":-453.2303,"z":-562.7998},{"x":-473.3285,"z":-572.717},{"x":-479.6922,"z":-577.0276},{"x":-484.3818,"z":-579.1744},{"x":-490.5776,"z":-583.9875},{"x":-496.1023,"z":-590.1417},{"x":-497.6082,"z":-592.9752},{"x":-500.6158,"z":-605.1616},{"x":-506.3071,"z":-612.6523},{"x":-510.3192,"z":-625.8361},{"x":-512.1556,"z":-635.5217},{"x":-513.3203,"z":-647.3842},{"x":-514.9902,"z":-655.5661},{"x":-514.9844,"z":-664.259},{"x":-508.1058,"z":-678.1727},{"x":-494.3527,"z":-699.9822},{"x":-482.2812,"z":-712.755},{"x":-473.0577,"z":-725.6789},{"x":-458.8068,"z":-740.3028},{"x":-453.7763,"z":-746.6836},{"x":-446.2276,"z":-760.6011},{"x":-444.5482,"z":-766.4615},{"x":-441.6883,"z":-783.8632},{"x":-440.8388,"z":-801.2537},{"x":-442.1742,"z":-808.6016},{"x":-446.3578,"z":-815.9336},{"x":-454.3869,"z":-834.9458},{"x":-465.268,"z":-848.2582},{"x":-474.6386,"z":-865.5912},{"x":-482.5077,"z":-873.5711},{"x":-484.5134,"z":-880.5809},{"x":-484.1736,"z":-887.604},{"x":-481.3139,"z":-904.6714},{"x":-480.6358,"z":-916.3771},{"x":-479.2904,"z":-923.9073},{"x":-475.2616,"z":-935.4647},{"x":-470.5636,"z":-945.6884},{"x":-466.2031,"z":-952.2326},{"x":-456.4794,"z":-961.6488},{"x":-448.0954,"z":-971.8933},{"x":-441.8922,"z":-978.1135},{"x":-436.5284,"z":-981.8214},{"x":-421.4456,"z":-987.9243},{"x":-396.6447,"z":-995.0849},{"x":-389.9424,"z":-996.1256},{"x":-377.3768,"z":-996.1962},{"x":-367.9938,"z":-997.252},{"x":-351.9107,"z":-996.0051},{"x":-344.5375,"z":-998.0526},{"x":-342.8605,"z":-1000.4024},{"x":-337.6584,"z":-1012.8022},{"x":-330.45,"z":-1018.8609},{"x":-327.0962,"z":-1023.3933},{"x":-322.5697,"z":-1027.598},{"x":-311.5077,"z":-1034.0127}],"registration":{"referenceImage":"docs/TEMP/User-Intake/Render Grenze/RenderGrenze.jpg","referenceImageSha256":"e80ab7703e240cb8c85e3bb1ee5c25651c030bd3615deb32bd6ac627f2954aa8","referenceImageSize":[1283,1691],"source":"data/reference/valentine/playable-boundary.json#registration","sourceSha256":"5d2973e7945bd32f185aaa2e9bb4a5f958a8b4469a548dc2fe670ef071bd7e76","matrix":[[0.3350828633423963,-0.00022575609975637734,-522.4254356112879],[-0.0018842618939354239,0.33434096623968346,-1057.902118120405]],"threeBasis":"x=gameX; y=height; z=-gameY","controlMaxErrorMetres":2.374908915956674,"annotationMeasurementUncertaintyPixels":4,"annotationAdditionalUncertaintyMetres":1.343,"combinedConservativeUncertaintyMetres":3.718,"mapBoundaryUncertaintyMetres":8.286,"limits":["Existing map registration is approximate, not an original Rockstar GIS transform.","The thick red outer loop is the map boundary, never a start line.","Annotation marker extents are symbols, not physical cup or power-up sizes.","All original JPGs are read-only and retain their own SHA256."]},"tracks":[{"id":"valentine-kart-1","name":"Strecke 1","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Kart/Strecke 1.jpg","sha256":"73f98a69d94ab3c831fac87ce58de61c6c623a498f37f4f6eaab94bfcdc3c464","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1065,"medianIdentityDisplacementPixels":0.00154,"p95IdentityDisplacementPixels":0.01417,"maxAffineCornerDisplacementPixels":0.00468,"measuredImageToReferenceAffine":[[0.9999975844678803,-0.0000026929964605295465,0.0033125171173803546],[-0.0000011237691283571002,0.9999988105438616,0.001686568755701672]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"closed":true,"branchFree":false,"centerline":[{"x":-215.8232,"z":-630.0422},{"x":-213.9241,"z":-632.7942},{"x":-212.0251,"z":-635.5462},{"x":-210.126,"z":-638.2982},{"x":-208.2269,"z":-641.0502},{"x":-206.3279,"z":-643.8022},{"x":-204.4288,"z":-646.5542},{"x":-202.88,"z":-649.5081},{"x":-201.4214,"z":-652.514},{"x":-199.9627,"z":-655.5198},{"x":-198.6899,"z":-658.5625},{"x":-198.8503,"z":-661.889},{"x":-199.0107,"z":-665.2156},{"x":-199.1711,"z":-668.5421},{"x":-199.3316,"z":-671.8687},{"x":-200.6997,"z":-674.8977},{"x":-202.0738,"z":-677.9252},{"x":-203.4479,"z":-680.9528},{"x":-204.8221,"z":-683.9803},{"x":-206.4164,"z":-686.8784},{"x":-208.3877,"z":-689.5547},{"x":-210.3589,"z":-692.2311},{"x":-212.3302,"z":-694.9075},{"x":-214.3015,"z":-697.5839},{"x":-216.2728,"z":-700.2602},{"x":-218.2441,"z":-702.9366},{"x":-220.2153,"z":-705.613},{"x":-222.1866,"z":-708.2894},{"x":-224.1579,"z":-710.9657},{"x":-226.1292,"z":-713.6421},{"x":-228.0252,"z":-716.3715},{"x":-229.8841,"z":-719.1271},{"x":-231.7431,"z":-721.8827},{"x":-233.602,"z":-724.6383},{"x":-235.4609,"z":-727.3939},{"x":-237.3198,"z":-730.1495},{"x":-239.1788,"z":-732.9052},{"x":-241.0377,"z":-735.6608},{"x":-242.8966,"z":-738.4164},{"x":-244.0954,"z":-741.5023},{"x":-245.174,"z":-744.6482},{"x":-246.2526,"z":-747.7942},{"x":-247.3312,"z":-750.9402},{"x":-248.4098,"z":-754.0862},{"x":-249.4884,"z":-757.2322},{"x":-250.567,"z":-760.3782},{"x":-251.6456,"z":-763.5242},{"x":-252.608,"z":-766.7075},{"x":-253.5384,"z":-769.9011},{"x":-254.4689,"z":-773.0947},{"x":-255.3994,"z":-776.2883},{"x":-256.3298,"z":-779.4818},{"x":-257.2619,"z":-782.6749},{"x":-258.2354,"z":-785.8554},{"x":-259.2089,"z":-789.036},{"x":-260.1824,"z":-792.2165},{"x":-261.7609,"z":-794.6702},{"x":-265.0771,"z":-795.0364},{"x":-268.3933,"z":-795.4025},{"x":-271.7095,"z":-795.7686},{"x":-275.0257,"z":-796.1348},{"x":-278.3055,"z":-795.5613},{"x":-281.5818,"z":-794.899},{"x":-284.8581,"z":-794.2368},{"x":-288.1344,"z":-793.5746},{"x":-291.4107,"z":-792.9123},{"x":-294.687,"z":-792.2501},{"x":-297.9644,"z":-791.5934},{"x":-301.2473,"z":-790.9656},{"x":-304.5302,"z":-790.3378},{"x":-307.8131,"z":-789.71},{"x":-311.096,"z":-789.0822},{"x":-314.3789,"z":-788.4544},{"x":-317.6618,"z":-787.8266},{"x":-320.9447,"z":-787.1988},{"x":-324.2276,"z":-786.571},{"x":-327.4988,"z":-785.8876},{"x":-330.7514,"z":-785.1147},{"x":-334.0039,"z":-784.3418},{"x":-337.2565,"z":-783.5689},{"x":-340.509,"z":-782.796},{"x":-342.3789,"z":-780.0759},{"x":-344.1806,"z":-777.2599},{"x":-345.9823,"z":-774.4438},{"x":-346.1214,"z":-771.1264},{"x":-346.2163,"z":-767.7958},{"x":-346.3113,"z":-764.4651},{"x":-345.9042,"z":-761.2318},{"x":-344.6036,"z":-758.1717},{"x":-343.303,"z":-755.1116},{"x":-342.0025,"z":-752.0515},{"x":-340.7019,"z":-748.9914},{"x":-339.4013,"z":-745.9314},{"x":-338.1008,"z":-742.8713},{"x":-336.7942,"z":-739.8138},{"x":-335.4871,"z":-736.7565},{"x":-334.18,"z":-733.6992},{"x":-332.8729,"z":-730.6419},{"x":-331.5659,"z":-727.5846},{"x":-330.2588,"z":-724.5273},{"x":-328.9122,"z":-721.4882},{"x":-327.4608,"z":-718.4971},{"x":-326.0094,"z":-715.5061},{"x":-324.5581,"z":-712.515},{"x":-323.1067,"z":-709.524},{"x":-321.6553,"z":-706.5329},{"x":-320.204,"z":-703.5419},{"x":-318.7526,"z":-700.5508},{"x":-317.3012,"z":-697.5598},{"x":-315.8499,"z":-694.5687},{"x":-314.4681,"z":-691.5508},{"x":-313.553,"z":-688.3527},{"x":-312.6379,"z":-685.1546},{"x":-311.7228,"z":-681.9565},{"x":-310.8078,"z":-678.7584},{"x":-309.8927,"z":-675.5604},{"x":-308.9776,"z":-672.3623},{"x":-308.0625,"z":-669.1642},{"x":-307.1495,"z":-665.9655},{"x":-306.2563,"z":-662.7612},{"x":-305.3632,"z":-659.5568},{"x":-304.47,"z":-656.3524},{"x":-303.5769,"z":-653.148},{"x":-302.6837,"z":-649.9436},{"x":-301.7905,"z":-646.7393},{"x":-300.8974,"z":-643.5349},{"x":-300.0042,"z":-640.3305},{"x":-299.1111,"z":-637.1261},{"x":-298.2179,"z":-633.9218},{"x":-295.7884,"z":-631.6606},{"x":-293.3401,"z":-629.4109},{"x":-290.8917,"z":-627.1613},{"x":-288.3038,"z":-625.1051},{"x":-285.3821,"z":-623.511},{"x":-282.4604,"z":-621.917},{"x":-279.5388,"z":-620.3229},{"x":-276.6171,"z":-618.7289},{"x":-273.6954,"z":-617.1348},{"x":-270.7738,"z":-615.5408},{"x":-267.8521,"z":-613.9467},{"x":-264.9068,"z":-612.3967},{"x":-261.9466,"z":-610.8745},{"x":-258.9864,"z":-609.3522},{"x":-256.0262,"z":-607.83},{"x":-253.066,"z":-606.3077},{"x":-250.0782,"z":-605.2863},{"x":-246.9666,"z":-606.5138},{"x":-243.855,"z":-607.7413},{"x":-240.7433,"z":-608.9688},{"x":-237.6317,"z":-610.1963},{"x":-234.5201,"z":-611.4238},{"x":-231.4085,"z":-612.6513},{"x":-229.0474,"z":-614.9445},{"x":-226.8433,"z":-617.4608},{"x":-224.6393,"z":-619.9771},{"x":-222.4353,"z":-622.4934},{"x":-220.2312,"z":-625.0097},{"x":-218.0272,"z":-627.5259},{"x":-215.8232,"z":-630.0422}],"boundaries":{"outer":[{"x":-353.0568,"z":-787.3707},{"x":-269.6101,"z":-804.2226},{"x":-249.8427,"z":-800.656},{"x":-251.1984,"z":-777.9133},{"x":-237.1484,"z":-743.221},{"x":-189.2772,"z":-675.9535},{"x":-189.2957,"z":-648.5376},{"x":-222.8322,"z":-606.5565},{"x":-250.9882,"z":-593.0246},{"x":-305.2501,"z":-624.4817},{"x":-315.2778,"z":-661.2027},{"x":-321.2928,"z":-685.5757},{"x":-334.343,"z":-712.2495},{"x":-356.0902,"z":-761.2751},{"x":-354.413,"z":-763.9593},{"x":-353.0568,"z":-787.3707}],"inner":[{"x":-333.2921,"z":-779.792},{"x":-276.3217,"z":-789.4739},{"x":-261.5835,"z":-781.5326},{"x":-248.8826,"z":-733.7935},{"x":-206.7035,"z":-672.8465},{"x":-206.0462,"z":-653.7928},{"x":-233.2109,"z":-619.5374},{"x":-252.3127,"z":-616.4209},{"x":-289.1542,"z":-642.2923},{"x":-305.8706,"z":-698.033},{"x":-322.9411,"z":-725.6872},{"x":-336.6545,"z":-762.7218},{"x":-333.2921,"z":-779.792}],"additionalIslands":[]},"boundaryLoops":[[{"x":-353.0568,"z":-787.3707},{"x":-269.6101,"z":-804.2226},{"x":-249.8427,"z":-800.656},{"x":-251.1984,"z":-777.9133},{"x":-237.1484,"z":-743.221},{"x":-189.2772,"z":-675.9535},{"x":-189.2957,"z":-648.5376},{"x":-222.8322,"z":-606.5565},{"x":-250.9882,"z":-593.0246},{"x":-305.2501,"z":-624.4817},{"x":-315.2778,"z":-661.2027},{"x":-321.2928,"z":-685.5757},{"x":-334.343,"z":-712.2495},{"x":-356.0902,"z":-761.2751},{"x":-354.413,"z":-763.9593},{"x":-353.0568,"z":-787.3707}],[{"x":-333.2921,"z":-779.792},{"x":-276.3217,"z":-789.4739},{"x":-261.5835,"z":-781.5326},{"x":-248.8826,"z":-733.7935},{"x":-206.7035,"z":-672.8465},{"x":-206.0462,"z":-653.7928},{"x":-233.2109,"z":-619.5374},{"x":-252.3127,"z":-616.4209},{"x":-289.1542,"z":-642.2923},{"x":-305.8706,"z":-698.033},{"x":-322.9411,"z":-725.6872},{"x":-336.6545,"z":-762.7218},{"x":-333.2921,"z":-779.792}]],"start":{"x":-215.8232,"z":-630.0422,"line":[{"x":-225.4077,"z":-637.4097},{"x":-206.143,"z":-622.6012}],"direction":{"x":0.5679635,"z":-0.8230538}},"pickups":[{"x":-263.4007,"z":-798.5811},{"x":-265.8662,"z":-789.5649},{"x":-265.8985,"z":-618.4597},{"x":-270.9271,"z":-610.8531}],"boosts":[{"x":-337.8848,"z":-742.5873,"direction":{"x":0.3568029,"z":0.9341797}},{"x":-205.6729,"z":-685.8209,"direction":{"x":-0.4908079,"z":-0.8712678}}],"checkpoints":[{"x":-215.8232,"z":-630.0422},{"x":-243.1828,"z":-738.8406},{"x":-326.2511,"z":-786.1841},{"x":-314.5869,"z":-691.9659},{"x":-230.8699,"z":-612.8638}],"optionalBranchPoints":[],"pixelGeometry":{"centerline":[[915.87,1284.873],[951,1234],[967,1201],[965,1160],[946,1118],[883,1032],[834,959],[808,883],[792,828],[781,792],[738,787],[672,800],[586,816],[543,826],[527,851],[526,887],[551,946],[577,1007],[621,1098],[643,1175],[670,1272],[697,1297],[764,1334],[812,1359],[871,1336],[915.87,1284.873]],"boundaryLoops":[[[506,812],[755,763],[814,774],[810,842],[852,946],[995,1148],[995,1230],[895,1355],[811,1395],[649,1300],[619,1190],[601,1117],[562,1037],[497,890],[502,882],[506,812]],[[565,835],[735,807],[779,831],[817,974],[943,1157],[945,1214],[864,1316],[807,1325],[697,1247],[647,1080],[596,997],[555,886],[565,835]]],"start":[915.87,1284.873],"startLine":[[887.252,1262.676],[944.774,1307.292]],"pickups":[[773.542,779.978],[766.203,806.904],[766.451,1318.674],[751.459,1341.34]],"boosts":[{"center":[551.369,946.201],"tail":[542,928],"tip":[558,970]},{"center":[946.05,1118.211],"tail":[957,1137],"tip":[934,1096]}],"checkpoints":[[915.87,1284.873],[834,959],[586,816],[621,1098],[871,1336]],"optionalBranchPoints":[]},"measurement":{"boundaries":"manual centres of visible yellow boundary lines; original pixel vertices retained","centerline":"manual corridor midpoint observations, straight interpolation, samples at at most 10px spacing","pickups":"centroid of blue connected component; min200px excludes stray dots","boosts":"green component centroid; manually observed literal shaft tail and arrow tip","start":"PCA axis endpoints and centroid of short red component; thick outer map outline excluded by component size"}},{"id":"valentine-kart-2","name":"Strecke 2","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Kart/Strecke 2.jpg","sha256":"db98979b957f584d33805eef1dab69dea7b77e56cddb4ccce513097e94dfbf05","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1037,"medianIdentityDisplacementPixels":0.00147,"p95IdentityDisplacementPixels":0.01087,"maxAffineCornerDisplacementPixels":0.00478,"measuredImageToReferenceAffine":[[0.9999967886169006,-0.000001628701371666733,0.003242878126396907],[-0.000001474792511566268,0.9999983170715582,0.0016206060576829907]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"closed":true,"branchFree":false,"centerline":[{"x":-284.426,"z":-718.2104},{"x":-281.0898,"z":-718.2297},{"x":-277.7536,"z":-718.249},{"x":-274.4174,"z":-718.2684},{"x":-271.0812,"z":-718.2877},{"x":-267.745,"z":-718.307},{"x":-264.4089,"z":-718.3263},{"x":-261.0727,"z":-718.3453},{"x":-257.7365,"z":-718.364},{"x":-254.4003,"z":-718.3828},{"x":-251.0641,"z":-718.4016},{"x":-247.7279,"z":-718.4203},{"x":-244.5859,"z":-718.8231},{"x":-242.5983,"z":-721.5091},{"x":-240.6107,"z":-724.1951},{"x":-238.6231,"z":-726.8812},{"x":-239.3849,"z":-729.7457},{"x":-240.9719,"z":-732.6637},{"x":-242.5589,"z":-735.5818},{"x":-244.1459,"z":-738.4998},{"x":-245.7329,"z":-741.4179},{"x":-247.0788,"z":-744.4281},{"x":-247.8235,"z":-747.6682},{"x":-248.5683,"z":-750.9083},{"x":-249.3131,"z":-754.1484},{"x":-250.0579,"z":-757.3885},{"x":-250.8026,"z":-760.6285},{"x":-251.5474,"z":-763.8686},{"x":-252.2922,"z":-767.1087},{"x":-253.4267,"z":-770.2182},{"x":-254.7618,"z":-773.2603},{"x":-256.097,"z":-776.3025},{"x":-257.4321,"z":-779.3447},{"x":-258.7673,"z":-782.3869},{"x":-260.1024,"z":-785.4291},{"x":-261.4376,"z":-788.4713},{"x":-261.9547,"z":-791.6973},{"x":-262.0191,"z":-795.025},{"x":-262.0836,"z":-798.3528},{"x":-262.148,"z":-801.6806},{"x":-262.2125,"z":-805.0083},{"x":-262.178,"z":-808.3362},{"x":-262.0832,"z":-811.6643},{"x":-261.9883,"z":-814.9923},{"x":-261.8868,"z":-818.3182},{"x":-259.9678,"z":-821.0533},{"x":-258.0489,"z":-823.7884},{"x":-256.13,"z":-826.5235},{"x":-254.2111,"z":-829.2586},{"x":-252.2922,"z":-831.9937},{"x":-250.3268,"z":-834.6939},{"x":-248.2105,"z":-837.2805},{"x":-246.0942,"z":-839.8672},{"x":-243.9779,"z":-842.4538},{"x":-241.8616,"z":-845.0404},{"x":-239.7453,"z":-847.6271},{"x":-237.6291,"z":-850.2137},{"x":-235.5128,"z":-852.8004},{"x":-233.3965,"z":-855.387},{"x":-231.2802,"z":-857.9737},{"x":-229.6294,"z":-860.8698},{"x":-228.0385,"z":-863.8057},{"x":-226.4476,"z":-866.7417},{"x":-224.8566,"z":-869.6776},{"x":-223.2657,"z":-872.6135},{"x":-221.9582,"z":-875.6617},{"x":-221.0704,"z":-878.876},{"x":-220.1825,"z":-882.0903},{"x":-219.2947,"z":-885.3047},{"x":-218.4068,"z":-888.519},{"x":-217.5189,"z":-891.7333},{"x":-216.6311,"z":-894.9476},{"x":-216.441,"z":-897.9741},{"x":-218.7984,"z":-900.3146},{"x":-221.3486,"z":-901.9141},{"x":-224.557,"z":-900.9816},{"x":-227.7654,"z":-900.049},{"x":-230.9739,"z":-899.1165},{"x":-234.1823,"z":-898.184},{"x":-237.3044,"z":-896.997},{"x":-240.41,"z":-895.7613},{"x":-243.5155,"z":-894.5256},{"x":-246.6211,"z":-893.2899},{"x":-249.7266,"z":-892.0541},{"x":-252.8322,"z":-890.8184},{"x":-255.9378,"z":-889.5827},{"x":-259.0433,"z":-888.347},{"x":-262.1489,"z":-887.1113},{"x":-264.8778,"z":-885.4665},{"x":-266.3718,"z":-882.4808},{"x":-267.8658,"z":-879.495},{"x":-269.3598,"z":-876.5093},{"x":-270.8538,"z":-873.5235},{"x":-272.3477,"z":-870.5377},{"x":-273.8417,"z":-867.552},{"x":-273.8812,"z":-864.2425},{"x":-273.8365,"z":-860.9143},{"x":-273.7918,"z":-857.5861},{"x":-273.747,"z":-854.2579},{"x":-273.7023,"z":-850.9297},{"x":-273.6576,"z":-847.6015},{"x":-273.6128,"z":-844.2733},{"x":-275.8928,"z":-842.1826},{"x":-278.7062,"z":-840.3757},{"x":-281.5195,"z":-838.5689},{"x":-284.3329,"z":-836.7621},{"x":-287.1462,"z":-834.9553},{"x":-290.0521,"z":-833.3665},{"x":-293.2995,"z":-832.5834},{"x":-296.5469,"z":-831.8002},{"x":-299.7943,"z":-831.017},{"x":-303.0417,"z":-830.2338},{"x":-306.2892,"z":-829.4506},{"x":-309.5366,"z":-828.6674},{"x":-312.784,"z":-827.8842},{"x":-316.0814,"z":-827.3802},{"x":-319.3928,"z":-826.9537},{"x":-322.7041,"z":-826.5272},{"x":-326.0154,"z":-826.1007},{"x":-329.3267,"z":-825.6742},{"x":-332.638,"z":-825.2478},{"x":-335.9494,"z":-824.8213},{"x":-339.2607,"z":-824.3948},{"x":-341.6296,"z":-822.5356},{"x":-343.3307,"z":-819.6614},{"x":-345.0318,"z":-816.7872},{"x":-346.7329,"z":-813.9129},{"x":-348.4341,"z":-811.0387},{"x":-350.1352,"z":-808.1644},{"x":-350.9136,"z":-804.9458},{"x":-351.5497,"z":-801.6741},{"x":-352.1859,"z":-798.4024},{"x":-351.7444,"z":-795.1836},{"x":-350.83,"z":-791.988},{"x":-349.9156,"z":-788.7925},{"x":-349.0013,"z":-785.5969},{"x":-348.0869,"z":-782.4014},{"x":-347.1726,"z":-779.2058},{"x":-346.2048,"z":-776.0301},{"x":-344.823,"z":-773.009},{"x":-343.4411,"z":-769.9879},{"x":-342.0593,"z":-766.9668},{"x":-340.6775,"z":-763.9457},{"x":-339.2956,"z":-760.9246},{"x":-337.9138,"z":-757.9034},{"x":-336.5319,"z":-754.8823},{"x":-335.4773,"z":-751.7432},{"x":-334.6335,"z":-748.5279},{"x":-333.7897,"z":-745.3127},{"x":-332.946,"z":-742.0974},{"x":-332.1022,"z":-738.8822},{"x":-331.2584,"z":-735.6669},{"x":-330.4146,"z":-732.4517},{"x":-329.5709,"z":-729.2364},{"x":-328.7271,"z":-726.0212},{"x":-327.8833,"z":-722.806},{"x":-327.0395,"z":-719.5907},{"x":-323.9703,"z":-718.777},{"x":-320.69,"z":-718.1911},{"x":-317.4096,"z":-717.6052},{"x":-314.1293,"z":-717.0193},{"x":-310.849,"z":-716.4334},{"x":-307.5686,"z":-715.8476},{"x":-304.2804,"z":-715.5445},{"x":-300.9713,"z":-715.9888},{"x":-297.6623,"z":-716.4331},{"x":-294.3532,"z":-716.8774},{"x":-291.0441,"z":-717.3218},{"x":-287.735,"z":-717.7661},{"x":-284.426,"z":-718.2104}],"boundaries":{"outer":[{"x":-214.5849,"z":-910.6849},{"x":-218.9408,"z":-910.8275},{"x":-233.519,"z":-907.7365},{"x":-269.5503,"z":-892.8229},{"x":-280.7906,"z":-870.5261},{"x":-281.3081,"z":-848.4568},{"x":-293.7131,"z":-838.1897},{"x":-345.8234,"z":-830.5412},{"x":-360.0792,"z":-808.5618},{"x":-360.2717,"z":-771.6162},{"x":-334.3426,"z":-712.751},{"x":-296.816,"z":-709.1171},{"x":-242.3645,"z":-710.092},{"x":-240.0179,"z":-711.6097},{"x":-229.9555,"z":-726.3772},{"x":-229.9536,"z":-729.2191},{"x":-245.1789,"z":-760.2271},{"x":-245.3442,"z":-763.5696},{"x":-253.1967,"z":-795.9564},{"x":-254.6974,"z":-806.6468},{"x":-243.9592,"z":-829.6095},{"x":-214.4463,"z":-867.723},{"x":-208.0617,"z":-894.5061},{"x":-208.0589,"z":-898.6853},{"x":-214.5849,"z":-910.6849}],"inner":[{"x":-225.4878,"z":-891.7334},{"x":-230.1791,"z":-891.5398},{"x":-261.0137,"z":-881.0019},{"x":-268.3974,"z":-863.4075},{"x":-268.9164,"z":-839.165},{"x":-284.1699,"z":-828.3803},{"x":-321.2005,"z":-822.3212},{"x":-333.9354,"z":-819.5748},{"x":-335.7796,"z":-817.7256},{"x":-344.1671,"z":-802.2988},{"x":-344.0015,"z":-799.4578},{"x":-334.4604,"z":-786.4722},{"x":-319.4234,"z":-724.704},{"x":-294.793,"z":-727.5172},{"x":-253.4105,"z":-727.4155},{"x":-252.0692,"z":-728.9276},{"x":-248.7142,"z":-735.1318},{"x":-248.712,"z":-738.308},{"x":-251.2217,"z":-743.4762},{"x":-266.7732,"z":-787.5215},{"x":-268.1129,"z":-788.517},{"x":-267.932,"z":-808.2441},{"x":-269.2694,"z":-812.583},{"x":-269.2647,"z":-819.6041},{"x":-257.1904,"z":-836.389},{"x":-244.7842,"z":-848.495},{"x":-244.6152,"z":-850.6692},{"x":-231.8695,"z":-869.2967},{"x":-226.1612,"z":-886.8816},{"x":-225.4878,"z":-891.7334}],"additionalIslands":[]},"boundaryLoops":[[{"x":-214.5849,"z":-910.6849},{"x":-218.9408,"z":-910.8275},{"x":-233.519,"z":-907.7365},{"x":-269.5503,"z":-892.8229},{"x":-280.7906,"z":-870.5261},{"x":-281.3081,"z":-848.4568},{"x":-293.7131,"z":-838.1897},{"x":-345.8234,"z":-830.5412},{"x":-360.0792,"z":-808.5618},{"x":-360.2717,"z":-771.6162},{"x":-334.3426,"z":-712.751},{"x":-296.816,"z":-709.1171},{"x":-242.3645,"z":-710.092},{"x":-240.0179,"z":-711.6097},{"x":-229.9555,"z":-726.3772},{"x":-229.9536,"z":-729.2191},{"x":-245.1789,"z":-760.2271},{"x":-245.3442,"z":-763.5696},{"x":-253.1967,"z":-795.9564},{"x":-254.6974,"z":-806.6468},{"x":-243.9592,"z":-829.6095},{"x":-214.4463,"z":-867.723},{"x":-208.0617,"z":-894.5061},{"x":-208.0589,"z":-898.6853},{"x":-214.5849,"z":-910.6849}],[{"x":-225.4878,"z":-891.7334},{"x":-230.1791,"z":-891.5398},{"x":-261.0137,"z":-881.0019},{"x":-268.3974,"z":-863.4075},{"x":-268.9164,"z":-839.165},{"x":-284.1699,"z":-828.3803},{"x":-321.2005,"z":-822.3212},{"x":-333.9354,"z":-819.5748},{"x":-335.7796,"z":-817.7256},{"x":-344.1671,"z":-802.2988},{"x":-344.0015,"z":-799.4578},{"x":-334.4604,"z":-786.4722},{"x":-319.4234,"z":-724.704},{"x":-294.793,"z":-727.5172},{"x":-253.4105,"z":-727.4155},{"x":-252.0692,"z":-728.9276},{"x":-248.7142,"z":-735.1318},{"x":-248.712,"z":-738.308},{"x":-251.2217,"z":-743.4762},{"x":-266.7732,"z":-787.5215},{"x":-268.1129,"z":-788.517},{"x":-267.932,"z":-808.2441},{"x":-269.2694,"z":-812.583},{"x":-269.2647,"z":-819.6041},{"x":-257.1904,"z":-836.389},{"x":-244.7842,"z":-848.495},{"x":-244.6152,"z":-850.6692},{"x":-231.8695,"z":-869.2967},{"x":-226.1612,"z":-886.8816},{"x":-225.4878,"z":-891.7334}]],"start":{"x":-284.426,"z":-718.2104,"line":[{"x":-284.0317,"z":-734.2716},{"x":-284.8201,"z":-702.157}],"direction":{"x":0.9999833,"z":-0.0057879}},"pickups":[{"x":-262.0954,"z":-820.3537},{"x":-255.0294,"z":-816.0497},{"x":-337.7639,"z":-779.5398},{"x":-346.3165,"z":-776.3639},{"x":-354.5318,"z":-772.1331},{"x":-246.3524,"z":-727.6333},{"x":-238.1694,"z":-723.0205}],"boosts":[{"x":-299.5086,"z":-831.2644,"direction":{"x":-0.9892032,"z":0.1465503}},{"x":-252.4078,"z":-768.1451,"direction":{"x":-0.173682,"z":-0.9848018}},{"x":-335.8626,"z":-753.8583,"direction":{"x":0.2859049,"z":0.958258}},{"x":-305.4179,"z":-715.4103,"direction":{"x":0.999464,"z":0.0327364}}],"checkpoints":[{"x":-284.426,"z":-718.2104},{"x":-261.9132,"z":-789.5549},{"x":-220.6221,"z":-902.1252},{"x":-313.49,"z":-827.7139},{"x":-305.1887,"z":-715.4225}],"optionalBranchPoints":[],"pixelGeometry":{"centerline":[[710.958,1020.011],[775,1020],[829,1020],[849,993],[823,945],[806,871],[778,807],[777,757],[778,721],[811,674],[870,602],[896,554],[915,485],[901,471],[859,483],[770,518],[742,574],[743,645],[696,675],[624,692],[543,702],[514,751],[508,782],[526,845],[557,913],[584,1016],[649,1028],[710.958,1020.011]],"boundaryLoops":[[[919,445.5],[906,445],[862.5,454],[755,498],[721.5,564.5],[720,630.5],[683,661],[527.5,683],[485,748.5],[484.5,859],[562,1035.5],[674,1047],[836.5,1045],[843.5,1040.5],[873.5,996.5],[873.5,988],[828,895],[827.5,885],[804,788],[799.5,756],[831.5,687.5],[919.5,574],[938.5,494],[938.5,481.5],[919,445.5]],[[886.5,502],[872.5,502.5],[780.5,533.5],[758.5,586],[757,658.5],[711.5,690.5],[601,708],[563,716],[557.5,721.5],[532.5,767.5],[533,776],[561.5,815],[606.5,1000],[680,992],[803.5,993],[807.5,988.5],[817.5,970],[817.5,960.5],[810,945],[763.5,813],[759.5,810],[760,751],[756,738],[756,717],[792,667],[829,631],[829.5,624.5],[867.5,569],[884.5,516.5],[886.5,502]]],"start":[710.958,1020.011],"startLine":[[712.102,971.979],[709.814,1068.019]],"pickups":[[777.394,714.879],[798.49,727.871],[551.655,835.679],[526.138,845.034],[501.629,857.55],[824.564,992.467],[848.994,1006.402]],"boosts":[{"center":[665.718,681.616],"tail":[688,677],"tip":[639,684]},{"center":[806.411,871.196],"tail":[810,895],"tip":[801,844]},{"center":[557.381,912.524],"tail":[549,892],"tip":[563,939]},{"center":[648.316,1028.033],"tail":[625,1028],"tip":[677,1030]}],"checkpoints":[[710.958,1020.011],[778,807],[901,471],[624,692],[649,1028]],"optionalBranchPoints":[]},"measurement":{"boundaries":"HSV yellow mask; 11px morphological closing of short drawing gaps; midpoint of two stroke contours; closed RDP 1.5px","centerline":"manual corridor midpoint observations, straight interpolation, samples at at most 10px spacing","pickups":"centroid of blue connected component; min200px excludes stray dots","boosts":"green component centroid; manually observed literal shaft tail and arrow tip","start":"PCA axis endpoints and centroid of short red component; thick outer map outline excluded by component size"}},{"id":"valentine-kart-3","name":"Strecke 3","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Kart/Strecke 3.jpg","sha256":"4ef42537f4dc625eb743c727a8dea66bb282f86fb9a26b6e89f7890439ecbbbf","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":992,"medianIdentityDisplacementPixels":0.00161,"p95IdentityDisplacementPixels":0.01364,"maxAffineCornerDisplacementPixels":0.00952,"measuredImageToReferenceAffine":[[0.9999980605930284,-0.000005156971601646496,0.003187443091279322],[-0.000008609342659302363,1.0000011016242385,0.00588573070071306]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"closed":true,"branchFree":false,"centerline":[{"x":-300.4365,"z":-792.1767},{"x":-303.7354,"z":-791.5924},{"x":-307.0344,"z":-791.0082},{"x":-310.3333,"z":-790.4239},{"x":-313.6323,"z":-789.8397},{"x":-316.9313,"z":-789.2554},{"x":-320.2302,"z":-788.6711},{"x":-323.4944,"z":-787.9174},{"x":-326.7499,"z":-787.1215},{"x":-330.0053,"z":-786.3256},{"x":-333.2608,"z":-785.5296},{"x":-336.5163,"z":-784.7337},{"x":-339.7717,"z":-783.9378},{"x":-343.0272,"z":-783.1418},{"x":-345.2722,"z":-781.2012},{"x":-346.4713,"z":-778.0758},{"x":-347.6704,"z":-774.9504},{"x":-348.8696,"z":-771.825},{"x":-350.0687,"z":-768.6996},{"x":-352.1726,"z":-766.5335},{"x":-355.3702,"z":-765.5271},{"x":-358.5679,"z":-764.5207},{"x":-361.7655,"z":-763.5143},{"x":-364.9632,"z":-762.5079},{"x":-368.1609,"z":-761.5015},{"x":-371.3585,"z":-760.4951},{"x":-374.5568,"z":-759.4911},{"x":-377.8148,"z":-758.7054},{"x":-381.0727,"z":-757.9197},{"x":-384.3306,"z":-757.134},{"x":-387.5885,"z":-756.3482},{"x":-390.8464,"z":-755.5625},{"x":-394.1043,"z":-754.7768},{"x":-397.3622,"z":-753.9911},{"x":-400.0823,"z":-752.2448},{"x":-402.4505,"z":-749.8701},{"x":-404.8188,"z":-747.4954},{"x":-407.187,"z":-745.1206},{"x":-409.5553,"z":-742.7459},{"x":-411.9235,"z":-740.3712},{"x":-414.2918,"z":-737.9965},{"x":-416.66,"z":-735.6218},{"x":-419.0282,"z":-733.247},{"x":-421.3965,"z":-730.8723},{"x":-423.7647,"z":-728.4976},{"x":-426.133,"z":-726.1229},{"x":-428.4995,"z":-723.7464},{"x":-430.8557,"z":-721.3598},{"x":-433.2119,"z":-718.9732},{"x":-435.5681,"z":-716.5866},{"x":-437.9243,"z":-714.2},{"x":-440.2805,"z":-711.8134},{"x":-442.6368,"z":-709.4268},{"x":-444.993,"z":-707.0402},{"x":-447.3492,"z":-704.6536},{"x":-449.7054,"z":-702.267},{"x":-452.0616,"z":-699.8804},{"x":-454.4178,"z":-697.4937},{"x":-456.774,"z":-695.1071},{"x":-459.1302,"z":-692.7205},{"x":-461.1457,"z":-690.1561},{"x":-461.7867,"z":-686.8743},{"x":-462.4278,"z":-683.5926},{"x":-463.0688,"z":-680.3109},{"x":-463.7098,"z":-677.0291},{"x":-464.3509,"z":-673.7474},{"x":-464.9919,"z":-670.4656},{"x":-465.633,"z":-667.1839},{"x":-465.7934,"z":-663.8531},{"x":-465.8726,"z":-660.514},{"x":-465.9518,"z":-657.1749},{"x":-466.031,"z":-653.8358},{"x":-466.1101,"z":-650.4968},{"x":-466.1893,"z":-647.1577},{"x":-466.2685,"z":-643.8186},{"x":-466.3477,"z":-640.4795},{"x":-465.9734,"z":-637.4379},{"x":-462.8812,"z":-636.1796},{"x":-459.7889,"z":-634.9213},{"x":-456.6966,"z":-633.663},{"x":-453.6043,"z":-632.4048},{"x":-450.512,"z":-631.1465},{"x":-447.4198,"z":-629.8882},{"x":-444.3275,"z":-628.6299},{"x":-441.2367,"z":-627.3683},{"x":-438.2266,"z":-625.9272},{"x":-435.2165,"z":-624.4861},{"x":-432.2063,"z":-623.045},{"x":-429.1962,"z":-621.6039},{"x":-426.1861,"z":-620.1628},{"x":-423.176,"z":-618.7217},{"x":-420.1658,"z":-617.2806},{"x":-418.3093,"z":-614.9985},{"x":-417.8573,"z":-611.6924},{"x":-417.4053,"z":-608.3863},{"x":-416.9533,"z":-605.0802},{"x":-416.5012,"z":-601.7742},{"x":-416.0492,"z":-598.4681},{"x":-415.5972,"z":-595.162},{"x":-415.1604,"z":-591.8542},{"x":-414.9123,"z":-588.5254},{"x":-414.6642,"z":-585.1966},{"x":-414.4161,"z":-581.8679},{"x":-413.9874,"z":-578.7416},{"x":-410.6426,"z":-578.8841},{"x":-407.2979,"z":-579.0265},{"x":-403.9531,"z":-579.1689},{"x":-400.6084,"z":-579.3113},{"x":-397.2637,"z":-579.4537},{"x":-393.9189,"z":-579.5961},{"x":-390.5742,"z":-579.7385},{"x":-387.2294,"z":-579.8809},{"x":-383.8847,"z":-580.0233},{"x":-380.54,"z":-580.1657},{"x":-377.1977,"z":-580.3487},{"x":-373.8635,"z":-580.6609},{"x":-370.5293,"z":-580.9732},{"x":-367.1951,"z":-581.2855},{"x":-363.8609,"z":-581.5977},{"x":-360.5268,"z":-581.91},{"x":-357.1926,"z":-582.2223},{"x":-353.8584,"z":-582.5346},{"x":-350.5242,"z":-582.8468},{"x":-347.19,"z":-583.1591},{"x":-343.8558,"z":-583.4714},{"x":-340.604,"z":-584.2805},{"x":-337.3533,"z":-585.0962},{"x":-334.1027,"z":-585.912},{"x":-330.852,"z":-586.7277},{"x":-327.6013,"z":-587.5434},{"x":-324.3507,"z":-588.3591},{"x":-322.1264,"z":-590.5871},{"x":-320.3463,"z":-593.4263},{"x":-318.5661,"z":-596.2656},{"x":-316.786,"z":-599.1048},{"x":-315.0059,"z":-601.944},{"x":-313.2258,"z":-604.7833},{"x":-311.4457,"z":-607.6225},{"x":-309.6211,"z":-610.4334},{"x":-307.7797,"z":-613.2337},{"x":-305.9383,"z":-616.0339},{"x":-304.0968,"z":-618.8342},{"x":-302.0041,"z":-621.2484},{"x":-298.7,"z":-621.8016},{"x":-295.3958,"z":-622.3547},{"x":-292.0917,"z":-622.9079},{"x":-288.8621,"z":-622.7376},{"x":-285.7359,"z":-621.5646},{"x":-282.6096,"z":-620.3916},{"x":-279.4834,"z":-619.2186},{"x":-276.3572,"z":-618.0456},{"x":-273.2309,"z":-616.8727},{"x":-270.1047,"z":-615.6997},{"x":-266.9785,"z":-614.5267},{"x":-263.8654,"z":-613.3211},{"x":-260.787,"z":-612.0298},{"x":-257.7086,"z":-610.7385},{"x":-254.6303,"z":-609.4472},{"x":-251.5519,"z":-608.1558},{"x":-248.4735,"z":-606.8645},{"x":-245.3291,"z":-606.4248},{"x":-242.0853,"z":-607.2679},{"x":-238.8415,"z":-608.111},{"x":-235.5977,"z":-608.9541},{"x":-232.3539,"z":-609.7972},{"x":-229.258,"z":-610.8698},{"x":-227.154,"z":-613.4801},{"x":-225.0499,"z":-616.0905},{"x":-222.9459,"z":-618.7009},{"x":-220.8419,"z":-621.3113},{"x":-218.7378,"z":-623.9216},{"x":-216.6338,"z":-626.532},{"x":-214.5298,"z":-629.1424},{"x":-212.4257,"z":-631.7528},{"x":-210.3217,"z":-634.3631},{"x":-208.2176,"z":-636.9735},{"x":-206.1188,"z":-639.588},{"x":-204.0262,"z":-642.2075},{"x":-201.9336,"z":-644.827},{"x":-199.841,"z":-647.4465},{"x":-197.7484,"z":-650.066},{"x":-197.6694,"z":-653.3791},{"x":-197.6672,"z":-656.7187},{"x":-197.6649,"z":-660.0582},{"x":-197.6627,"z":-663.3977},{"x":-197.6604,"z":-666.7373},{"x":-197.6582,"z":-670.0768},{"x":-198.5143,"z":-673.1478},{"x":-200.3955,"z":-675.898},{"x":-202.2767,"z":-678.6483},{"x":-204.158,"z":-681.3985},{"x":-206.0392,"z":-684.1488},{"x":-207.9204,"z":-686.8991},{"x":-209.8016,"z":-689.6493},{"x":-211.6828,"z":-692.3996},{"x":-213.564,"z":-695.1498},{"x":-215.568,"z":-697.8104},{"x":-217.6159,"z":-700.439},{"x":-219.6637,"z":-703.0675},{"x":-221.7116,"z":-705.6961},{"x":-223.7595,"z":-708.3246},{"x":-225.8074,"z":-710.9532},{"x":-227.8553,"z":-713.5817},{"x":-229.9031,"z":-716.2103},{"x":-231.951,"z":-718.8388},{"x":-233.6452,"z":-721.6977},{"x":-235.2182,"z":-724.6355},{"x":-236.7913,"z":-727.5733},{"x":-238.3643,"z":-730.5111},{"x":-239.9374,"z":-733.4489},{"x":-241.1016,"z":-736.555},{"x":-242.035,"z":-739.7562},{"x":-242.9685,"z":-742.9573},{"x":-243.9019,"z":-746.1585},{"x":-244.8353,"z":-749.3596},{"x":-245.7687,"z":-752.5608},{"x":-246.7021,"z":-755.7619},{"x":-247.6356,"z":-758.9631},{"x":-248.6029,"z":-762.1537},{"x":-249.6208,"z":-765.3286},{"x":-250.6388,"z":-768.5036},{"x":-251.6567,"z":-771.6785},{"x":-252.6746,"z":-774.8534},{"x":-253.6925,"z":-778.0283},{"x":-254.7104,"z":-781.2033},{"x":-255.7284,"z":-784.3782},{"x":-256.9753,"z":-787.4603},{"x":-258.4356,"z":-790.456},{"x":-259.8959,"z":-793.4518},{"x":-261.3561,"z":-796.4475},{"x":-263.9802,"z":-797.3607},{"x":-267.3108,"z":-797.0096},{"x":-270.6413,"z":-796.6586},{"x":-273.9719,"z":-796.3076},{"x":-277.3025,"z":-795.9566},{"x":-280.633,"z":-795.6055},{"x":-283.9447,"z":-795.1159},{"x":-287.2431,"z":-794.5281},{"x":-290.5414,"z":-793.9402},{"x":-293.8398,"z":-793.3524},{"x":-297.1381,"z":-792.7645},{"x":-300.4365,"z":-792.1767}],"boundaries":{"outer":[{"x":-261.5664,"z":-806.7754},{"x":-295.5827,"z":-798.7271},{"x":-353.7264,"z":-788.2028},{"x":-355.2356,"z":-786.1882},{"x":-357.9249,"z":-773.4682},{"x":-359.099,"z":-771.4556},{"x":-403.5034,"z":-762.513},{"x":-464.6978,"z":-700.3161},{"x":-469.7266,"z":-696.4429},{"x":-474.9556,"z":-644.2565},{"x":-475.8039,"z":-628.5378},{"x":-431.0847,"z":-607.5587},{"x":-428.7394,"z":-607.2375},{"x":-427.9055,"z":-601.5584},{"x":-427.4154,"z":-583.0053},{"x":-407.4885,"z":-567.5706},{"x":-338.1231,"z":-572.6414},{"x":-319.3527,"z":-581.2726},{"x":-318.3457,"z":-583.953},{"x":-299.564,"z":-609.3013},{"x":-296.8826,"z":-610.4865},{"x":-284.9865,"z":-611.3893},{"x":-249.3104,"z":-596.5446},{"x":-225.35,"z":-599.5212},{"x":-203.7191,"z":-626.39},{"x":-189.9682,"z":-645.0232},{"x":-190.4492,"z":-677.1171},{"x":-223.2527,"z":-728.0866},{"x":-223.5859,"z":-730.9267},{"x":-239.8262,"z":-747.3851},{"x":-250.0169,"z":-790.792},{"x":-261.5664,"z":-806.7754}],"inner":[{"x":-264.0944,"z":-784.8619},{"x":-288.2181,"z":-788.0696},{"x":-289.0563,"z":-787.2291},{"x":-334.9684,"z":-778.4452},{"x":-337.1486,"z":-775.2567},{"x":-345.7064,"z":-755.6498},{"x":-392.7925,"z":-745.1876},{"x":-451.6386,"z":-687.0159},{"x":-452.9812,"z":-683.665},{"x":-456.8602,"z":-645.6956},{"x":-407.9519,"z":-625.5759},{"x":-403.4509,"z":-592.1673},{"x":-402.6142,"z":-590.6674},{"x":-351.5112,"z":-595.1341},{"x":-328.5527,"z":-603.1201},{"x":-305.5807,"z":-631.1667},{"x":-283.2945,"z":-635.9728},{"x":-278.269,"z":-634.998},{"x":-277.9345,"z":-634.164},{"x":-245.9452,"z":-617.7941},{"x":-236.06,"z":-618.184},{"x":-205.5426,"z":-655.3002},{"x":-206.5355,"z":-673.5161},{"x":-240.6825,"z":-719.9645},{"x":-243.1946,"z":-721.4549},{"x":-259.4155,"z":-766.6667},{"x":-261.7587,"z":-770.1641},{"x":-262.9222,"z":-783.8655},{"x":-264.0944,"z":-784.8619}],"additionalIslands":[]},"boundaryLoops":[[{"x":-261.5664,"z":-806.7754},{"x":-295.5827,"z":-798.7271},{"x":-353.7264,"z":-788.2028},{"x":-355.2356,"z":-786.1882},{"x":-357.9249,"z":-773.4682},{"x":-359.099,"z":-771.4556},{"x":-403.5034,"z":-762.513},{"x":-464.6978,"z":-700.3161},{"x":-469.7266,"z":-696.4429},{"x":-474.9556,"z":-644.2565},{"x":-475.8039,"z":-628.5378},{"x":-431.0847,"z":-607.5587},{"x":-428.7394,"z":-607.2375},{"x":-427.9055,"z":-601.5584},{"x":-427.4154,"z":-583.0053},{"x":-407.4885,"z":-567.5706},{"x":-338.1231,"z":-572.6414},{"x":-319.3527,"z":-581.2726},{"x":-318.3457,"z":-583.953},{"x":-299.564,"z":-609.3013},{"x":-296.8826,"z":-610.4865},{"x":-284.9865,"z":-611.3893},{"x":-249.3104,"z":-596.5446},{"x":-225.35,"z":-599.5212},{"x":-203.7191,"z":-626.39},{"x":-189.9682,"z":-645.0232},{"x":-190.4492,"z":-677.1171},{"x":-223.2527,"z":-728.0866},{"x":-223.5859,"z":-730.9267},{"x":-239.8262,"z":-747.3851},{"x":-250.0169,"z":-790.792},{"x":-261.5664,"z":-806.7754}],[{"x":-264.0944,"z":-784.8619},{"x":-288.2181,"z":-788.0696},{"x":-289.0563,"z":-787.2291},{"x":-334.9684,"z":-778.4452},{"x":-337.1486,"z":-775.2567},{"x":-345.7064,"z":-755.6498},{"x":-392.7925,"z":-745.1876},{"x":-451.6386,"z":-687.0159},{"x":-452.9812,"z":-683.665},{"x":-456.8602,"z":-645.6956},{"x":-407.9519,"z":-625.5759},{"x":-403.4509,"z":-592.1673},{"x":-402.6142,"z":-590.6674},{"x":-351.5112,"z":-595.1341},{"x":-328.5527,"z":-603.1201},{"x":-305.5807,"z":-631.1667},{"x":-283.2945,"z":-635.9728},{"x":-278.269,"z":-634.998},{"x":-277.9345,"z":-634.164},{"x":-245.9452,"z":-617.7941},{"x":-236.06,"z":-618.184},{"x":-205.5426,"z":-655.3002},{"x":-206.5355,"z":-673.5161},{"x":-240.6825,"z":-719.9645},{"x":-243.1946,"z":-721.4549},{"x":-259.4155,"z":-766.6667},{"x":-261.7587,"z":-770.1641},{"x":-262.9222,"z":-783.8655},{"x":-264.0944,"z":-784.8619}]],"start":{"x":-300.4365,"z":-792.1767,"line":[{"x":-298.2822,"z":-782.2911},{"x":-302.5778,"z":-802.0033}],"direction":{"x":-0.9846766,"z":0.1743905}},"pickups":[{"x":-356.0378,"z":-766.1297},{"x":-348.3761,"z":-761.4977},{"x":-464.0509,"z":-692.3699},{"x":-455.8984,"z":-689.0306},{"x":-213.8261,"z":-634.9225},{"x":-206.2046,"z":-631.0846},{"x":-395.2349,"z":-585.4965},{"x":-384.6625,"z":-581.9381},{"x":-394.5781,"z":-575.6987}],"boosts":[{"x":-375.4777,"z":-759.7399,"direction":{"x":-0.9517834,"z":0.306771}},{"x":-240.4331,"z":-734.5307,"direction":{"x":-0.3059605,"z":-0.9520442}},{"x":-197.1385,"z":-658.7498,"direction":{"x":0.0006752,"z":-0.9999998}},{"x":-442.0381,"z":-628.9656,"direction":{"x":0.9042068,"z":0.4270949}},{"x":-290.6947,"z":-623.3971,"direction":{"x":0.9997801,"z":-0.020969}}],"checkpoints":[{"x":-300.4365,"z":-792.1767},{"x":-465.7257,"z":-666.7092},{"x":-323.3688,"z":-588.6055},{"x":-197.6716,"z":-650.1622},{"x":-282.0141,"z":-795.46}],"optionalBranchPoints":[],"pixelGeometry":{"centerline":[[663.028,798.51],[602,809],[531,826],[513,873],[442,895],[370,912],[282,1000],[184,1099],[170,1171],[168,1258],[243,1289],[311,1322],[321,1395],[324,1435],[432,1431],[534,1422],[595,1407],[632,1348],[657,1310],[694,1304],[770,1333],[824,1356],[875,1343],[942,1260],[970,1225],[970,1160],[921,1088],[866,1017],[842,972],[819,893],[795,818],[778,783],[718,789],[663.028,798.51]],"boundaryLoops":[[[779,755.5],[677.5,779],[504,809.5],[499.5,815.5],[491.5,853.5],[488,859.5],[355.5,885.5],[173,1070.5],[158,1082],[142.5,1238],[140,1285],[273.5,1348.5],[280.5,1349.5],[283,1366.5],[284.5,1422],[344,1468.5],[551,1454.5],[607,1429],[610,1421],[666,1345.5],[674,1342],[709.5,1339.5],[816,1384.5],[887.5,1376],[952,1296],[993,1240.5],[991.5,1144.5],[893.5,991.5],[892.5,983],[844,933.5],[813.5,803.5],[779,755.5]],[[771.5,821],[699.5,811],[697,813.5],[560,839],[553.5,848.5],[528,907],[387.5,937.5],[212,1110.5],[208,1120.5],[196.5,1234],[342.5,1295],[356,1395],[358.5,1399.5],[511,1387],[579.5,1363.5],[648,1280],[714.5,1266],[729.5,1269],[730.5,1271.5],[826,1321],[855.5,1320],[946.5,1209.5],[943.5,1155],[841.5,1015.5],[834,1011],[785.5,875.5],[778.5,865],[775,824],[771.5,821]]],"start":[663.028,798.51],"startLine":[[669.477,828.114],[656.617,769.083]],"pickups":[[497.146,875.481],[520.021,889.464],[174.946,1094.278],[199.283,1104.403],[921.82,1270.31],[944.573,1281.917],[380.533,1415.09],[412.092,1425.911],[382.513,1444.406]],"boosts":[{"center":[439.144,894.266],"tail":[468,886],"tip":[405,906]},{"center":[842.215,971.937],"tail":[849,997],"tip":[832,944]},{"center":[971.574,1199.324],"tail":[972,1221],"tip":[972,1172]},{"center":[240.768,1284.288],"tail":[207,1269],"tip":[278,1303]},{"center":[692.441,1303.489],"tail":[664,1304],"tip":[729,1303]}],"checkpoints":[[663.028,798.51],[170,1171],[595,1407],[970,1225],[718,789]],"optionalBranchPoints":[]},"measurement":{"boundaries":"HSV yellow mask; 11px morphological closing of short drawing gaps; midpoint of two stroke contours; closed RDP 1.5px","centerline":"manual corridor midpoint observations, straight interpolation, samples at at most 10px spacing","pickups":"centroid of blue connected component; min200px excludes stray dots","boosts":"green component centroid; manually observed literal shaft tail and arrow tip","start":"PCA axis endpoints and centroid of short red component; thick outer map outline excluded by component size"}},{"id":"valentine-kart-4","name":"Strecke 4","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Kart/Strecke 4.jpg","sha256":"490801acf673cf742c67d1a057ba83647f7fa25af2608aae7cd9f210440ba2e8","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1021,"medianIdentityDisplacementPixels":0.00154,"p95IdentityDisplacementPixels":0.01215,"maxAffineCornerDisplacementPixels":0.00406,"measuredImageToReferenceAffine":[[0.9999962415418665,5.333228703701345e-7,0.0021331809933931704],[-0.000004104897477092356,0.9999992619787197,0.003452872461669674]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"closed":true,"branchFree":false,"centerline":[{"x":-259.6673,"z":-891.8999},{"x":-262.8631,"z":-890.8832},{"x":-266.0589,"z":-889.8664},{"x":-269.2547,"z":-888.8497},{"x":-272.4505,"z":-887.8329},{"x":-275.6464,"z":-886.8162},{"x":-278.8824,"z":-886.1611},{"x":-282.2194,"z":-886.4141},{"x":-285.5564,"z":-886.6672},{"x":-288.8933,"z":-886.9202},{"x":-292.2303,"z":-887.1733},{"x":-295.4968,"z":-886.9074},{"x":-298.6405,"z":-885.7377},{"x":-301.7842,"z":-884.5681},{"x":-304.9279,"z":-883.3984},{"x":-308.0716,"z":-882.2287},{"x":-311.2439,"z":-881.206},{"x":-314.5905,"z":-881.0812},{"x":-317.9372,"z":-880.9564},{"x":-321.2838,"z":-880.8315},{"x":-324.6305,"z":-880.7067},{"x":-327.9771,"z":-880.5819},{"x":-331.3238,"z":-880.4571},{"x":-333.5581,"z":-878.2014},{"x":-335.5689,"z":-875.5174},{"x":-337.5797,"z":-872.8334},{"x":-339.5904,"z":-870.1494},{"x":-341.6012,"z":-867.4654},{"x":-343.612,"z":-864.7814},{"x":-345.6227,"z":-862.0975},{"x":-347.1272,"z":-859.1155},{"x":-348.5261,"z":-856.0714},{"x":-349.9249,"z":-853.0273},{"x":-351.3238,"z":-849.9831},{"x":-352.7226,"z":-846.939},{"x":-354.1214,"z":-843.8949},{"x":-355.4347,"z":-840.8241},{"x":-356.0578,"z":-837.5376},{"x":-356.6808,"z":-834.2512},{"x":-357.3038,"z":-830.9648},{"x":-357.9268,"z":-827.6784},{"x":-358.5498,"z":-824.3919},{"x":-357.6632,"z":-821.3241},{"x":-356.1678,"z":-818.3443},{"x":-354.6725,"z":-815.3646},{"x":-353.1771,"z":-812.3849},{"x":-351.6817,"z":-809.4051},{"x":-350.3429,"z":-806.3833},{"x":-350.1722,"z":-803.0479},{"x":-350.0015,"z":-799.7125},{"x":-349.8308,"z":-796.3771},{"x":-349.6601,"z":-793.0416},{"x":-349.4894,"z":-789.7062},{"x":-349.1617,"z":-786.392},{"x":-348.478,"z":-783.1258},{"x":-347.7942,"z":-779.8597},{"x":-347.1105,"z":-776.5936},{"x":-346.4268,"z":-773.3274},{"x":-348.8607,"z":-771.2753},{"x":-351.605,"z":-769.344},{"x":-354.3493,"z":-767.4127},{"x":-357.0936,"z":-765.4814},{"x":-359.8515,"z":-763.5867},{"x":-363.1834,"z":-763.2355},{"x":-366.5153,"z":-762.8844},{"x":-369.8472,"z":-762.5332},{"x":-373.179,"z":-762.182},{"x":-376.5109,"z":-761.8309},{"x":-379.6974,"z":-760.7862},{"x":-382.883,"z":-759.7377},{"x":-386.0687,"z":-758.6891},{"x":-389.2225,"z":-757.5707},{"x":-392.0948,"z":-755.8357},{"x":-394.967,"z":-754.1007},{"x":-397.8393,"z":-752.3657},{"x":-400.7116,"z":-750.6307},{"x":-403.5839,"z":-748.8957},{"x":-406.3665,"z":-747.0375},{"x":-408.902,"z":-744.8396},{"x":-411.4376,"z":-742.6417},{"x":-413.9731,"z":-740.4438},{"x":-416.5086,"z":-738.2459},{"x":-419.0441,"z":-736.048},{"x":-420.4875,"z":-733.3384},{"x":-420.5854,"z":-729.9983},{"x":-420.6833,"z":-726.6583},{"x":-420.7812,"z":-723.3183},{"x":-420.8791,"z":-719.9782},{"x":-420.977,"z":-716.6382},{"x":-421.0748,"z":-713.2982},{"x":-420.8273,"z":-709.991},{"x":-420.1397,"z":-706.7257},{"x":-418.392,"z":-704.1979},{"x":-415.5701,"z":-702.4175},{"x":-412.7482,"z":-700.6371},{"x":-409.9263,"z":-698.8567},{"x":-407.1044,"z":-697.0763},{"x":-404.2825,"z":-695.2959},{"x":-401.4606,"z":-693.5156},{"x":-398.6387,"z":-691.7352},{"x":-395.6991,"z":-690.2109},{"x":-392.4939,"z":-689.2649},{"x":-389.2887,"z":-688.3189},{"x":-386.0835,"z":-687.3729},{"x":-382.8783,"z":-686.4269},{"x":-379.6731,"z":-685.481},{"x":-376.4679,"z":-684.535},{"x":-373.2627,"z":-683.589},{"x":-369.9884,"z":-682.9448},{"x":-366.6811,"z":-682.4448},{"x":-363.3737,"z":-681.9448},{"x":-360.0664,"z":-681.4448},{"x":-356.7591,"z":-680.9447},{"x":-353.4517,"z":-680.4447},{"x":-350.1444,"z":-679.9447},{"x":-346.8245,"z":-679.9605},{"x":-343.4958,"z":-680.3415},{"x":-340.167,"z":-680.7225},{"x":-336.8382,"z":-681.1035},{"x":-333.5095,"z":-681.4846},{"x":-330.1834,"z":-681.8825},{"x":-326.9111,"z":-682.6106},{"x":-323.6388,"z":-683.3387},{"x":-320.3664,"z":-684.0668},{"x":-317.0941,"z":-684.7949},{"x":-314.214,"z":-686.1572},{"x":-312.1035,"z":-688.7641},{"x":-309.993,"z":-691.371},{"x":-307.8825,"z":-693.9779},{"x":-305.772,"z":-696.5848},{"x":-303.9245,"z":-699.369},{"x":-302.275,"z":-702.2867},{"x":-300.6255,"z":-705.2044},{"x":-298.976,"z":-708.122},{"x":-297.3265,"z":-711.0397},{"x":-295.3714,"z":-713.6841},{"x":-292.6407,"z":-715.6345},{"x":-289.9099,"z":-717.5849},{"x":-287.1792,"z":-719.5353},{"x":-284.4484,"z":-721.4857},{"x":-281.3566,"z":-721.9566},{"x":-278.0412,"z":-721.5109},{"x":-274.7257,"z":-721.0652},{"x":-271.4103,"z":-720.6195},{"x":-268.0948,"z":-720.1738},{"x":-264.7794,"z":-719.7281},{"x":-261.4437,"z":-719.8947},{"x":-258.1046,"z":-720.1634},{"x":-254.7655,"z":-720.432},{"x":-251.4265,"z":-720.7007},{"x":-248.0853,"z":-720.9388},{"x":-244.7437,"z":-721.1713},{"x":-241.4022,"z":-721.4039},{"x":-238.0606,"z":-721.6364},{"x":-234.7191,"z":-721.8689},{"x":-231.3775,"z":-722.1014},{"x":-228.036,"z":-722.3339},{"x":-224.7167,"z":-722.6131},{"x":-222.4384,"z":-725.0756},{"x":-220.1601,"z":-727.5382},{"x":-217.8818,"z":-730.0007},{"x":-215.6035,"z":-732.4633},{"x":-213.3253,"z":-734.9258},{"x":-211.047,"z":-737.3884},{"x":-208.7687,"z":-739.8509},{"x":-207.6842,"z":-742.7651},{"x":-207.726,"z":-746.1054},{"x":-207.7678,"z":-749.4457},{"x":-207.8096,"z":-752.7861},{"x":-207.8514,"z":-756.1264},{"x":-207.8932,"z":-759.4667},{"x":-207.935,"z":-762.807},{"x":-207.9768,"z":-766.1473},{"x":-207.7168,"z":-769.4784},{"x":-207.4263,"z":-772.8084},{"x":-207.1357,"z":-776.1385},{"x":-206.8452,"z":-779.4686},{"x":-206.5547,"z":-782.7987},{"x":-206.2641,"z":-786.1287},{"x":-205.9736,"z":-789.4588},{"x":-205.6831,"z":-792.7889},{"x":-205.5131,"z":-796.1258},{"x":-205.3788,"z":-799.4648},{"x":-205.2445,"z":-802.8038},{"x":-205.1101,"z":-806.1428},{"x":-204.9758,"z":-809.4818},{"x":-204.8415,"z":-812.8208},{"x":-204.7072,"z":-816.1598},{"x":-205.0961,"z":-819.1485},{"x":-208.2329,"z":-820.2972},{"x":-211.3697,"z":-821.4459},{"x":-214.5065,"z":-822.5946},{"x":-217.6433,"z":-823.7432},{"x":-220.7802,"z":-824.8919},{"x":-223.7686,"z":-826.3631},{"x":-226.6973,"z":-827.9638},{"x":-229.6261,"z":-829.5645},{"x":-232.5548,"z":-831.1652},{"x":-235.4836,"z":-832.7659},{"x":-237.6961,"z":-834.9196},{"x":-238.506,"z":-838.1561},{"x":-239.3159,"z":-841.3927},{"x":-238.8227,"z":-844.3541},{"x":-236.7347,"z":-846.9789},{"x":-234.6467,"z":-849.6038},{"x":-232.5587,"z":-852.2286},{"x":-230.4707,"z":-854.8534},{"x":-228.3827,"z":-857.4782},{"x":-226.2947,"z":-860.103},{"x":-224.2067,"z":-862.7279},{"x":-222.9021,"z":-865.7983},{"x":-221.6839,"z":-868.9178},{"x":-220.4657,"z":-872.0374},{"x":-219.2474,"z":-875.1569},{"x":-218.0292,"z":-878.2764},{"x":-216.811,"z":-881.396},{"x":-216.235,"z":-884.64},{"x":-216.1567,"z":-887.9804},{"x":-216.0783,"z":-891.3208},{"x":-216,"z":-894.6612},{"x":-216.4609,"z":-897.3928},{"x":-219.7758,"z":-896.9017},{"x":-223.0908,"z":-896.4106},{"x":-226.4057,"z":-895.9195},{"x":-229.7206,"z":-895.4284},{"x":-233.0384,"z":-894.9596},{"x":-236.367,"z":-894.5771},{"x":-239.6956,"z":-894.1947},{"x":-243.0242,"z":-893.8122},{"x":-246.3528,"z":-893.4297},{"x":-249.6814,"z":-893.0473},{"x":-253.0101,"z":-892.6648},{"x":-256.3387,"z":-892.2824},{"x":-259.6673,"z":-891.8999}],"boundaries":{"outer":[{"x":-216.5976,"z":-907.3301},{"x":-217.2682,"z":-906.6577},{"x":-242.065,"z":-905.5152},{"x":-275.2443,"z":-896.3015},{"x":-283.6214,"z":-896.2544},{"x":-313.9448,"z":-898.4242},{"x":-348.8018,"z":-885.8577},{"x":-355.672,"z":-884.3145},{"x":-356.6781,"z":-883.1386},{"x":-375.9828,"z":-827.5297},{"x":-378.5022,"z":-818.154},{"x":-360.7535,"z":-802.5399},{"x":-356.5782,"z":-782.8373},{"x":-356.5806,"z":-779.3267},{"x":-363.9589,"z":-769.7566},{"x":-396.9673,"z":-765.3917},{"x":-419.5967,"z":-748.5475},{"x":-434.354,"z":-728.2369},{"x":-432.0271,"z":-700.667},{"x":-410.5943,"z":-682.2316},{"x":-376.4232,"z":-671.5578},{"x":-325.8252,"z":-672.511},{"x":-302.3639,"z":-680.8342},{"x":-300.5192,"z":-683.3521},{"x":-269.1709,"z":-710.2756},{"x":-215.7236,"z":-712.9165},{"x":-214.5504,"z":-713.5918},{"x":-196.1057,"z":-736.0963},{"x":-199.7617,"z":-780.3757},{"x":-199.7566,"z":-787.8984},{"x":-195.7136,"z":-820.5193},{"x":-205.0878,"z":-832.5028},{"x":-209.611,"z":-833.146},{"x":-227.8684,"z":-839.8973},{"x":-228.8726,"z":-841.3962},{"x":-229.3713,"z":-847.2443},{"x":-212.4365,"z":-866.7313},{"x":-207.7347,"z":-882.4717},{"x":-204.714,"z":-889.8441},{"x":-204.7118,"z":-893.1875},{"x":-216.5976,"z":-907.3301}],"inner":[{"x":-227.6683,"z":-888.0434},{"x":-244.5898,"z":-888.2825},{"x":-278.6085,"z":-876.5565},{"x":-303.7398,"z":-876.248},{"x":-316.9861,"z":-860.6267},{"x":-342.1541,"z":-805.9879},{"x":-341.8235,"z":-799.3029},{"x":-337.4864,"z":-771.2428},{"x":-337.6575,"z":-766.0595},{"x":-349.8931,"z":-758.4681},{"x":-367.3188,"z":-756.1969},{"x":-376.5359,"z":-752.8017},{"x":-391.4494,"z":-749.2072},{"x":-406.0356,"z":-734.2471},{"x":-407.8929,"z":-713.0061},{"x":-384.2814,"z":-695.586},{"x":-355.636,"z":-689.5618},{"x":-348.9348,"z":-688.9308},{"x":-338.5443,"z":-693.3357},{"x":-329.663,"z":-695.726},{"x":-326.4759,"z":-701.4277},{"x":-325.9711,"z":-704.6068},{"x":-310.209,"z":-724.2543},{"x":-281.3842,"z":-735.7839},{"x":-277.0281,"z":-735.8084},{"x":-263.1262,"z":-729.8685},{"x":-236.8203,"z":-732.8583},{"x":-219.5547,"z":-745.9946},{"x":-211.6485,"z":-793.181},{"x":-209.9705,"z":-797.0353},{"x":-212.8053,"z":-816.7454},{"x":-244.7968,"z":-829.7719},{"x":-248.6417,"z":-842.4552},{"x":-248.471,"z":-847.1369},{"x":-232.7064,"z":-870.4622},{"x":-228.1735,"z":-884.1956},{"x":-227.6683,"z":-888.0434}],"additionalIslands":[]},"boundaryLoops":[[{"x":-216.5976,"z":-907.3301},{"x":-217.2682,"z":-906.6577},{"x":-242.065,"z":-905.5152},{"x":-275.2443,"z":-896.3015},{"x":-283.6214,"z":-896.2544},{"x":-313.9448,"z":-898.4242},{"x":-348.8018,"z":-885.8577},{"x":-355.672,"z":-884.3145},{"x":-356.6781,"z":-883.1386},{"x":-375.9828,"z":-827.5297},{"x":-378.5022,"z":-818.154},{"x":-360.7535,"z":-802.5399},{"x":-356.5782,"z":-782.8373},{"x":-356.5806,"z":-779.3267},{"x":-363.9589,"z":-769.7566},{"x":-396.9673,"z":-765.3917},{"x":-419.5967,"z":-748.5475},{"x":-434.354,"z":-728.2369},{"x":-432.0271,"z":-700.667},{"x":-410.5943,"z":-682.2316},{"x":-376.4232,"z":-671.5578},{"x":-325.8252,"z":-672.511},{"x":-302.3639,"z":-680.8342},{"x":-300.5192,"z":-683.3521},{"x":-269.1709,"z":-710.2756},{"x":-215.7236,"z":-712.9165},{"x":-214.5504,"z":-713.5918},{"x":-196.1057,"z":-736.0963},{"x":-199.7617,"z":-780.3757},{"x":-199.7566,"z":-787.8984},{"x":-195.7136,"z":-820.5193},{"x":-205.0878,"z":-832.5028},{"x":-209.611,"z":-833.146},{"x":-227.8684,"z":-839.8973},{"x":-228.8726,"z":-841.3962},{"x":-229.3713,"z":-847.2443},{"x":-212.4365,"z":-866.7313},{"x":-207.7347,"z":-882.4717},{"x":-204.714,"z":-889.8441},{"x":-204.7118,"z":-893.1875},{"x":-216.5976,"z":-907.3301}],[{"x":-227.6683,"z":-888.0434},{"x":-244.5898,"z":-888.2825},{"x":-278.6085,"z":-876.5565},{"x":-303.7398,"z":-876.248},{"x":-316.9861,"z":-860.6267},{"x":-342.1541,"z":-805.9879},{"x":-341.8235,"z":-799.3029},{"x":-337.4864,"z":-771.2428},{"x":-337.6575,"z":-766.0595},{"x":-349.8931,"z":-758.4681},{"x":-367.3188,"z":-756.1969},{"x":-376.5359,"z":-752.8017},{"x":-391.4494,"z":-749.2072},{"x":-406.0356,"z":-734.2471},{"x":-407.8929,"z":-713.0061},{"x":-384.2814,"z":-695.586},{"x":-355.636,"z":-689.5618},{"x":-348.9348,"z":-688.9308},{"x":-338.5443,"z":-693.3357},{"x":-329.663,"z":-695.726},{"x":-326.4759,"z":-701.4277},{"x":-325.9711,"z":-704.6068},{"x":-310.209,"z":-724.2543},{"x":-281.3842,"z":-735.7839},{"x":-277.0281,"z":-735.8084},{"x":-263.1262,"z":-729.8685},{"x":-236.8203,"z":-732.8583},{"x":-219.5547,"z":-745.9946},{"x":-211.6485,"z":-793.181},{"x":-209.9705,"z":-797.0353},{"x":-212.8053,"z":-816.7454},{"x":-244.7968,"z":-829.7719},{"x":-248.6417,"z":-842.4552},{"x":-248.471,"z":-847.1369},{"x":-232.7064,"z":-870.4622},{"x":-228.1735,"z":-884.1956},{"x":-227.6683,"z":-888.0434}]],"start":{"x":-259.6673,"z":-891.8999,"line":[{"x":-263.7198,"z":-904.9309},{"x":-255.6007,"z":-878.8237}],"direction":{"x":-0.9529342,"z":0.3031771}},"pickups":[{"x":-350.3073,"z":-877.1553},{"x":-339.3684,"z":-873.5599},{"x":-328.8594,"z":-870.4143},{"x":-318.7964,"z":-868.9526},{"x":-364.7507,"z":-830.4279},{"x":-344.9955,"z":-825.6597},{"x":-205.6321,"z":-820.2877},{"x":-415.4264,"z":-721.6566},{"x":-296.9861,"z":-721.161},{"x":-427.6574,"z":-720.7711},{"x":-421.4746,"z":-712.6046},{"x":-305.9223,"z":-710.3482},{"x":-292.805,"z":-711.5081},{"x":-288.1196,"z":-702.4624},{"x":-299.1728,"z":-699.62}],"boosts":[{"x":-232.2899,"z":-895.1226,"direction":{"x":-0.9997585,"z":0.0219749}},{"x":-346.8259,"z":-857.2902,"direction":{"x":-0.4156779,"z":0.9095119}},{"x":-331.2512,"z":-849.3671,"direction":{"x":-0.3749816,"z":0.9270322}},{"x":-228.9965,"z":-832.331,"direction":{"x":-0.9411748,"z":-0.3379201}},{"x":-387.3906,"z":-759.3233,"direction":{"x":-0.8628046,"z":0.5055376}},{"x":-209.1668,"z":-751.1305,"direction":{"x":0.0173746,"z":-0.999849}},{"x":-341.6582,"z":-680.0499,"direction":{"x":0.996202,"z":-0.0870722}}],"checkpoints":[{"x":-259.6673,"z":-891.8999},{"x":-349.3709,"z":-787.3914},{"x":-372.2268,"z":-683.2832},{"x":-207.6627,"z":-741.0464},{"x":-232.3547,"z":-895.0381}],"optionalBranchPoints":[],"pixelGeometry":{"centerline":[[784.496,500.927],[730,518],[681,514],[632,532],[569,534],[527,590],[499,651],[489,704],[514,754],[517,812],[526,855],[486,883],[436,888],[399,900],[349,930],[305,968],[303,1038],[307,1057],[376,1101],[449,1123],[519,1134],[574,1128],[620,1118],[650,1081],[676,1035],[714,1008],[771,1016],[811,1013],[889,1008],[940,953],[939,877],[946,796],[949,720],[898,701],[851,675],[844,647],[891,588],[914,529],[915,485],[866,492],[784.496,500.927]],"boundaryLoops":[[[913,455.5],[911,457.5],[837,460.5],[738,487.5],[713,487.5],[622.5,480.5],[518.5,517.5],[498,522],[495,525.5],[437.5,691.5],[430,719.5],[483,766.5],[495.5,825.5],[495.5,836],[473.5,864.5],[375,877],[307.5,927],[263.5,987.5],[270.5,1070],[334.5,1125.5],[436.5,1158],[587.5,1156],[657.5,1131.5],[663,1124],[756.5,1044],[916,1037],[919.5,1035],[974.5,968],[963.5,835.5],[963.5,813],[975.5,715.5],[947.5,679.5],[934,677.5],[879.5,657],[876.5,652.5],[875,635],[925.5,577],[939.5,530],[948.5,508],[948.5,498],[913,455.5]],[[880,513],[829.5,512],[728,546.5],[653,547],[613.5,593.5],[538.5,756.5],[539.5,776.5],[552.5,860.5],[552,876],[515.5,898.5],[463.5,905],[436,915],[391.5,925.5],[348,970],[342.5,1033.5],[413,1086],[498.5,1104.5],[518.5,1106.5],[549.5,1093.5],[576,1086.5],[585.5,1069.5],[587,1060],[634,1001.5],[720,967.5],[733,967.5],[774.5,985.5],[853,977],[904.5,938],[928,797],[933,785.5],[924.5,726.5],[829,687],[817.5,649],[818,635],[865,565.5],[878.5,524.5],[880,513]]],"start":[784.496,500.927],"startLine":[[772.376,461.883],[796.659,540.106]],"pickups":[[514.025,543.503],[546.677,554.441],[578.046,564.026],[608.081,568.567],[471.015,683.02],[529.981,697.614],[945.9,716.026],[320,1007.5],[673.468,1010.974],[283.5,1009.943],[301.968,1034.472],[646.821,1043.165],[685.965,1039.916],[699.966,1067.05],[666.985,1075.366]],"boosts":[{"center":[866.193,491.748],"tail":[893,492],"tip":[832,493]},{"center":[524.454,602.978],"tail":[536,582],"tip":[515,628]},{"center":[570.951,626.937],"tail":[582,603],"tip":[561,655]},{"center":[876.149,679.612],"tail":[901,690],"tip":[849,671]},{"center":[403.593,895.311],"tail":[429,880],"tip":[374,912]},{"center":[935.491,922.813],"tail":[935,951],"tip":[936,891]},{"center":[540.234,1133.185],"tail":[513,1136],"tip":[574,1131]}],"checkpoints":[[784.496,500.927],[517,812],[449,1123],[940,953],[866,492]],"optionalBranchPoints":[]},"measurement":{"boundaries":"HSV yellow mask; 11px morphological closing of short drawing gaps; midpoint of two stroke contours; closed RDP 1.5px","centerline":"manual corridor midpoint observations, straight interpolation, samples at at most 10px spacing","pickups":"centroid of blue connected component; min200px excludes stray dots","boosts":"green component centroid; manually observed literal shaft tail and arrow tip","start":"PCA axis endpoints and centroid of short red component; thick outer map outline excluded by component size"}},{"id":"valentine-kart-5","name":"Strecke 5","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Kart/Strecke 5.jpg","sha256":"6d4c5d409a9125b322d0b6c6e11a9c4cc27761f81b01087d1c73763c20214043","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1013,"medianIdentityDisplacementPixels":0.00156,"p95IdentityDisplacementPixels":0.0135,"maxAffineCornerDisplacementPixels":0.00418,"measuredImageToReferenceAffine":[[0.9999993431433963,-0.0000011659787455541038,0.0016593482589853522],[-0.000002285536113941298,0.9999983624752667,0.0016769743543204856]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"closed":true,"branchFree":true,"centerline":[{"x":-311.2504,"z":-687.44},{"x":-312.8146,"z":-690.3824},{"x":-314.3788,"z":-693.3249},{"x":-315.943,"z":-696.2673},{"x":-317.5071,"z":-699.2098},{"x":-319.0713,"z":-702.1522},{"x":-320.6355,"z":-705.0947},{"x":-322.2591,"z":-708.004},{"x":-323.9243,"z":-710.8903},{"x":-325.5895,"z":-713.7766},{"x":-327.2547,"z":-716.6629},{"x":-328.9199,"z":-719.5492},{"x":-330.5851,"z":-722.4355},{"x":-332.2503,"z":-725.3217},{"x":-333.9155,"z":-728.208},{"x":-335.5807,"z":-731.0943},{"x":-337.2459,"z":-733.9806},{"x":-338.9111,"z":-736.8669},{"x":-339.7129,"z":-740.0575},{"x":-340.2037,"z":-743.3578},{"x":-340.6945,"z":-746.658},{"x":-341.1853,"z":-749.9583},{"x":-341.6761,"z":-753.2585},{"x":-341.5758,"z":-756.5959},{"x":-341.4621,"z":-759.9341},{"x":-341.3483,"z":-763.2723},{"x":-344.5708,"z":-763.7783},{"x":-347.8875,"z":-764.2043},{"x":-351.2043,"z":-764.6302},{"x":-354.5211,"z":-765.0561},{"x":-357.8379,"z":-765.4821},{"x":-361.1546,"z":-765.908},{"x":-364.459,"z":-766.0848},{"x":-367.715,"z":-765.2913},{"x":-370.9709,"z":-764.4979},{"x":-374.2269,"z":-763.7044},{"x":-377.4829,"z":-762.911},{"x":-380.7389,"z":-762.1175},{"x":-383.9948,"z":-761.3241},{"x":-387.2508,"z":-760.5306},{"x":-390.5068,"z":-759.7371},{"x":-393.7575,"z":-759.1903},{"x":-396.9776,"z":-760.0804},{"x":-400.1977,"z":-760.9705},{"x":-403.4178,"z":-761.8606},{"x":-406.6379,"z":-762.7506},{"x":-409.4866,"z":-764.2254},{"x":-411.6768,"z":-766.7367},{"x":-413.8671,"z":-769.248},{"x":-416.0574,"z":-771.7592},{"x":-417.4155,"z":-774.5901},{"x":-417.4504,"z":-777.9291},{"x":-417.4853,"z":-781.2682},{"x":-417.5203,"z":-784.6072},{"x":-417.5552,"z":-787.9462},{"x":-417.5901,"z":-791.2853},{"x":-417.6251,"z":-794.6243},{"x":-417.66,"z":-797.9634},{"x":-417.6949,"z":-801.3024},{"x":-416.8533,"z":-804.3034},{"x":-414.5498,"z":-806.7406},{"x":-412.2464,"z":-809.1778},{"x":-409.943,"z":-811.6151},{"x":-407.6396,"z":-814.0523},{"x":-405.3362,"z":-816.4895},{"x":-403.0327,"z":-818.9267},{"x":-400.7293,"z":-821.364},{"x":-399.4775,"z":-824.2605},{"x":-399.2207,"z":-827.5918},{"x":-398.9639,"z":-830.923},{"x":-398.7071,"z":-834.2542},{"x":-398.4504,"z":-837.5854},{"x":-398.1936,"z":-840.9166},{"x":-397.9368,"z":-844.2478},{"x":-397.68,"z":-847.579},{"x":-397.4232,"z":-850.9102},{"x":-397.1665,"z":-854.2415},{"x":-396.9097,"z":-857.5727},{"x":-396.6529,"z":-860.9039},{"x":-395.7338,"z":-864.0844},{"x":-394.4817,"z":-867.1893},{"x":-393.2297,"z":-870.2942},{"x":-391.9777,"z":-873.399},{"x":-390.7256,"z":-876.5039},{"x":-389.4736,"z":-879.6087},{"x":-388.2216,"z":-882.7136},{"x":-386.9695,"z":-885.8184},{"x":-384.9737,"z":-887.8408},{"x":-381.627,"z":-887.8971},{"x":-378.2804,"z":-887.9535},{"x":-374.9337,"z":-888.0098},{"x":-371.587,"z":-888.0661},{"x":-368.2403,"z":-888.1225},{"x":-364.8937,"z":-888.1788},{"x":-361.547,"z":-888.2352},{"x":-358.2003,"z":-888.2915},{"x":-355.1037,"z":-887.5074},{"x":-352.3202,"z":-885.6706},{"x":-349.5366,"z":-883.8339},{"x":-346.7531,"z":-881.9971},{"x":-343.9696,"z":-880.1604},{"x":-341.1947,"z":-878.4431},{"x":-338.7037,"z":-880.689},{"x":-336.2127,"z":-882.935},{"x":-333.7217,"z":-885.181},{"x":-331.2307,"z":-887.427},{"x":-328.7397,"z":-889.673},{"x":-326.2487,"z":-891.919},{"x":-323.7576,"z":-894.165},{"x":-321.2666,"z":-896.4109},{"x":-318.7756,"z":-898.6569},{"x":-316.8386,"z":-901.3592},{"x":-315.0943,"z":-904.2202},{"x":-313.35,"z":-907.0812},{"x":-311.6056,"z":-909.9423},{"x":-309.8613,"z":-912.8033},{"x":-308.117,"z":-915.6643},{"x":-306.3727,"z":-918.5253},{"x":-304.6283,"z":-921.3863},{"x":-302.884,"z":-924.2473},{"x":-301.1397,"z":-927.1083},{"x":-299.3954,"z":-929.9693},{"x":-297.651,"z":-932.8303},{"x":-295.9067,"z":-935.6913},{"x":-294.1624,"z":-938.5524},{"x":-292.895,"z":-941.5634},{"x":-292.6478,"z":-944.8953},{"x":-292.4006,"z":-948.2271},{"x":-292.1534,"z":-951.559},{"x":-291.9061,"z":-954.8909},{"x":-291.6589,"z":-958.2228},{"x":-291.4117,"z":-961.5546},{"x":-291.1644,"z":-964.8865},{"x":-290.9172,"z":-968.2184},{"x":-290.67,"z":-971.5502},{"x":-290.4227,"z":-974.8821},{"x":-289.3568,"z":-977.833},{"x":-286.9343,"z":-980.1524},{"x":-284.5118,"z":-982.4718},{"x":-282.0892,"z":-984.7912},{"x":-279.6667,"z":-987.1107},{"x":-277.2442,"z":-989.4301},{"x":-274.5578,"z":-991.0497},{"x":-271.2142,"z":-990.9255},{"x":-267.8705,"z":-990.8013},{"x":-264.5268,"z":-990.6771},{"x":-261.1831,"z":-990.553},{"x":-257.8394,"z":-990.4288},{"x":-254.4957,"z":-990.3046},{"x":-251.196,"z":-989.9379},{"x":-248.0145,"z":-988.9212},{"x":-244.833,"z":-987.9045},{"x":-241.6516,"z":-986.8878},{"x":-238.4701,"z":-985.8711},{"x":-235.2886,"z":-984.8544},{"x":-232.1071,"z":-983.8377},{"x":-228.9256,"z":-982.821},{"x":-225.7441,"z":-981.8043},{"x":-222.5626,"z":-980.7876},{"x":-220.3386,"z":-978.3705},{"x":-218.221,"z":-975.7978},{"x":-216.1034,"z":-973.2252},{"x":-213.9858,"z":-970.6525},{"x":-214.2047,"z":-967.8407},{"x":-215.7892,"z":-964.8892},{"x":-217.3736,"z":-961.9377},{"x":-218.958,"z":-958.9862},{"x":-220.5425,"z":-956.0348},{"x":-219.9173,"z":-952.7793},{"x":-219.23,"z":-949.5154},{"x":-218.5427,"z":-946.2515},{"x":-217.8554,"z":-942.9875},{"x":-217.1681,"z":-939.7236},{"x":-216.4808,"z":-936.4596},{"x":-215.7936,"z":-933.1957},{"x":-214.9355,"z":-929.994},{"x":-213.3808,"z":-927.0466},{"x":-211.826,"z":-924.0991},{"x":-210.2713,"z":-921.1516},{"x":-208.7166,"z":-918.2041},{"x":-207.1619,"z":-915.2567},{"x":-205.6071,"z":-912.3092},{"x":-205.6529,"z":-909.3366},{"x":-207.1517,"z":-906.3413},{"x":-208.6505,"z":-903.346},{"x":-210.1493,"z":-900.3507},{"x":-211.6481,"z":-897.3554},{"x":-212.9969,"z":-894.2979},{"x":-214.0961,"z":-891.1367},{"x":-215.1952,"z":-887.9756},{"x":-216.2944,"z":-884.8145},{"x":-217.3935,"z":-881.6533},{"x":-218.3225,"z":-878.4602},{"x":-218.4892,"z":-875.1239},{"x":-218.6558,"z":-871.7875},{"x":-218.8225,"z":-868.4512},{"x":-218.9891,"z":-865.1148},{"x":-219.1558,"z":-861.7785},{"x":-219.4614,"z":-858.4977},{"x":-221.6775,"z":-855.9812},{"x":-223.8935,"z":-853.4647},{"x":-226.1096,"z":-850.9482},{"x":-228.3256,"z":-848.4317},{"x":-230.807,"z":-846.2064},{"x":-233.5253,"z":-844.2411},{"x":-236.2436,"z":-842.2758},{"x":-238.9619,"z":-840.3105},{"x":-241.6802,"z":-838.3452},{"x":-244.3985,"z":-836.38},{"x":-247.1168,"z":-834.4147},{"x":-249.5911,"z":-832.1801},{"x":-251.8197,"z":-829.6747},{"x":-254.0482,"z":-827.1692},{"x":-256.2768,"z":-824.6637},{"x":-258.5054,"z":-822.1583},{"x":-260.734,"z":-819.6528},{"x":-261.9764,"z":-816.9037},{"x":-261.2087,"z":-813.6581},{"x":-260.441,"z":-810.4126},{"x":-259.6734,"z":-807.167},{"x":-258.9057,"z":-803.9214},{"x":-258.138,"z":-800.6758},{"x":-255.9273,"z":-798.5234},{"x":-253.0088,"z":-796.9072},{"x":-250.0903,"z":-795.291},{"x":-247.1718,"z":-793.6747},{"x":-244.2533,"z":-792.0585},{"x":-241.3348,"z":-790.4423},{"x":-238.4163,"z":-788.8261},{"x":-235.4978,"z":-787.2098},{"x":-232.5793,"z":-785.5936},{"x":-229.6608,"z":-783.9774},{"x":-226.9304,"z":-782.1389},{"x":-224.8414,"z":-779.543},{"x":-222.7524,"z":-776.9471},{"x":-220.6634,"z":-774.3512},{"x":-218.5744,"z":-771.7552},{"x":-216.4854,"z":-769.1593},{"x":-214.3964,"z":-766.5634},{"x":-212.3074,"z":-763.9675},{"x":-210.2184,"z":-761.3716},{"x":-208.1294,"z":-758.7756},{"x":-207.2825,"z":-755.7261},{"x":-207.227,"z":-752.3874},{"x":-207.1716,"z":-749.0488},{"x":-207.1161,"z":-745.7102},{"x":-207.0607,"z":-742.3716},{"x":-207.0052,"z":-739.0329},{"x":-208.463,"z":-736.1202},{"x":-210.2919,"z":-733.3119},{"x":-212.1208,"z":-730.5036},{"x":-213.9497,"z":-727.6954},{"x":-215.7785,"z":-724.8871},{"x":-217.6074,"z":-722.0788},{"x":-219.4363,"z":-719.2705},{"x":-221.2652,"z":-716.4622},{"x":-221.0394,"z":-713.1929},{"x":-220.6265,"z":-709.8816},{"x":-220.2136,"z":-706.5702},{"x":-219.8007,"z":-703.2589},{"x":-219.3878,"z":-699.9476},{"x":-218.5436,"z":-696.8149},{"x":-216.5112,"z":-694.1746},{"x":-214.4787,"z":-691.5342},{"x":-212.4462,"z":-688.8939},{"x":-210.4137,"z":-686.2535},{"x":-208.3812,"z":-683.6132},{"x":-206.3488,"z":-680.9728},{"x":-204.3163,"z":-678.3324},{"x":-202.2838,"z":-675.6921},{"x":-200.2513,"z":-673.0517},{"x":-198.2662,"z":-670.3852},{"x":-197.1162,"z":-667.2563},{"x":-195.9661,"z":-664.1274},{"x":-194.8161,"z":-660.9986},{"x":-195.3654,"z":-657.7763},{"x":-196.2039,"z":-654.5381},{"x":-197.0424,"z":-651.2998},{"x":-198.6673,"z":-648.4417},{"x":-200.7169,"z":-645.7888},{"x":-202.7665,"z":-643.1359},{"x":-204.8162,"z":-640.483},{"x":-206.8658,"z":-637.8301},{"x":-208.9154,"z":-635.1773},{"x":-210.9651,"z":-632.5244},{"x":-212.9229,"z":-629.8037},{"x":-214.8749,"z":-627.0788},{"x":-216.8269,"z":-624.3539},{"x":-218.7789,"z":-621.629},{"x":-220.7309,"z":-618.904},{"x":-222.6829,"z":-616.1791},{"x":-225.1995,"z":-614.4079},{"x":-228.524,"z":-614.0015},{"x":-231.8485,"z":-613.5951},{"x":-235.173,"z":-613.1888},{"x":-238.4975,"z":-612.7824},{"x":-241.822,"z":-612.376},{"x":-245.1465,"z":-611.9696},{"x":-248.471,"z":-611.5632},{"x":-251.6899,"z":-612.1191},{"x":-254.8519,"z":-613.1937},{"x":-258.0139,"z":-614.2683},{"x":-261.1759,"z":-615.3429},{"x":-264.3379,"z":-616.4174},{"x":-267.4999,"z":-617.492},{"x":-270.6619,"z":-618.5666},{"x":-273.8239,"z":-619.6412},{"x":-276.9859,"z":-620.7158},{"x":-280.1479,"z":-621.7904},{"x":-283.3099,"z":-622.8649},{"x":-285.7117,"z":-624.9632},{"x":-287.6694,"z":-627.6594},{"x":-289.6272,"z":-630.3556},{"x":-291.5849,"z":-633.0518},{"x":-293.5426,"z":-635.748},{"x":-295.5004,"z":-638.4442},{"x":-297.4581,"z":-641.1404},{"x":-297.7795,"z":-644.4445},{"x":-298.0368,"z":-647.7725},{"x":-298.2941,"z":-651.1004},{"x":-298.5514,"z":-654.4283},{"x":-298.8086,"z":-657.7563},{"x":-299.0659,"z":-661.0842},{"x":-299.3232,"z":-664.4121},{"x":-299.5805,"z":-667.7401},{"x":-299.8378,"z":-671.068},{"x":-301.6349,"z":-673.8349},{"x":-303.558,"z":-676.5559},{"x":-305.4811,"z":-679.2769},{"x":-307.4042,"z":-681.9979},{"x":-309.3273,"z":-684.719},{"x":-311.2504,"z":-687.44}],"boundaries":{"outer":[{"x":-279.6942,"z":-1005.4384},{"x":-301.8266,"z":-980.2384},{"x":-300.8423,"z":-949.3175},{"x":-329.8574,"z":-904.0185},{"x":-340.4178,"z":-896.1022},{"x":-344.1038,"z":-896.0814},{"x":-351.6394,"z":-901.5557},{"x":-390.3427,"z":-899.4992},{"x":-392.0195,"z":-897.4837},{"x":-402.9222,"z":-878.8665},{"x":-406.9719,"z":-836.3826},{"x":-414.8533,"z":-825.9738},{"x":-426.4263,"z":-807.1857},{"x":-426.7869,"z":-769.4033},{"x":-415.9046,"z":-757.7626},{"x":-396.8083,"z":-752.8548},{"x":-391.6147,"z":-752.5497},{"x":-368.1541,"z":-759.8699},{"x":-364.3006,"z":-759.8916},{"x":-354.2515,"z":-754.933},{"x":-351.9162,"z":-739.7337},{"x":-334.1752,"z":-712.5848},{"x":-321.7933,"z":-688.7491},{"x":-321.1255,"z":-685.2423},{"x":-319.9539,"z":-683.41},{"x":-319.9556,"z":-680.9025},{"x":-311.0943,"z":-653.7036},{"x":-308.9319,"z":-630.6463},{"x":-290.6807,"z":-614.7007},{"x":-287.8334,"z":-613.3793},{"x":-261.5339,"z":-606.8404},{"x":-256.3418,"z":-604.3621},{"x":-219.1474,"z":-604.9055},{"x":-189.9689,"z":-644.0202},{"x":-187.4542,"z":-646.3747},{"x":-186.9503,"z":-648.2164},{"x":-186.102,"z":-663.9352},{"x":-193.798,"z":-680.1074},{"x":-205.8515,"z":-694.0818},{"x":-206.3531,"z":-695.5835},{"x":-206.5111,"z":-709.6249},{"x":-194.9337,"z":-734.9327},{"x":-196.5923,"z":-759.8317},{"x":-215.0063,"z":-782.7976},{"x":-216.6815,"z":-783.1225},{"x":-224.2164,"z":-789.5997},{"x":-249.0056,"z":-799.8249},{"x":-254.0226,"z":-813.5046},{"x":-254.02,"z":-817.3495},{"x":-249.1564,"z":-824.5651},{"x":-221.6664,"z":-844.2786},{"x":-209.0832,"z":-870.4279},{"x":-205.548,"z":-895.356},{"x":-203.7043,"z":-896.5366},{"x":-196.3231,"z":-910.4532},{"x":-195.9858,"z":-913.6313},{"x":-205.3552,"z":-932.8032},{"x":-210.3679,"z":-952.8354},{"x":-210.3651,"z":-957.0146},{"x":-204.4937,"z":-968.0809},{"x":-204.1559,"z":-972.0948},{"x":-215.0342,"z":-989.5865},{"x":-246.5243,"z":-1000.777},{"x":-251.0462,"z":-1003.2591},{"x":-279.6942,"z":-1005.4384}],"inner":[{"x":-258.9372,"z":-978.8079},{"x":-276.867,"z":-974.3607},{"x":-282.0756,"z":-952.4321},{"x":-283.0918,"z":-936.2109},{"x":-284.2664,"z":-933.5296},{"x":-310.2629,"z":-892.594},{"x":-337.4239,"z":-863.8552},{"x":-342.115,"z":-863.8288},{"x":-357.3524,"z":-876.9496},{"x":-376.955,"z":-876.505},{"x":-377.9607,"z":-875.8307},{"x":-386.0118,"z":-862.2446},{"x":-393.4131,"z":-818.5717},{"x":-406.8276,"z":-801.9464},{"x":-408.8509,"z":-782.8777},{"x":-404.3359,"z":-770.1982},{"x":-390.4322,"z":-766.933},{"x":-386.2437,"z":-766.9565},{"x":-371.4964,"z":-772.3889},{"x":-349.7164,"z":-772.0098},{"x":-335.3153,"z":-761.0576},{"x":-333.3087,"z":-755.218},{"x":-331.8067,"z":-746.5336},{"x":-320.4278,"z":-726.0357},{"x":-305.0293,"z":-703.3872},{"x":-292.3129,"z":-678.7175},{"x":-291.3095,"z":-675.8813},{"x":-291.3134,"z":-670.1975},{"x":-288.8148,"z":-648.6466},{"x":-278.9415,"z":-631.4837},{"x":-276.0951,"z":-628.8249},{"x":-250.3012,"z":-617.9368},{"x":-246.7828,"z":-617.9566},{"x":-227.8471,"z":-623.2453},{"x":-206.8846,"z":-652.7851},{"x":-205.8665,"z":-671.8482},{"x":-213.7349,"z":-680.6639},{"x":-232.4884,"z":-697.1083},{"x":-238.0059,"z":-713.9614},{"x":-238.0018,"z":-719.9795},{"x":-226.7626,"z":-740.6046},{"x":-223.2418,"z":-744.3022},{"x":-219.2157,"z":-751.8475},{"x":-219.2138,"z":-754.6894},{"x":-228.7502,"z":-774.5289},{"x":-266.1023,"z":-788.6955},{"x":-266.7717,"z":-789.6948},{"x":-268.6008,"z":-810.2464},{"x":-275.2943,"z":-822.245},{"x":-275.7936,"z":-827.2572},{"x":-281.3088,"z":-847.4538},{"x":-279.2777,"z":-877.8901},{"x":-265.1903,"z":-898.6984},{"x":-255.4715,"z":-900.7591},{"x":-230.6706,"z":-907.9197},{"x":-229.8324,"z":-908.7602},{"x":-226.1371,"z":-922.6561},{"x":-226.1345,"z":-926.501},{"x":-236.5133,"z":-939.4819},{"x":-234.1526,"z":-961.896},{"x":-237.6636,"z":-972.7423},{"x":-239.6732,"z":-974.0683},{"x":-253.2413,"z":-978.0041},{"x":-258.9372,"z":-978.8079}],"additionalIslands":[[{"x":-226.326,"z":-891.06},{"x":-231.6879,"z":-890.194},{"x":-247.6081,"z":-884.4207},{"x":-251.2943,"z":-884.0656},{"x":-262.0239,"z":-873.6407},{"x":-264.0407,"z":-864.2679},{"x":-266.3907,"z":-857.735},{"x":-266.8966,"z":-852.8843},{"x":-256.0046,"z":-855.6202},{"x":-251.9837,"z":-855.4757},{"x":-244.7823,"z":-851.3369},{"x":-241.5992,"z":-851.0205},{"x":-233.2142,"z":-862.7695},{"x":-226.8321,"z":-885.8748},{"x":-226.326,"z":-891.06}]]},"boundaryLoops":[[{"x":-279.6942,"z":-1005.4384},{"x":-301.8266,"z":-980.2384},{"x":-300.8423,"z":-949.3175},{"x":-329.8574,"z":-904.0185},{"x":-340.4178,"z":-896.1022},{"x":-344.1038,"z":-896.0814},{"x":-351.6394,"z":-901.5557},{"x":-390.3427,"z":-899.4992},{"x":-392.0195,"z":-897.4837},{"x":-402.9222,"z":-878.8665},{"x":-406.9719,"z":-836.3826},{"x":-414.8533,"z":-825.9738},{"x":-426.4263,"z":-807.1857},{"x":-426.7869,"z":-769.4033},{"x":-415.9046,"z":-757.7626},{"x":-396.8083,"z":-752.8548},{"x":-391.6147,"z":-752.5497},{"x":-368.1541,"z":-759.8699},{"x":-364.3006,"z":-759.8916},{"x":-354.2515,"z":-754.933},{"x":-351.9162,"z":-739.7337},{"x":-334.1752,"z":-712.5848},{"x":-321.7933,"z":-688.7491},{"x":-321.1255,"z":-685.2423},{"x":-319.9539,"z":-683.41},{"x":-319.9556,"z":-680.9025},{"x":-311.0943,"z":-653.7036},{"x":-308.9319,"z":-630.6463},{"x":-290.6807,"z":-614.7007},{"x":-287.8334,"z":-613.3793},{"x":-261.5339,"z":-606.8404},{"x":-256.3418,"z":-604.3621},{"x":-219.1474,"z":-604.9055},{"x":-189.9689,"z":-644.0202},{"x":-187.4542,"z":-646.3747},{"x":-186.9503,"z":-648.2164},{"x":-186.102,"z":-663.9352},{"x":-193.798,"z":-680.1074},{"x":-205.8515,"z":-694.0818},{"x":-206.3531,"z":-695.5835},{"x":-206.5111,"z":-709.6249},{"x":-194.9337,"z":-734.9327},{"x":-196.5923,"z":-759.8317},{"x":-215.0063,"z":-782.7976},{"x":-216.6815,"z":-783.1225},{"x":-224.2164,"z":-789.5997},{"x":-249.0056,"z":-799.8249},{"x":-254.0226,"z":-813.5046},{"x":-254.02,"z":-817.3495},{"x":-249.1564,"z":-824.5651},{"x":-221.6664,"z":-844.2786},{"x":-209.0832,"z":-870.4279},{"x":-205.548,"z":-895.356},{"x":-203.7043,"z":-896.5366},{"x":-196.3231,"z":-910.4532},{"x":-195.9858,"z":-913.6313},{"x":-205.3552,"z":-932.8032},{"x":-210.3679,"z":-952.8354},{"x":-210.3651,"z":-957.0146},{"x":-204.4937,"z":-968.0809},{"x":-204.1559,"z":-972.0948},{"x":-215.0342,"z":-989.5865},{"x":-246.5243,"z":-1000.777},{"x":-251.0462,"z":-1003.2591},{"x":-279.6942,"z":-1005.4384}],[{"x":-258.9372,"z":-978.8079},{"x":-276.867,"z":-974.3607},{"x":-282.0756,"z":-952.4321},{"x":-283.0918,"z":-936.2109},{"x":-284.2664,"z":-933.5296},{"x":-310.2629,"z":-892.594},{"x":-337.4239,"z":-863.8552},{"x":-342.115,"z":-863.8288},{"x":-357.3524,"z":-876.9496},{"x":-376.955,"z":-876.505},{"x":-377.9607,"z":-875.8307},{"x":-386.0118,"z":-862.2446},{"x":-393.4131,"z":-818.5717},{"x":-406.8276,"z":-801.9464},{"x":-408.8509,"z":-782.8777},{"x":-404.3359,"z":-770.1982},{"x":-390.4322,"z":-766.933},{"x":-386.2437,"z":-766.9565},{"x":-371.4964,"z":-772.3889},{"x":-349.7164,"z":-772.0098},{"x":-335.3153,"z":-761.0576},{"x":-333.3087,"z":-755.218},{"x":-331.8067,"z":-746.5336},{"x":-320.4278,"z":-726.0357},{"x":-305.0293,"z":-703.3872},{"x":-292.3129,"z":-678.7175},{"x":-291.3095,"z":-675.8813},{"x":-291.3134,"z":-670.1975},{"x":-288.8148,"z":-648.6466},{"x":-278.9415,"z":-631.4837},{"x":-276.0951,"z":-628.8249},{"x":-250.3012,"z":-617.9368},{"x":-246.7828,"z":-617.9566},{"x":-227.8471,"z":-623.2453},{"x":-206.8846,"z":-652.7851},{"x":-205.8665,"z":-671.8482},{"x":-213.7349,"z":-680.6639},{"x":-232.4884,"z":-697.1083},{"x":-238.0059,"z":-713.9614},{"x":-238.0018,"z":-719.9795},{"x":-226.7626,"z":-740.6046},{"x":-223.2418,"z":-744.3022},{"x":-219.2157,"z":-751.8475},{"x":-219.2138,"z":-754.6894},{"x":-228.7502,"z":-774.5289},{"x":-266.1023,"z":-788.6955},{"x":-266.7717,"z":-789.6948},{"x":-268.6008,"z":-810.2464},{"x":-275.2943,"z":-822.245},{"x":-275.7936,"z":-827.2572},{"x":-281.3088,"z":-847.4538},{"x":-279.2777,"z":-877.8901},{"x":-265.1903,"z":-898.6984},{"x":-255.4715,"z":-900.7591},{"x":-230.6706,"z":-907.9197},{"x":-229.8324,"z":-908.7602},{"x":-226.1371,"z":-922.6561},{"x":-226.1345,"z":-926.501},{"x":-236.5133,"z":-939.4819},{"x":-234.1526,"z":-961.896},{"x":-237.6636,"z":-972.7423},{"x":-239.6732,"z":-974.0683},{"x":-253.2413,"z":-978.0041},{"x":-258.9372,"z":-978.8079}],[{"x":-226.326,"z":-891.06},{"x":-231.6879,"z":-890.194},{"x":-247.6081,"z":-884.4207},{"x":-251.2943,"z":-884.0656},{"x":-262.0239,"z":-873.6407},{"x":-264.0407,"z":-864.2679},{"x":-266.3907,"z":-857.735},{"x":-266.8966,"z":-852.8843},{"x":-256.0046,"z":-855.6202},{"x":-251.9837,"z":-855.4757},{"x":-244.7823,"z":-851.3369},{"x":-241.5992,"z":-851.0205},{"x":-233.2142,"z":-862.7695},{"x":-226.8321,"z":-885.8748},{"x":-226.326,"z":-891.06}]],"start":{"x":-311.2504,"z":-687.44,"line":[{"x":-291.8078,"z":-698.7999},{"x":-330.649,"z":-676.1058}],"direction":{"x":-0.4693897,"z":-0.8829911}},"pickups":[{"x":-244.3597,"z":-993.5906},{"x":-249.1252,"z":-984.2369},{"x":-367.5601,"z":-895.1137},{"x":-378.9559,"z":-890.7032},{"x":-368.0905,"z":-884.5987},{"x":-270.8932,"z":-873.922},{"x":-227.762,"z":-855.2419},{"x":-208.3383,"z":-639.7096},{"x":-201.5729,"z":-635.5181}],"boosts":[{"x":-313.9104,"z":-907.9105,"direction":{"x":0.5681644,"z":-0.822915}},{"x":-246.645,"z":-895.0989,"direction":{"x":-0.9137868,"z":0.4061941}},{"x":-218.7821,"z":-880.4419,"direction":{"x":-0.2506687,"z":0.9680729}},{"x":-415.0992,"z":-778.5859,"direction":{"x":-0.2095844,"z":-0.9777906}},{"x":-211.0051,"z":-736.4774,"direction":{"x":-0.2960222,"z":0.9551811}},{"x":-274.5809,"z":-619.3177,"direction":{"x":-0.8967694,"z":-0.4424982}}],"checkpoints":[{"x":-311.2392,"z":-687.3039},{"x":-417.7168,"z":-803.3897},{"x":-290.2685,"z":-976.96},{"x":-204.8673,"z":-910.9067},{"x":-257.8854,"z":-799.6078},{"x":-206.9943,"z":-738.3754},{"x":-249.6354,"z":-611.4209}],"optionalBranchPoints":[{"x":-212.5846,"z":-895.4836},{"x":-230.3415,"z":-899.0615},{"x":-246.7633,"z":-894.9571},{"x":-261.1766,"z":-887.8549},{"x":-270.2306,"z":-877.7738},{"x":-273.9271,"z":-862.0391},{"x":-272.9321,"z":-846.9994},{"x":-262.2225,"z":-827.6679},{"x":-262.229,"z":-817.972}],"pixelGeometry":{"centerline":[[630.966,1111.593],[601,1055],[547,961],[540,914],[541,884],[474,875],[386,896],[340,883],[314,853],[313,763],[367,706],[376,588],[407,511],[496,510],[541,540],[610,478],[685,355],[693,246],[737,204],[807,207],[896,236],[923,269],[901,310],[917,386],[948,445],[925,491],[908,540],[905,601],[875,635],[818,676],[777,722],[790,777],[881,828],[941,903],[942,961],[899,1027],[906,1083],[968,1164],[979,1194],[971,1225],[930,1278],[892,1331],[815,1340],[711,1304],[672,1250],[665,1160],[630.966,1111.593]],"boundaryLoops":[[[724.5,161],[658.5,236],[661.5,328.5],[575,463.5],[543.5,487],[532.5,487],[510,470.5],[394.5,476],[389.5,482],[357,537.5],[345,664.5],[321.5,695.5],[287,751.5],[286,864.5],[318.5,899.5],[375.5,914.5],[391,915.5],[461,894],[472.5,894],[502.5,909],[509.5,954.5],[562.5,1036],[599.5,1107.5],[601.5,1118],[605,1123.5],[605,1131],[631.5,1212.5],[638,1281.5],[692.5,1329.5],[701,1333.5],[779.5,1353.5],[795,1361],[906,1360],[993,1243.5],[1000.5,1236.5],[1002,1231],[1004.5,1184],[981.5,1135.5],[945.5,1093.5],[944,1089],[943.5,1047],[978,971.5],[973,897],[918,828],[913,827],[890.5,807.5],[816.5,776.5],[801.5,735.5],[801.5,724],[816,702.5],[898,644],[935.5,566],[946,491.5],[951.5,488],[973.5,446.5],[974.5,437],[946.5,379.5],[931.5,319.5],[931.5,307],[949,274],[950,262],[917.5,209.5],[823.5,175.5],[810,168],[724.5,161]],[[786.5,241],[733,254],[717.5,319.5],[714.5,368],[711,376],[633.5,498],[552.5,583.5],[538.5,583.5],[493,544],[434.5,545],[431.5,547],[407.5,587.5],[385.5,718],[345.5,767.5],[339.5,824.5],[353,862.5],[394.5,872.5],[407,872.5],[451,856.5],[516,858],[559,891],[565,908.5],[569.5,934.5],[603.5,996],[649.5,1064],[687.5,1138],[690.5,1146.5],[690.5,1163.5],[698,1228],[727.5,1279.5],[736,1287.5],[813,1320.5],[823.5,1320.5],[880,1305],[942.5,1217],[945.5,1160],[922,1133.5],[866,1084],[849.5,1033.5],[849.5,1015.5],[883,954],[893.5,943],[905.5,920.5],[905.5,912],[877,852.5],[765.5,809.5],[763.5,806.5],[758,745],[738,709],[736.5,694],[720,633.5],[726,542.5],[768,480.5],[797,474.5],[871,453.5],[873.5,451],[884.5,409.5],[884.5,398],[853.5,359],[860.5,292],[850,259.5],[844,255.5],[803.5,243.5],[786.5,241]],[[884,504],[868,506.5],[820.5,523.5],[809.5,524.5],[777.5,555.5],[771.5,583.5],[764.5,603],[763,617.5],[795.5,609.5],[807.5,610],[829,622.5],[838.5,623.5],[863.5,588.5],[882.5,519.5],[884,504]]],"start":[630.966,1111.593],"startLine":[[688.967,1077.943],[573.097,1145.167]],"pickups":[[829.975,197.031],[815.771,224.927],[462.5,489.5],[428.5,502.5],[460.938,520.941],[751.03,554.51],[879.787,611.107],[938.188,1256.084],[958.387,1268.734]],"boosts":[{"center":[622.584,452.127],"tail":[603,477],"tip":[641,422]},{"center":[823.353,491.578],"tail":[847,483],"tip":[797,505]},{"center":[906.535,535.885],"tail":[914,508],"tip":[898,570]},{"center":[320.862,837.232],"tail":[328,863],"tip":[316,807]},{"center":[930.034,966.609],"tail":[939,942],"tip":[922,997]},{"center":[740.538,1315.961],"tail":[767,1330],"tip":[709,1301]}],"checkpoints":[[631,1112],[313,763],[693,246],[948,445],[790,777],[942,961],[815,1340]],"optionalBranchPoints":[[925,491],[872,480],[823,492],[780,513],[753,543],[742,590],[745,635],[777,693],[777,722]]},"measurement":{"boundaries":"HSV yellow mask; 11px morphological closing of short drawing gaps; midpoint of two stroke contours; closed RDP 1.5px","centerline":"manual corridor midpoint observations, straight interpolation, samples at at most 10px spacing","pickups":"centroid of blue connected component; min200px excludes stray dots","boosts":"green component centroid; manually observed literal shaft tail and arrow tip","start":"PCA axis endpoints and centroid of short red component; thick outer map outline excluded by component size"},"topology":{"kind":"free-branch","commonLapCheckpoints":true,"description":"User confirmed the northern junction is freely selectable. Lap progression uses shared checkpoints, not a compulsory northern branch.","optionalBranch":"Western side of the small northern island: diverges from the reference route at pixel925,491 and rejoins at pixel777,722. Literal arrows remain available on both branches."}}],"holes":[{"id":"valentine-golf-1","name":"Loch 1","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 1.jpg","sha256":"169f6fbbc19d575cea430f976c519418f6d9081d701a1e0da843d8d2553217e2","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1188,"medianIdentityDisplacementPixels":0.00147,"p95IdentityDisplacementPixels":0.01106,"maxAffineCornerDisplacementPixels":0.00825,"measuredImageToReferenceAffine":[[0.9999966792392864,-0.0000016720763301219754,0.0034915457208000407],[-0.000005264457329521344,0.9999970134059865,0.0043660716956468995]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-171.871,"z":-656.687},"cup":{"x":-290.9387,"z":-711.1256},"pixelGeometry":{"tee":[1046.985,1205.918],"cup":[691.536,1041.092]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-2","name":"Loch 2","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 2.jpg","sha256":"8ec21272009c83d8e55adec76c24ff9165e5ddd61ca9978086a25cc0c863f20d","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1184,"medianIdentityDisplacementPixels":0.00146,"p95IdentityDisplacementPixels":0.01121,"maxAffineCornerDisplacementPixels":0.0043,"measuredImageToReferenceAffine":[[0.9999967392845936,-0.0000016743876451811066,0.003605821852686895],[-0.000001300748368066069,0.9999986827026092,0.0012738889017391945]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-239.2186,"z":-612.5652},"cup":{"x":-329.6489,"z":-785.314},"pixelGeometry":{"tee":[846.085,1336.753],"cup":[575.862,818.545]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-3","name":"Loch 3","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 3.jpg","sha256":"e2c17de1bc46b5428f0b3b534d0583ca50f7ea8109e90c57e309e42f95215e7e","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1185,"medianIdentityDisplacementPixels":0.00144,"p95IdentityDisplacementPixels":0.01121,"maxAffineCornerDisplacementPixels":0.00403,"measuredImageToReferenceAffine":[[0.9999964524499115,-0.0000014910247423198892,0.0032914250717151236],[-1.5970268906923483e-7,0.9999983758535522,0.0015314046597225423]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-263.0333,"z":-793.0659},"cup":{"x":-365.4623,"z":-788.3058},"pixelGeometry":{"tee":[774.65,796.48],"cup":[468.976,808.995]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-4","name":"Loch 4","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 4.jpg","sha256":"e43bcf5d3689581b2849bb816d3e2af99c0f7d879db28475b6e75c450d0ddd3a","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1186,"medianIdentityDisplacementPixels":0.00144,"p95IdentityDisplacementPixels":0.01109,"maxAffineCornerDisplacementPixels":0.00426,"measuredImageToReferenceAffine":[[0.9999968809339534,-0.0000015428350401602088,0.0033903093550074186],[-0.0000013579990295607904,0.9999985871811452,0.0013370658690111158]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-340.0367,"z":-755.7622},"cup":{"x":-210.7899,"z":-815.8961},"pixelGeometry":{"tee":[544.92,906.759],"cup":[930.517,729.074]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-5","name":"Loch 5","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 5.jpg","sha256":"70b6702bf86fa339467c7ac655230bb9b236bc7dced0f5352e2e99dc09016a2f","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1189,"medianIdentityDisplacementPixels":0.00144,"p95IdentityDisplacementPixels":0.01087,"maxAffineCornerDisplacementPixels":0.00427,"measuredImageToReferenceAffine":[[0.9999968938978424,-0.0000015779862485043315,0.0033245881903498507],[-0.0000013850730113324224,0.9999986294925918,0.0014192808562724626]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-281.0495,"z":-714.5195},"cup":{"x":-387.3273,"z":-898.9851},"pixelGeometry":{"tee":[721.042,1031.107],"cup":[403.5,477.588]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-6","name":"Loch 6","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 6.jpg","sha256":"b4cfba14c332c6b9c06a3c0cb115fa4e9ec144b800353eadf3be5f563e5962f2","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1190,"medianIdentityDisplacementPixels":0.00148,"p95IdentityDisplacementPixels":0.01215,"maxAffineCornerDisplacementPixels":0.00516,"measuredImageToReferenceAffine":[[0.9999970278164843,-0.0000018357527525299828,0.003421089683162206],[0.0000016081299252331,0.9999966313894535,0.0005432529297544824]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-339.8705,"z":-724.3478},"cup":{"x":-429.8866,"z":-640.3401},"pixelGeometry":{"tee":[545.48,1000.721],"cup":[277.009,1250.472]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-7","name":"Loch 7","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 7.jpg","sha256":"b78c6565aa3714b7749ce41db15884cf4e673cc165bd095e2826a539c4fa46a0","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1183,"medianIdentityDisplacementPixels":0.00147,"p95IdentityDisplacementPixels":0.01223,"maxAffineCornerDisplacementPixels":0.00467,"measuredImageToReferenceAffine":[[0.9999958483798314,-0.000001986513931213611,0.004101361746112496],[0.0000014146262229417437,0.9999999425643034,-0.0008010067164363712]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-187.0817,"z":-616.9728},"cup":{"x":-224.4179,"z":-962.1241},"pixelGeometry":{"tee":[1001.671,1324.447],"cup":[889.551,291.481]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-8","name":"Loch 8","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 8.jpg","sha256":"10f48fd2518e248bfe99a002ae2464915364a643b79009813fd4d516f0ef52b1","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1183,"medianIdentityDisplacementPixels":0.00144,"p95IdentityDisplacementPixels":0.01086,"maxAffineCornerDisplacementPixels":0.00407,"measuredImageToReferenceAffine":[[0.999997163805696,-0.0000014328946599680296,0.0031398844198551774],[-0.0000016216677609255688,0.9999985768466856,0.0016415367428399112]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-247.0027,"z":-752.3506},"cup":{"x":-331.7735,"z":-729.122},"pixelGeometry":{"tee":[822.573,918.528],"cup":[569.634,986.578]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-9","name":"Loch 9","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 9.jpg","sha256":"910af92bea56a8e610741cbfe0cb82740e857ab52eb833ed676757b1dcf027ff","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1185,"medianIdentityDisplacementPixels":0.00144,"p95IdentityDisplacementPixels":0.01087,"maxAffineCornerDisplacementPixels":0.00433,"measuredImageToReferenceAffine":[[0.9999968732167304,-0.0000015883911092810266,0.0033402563682064],[-0.0000014333420944778402,0.9999986100854659,0.0014537792149650415]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-195.2625,"z":-983.9228},"cup":{"x":-302.6204,"z":-789.6247},"pixelGeometry":{"tee":[976.517,226.773],"cup":[656.515,806.107]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-10","name":"Loch 10","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 10.jpg","sha256":"b818538361b3230e0d719de30d609e41cb8ce373f0c04380208caf2c4fc5f588","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1185,"medianIdentityDisplacementPixels":0.00145,"p95IdentityDisplacementPixels":0.01122,"maxAffineCornerDisplacementPixels":0.00256,"measuredImageToReferenceAffine":[[0.9999990482144303,9.460238485615613e-8,0.0012031700189161945],[-0.0000013044019541658504,0.9999986666858192,0.0013648753775291544]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-213.9324,"z":-586.4366},"cup":{"x":-264.1674,"z":-676.6731},"pixelGeometry":{"tee":[921.601,1415.328],"cup":[771.5,1144.588]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-11","name":"Loch 11","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 11.jpg","sha256":"ebf39b72c86b4bec3e4e9f40f428932afb1846c6aefc0782870b2e7be1678df8","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1189,"medianIdentityDisplacementPixels":0.00145,"p95IdentityDisplacementPixels":0.0112,"maxAffineCornerDisplacementPixels":0.00375,"measuredImageToReferenceAffine":[[0.9999969126757845,-0.0000012432604623251814,0.0031365085526569034],[-0.000001369319033467915,0.9999988976641474,0.0012727058050153895]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-398.8521,"z":-924.5161},"cup":{"x":-338.6528,"z":-583.2128},"pixelGeometry":{"tee":[369.055,401.032],"cup":[549.398,1422.872]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-12","name":"Loch 12","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 12.jpg","sha256":"7b84fc9ea7e05988616b0ee567d09bde984f80705802345a01cb54aad422ae57","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1178,"medianIdentityDisplacementPixels":0.00143,"p95IdentityDisplacementPixels":0.01136,"maxAffineCornerDisplacementPixels":0.0044,"measuredImageToReferenceAffine":[[0.9999971261627901,-0.000001632356640680027,0.00335116218453741],[-0.0000018258411554141863,0.9999986734229224,0.0014491584863224787]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-260.0359,"z":-814.7803},"cup":{"x":-320.6801,"z":-813.6189},"pixelGeometry":{"tee":[783.551,731.583],"cup":[602.57,734.037]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-13","name":"Loch 13","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 13.jpg","sha256":"750b56eadf81c8ec9ea0eb831b3faf552319661c10dcf1610833f8f65f8c1d41","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1185,"medianIdentityDisplacementPixels":0.00144,"p95IdentityDisplacementPixels":0.01087,"maxAffineCornerDisplacementPixels":0.00434,"measuredImageToReferenceAffine":[[0.9999968690613145,-0.0000015944068702784427,0.0033458666874365143],[-0.0000014343395697520761,0.9999985952739687,0.0014643763453866246]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-218.5606,"z":-703.2034},"cup":{"x":-280.6008,"z":-631.7764},"pixelGeometry":{"tee":[907.553,1066.004],"cup":[722.548,1278.597]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-14","name":"Loch 14","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 14.jpg","sha256":"62bdc58a7e9250125c704af1226cac9cba967181172ec0b3466f8a9696f793f8","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1184,"medianIdentityDisplacementPixels":0.00144,"p95IdentityDisplacementPixels":0.01112,"maxAffineCornerDisplacementPixels":0.0063,"measuredImageToReferenceAffine":[[0.9999955239235901,-0.000003312732633420964,0.005056772879805615],[-3.89347222089121e-7,0.9999999311942809,0.00013414709163957797]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-276.8262,"z":-566.827},"cup":{"x":-148.9895,"z":-786.008},"pixelGeometry":{"tee":[733.943,1472.922],"cup":[1115.011,819.508]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-15","name":"Loch 15","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 15.jpg","sha256":"58b94b59539609627202573ab5ee456299a336f153aad687c9c2fa90217c01bf","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1189,"medianIdentityDisplacementPixels":0.00144,"p95IdentityDisplacementPixels":0.01087,"maxAffineCornerDisplacementPixels":0.00427,"measuredImageToReferenceAffine":[[0.9999968904742343,-0.0000015775717054051489,0.003322425762089009],[-0.0000013844193471308795,0.9999986316963354,0.0014206079089773818]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-200.9333,"z":-769.5769},"cup":{"x":-452.8441,"z":-878.2338},"pixelGeometry":{"tee":[960.025,867.779],"cup":[208.017,538.553]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-16","name":"Loch 16","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 16.jpg","sha256":"ec2593d13c873aaca6b5bb0eecfb5ab846de3f89308ee4d043762e45745ab0e2","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1185,"medianIdentityDisplacementPixels":0.00144,"p95IdentityDisplacementPixels":0.01111,"maxAffineCornerDisplacementPixels":0.00699,"measuredImageToReferenceAffine":[[0.999994823702181,-0.0000024341753833799875,0.004885807998074713],[-0.000002303824585814204,0.9999982496959132,0.00211525625164359]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-447.2458,"z":-717.4709},"cup":{"x":-187.767,"z":-644.8557},"pixelGeometry":{"tee":[225.048,1019.484],"cup":[999.569,1241.038]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-17","name":"Loch 17","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 17.jpg","sha256":"f14012698f1b3b1ec577b6816fca90558b9ec0316a58c384d520362df8470210","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1183,"medianIdentityDisplacementPixels":0.00144,"p95IdentityDisplacementPixels":0.01121,"maxAffineCornerDisplacementPixels":0.0042,"measuredImageToReferenceAffine":[[0.999996920471395,-0.0000016433320524596477,0.003345172252092454],[-0.000001769915352158375,0.999999014574595,0.0014380611500382718]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-414.2136,"z":-573.3606},"cup":{"x":-346.365,"z":-765.8706},"pixelGeometry":{"tee":[323.918,1451.069],"cup":[526.014,876.419]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-18","name":"Loch 18","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 18.jpg","sha256":"590d5024677f472d9e565840b03973276c108b1dbbd702dbc321390116f6206c","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1183,"medianIdentityDisplacementPixels":0.00144,"p95IdentityDisplacementPixels":0.01122,"maxAffineCornerDisplacementPixels":0.01149,"measuredImageToReferenceAffine":[[0.9999938258800356,-0.000003897343077669075,0.006198860791543447],[-0.00000452322636435582,0.9999962602721133,0.004182041012841803]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-349.7267,"z":-791.9488},"cup":{"x":-235.1762,"z":-605.7718},"pixelGeometry":{"tee":[515.929,798.363],"cup":[858.163,1357.14]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"},{"id":"valentine-golf-19","name":"Loch 19","source":{"path":"docs/TEMP/User-Intake/Mini Game/Valentine Golf/Loch 19.jpg","sha256":"3ac1838ab314ff4786c6b14dbeb9a789c8f088ccd6276eac0f0bc4b6edcfe6fe","width":1283,"height":1691,"registrationCheck":{"method":"SIFT feature matching, ratio 0.65, affine RANSAC 1px; identity checked on four image corners","inlierFeatures":1183,"medianIdentityDisplacementPixels":0.00144,"p95IdentityDisplacementPixels":0.01087,"maxAffineCornerDisplacementPixels":0.00386,"measuredImageToReferenceAffine":[[0.9999972429297714,-0.0000013574744729706283,0.0030034518607808],[-0.0000014591113577152356,0.9999987075495355,0.0014178089962659378]],"adoptedImageToReferenceAffine":[[1,0,0],[0,1,0]]}},"tee":{"x":-190.0432,"z":-990.2417},"cup":{"x":-273.7859,"z":-556.2642},"pixelGeometry":{"tee":[992.081,207.961],"cup":[743.038,1504.566]},"measurement":"centroids of green star and red circle stroke; stray red dots excluded by min150px component area"}]};
+
+/**
+ * RED DEAD KART: VALENTINE DRIFT (2020 HD 3D WebGL Remaster)
+ * - Hardware-accelerated Three.js 3D Graphics with shadows, golden-hour fog & procedural textures
+ * - 1:1 Scale Parity between Player and AI Outlaw Horse-Karts
+ * - Smooth 60 FPS delta-time physics, drift mini-turbo & forgiving hay-bale barrier sliding
+ * - Detailed 3D Landmarks outside the straw bales: Saloon, Sheriff's Office, Valentine Train Station + Steam Train, and 3 Horse Corrals with animated grazing horses.
+ */
+
+// ============================================================================
+// 1. SYNTHESIZED WEB AUDIO SOUND ENGINE
+// ============================================================================
+class SoundSystem {
+    constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.engineOsc = null;
+        this.engineGain = null;
+    }
+
+    init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        this.engineOsc = this.ctx.createOscillator();
+        this.engineGain = this.ctx.createGain();
+        this.engineOsc.type = 'sawtooth';
+        this.engineOsc.frequency.value = 48;
+        this.engineGain.gain.value = 0;
+
+        // Low-pass filter for warm muffled kart engine purr
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 260;
+
+        this.engineOsc.connect(filter);
+        filter.connect(this.engineGain);
+        this.engineGain.connect(this.ctx.destination);
+        this.engineOsc.start();
+    }
+
+    updateEngine(speedRatio, active) {
+        if (!this.ctx || !this.enabled || !active) {
+            if (this.engineGain) this.engineGain.gain.setTargetAtTime(0, this.ctx ? this.ctx.currentTime : 0, 0.08);
+            return;
+        }
+        const targetFreq = 46 + speedRatio * 105;
+        this.engineOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.05);
+        this.engineGain.gain.setTargetAtTime(0.05, this.ctx.currentTime, 0.08);
+    }
+
+    tone(freq, dur, type = 'triangle', vol = 0.09, slideTo = null) {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+    }
+
+    playNeigh() {
+        if (!this.enabled) return;
+        const notes = [580, 760, 680, 820, 610, 470];
+        notes.forEach((f, i) => setTimeout(() => this.tone(f, 0.085, 'sawtooth', 0.07, f * 0.9), i * 50));
+    }
+
+    playCratePickup() {
+        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.07, 'sine', 0.08), i * 42));
+    }
+
+    playBang() {
+        this.tone(180, 0.28, 'sawtooth', 0.16, 28);
+    }
+
+    playHayBump() {
+        this.tone(115, 0.1, 'triangle', 0.09, 55);
+    }
+}
+
+const sound = new SoundSystem();
+
+// ============================================================================
+// 2. DRIVER PROFILES & POWER-UPS
+// ============================================================================
+const DRIVERS = [
+    {
+        name: "Arthur Morgan",
+        short: "ARTHUR",
+        horseColor: 0x6b3a1e,   // Rich Bay Mustang
+        maneColor: 0x1a110b,
+        coatColor: 0x2b4c5e,    // Arthur's blue/tan duster
+        hatColor: 0x241911,
+        bandanaColor: 0x8f1515,
+        maxSpeed: 54,
+        accel: 34,
+        turnSpeed: 2.35
+    },
+    {
+        name: "Dutch v.d. Linde",
+        short: "DUTCH",
+        horseColor: 0xf3f4f6,   // White Arabian ("The Count")
+        maneColor: 0xd1d5db,
+        coatColor: 0x18181b,    // Black vest & coat
+        hatColor: 0x111111,
+        bandanaColor: 0xdc2626,
+        maxSpeed: 55.5,
+        accel: 32,
+        turnSpeed: 2.20
+    },
+    {
+        name: "Sadie Adler",
+        short: "SADIE",
+        horseColor: 0xd97706,   // Gold Turkoman
+        maneColor: 0xfef08a,
+        coatColor: 0xa16207,    // Yellow/ochre duster
+        hatColor: 0x78350f,
+        bandanaColor: 0x991b1b,
+        maxSpeed: 53.5,
+        accel: 37,
+        turnSpeed: 2.55
+    },
+    {
+        name: "John Marston",
+        short: "JOHN",
+        horseColor: 0x292524,   // Dark Rachel / Black Stallion
+        maneColor: 0x09090b,
+        coatColor: 0x44403c,    // Denim/leather vest
+        hatColor: 0x3b2a1e,
+        bandanaColor: 0xb91c1c,
+        maxSpeed: 54.5,
+        accel: 34.5,
+        turnSpeed: 2.38
+    }
+];
+
+const POWERUPS = [
+    { id: 'tonic', name: 'DEAD-EYE TONIC', icon: '⚡' },
+    { id: 'dynamite', name: 'DYNAMIT-WURF', icon: '🧨' },
+    { id: 'revolver', name: 'DEAD-EYE SCHUSS', icon: '🔫' },
+    { id: 'mud', name: 'MATSCH-FASS', icon: '🛢️' }
+];
+
+// ============================================================================
+// 3. PROCEDURAL HIGH-RES TEXTURES (Mud Road, Straw Bales, Boost Pads, Checkered)
+// ============================================================================
+function createMudRoadTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+
+    // Deep muddy base
+    ctx.fillStyle = '#4e331e';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Organic mud patches & pebbles
+    for (let i = 0; i < 1800; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const r = 2 + Math.random() * 10;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(62, 39, 23, 0.45)' : 'rgba(94, 63, 38, 0.4)';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Wagon wheel ruts & wet glossy mud tracks along the road
+    ctx.fillStyle = 'rgba(38, 23, 13, 0.65)';
+    ctx.fillRect(110, 0, 36, 512);
+    ctx.fillRect(366, 0, 36, 512);
+    ctx.fillStyle = 'rgba(120, 88, 58, 0.25)';
+    ctx.fillRect(235, 0, 42, 512);
+
+    // Soft shoulder wooden plank edge
+    ctx.fillStyle = '#6e4726';
+    ctx.fillRect(0, 0, 22, 512);
+    ctx.fillRect(490, 0, 22, 512);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 48);
+    tex.anisotropy = 8;
+    return tex;
+}
+
+function createStrawTexture() {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(0, 0, 128, 128);
+
+    for (let i = 0; i < 400; i++) {
+        ctx.strokeStyle = i % 2 === 0 ? '#facc15' : '#b45309';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const x = Math.random() * 128;
+        const y = Math.random() * 128;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (Math.random() - 0.5) * 24, y + (Math.random() - 0.5) * 10);
+        ctx.stroke();
+    }
+    // Twine ropes
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(0, 32, 128, 7);
+    ctx.fillRect(0, 90, 128, 7);
+
+    const tex = new THREE.CanvasTexture(c);
+    return tex;
+}
+
+function createBoostChevronTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Glowing yellow/orange chevrons
+    for (let y = 20; y < 240; y += 70) {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(28, y + 45);
+        ctx.lineTo(128, y);
+        ctx.lineTo(228, y + 45);
+        ctx.lineTo(228, y + 70);
+        ctx.lineTo(128, y + 25);
+        ctx.lineTo(28, y + 70);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, 246, 246);
+
+    const tex = new THREE.CanvasTexture(c);
+    return tex;
+}
+
+function createSignTexture(text, bgColor = '#3b1d0a', textColor = '#fef08a') {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(6, 6, 500, 116);
+    ctx.fillStyle = textColor;
+    ctx.font = 'bold 46px "Rye", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 256, 66);
+    return new THREE.CanvasTexture(c);
+}
+
+// ============================================================================
+// 4. THREE.JS SCENE, LIGHTING & TRACK GEOMETRY
+// ============================================================================
+const container = document.getElementById('webglContainer');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd97742);
+scene.fog = new THREE.FogExp2(0xd97742, 0.0022);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 900);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+// Golden-Hour Sunset Lighting over Valentine
+const hemiLight = new THREE.HemisphereLight(0xffe6b3, 0x3d2817, 0.75);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xffb366, 1.25);
+sunLight.position.set(160, 190, 120);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.width = 2048;
+sunLight.shadow.mapSize.height = 2048;
+sunLight.shadow.camera.near = 20;
+sunLight.shadow.camera.far = 650;
+const d = 260;
+sunLight.shadow.camera.left = -d;
+sunLight.shadow.camera.right = d;
+sunLight.shadow.camera.top = d;
+sunLight.shadow.camera.bottom = -d;
+scene.add(sunLight);
+
+// Prairie Ground Plane
+const groundGeo = new THREE.PlaneGeometry(1800, 1800);
+const groundMat = new THREE.MeshStandardMaterial({
+    color: 0x4b5830,
+    roughness: 0.95,
+    metalness: 0.0
+});
+const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+groundMesh.rotation.x = -Math.PI / 2;
+groundMesh.position.y = -0.05;
+groundMesh.receiveShadow = true;
+scene.add(groundMesh);
+
+// Closed-Loop Track Control Points through Valentine (World Space X, Z)
+const CONTROL_POINTS = [
+    new THREE.Vector3(0, 0, 160),      // 0: Main Street Start/Finish
+    new THREE.Vector3(0, 0, 20),       // 1: Saloon & Sheriff Straight
+    new THREE.Vector3(0, 0, -135),     // 2: North Main Street
+    new THREE.Vector3(75, 0, -225),    // 3: North-East Turn (Pferdekoppel #1)
+    new THREE.Vector3(205, 0, -210),   // 4: Livestock Yard Curve
+    new THREE.Vector3(265, 0, -90),    // 5: East Straight toward Train Station
+    new THREE.Vector3(255, 0, 65),     // 6: Valentine Bahnhof / Train Station Straight
+    new THREE.Vector3(165, 0, 145),    // 7: South-East Chicane (Pferdekoppel #2)
+    new THREE.Vector3(105, 0, 85),     // 8: Inner Hairpin Bend
+    new THREE.Vector3(55, 0, 215),     // 9: South Sweeper (Pferdekoppel #3)
+];
+
+const trackCurve = new THREE.CatmullRomCurve3(CONTROL_POINTS, true, 'catmullrom', 0.5);
+const TRACK_SAMPLES = 360;
+const ROAD_HALF_WIDTH = 13.5; // Wide 27m road for smooth overtaking & drifting
+const trackNodes = [];
+
+function buildRibbonTrackMesh() { rdoBuildTrack(); }
+
+// ============================================================================
+// 5. STRAW BALE BARRIERS (Strohballen-Banden), BOOST PADS & ITEM CRATES
+// ============================================================================
+const boostPads = [];
+const itemCrates = [];
+const animatedHorses = [];
+let steamLocomotiveSmokeOrigin = new THREE.Vector3(295, 8, -10);
+
+function buildTrackPropsAndBarriers() {}
+
+// ============================================================================
+// 6. DETAILED 3D VALENTINE LANDMARKS OUTSIDE STRAW BALE BARRIERS
+//    - Smithfield's Saloon
+//    - Sheriff's Office & Jail
+//    - Valentine Train Station (Bahnhof) + Steam Locomotive + Water Tower
+//    - 3 Horse Corrals (Pferdekoppeln) with grazing 3D horses
+// ============================================================================
+function createSimpleStandingHorse(coatHex) {
+    const group = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: coatHex, roughness: 0.8 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.9 });
+
+    // Body
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.3, 3.1), mat);
+    body.position.y = 1.9;
+    body.castShadow = true;
+    group.add(body);
+
+    // Neck & Head pivot for grazing animation
+    const neckPivot = new THREE.Group();
+    neckPivot.position.set(0, 2.3, 1.35);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.4, 0.85), mat);
+    neck.position.set(0, 0.5, 0.25);
+    neck.rotation.x = 0.45;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.65, 1.25), mat);
+    head.position.set(0, 1.05, 0.75);
+    const mane = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.3, 0.3), darkMat);
+    mane.position.set(0, 0.55, -0.1);
+    mane.rotation.x = 0.45;
+    neckPivot.add(neck, head, mane);
+    group.add(neckPivot);
+
+    // 4 Legs
+    [[-0.45, 1.1], [0.45, 1.1], [-0.45, -1.1], [0.45, -1.1]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.6, 0.38), mat);
+        leg.position.set(lx, 0.8, lz);
+        leg.castShadow = true;
+        group.add(leg);
+    });
+
+    // Tail
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.3, 0.3), darkMat);
+    tail.position.set(0, 1.6, -1.65);
+    tail.rotation.x = -0.25;
+    group.add(tail);
+
+    group.userData = { neckPivot, tail, phase: Math.random() * Math.PI * 2 };
+    animatedHorses.push(group);
+    return group;
+}
+
+function createHorseCorral(x, z, rotY, labelText) {
+    const corral = new THREE.Group();
+    const fenceMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+    const w = 34;
+    const d = 24;
+
+    // Split-rail wooden fence posts & rails around enclosure
+    const postGeo = new THREE.BoxGeometry(0.45, 2.2, 0.45);
+    for (let px = -w / 2; px <= w / 2; px += 4.25) {
+        [ -d / 2, d / 2 ].forEach(pz => {
+            const p = new THREE.Mesh(postGeo, fenceMat);
+            p.position.set(px, 1.1, pz);
+            p.castShadow = true;
+            corral.add(p);
+        });
+    }
+    for (let pz = -d / 2; pz <= d / 2; pz += 4) {
+        [ -w / 2, w / 2 ].forEach(px => {
+            const p = new THREE.Mesh(postGeo, fenceMat);
+            p.position.set(px, 1.1, pz);
+            p.castShadow = true;
+            corral.add(p);
+        });
+    }
+
+    // Horizontal rails
+    const railHGeo = new THREE.BoxGeometry(w, 0.22, 0.2);
+    const railVGeo = new THREE.BoxGeometry(0.2, 0.22, d);
+    [0.85, 1.65].forEach(ry => {
+        const rFront = new THREE.Mesh(railHGeo, fenceMat);
+        rFront.position.set(0, ry, d / 2);
+        const rBack = new THREE.Mesh(railHGeo, fenceMat);
+        rBack.position.set(0, ry, -d / 2);
+        const rLeft = new THREE.Mesh(railVGeo, fenceMat);
+        rLeft.position.set(-w / 2, ry, 0);
+        const rRight = new THREE.Mesh(railVGeo, fenceMat);
+        rRight.position.set(w / 2, ry, 0);
+        corral.add(rFront, rBack, rLeft, rRight);
+    });
+
+    // Small wooden stable shelter & hay trough inside corral
+    const barn = new THREE.Mesh(new THREE.BoxGeometry(10, 6.5, 8), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.9 }));
+    barn.position.set(-9, 3.25, -5);
+    barn.castShadow = true;
+    corral.add(barn);
+
+    // Sign over corral gate
+    const sign = new THREE.Mesh(
+        new THREE.BoxGeometry(12, 2.2, 0.35),
+        new THREE.MeshStandardMaterial({ map: createSignTexture(labelText, "#3b2313", "#fcd34d") })
+    );
+    sign.position.set(0, 3.4, d / 2);
+    corral.add(sign);
+
+    // 4 Grazing Horses inside the Corral
+    const horseCoats = [0x78350f, 0xf3f4f6, 0xd97706, 0x292524];
+    [[-3, 3, 0.6], [6, -2, -1.2], [9, 5, 2.1], [1, -5, 0.2]].forEach(([hx, hz, hrot], idx) => {
+        const h = createSimpleStandingHorse(horseCoats[idx % horseCoats.length]);
+        h.position.set(hx, 0, hz);
+        h.rotation.y = hrot;
+        corral.add(h);
+    });
+
+    corral.position.set(x, 0, z);
+    corral.rotation.y = rotY;
+    scene.add(corral);
+}
+
+function buildValentineTownAndLandmarks() {}
+
+// ============================================================================
+// 7. 3D HORSE-BODIED KART & COWBOY DRIVER BUILDER (1:1 SCALE FOR ALL RACERS!)
+//    - Front sculpted Horse Head & Neck that turns with steering
+//    - Horse-body chassis with leather saddle & brass exhaust pipes
+//    - Flowing Horse Tail at the rear that sways dynamically
+//    - Cowboy driver with wide-brimmed Western Hat & Bandana
+// ============================================================================
+function createHorseKartMesh(profile) {
+    const root = new THREE.Group();
+
+    const horseMat = new THREE.MeshStandardMaterial({ color: profile.horseColor, roughness: 0.55 });
+    const maneMat = new THREE.MeshStandardMaterial({ color: profile.maneColor, roughness: 0.85 });
+    const leatherMat = new THREE.MeshStandardMaterial({ color: 0x3b1d0a, roughness: 0.7 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8, roughness: 0.25 });
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.9 });
+
+    // 1. Horse-Shaped Kart Chassis Body
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 3.6), horseMat);
+    chassis.position.set(0, 0.75, 0);
+    chassis.castShadow = true;
+    chassis.receiveShadow = true;
+    root.add(chassis);
+
+    // Muscular Horse Flanks / Side Pods
+    [-1.05, 1.05].forEach(sx => {
+        const pod = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.65, 2.8), horseMat);
+        pod.position.set(sx, 0.68, 0);
+        pod.castShadow = true;
+        root.add(pod);
+    });
+
+    // Leather Saddle Seat & Stirrups trim
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.35, 1.5), leatherMat);
+    saddle.position.set(0, 1.2, -0.2);
+    root.add(saddle);
+
+    // 2. FRONT HORSE HEAD & NECK (Pivots left/right when steering!)
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0, 1.05, 1.65);
+
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.35, 0.9), horseMat);
+    neck.position.set(0, 0.45, 0.2);
+    neck.rotation.x = 0.38;
+    neck.castShadow = true;
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.68, 1.35), horseMat);
+    head.position.set(0, 1.05, 0.68);
+    head.rotation.x = 0.15;
+    head.castShadow = true;
+
+    const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.52, 0.55), leatherMat);
+    muzzle.position.set(0, 0.96, 1.32);
+
+    // Pointed Horse Ears
+    [-0.26, 0.26].forEach(ex => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.42, 5), horseMat);
+        ear.position.set(ex, 1.52, 0.32);
+        headPivot.add(ear);
+    });
+
+    // Flowing Mane along neck crest
+    const mane = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.35, 0.32), maneMat);
+    mane.position.set(0, 0.55, -0.18);
+    mane.rotation.x = 0.38;
+
+    // Brass Bridle & Leather Reins leading back to driver's hands
+    const bridle = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.85), brassMat);
+    bridle.position.set(0, 1.0, 0.85);
+
+    headPivot.add(neck, head, muzzle, mane, bridle);
+    root.add(headPivot);
+
+    // 3. REAR FLOWING HORSE TAIL (Pivots & sways dynamically with speed!)
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0, 0.95, -1.8);
+
+    const tailTop = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.45, 0.65), maneMat);
+    tailTop.position.set(0, -0.05, -0.3);
+    const tailPlume = new THREE.Mesh(new THREE.ConeGeometry(0.46, 1.65, 7), maneMat);
+    tailPlume.position.set(0, -0.55, -0.72);
+    tailPlume.rotation.x = Math.PI * 0.72;
+    tailPlume.castShadow = true;
+
+    tailPivot.add(tailTop, tailPlume);
+    root.add(tailPivot);
+
+    // 4. DUAL BRASS EXHAUST PIPES
+    [-0.85, 0.85].forEach(ex => {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.4, 8), brassMat);
+        pipe.rotation.x = Math.PI / 2 + 0.22;
+        pipe.position.set(ex, 0.95, -1.65);
+        root.add(pipe);
+    });
+
+    // 5. FOUR CHUNKY OFF-ROAD KART WHEELS
+    const wheels = [];
+    const wheelGeo = new THREE.CylinderGeometry(0.58, 0.58, 0.52, 14);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const rimGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.55, 8);
+    rimGeo.rotateZ(Math.PI / 2);
+
+    [
+        [-1.32, 0.58, 1.22],
+        [1.32, 0.58, 1.22],
+        [-1.38, 0.58, -1.22],
+        [1.38, 0.58, -1.22]
+    ].forEach(([wx, wy, wz]) => {
+        const wGroup = new THREE.Group();
+        const tire = new THREE.Mesh(wheelGeo, tireMat);
+        tire.castShadow = true;
+        const rim = new THREE.Mesh(rimGeo, brassMat);
+        wGroup.add(tire, rim);
+        wGroup.position.set(wx, wy, wz);
+        root.add(wGroup);
+        wheels.push(wGroup);
+    });
+
+    // 6. COWBOY DRIVER (Torso, Bandana, Head & Wide-Brimmed Cowboy Hat)
+    const driverGroup = new THREE.Group();
+    driverGroup.position.set(0, 1.35, -0.2);
+
+    const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 1.15, 0.75),
+        new THREE.MeshStandardMaterial({ color: profile.coatColor, roughness: 0.8 })
+    );
+    torso.position.y = 0.55;
+    torso.castShadow = true;
+
+    const bandana = new THREE.Mesh(
+        new THREE.BoxGeometry(1.16, 0.28, 0.82),
+        new THREE.MeshStandardMaterial({ color: profile.bandanaColor })
+    );
+    bandana.position.y = 1.05;
+
+    const dHead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.38, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xd6a17c, roughness: 0.7 })
+    );
+    dHead.position.y = 1.42;
+
+    // Iconic RDR2 Wide-Brimmed Cowboy Hat
+    const hatMat = new THREE.MeshStandardMaterial({ color: profile.hatColor, roughness: 0.85 });
+    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 0.08, 14), hatMat);
+    hatBrim.position.y = 1.68;
+    hatBrim.scale.set(1.0, 1.0, 1.15);
+    hatBrim.castShadow = true;
+
+    const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.45, 12), hatMat);
+    hatCrown.position.y = 1.9;
+    const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.49, 0.1, 12), brassMat);
+    hatBand.position.y = 1.73;
+
+    driverGroup.add(torso, bandana, dHead, hatBrim, hatCrown, hatBand);
+    root.add(driverGroup);
+
+    // IMPORTANT: 1:1 identical scale for Player and AI opponents!
+    root.scale.set(1, 1, 1);
+
+    return {
+        mesh: root,
+        headPivot,
+        tailPivot,
+        driverGroup,
+        wheels
+    };
+}
+
+// ============================================================================
+// 8. PARTICLE SYSTEM (Mud Splatter, Exhaust Smoke, Boost Flames, Steam Train)
+// ============================================================================
+const particles = [];
+const particleGeo = new THREE.BoxGeometry(0.42, 0.42, 0.42);
+
+function spawnParticle(pos, vel, colorHex, life = 0.55, scale = 1.0) {
+    if (particles.length > 160) return;
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    const m = new THREE.Mesh(particleGeo, mat);
+    m.position.copy(pos);
+    m.scale.setScalar(scale);
+    scene.add(m);
+    particles.push({ mesh: m, vel: vel.clone(), life, maxLife: life });
+}
+
+function updateParticles(dt) {
+    // Ambient Steam Locomotive chugging smoke at Valentine Bahnhof
+    if (Math.random() < 0.35) {
+        spawnParticle(
+            steamLocomotiveSmokeOrigin.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 0, (Math.random() - 0.5) * 0.8)),
+            new THREE.Vector3((Math.random() - 0.5) * 1.5, 4.5 + Math.random() * 2, (Math.random() - 0.5) * 1.5),
+            0xe5e7eb,
+            1.6,
+            1.8
+        );
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+            scene.remove(p.mesh);
+            p.mesh.material.dispose();
+            particles.splice(i, 1);
+            continue;
+        }
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.vel.y -= 9.8 * dt * 0.35;
+        const s = (p.life / p.maxLife);
+        p.mesh.scale.setScalar(Math.max(0.1, s * 1.3));
+    }
+}
+
+// ============================================================================
+// 9. RACE STATE, AI & SMOOTH ARCADE PHYSICS
+// ============================================================================
+const gameState = {
+    phase: 'menu', // 'menu', 'countdown', 'racing', 'finished'
+    selectedDriver: 0,
+    countdown: 3,
+    countdownTimer: 0,
+    raceTime: 0,
+    totalLaps: 3,
+    karts: [],
+    hazards: [],
+    bannerTimeout: null
+};
+
+const input = {
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+    drift: false,
+    item: false
+};
+
+function showBannerMessage(msg, durationMs = 2000) {
+    const el = document.getElementById('hudBanner');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    if (gameState.bannerTimeout) clearTimeout(gameState.bannerTimeout);
+    gameState.bannerTimeout = setTimeout(() => el.classList.add('hidden'), durationMs);
+}
+
+function initRacers() {
+    // Cleanup previous kart meshes & hazards
+    gameState.karts.forEach(k => scene.remove(k.mesh));
+    gameState.hazards.forEach(h => scene.remove(h.mesh));
+    gameState.karts = [];
+    gameState.hazards = [];
+
+    const order = [gameState.selectedDriver];
+    for (let i = 0; i < 4; i++) {
+        if (i !== gameState.selectedDriver) order.push(i);
+    }
+
+    const startNode = trackNodes[0];
+
+    order.forEach((driverIdx, slot) => {
+        const isPlayer = slot === 0;
+        const profile = DRIVERS[driverIdx];
+        const rig = createHorseKartMesh(profile);
+        rig.mesh.scale.setScalar(.55);
+        scene.add(rig.mesh);
+
+        // Grid formation at Valentine Start Line
+        const row = Math.floor(slot / 2);
+        const side = (slot % 2 === 0) ? -1.7 : 1.7;
+        const backOffset = -row * 4.2 - 2;
+
+        const startPos = startNode.pos.clone()
+            .addScaledVector(startNode.tangent, backOffset)
+            .addScaledVector(startNode.normal, side);
+
+        rig.mesh.position.copy(startPos);
+        rig.mesh.rotation.y = startNode.angle;
+
+        gameState.karts.push({
+            id: slot,
+            isPlayer,
+            profile,
+            mesh: rig.mesh,
+            headPivot: rig.headPivot,
+            tailPivot: rig.tailPivot,
+            driverGroup: rig.driverGroup,
+            wheels: rig.wheels,
+            pos: startPos.clone(),
+            angle: startNode.angle,
+            speed: 0,
+            steerInput: 0,
+            hopY: 0,
+            hopVel: 0,
+            isDrifting: false,
+            driftCharge: 0,
+            boostTimer: 0,
+            spinTimer: 0,
+            nodeIdx: 0,
+            maxNodeReached: 0,
+            lap: 1,
+            totalProgress: 0,
+            rank: slot + 1,
+            item: null,
+            rouletteTimer: 0,
+            aiLaneOffset: (slot - 1.5) * 1.1
+        });
+    });
+}
+
+function firePowerUp(kart) {
+    if (!kart.item || kart.rouletteTimer > 0) return;
+    const item = kart.item;
+    kart.item = null;
+
+    if (item.id === 'tonic') {
+        kart.boostTimer = 2.4;
+        kart.speed = kart.profile.maxSpeed * 1.38;
+        if (kart.isPlayer) {
+            sound.playNeigh();
+            showBannerMessage("⚡ DEAD-EYE TONIC: VOLLGALOPP-TURBO!");
+        }
+    } else if (item.id === 'dynamite') {
+        if (kart.isPlayer) {
+            sound.playBang();
+            showBannerMessage("🧨 DYNAMIT NACH VORN GEWORFEN!");
+        }
+        const dynMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.35, 0.35, 1.3, 8),
+            new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+        );
+        const forward = new THREE.Vector3(Math.sin(kart.angle), 0, Math.cos(kart.angle));
+        dynMesh.position.copy(kart.pos).addScaledVector(forward, 4.2);
+        dynMesh.position.y = rdoGround(dynMesh.position.x,dynMesh.position.z)+1.0;
+        scene.add(dynMesh);
+
+        gameState.hazards.push({
+            type: 'dynamite',
+            ownerId: kart.id,
+            mesh: dynMesh,
+            pos: dynMesh.position,
+            vel: forward.multiplyScalar(78),
+            life: 2.5
+        });
+    } else if (item.id === 'revolver') {
+        if (kart.isPlayer) sound.playBang();
+        const targetRank = Math.max(1, kart.rank - 1);
+        let victim = gameState.karts.find(k => k.rank === targetRank && k.id !== kart.id);
+        if (!victim) victim = gameState.karts.find(k => k.id !== kart.id);
+        if (victim) {
+            victim.spinTimer = 1.15;
+            victim.speed *= 0.3;
+            for (let i = 0; i < 12; i++) {
+                spawnParticle(victim.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), new THREE.Vector3((Math.random() - 0.5) * 14, 6, (Math.random() - 0.5) * 14), 0xfacc15, 0.6, 1.2);
+            }
+            if (kart.isPlayer) showBannerMessage(`🔫 DEAD-EYE TREFFER AUF ${victim.profile.short}!`);
+            else if (victim.isPlayer) showBannerMessage(`🤠 VON ${kart.profile.short} GETROFFEN!`);
+        }
+    } else if (item.id === 'mud') {
+        const barrelMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.6, 1.8, 0.35, 12),
+            new THREE.MeshStandardMaterial({ color: 0x291509, roughness: 0.2 })
+        );
+        const forward = new THREE.Vector3(Math.sin(kart.angle), 0, Math.cos(kart.angle));
+        barrelMesh.position.copy(kart.pos).addScaledVector(forward, -4.0);
+        barrelMesh.position.y = rdoGround(barrelMesh.position.x,barrelMesh.position.z)+0.2;
+        scene.add(barrelMesh);
+
+        gameState.hazards.push({
+            type: 'mud',
+            ownerId: kart.id,
+            mesh: barrelMesh,
+            pos: barrelMesh.position,
+            vel: new THREE.Vector3(0, 0, 0),
+            life: 18.0
+        });
+        if (kart.isPlayer) showBannerMessage("🛢️ MATSCH-FALLE HINTER DIR GELEGT!");
+    }
+}
+
+function updateKartTrackProgress(kart) { return rdoProgress(kart); }
+
+function updatePhysics(dt) {
+    // Animate grazing horses in the 3 Corrals
+    const now = performance.now() * 0.002;
+    animatedHorses.forEach(h => {
+        h.userData.neckPivot.rotation.x = Math.sin(now + h.userData.phase) * 0.35 + 0.2;
+        h.userData.tail.rotation.z = Math.cos(now * 2 + h.userData.phase) * 0.25;
+    });
+
+    // Rotate floating "?" Item Crates
+    itemCrates.forEach(c => {
+        if (!c.active) {
+            c.respawnTimer -= dt;
+            if (c.respawnTimer <= 0) {
+                c.active = true;
+                c.mesh.visible = true;
+            }
+        } else {
+            c.mesh.rotation.y += dt * 2.2;
+            c.mesh.position.y = c.basePos.y + Math.sin(now * 2.5 + c.basePos.x) * 0.35;
+        }
+    });
+
+    if (gameState.phase === 'countdown') {
+        gameState.countdownTimer += dt;
+        if (gameState.countdownTimer >= 1.0) {
+            gameState.countdownTimer = 0;
+            gameState.countdown--;
+            const cdText = document.getElementById('countdownText');
+            if (gameState.countdown > 0) {
+                cdText.textContent = gameState.countdown;
+                sound.tone(440, 0.15, 'square', 0.09);
+            } else if (gameState.countdown === 0) {
+                cdText.textContent = "YEEHAW!";
+                sound.tone(880, 0.35, 'square', 0.13);
+                sound.playNeigh();
+                gameState.phase = 'racing';
+                setTimeout(() => document.getElementById('countdownBox').classList.add('hidden'), 650);
+            }
+        }
+        return;
+    }
+
+    if (gameState.phase !== 'racing') return;
+    gameState.raceTime += dt;
+
+    // Update All 4 Cowboy Horse-Karts
+    gameState.karts.forEach(kart => {
+        if (kart.rouletteTimer > 0) {
+            kart.rouletteTimer = Math.max(0, kart.rouletteTimer - dt);
+        }
+        if (kart.boostTimer > 0) {
+            kart.boostTimer = Math.max(0, kart.boostTimer - dt);
+        }
+
+        if (kart.spinTimer > 0) {
+            kart.spinTimer -= dt;
+            kart.speed *= Math.pow(0.25, dt);
+            kart.mesh.rotation.y += dt * 11;
+        } else if (kart.isPlayer) {
+            // Smooth responsive Player Steering
+            let targetSteer = 0;
+            if (input.left) targetSteer = 1;
+            if (input.right) targetSteer = -1;
+            kart.steerInput += (targetSteer - kart.steerInput) * Math.min(1, dt * 14);
+
+            const speedFactor = Math.min(1, Math.abs(kart.speed) / 16 + 0.35);
+            const driftBonus = kart.isDrifting ? 1.28 : 1.0;
+            kart.angle += kart.steerInput * kart.profile.turnSpeed * speedFactor * driftBonus * dt;
+
+            // Hop & Drift Mini-Turbo Mechanics
+            if (input.drift && Math.abs(kart.speed) > 20 && Math.abs(kart.steerInput) > 0.15) {
+                if (!kart.isDrifting && kart.hopY === 0) {
+                    kart.hopVel = 6.5;
+                    kart.isDrifting = true;
+                }
+                kart.driftCharge += dt;
+            } else {
+                if (kart.isDrifting && kart.driftCharge > 0.75) {
+                    kart.boostTimer = Math.max(kart.boostTimer, 1.15);
+                    kart.speed = Math.max(kart.speed, kart.profile.maxSpeed * 1.15);
+                    sound.playNeigh();
+                    showBannerMessage("🔥 DRIFT MINI-TURBO!", 1200);
+                }
+                kart.isDrifting = false;
+                kart.driftCharge = 0;
+            }
+
+            // Acceleration & Braking
+            const topSpd = kart.boostTimer > 0 ? kart.profile.maxSpeed * 1.18 : kart.profile.maxSpeed;
+            if (input.up || kart.boostTimer > 0) {
+                kart.speed += kart.profile.accel * (kart.boostTimer > 0 ? 1.8 : 1.0) * dt;
+                if (kart.speed > topSpd) {
+                    kart.speed -= (kart.speed - topSpd) * Math.min(1, dt * 6);
+                }
+            } else if (input.down) {
+                kart.speed -= 15 * dt;
+                kart.speed = Math.max(-4.2, kart.speed);
+            } else {
+                kart.speed *= Math.pow(0.32, dt);
+            }
+
+            if (input.item) {
+                firePowerUp(kart);
+                input.item = false;
+            }
+        } else {
+            // AI Outlaw Steering along Track Centerline + Lane Offset
+            const lookIdx = (kart.nodeIdx + 9) % TRACK_SAMPLES;
+            const targetNode = trackNodes[lookIdx];
+            const aimPos = targetNode.pos.clone().addScaledVector(targetNode.normal, kart.aiLaneOffset);
+
+            const dx = aimPos.x - kart.pos.x;
+            const dz = aimPos.z - kart.pos.z;
+            const targetAngle = Math.atan2(dx, dz);
+
+            let angleDiff = targetAngle - kart.angle;
+            while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+            while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+            kart.steerInput = Math.max(-1, Math.min(1, angleDiff * 2.5));
+            kart.angle += kart.steerInput * kart.profile.turnSpeed * dt;
+
+            // Gentle AI rubber-banding to keep races exciting
+            const player = gameState.karts[0];
+            let paceMult = 0.96;
+            if (kart.totalProgress < player.totalProgress - 18) paceMult = 1.05;
+            else if (kart.totalProgress > player.totalProgress + 24) paceMult = 0.90;
+
+            const aiTopSpd = (kart.boostTimer > 0 ? kart.profile.maxSpeed * 1.28 : kart.profile.maxSpeed) * paceMult;
+            kart.speed += kart.profile.accel * 0.92 * dt;
+            if (kart.speed > aiTopSpd) kart.speed = aiTopSpd;
+
+            if (kart.item && kart.rouletteTimer <= 0 && Math.random() < 0.012) {
+                firePowerUp(kart);
+            }
+        }
+
+        // Hop Physics
+        if (kart.hopY > 0 || kart.hopVel !== 0) {
+            kart.hopY += kart.hopVel * dt;
+            kart.hopVel -= 24 * dt;
+            if (kart.hopY <= 0) {
+                kart.hopY = 0;
+                kart.hopVel = 0;
+            }
+        }
+
+        // Advance Kart Position
+        kart.pos.x += Math.sin(kart.angle) * kart.speed * dt;
+        kart.pos.z += Math.cos(kart.angle) * kart.speed * dt;
+
+        rdoContact(kart);
+        updateKartTrackProgress(kart);
+
+        // Check Speed Boost Strips
+        boostPads.forEach(pad => {
+            if (Math.hypot(kart.pos.x-pad.pos.x,kart.pos.z-pad.pos.z) < pad.radius && Math.sin(kart.angle)*pad.direction.x+Math.cos(kart.angle)*pad.direction.z>0) {
+                if (kart.boostTimer < 0.4) {
+                    kart.boostTimer = 1.35;
+                    kart.speed = kart.profile.maxSpeed * 1.18;
+                    if (kart.isPlayer) {
+                        sound.playNeigh();
+                        showBannerMessage("⚡ SPOREN-STREIFEN TURBO!", 1200);
+                    }
+                }
+            }
+        });
+
+        // Check Floating "?" Item Crates
+        itemCrates.forEach(crate => {
+            if (!crate.active) return;
+            const dx = kart.pos.x - crate.basePos.x;
+            const dz = kart.pos.z - crate.basePos.z;
+            if (dx * dx + dz * dz < 6.5) {
+                crate.active = false;
+                crate.mesh.visible = false;
+                crate.respawnTimer = 5.0;
+                if (!kart.item) {
+                    kart.item = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
+                    kart.rouletteTimer = 0.7;
+                    if (kart.isPlayer) sound.playCratePickup();
+                }
+            }
+        });
+
+        // Update 3D Horse-Kart Mesh Transforms & Animations
+        kart.mesh.position.set(kart.pos.x, kart.pos.y + kart.hopY, kart.pos.z);
+        if (kart.spinTimer <= 0) {
+            const driftVisualYaw = kart.isDrifting ? kart.steerInput * 0.24 : 0;
+            kart.mesh.rotation.y = kart.angle + driftVisualYaw;
+            kart.mesh.rotation.z = -kart.steerInput * 0.08;
+        }
+
+        // Front Horse Head turns into corners & bobs at gallop!
+        kart.headPivot.rotation.y = kart.steerInput * 0.38;
+        kart.headPivot.rotation.x = Math.sin(now * 5 + kart.id) * 0.06 * (kart.speed / 40);
+
+        // Rear Flowing Horse Tail swishes dynamically
+        kart.tailPivot.rotation.y = Math.sin(now * 8 + kart.id) * 0.32 - kart.steerInput * 0.25;
+
+        // Spin Kart Wheels
+        kart.wheels.forEach(w => { w.rotation.x += kart.speed * dt * 0.85; });
+
+        // Mud Splatter & Boost Flame Particles
+        if (Math.abs(kart.speed) > 18 && Math.random() < 0.45) {
+            const pColor = kart.boostTimer > 0 ? 0xfacc15 : (kart.isDrifting && kart.driftCharge > 0.75 ? 0xf97316 : 0x5c3a21);
+            const backVec = new THREE.Vector3(-Math.sin(kart.angle), 0.2, -Math.cos(kart.angle));
+            spawnParticle(
+                kart.pos.clone().addScaledVector(backVec, 1.9).add(new THREE.Vector3((Math.random() - 0.5) * 1.8, 0.3, (Math.random() - 0.5) * 1.8)),
+                new THREE.Vector3((Math.random() - 0.5) * 4, 2.5 + Math.random() * 2, (Math.random() - 0.5) * 4),
+                pColor,
+                0.38,
+                kart.boostTimer > 0 ? 1.15 : 0.75
+            );
+        }
+    });
+
+    // Kart-to-Kart Soft Bumping
+    for (let i = 0; i < gameState.karts.length; i++) {
+        for (let j = i + 1; j < gameState.karts.length; j++) {
+            const a = gameState.karts[i];
+            const b = gameState.karts[j];
+            const dx = b.pos.x - a.pos.x;
+            const dz = b.pos.z - a.pos.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist > 0 && dist < 1.75) {
+                const push = (1.75 - dist) * 0.5;
+                const nx = dx / dist;
+                const nz = dz / dist;
+                a.pos.x -= nx * push;
+                a.pos.z -= nz * push;
+                b.pos.x += nx * push;
+                b.pos.z += nz * push;
+            }
+        }
+    }
+
+    // Update Active Hazards (Dynamite & Mud Barrels)
+    for (let i = gameState.hazards.length - 1; i >= 0; i--) {
+        const h = gameState.hazards[i];
+        h.life -= dt;
+        h.pos.addScaledVector(h.vel, dt);
+        try { h.pos.y=rdoGround(h.pos.x,h.pos.z)+(h.type==='dynamite'?1:.2); } catch { h.life=0; }
+
+        let triggered = false;
+        for (const kart of gameState.karts) {
+            if (kart.id === h.ownerId && h.life > 2.1) continue;
+            if (kart.pos.distanceToSquared(h.pos) < 8.5) {
+                kart.spinTimer = 1.1;
+                kart.speed *= 0.25;
+                triggered = true;
+                sound.playBang();
+                for (let p = 0; p < 14; p++) {
+                    spawnParticle(h.pos.clone(), new THREE.Vector3((Math.random() - 0.5) * 18, 8, (Math.random() - 0.5) * 18), h.type === 'dynamite' ? 0xef4444 : 0x3b1d0a, 0.65, 1.3);
+                }
+                if (kart.isPlayer) {
+                    showBannerMessage(h.type === 'dynamite' ? "💥 DYNAMIT-TREFFER!" : "🛢️ IM MATSCH AUSGERUTSCHT!");
+                }
+                break;
+            }
+        }
+
+        if (triggered || h.life <= 0) {
+            scene.remove(h.mesh);
+            gameState.hazards.splice(i, 1);
+        }
+    }
+
+    // Sort Standings (1st to 4th)
+    const sorted = [...gameState.karts].sort((a, b) => b.totalProgress - a.totalProgress);
+    sorted.forEach((k, idx) => { k.rank = idx + 1; });
+
+    const player = gameState.karts[0];
+    if (player) {
+        sound.updateEngine(Math.abs(player.speed) / player.profile.maxSpeed, true);
+    }
+}
+
+// ============================================================================
+// 10. SMOOTH CHASE CAMERA & HUD / MINIMAP UPDATES
+// ============================================================================
+const camCurrentPos = new THREE.Vector3(0, 8, 140);
+const camCurrentLook = new THREE.Vector3(0, 2, 160);
+
+function updateCameraAndHUD(dt) {
+    const player = gameState.karts[0];
+    if (!player) return;
+
+    // Smooth Chase Camera behind Player's Horse-Kart
+    const chaseDist = player.boostTimer > 0 ? 11.2 : 10.0;
+    const chaseHeight = 4.6;
+    const forward = new THREE.Vector3(Math.sin(player.angle), 0, Math.cos(player.angle));
+
+    const desiredCamPos = player.pos.clone()
+        .addScaledVector(forward, -chaseDist)
+        .add(new THREE.Vector3(0, chaseHeight, 0));
+
+    const desiredLookAt = player.pos.clone()
+        .addScaledVector(forward, 8.5)
+        .add(new THREE.Vector3(0, 1.6, 0));
+
+    const lerpSpeed = Math.min(1, dt * 11);
+    camCurrentPos.lerp(desiredCamPos, lerpSpeed);
+    camCurrentLook.lerp(desiredLookAt, lerpSpeed);
+
+    camera.position.copy(camCurrentPos);
+    camera.lookAt(camCurrentLook);
+
+    // Dynamic FOV kick during Dead-Eye / Spur Turbo Boost
+    const targetFov = player.boostTimer > 0 ? 70 : 60;
+    camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 8);
+    camera.updateProjectionMatrix();
+
+    // Update DOM HUD
+    document.getElementById('hudRank').innerHTML = `${player.rank}<span class="text-base text-amber-200">/4</span>`;
+    document.getElementById('hudLap').textContent = `RUNDE ${Math.min(player.lap, gameState.totalLaps)} / ${gameState.totalLaps}`;
+
+    const mins = Math.floor(gameState.raceTime / 60);
+    const secs = Math.floor(gameState.raceTime % 60).toString().padStart(2, '0');
+    const ms = Math.floor((gameState.raceTime % 1) * 100).toString().padStart(2, '0');
+    document.getElementById('hudTime').textContent = `ZEIT: ${mins}:${secs}.${ms}`;
+
+    const kmh = Math.round(Math.abs(player.speed) * 3.6);
+    document.getElementById('hudSpeed').textContent = kmh;
+    document.getElementById('hudSpeedBar').style.width = `${Math.min(100, (kmh / 135) * 100)}%`;
+
+    const driftEl = document.getElementById('hudDriftState');
+    if (player.boostTimer > 0) {
+        driftEl.textContent = "⚡ VOLLGALOPP-TURBO AKTIV!";
+    } else if (player.isDrifting) {
+        driftEl.textContent = player.driftCharge > 0.75 ? "🔥 DRIFT-TURBO BEREIT!" : "💨 DRIFT LÄDT...";
+    } else {
+        driftEl.textContent = "";
+    }
+
+    const iconEl = document.getElementById('hudItemIcon');
+    const nameEl = document.getElementById('hudItemName');
+    if (player.rouletteTimer > 0) {
+        const rItem = POWERUPS[Math.floor(performance.now() / 70) % POWERUPS.length];
+        iconEl.textContent = rItem.icon;
+        nameEl.textContent = "ZIEHE...";
+    } else if (player.item) {
+        iconEl.textContent = player.item.icon;
+        nameEl.textContent = player.item.name;
+    } else {
+        iconEl.textContent = "🤠";
+        nameEl.textContent = "KEIN ITEM";
+    }
+
+    drawMinimap();
+}
+
+const mapCanvas = document.getElementById('minimapCanvas');
+const mapCtx = mapCanvas.getContext('2d');
+
+function worldToMinimap(wx,wz) { return rdoMinimap(wx,wz); }
+
+function drawMinimap() {
+    mapCtx.clearRect(0, 0, 136, 136);
+
+    // Draw Track Loop
+    mapCtx.strokeStyle = '#78350f';
+    mapCtx.lineWidth = 6;
+    mapCtx.beginPath();
+    trackNodes.forEach((n, idx) => {
+        const { mx, my } = worldToMinimap(n.pos.x, n.pos.z);
+        if (idx === 0) mapCtx.moveTo(mx, my);
+        else mapCtx.lineTo(mx, my);
+    });
+    mapCtx.closePath();
+    mapCtx.stroke();
+
+    mapCtx.strokeStyle = '#d97706';
+    mapCtx.lineWidth = 2;
+    mapCtx.stroke();
+
+    // Draw Racers on Minimap
+    gameState.karts.forEach(k => {
+        const { mx, my } = worldToMinimap(k.pos.x, k.pos.z);
+        mapCtx.fillStyle = k.isPlayer ? '#22c55e' : '#ef4444';
+        mapCtx.beginPath();
+        mapCtx.arc(mx, my, k.isPlayer ? 4.5 : 3.2, 0, Math.PI * 2);
+        mapCtx.fill();
+        if (k.isPlayer) {
+            mapCtx.strokeStyle = '#ffffff';
+            mapCtx.lineWidth = 1.5;
+            mapCtx.stroke();
+        }
+    });
+}
+
+function completeRace() {
+    gameState.phase = 'finished';
+    sound.updateEngine(0, false);
+    sound.playNeigh();
+
+    const player = gameState.karts[0];
+    document.getElementById('finishHeadline').textContent = `${player.rank}. PLATZ IN VALENTINE!`;
+    document.getElementById('finishSubtext').textContent = player.rank === 1
+        ? "Du hast alle Outlaws auf deinem Pferde-Kart besiegt!"
+        : "Starker Ritt vorbei an Saloon, Bahnhof und Pferdekoppeln!";
+
+    const sorted = [...gameState.karts].sort((a, b) => a.rank - b.rank);
+    document.getElementById('finishStandings').innerHTML = sorted.map(k => `
+        <div class="flex items-center justify-between px-4 py-2.5 rounded-xl ${k.isPlayer ? 'bg-amber-700/50 border border-amber-400 font-bold' : 'bg-stone-900/70'}">
+            <span>#${k.rank} ${k.profile.name} ${k.isPlayer ? '(DU)' : ''}</span>
+            <span class="text-amber-300 text-xs">🐎 1:1 PFERDE-KART</span>
+        </div>
+    `).join('');
+
+    document.getElementById('finishModal').classList.remove('hidden');
+}
+
+function startCountdown() {
+    document.getElementById('menuModal').classList.add('hidden');
+    document.getElementById('finishModal').classList.add('hidden');
+    const cdBox = document.getElementById('countdownBox');
+    const cdText = document.getElementById('countdownText');
+    cdBox.classList.remove('hidden');
+    cdText.textContent = "3";
+
+    initRacers();
+    gameState.phase = 'countdown';
+    gameState.countdown = 3;
+    gameState.countdownTimer = 0;
+    gameState.raceTime = 0;
+
+    sound.init();
+    sound.tone(440, 0.15, 'square', 0.09);
+}
+
+// ============================================================================
+// 11. INPUT LISTENERS & MAIN ANIMATION LOOP
+// ============================================================================
+window.__rdoImportedListen.bind(null, window)('keydown', e => {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') input.up = true;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') input.down = true;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = true;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = true;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.drift = true;
+    if (e.code === 'Space') {
+        e.preventDefault();
+        input.item = true;
+    }
+});
+
+window.__rdoImportedListen.bind(null, window)('keyup', e => {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') input.up = false;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') input.down = false;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = false;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.drift = false;
+    if (e.code === 'Space') input.item = false;
+});
+
+function bindTouch(id, prop) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const on = e => { e.preventDefault(); input[prop] = true; };
+    const off = e => { e.preventDefault(); input[prop] = false; };
+    window.__rdoImportedListen.bind(null, btn)('touchstart', on, { passive: false });
+    window.__rdoImportedListen.bind(null, btn)('touchend', off, { passive: false });
+    window.__rdoImportedListen.bind(null, btn)('mousedown', on);
+    window.__rdoImportedListen.bind(null, btn)('mouseup', off);
+}
+bindTouch('touchLeft', 'left');
+bindTouch('touchRight', 'right');
+bindTouch('touchGas', 'up');
+bindTouch('touchDrift', 'drift');
+bindTouch('touchItem', 'item');
+
+document.querySelectorAll('.driver-card').forEach(card => {
+    window.__rdoImportedListen.bind(null, card)('click', () => {
+        document.querySelectorAll('.driver-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        gameState.selectedDriver = parseInt(card.dataset.driver, 10);
+        sound.tone(560, 0.07, 'triangle', 0.08);
+        initRacers();
+    });
+});
+
+window.__rdoImportedListen.bind(null, document.getElementById('btnStartGame'))('click', startCountdown);
+window.__rdoImportedListen.bind(null, document.getElementById('btnRaceAgain'))('click', startCountdown);
+window.__rdoImportedListen.bind(null, document.getElementById('btnMenu'))('click', () => {
+    gameState.phase = 'menu';
+    sound.updateEngine(0, false);
+    document.getElementById('menuModal').classList.remove('hidden');
+});
+
+window.__rdoImportedListen.bind(null, document.getElementById('btnAudio'))('click', e => {
+    sound.enabled = !sound.enabled;
+    e.target.textContent = sound.enabled ? '🔊 TON: AN' : '🔇 TON: AUS';
+    if (!sound.enabled) sound.updateEngine(0, false);
+});
+
+window.__rdoImportedListen.bind(null, window)('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let lastFrameTime = performance.now();
+
+function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+
+    updatePhysics(dt);
+    updateParticles(dt);
+    updateCameraAndHUD(dt);
+
+    rdoWorldFrame(dt);
+    renderer.render(scene, camera);
+}
+
+window.__rdoImportedListen(window, 'load', rdoStartMap);
+// Runs inside the preserved Kart script's lexical scope; only map adapters differ.
+let rdoWorld, rdoCourse, rdoNodesReady=false;
+// Urban map tuning, requested after the first playtest: smaller rigs and reaction time.
+DRIVERS.forEach(driver=>{driver.maxSpeed*=.40;driver.accel*=.24;});
+const rdoTrackObjects=new THREE.Group(); scene.add(rdoTrackObjects);
+const rdoPrevious=new WeakMap();
+const rdoLapProgress=new WeakMap();
+const rdoLinePrevious=new WeakMap();
+function rdoLocal(p){return new THREE.Vector3(p.x+300,0,p.z+780);}
+function rdoGround(x,z){return rdoWorld.heightAt(x,z);}
+function rdoLoops(){return rdoCourse.boundaryLoops.map(loop=>loop.map(p=>({x:p.x+300,z:p.z+780})));}
+function rdoNearestNode(p){let idx=0,d=Infinity;trackNodes.forEach((n,i)=>{const q=(p.x-n.pos.x)**2+(p.z-n.pos.z)**2;if(q<d){d=q;idx=i;}});return idx;}
+function rdoBuildTrack(){
+  trackNodes.length=0;
+  const points=rdoCourse.centerline.slice(0,-1).map(rdoLocal);
+  // Piecewise interpolation respects the traced route and does not cut corners across islands.
+  const route=new THREE.CurvePath();
+  for(let i=0;i<points.length;i++) route.add(new THREE.LineCurve3(points[i],points[(i+1)%points.length]));
+  for(let i=0;i<TRACK_SAMPLES;i++){
+    const p=route.getPointAt(i/TRACK_SAMPLES),q=route.getPointAt((i+.3)/TRACK_SAMPLES),t=q.sub(p).normalize();
+    p.y=rdoGround(p.x,p.z);
+    trackNodes.push({pos:p,tangent:t,normal:new THREE.Vector3(-t.z,0,t.x),angle:Math.atan2(t.x,t.z)});
+  }
+  const straw=createStrawTexture(),material=new THREE.MeshStandardMaterial({map:straw,roughness:.9});
+  const balePositions=[];
+  for(const loop of rdoLoops()) for(let i=0;i<loop.length;i++){
+    const a=loop[i],b=loop[(i+1)%loop.length],len=Math.hypot(b.x-a.x,b.z-a.z),steps=Math.ceil(len/2.35);
+    for(let j=0;j<steps;j++)balePositions.push({x:a.x+(b.x-a.x)*j/steps,z:a.z+(b.z-a.z)*j/steps,angle:Math.atan2(b.x-a.x,b.z-a.z)});
+  }
+  const bales=new THREE.InstancedMesh(new THREE.BoxGeometry(1.5,1.35,2.6),material,balePositions.length),dummy=new THREE.Object3D();
+  balePositions.forEach((p,i)=>{dummy.position.set(p.x,rdoGround(p.x,p.z)+.675,p.z);dummy.rotation.set(0,p.angle,0);dummy.updateMatrix();bales.setMatrixAt(i,dummy.matrix);});
+  bales.receiveShadow=true;rdoTrackObjects.add(bales);
+  const start=rdoLocal(rdoCourse.start),line=rdoCourse.start.line.map(rdoLocal),width=line[0].distanceTo(line[1]);
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=32;const ctx=canvas.getContext('2d');
+  for(let y=0;y<2;y++)for(let x=0;x<16;x++){ctx.fillStyle=(x+y)%2?'#26231c':'#f4e9d1';ctx.fillRect(x*16,y*16,16,16);}
+  const mat=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(canvas),roughness:1});
+  const marker=new THREE.Mesh(new THREE.PlaneGeometry(width,1.7),mat);marker.rotation.x=-Math.PI/2;marker.rotation.z=trackNodes[0].angle;
+  marker.position.set(start.x,rdoGround(start.x,start.z)+.08,start.z);rdoTrackObjects.add(marker);
+  const boostTexture=createBoostChevronTexture();
+  rdoCourse.boosts.forEach(p=>{
+    const pos=rdoLocal(p);pos.y=rdoGround(pos.x,pos.z)+.07;
+    const pad=new THREE.Mesh(new THREE.PlaneGeometry(4.3,7),new THREE.MeshBasicMaterial({map:boostTexture,transparent:true,opacity:.88}));
+    pad.position.copy(pos);pad.rotation.x=-Math.PI/2;pad.rotation.z=rdoWorld.boostPlaneRotation(p.direction);rdoTrackObjects.add(pad);
+    boostPads.push({pos,radius:4,direction:p.direction});
+  });
+  const crateMat=new THREE.MeshStandardMaterial({map:createSignTexture('?', '#874413','#ffe5a0'),roughness:.8});
+  rdoCourse.pickups.forEach(p=>{const pos=rdoLocal(p);pos.y=rdoGround(pos.x,pos.z)+1.8;
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.7,1.7),crateMat);mesh.position.copy(pos);rdoTrackObjects.add(mesh);
+    itemCrates.push({mesh,basePos:pos.clone(),active:true,respawnTimer:0});
+  });
+  rdoNodesReady=true;
+}
+function rdoContact(kart){
+  const loops=rdoLoops(),from=rdoPrevious.get(kart)||{x:kart.pos.x,z:kart.pos.z};
+  const result=rdoWorld.slideTrack(from,kart.pos,loops,.65);
+  kart.pos.x=result.x;kart.pos.z=result.z;kart.pos.y=rdoGround(result.x,result.z);
+  if(result.contacts){
+    const along=Math.sin(kart.angle)*result.tangent.x+Math.cos(kart.angle)*result.tangent.z;
+    // Preserve the reference's forgiving slide; no full stop on a glancing contact.
+    const tangentAngle=Math.atan2(result.tangent.x*Math.sign(along||1),result.tangent.z*Math.sign(along||1));
+    let diff=tangentAngle-kart.angle;while(diff>Math.PI)diff-=Math.PI*2;while(diff< -Math.PI)diff+=Math.PI*2;
+    kart.angle+=diff*.18;kart.speed*=Math.max(.6,Math.abs(along));
+  }
+  rdoPrevious.set(kart,{x:kart.pos.x,z:kart.pos.z});
+}
+function rdoProgress(kart){
+ const idx=rdoNearestNode(kart.pos);kart.nodeIdx=idx;
+ const gates=rdoCourse.checkpoints.map(rdoLocal);
+ let progress=rdoLapProgress.get(kart)||0;
+ if(progress<gates.length && Math.hypot(kart.pos.x-gates[progress].x,kart.pos.z-gates[progress].z)<15)progress++;
+ const first=trackNodes[0],forward=Math.sin(kart.angle)*first.tangent.x+Math.cos(kart.angle)*first.tangent.z;
+ const previous=rdoLinePrevious.get(kart)||kart.pos;
+ const line=rdoCourse.start.line.map(rdoLocal),halfWidth=line[0].distanceTo(line[1])/2;
+ if(progress===gates.length && forward>.1 && rdoWorld.crossesFinish(previous,kart.pos,first.pos,first.tangent,halfWidth)){
+   kart.lap++;progress=0;
+   if(kart.isPlayer){sound.playCratePickup();if(kart.lap>gameState.totalLaps)completeRace();else showBannerMessage(`RUNDE ${kart.lap} VON ${gameState.totalLaps}`);}
+ }
+ rdoLinePrevious.set(kart,{x:kart.pos.x,z:kart.pos.z});
+ const before=progress?gates[progress-1]:first.pos,after=progress<gates.length?gates[progress]:first.pos;
+ const travelled=kart.pos.distanceTo(before),remaining=kart.pos.distanceTo(after),fraction=travelled/Math.max(.001,travelled+remaining);
+ rdoLapProgress.set(kart,progress);kart.totalProgress=(kart.lap-1)*TRACK_SAMPLES+(progress+fraction)/(gates.length+1)*TRACK_SAMPLES;
+ return kart.pos.distanceTo(trackNodes[idx].pos);
+}
+function rdoMinimap(wx,wz){
+ const pts=rdoCourse.boundaryLoops.flat(),xs=pts.map(p=>p.x+300),zs=pts.map(p=>p.z+780);
+ const xmin=Math.min(...xs),zmin=Math.min(...zs),size=Math.max(Math.max(...xs)-xmin,Math.max(...zs)-zmin);
+ return {mx:10+(wx-xmin)*116/size,my:10+(wz-zmin)*116/size};
+}
+function rdoWorldFrame(dt){
+  const player=gameState.karts[0];if(player&&rdoWorld)rdoWorld.occlude(camera,player.pos.clone().add(new THREE.Vector3(0,1,0)),dt);
+}
+async function rdoStartMap(){
+ const loading=document.createElement('div');loading.style.cssText='position:fixed;inset:0;z-index:999;background:#160f08;display:grid;place-items:center;color:#f4d9a4;font:20px Georgia;text-align:center;padding:30px';loading.textContent='Valentine-Karte laden …';document.body.append(loading);
+ try{
+  groundMesh.visible=false;
+  const requested=Number(new URLSearchParams(location.search).get('course')||1);
+  rdoCourse=RDO_COURSES.tracks[Math.max(0,Math.min(4,requested-1))];
+  scene.fog=new THREE.FogExp2(0x9bafba,.0016);scene.background=new THREE.Color(0x9bafba);
+  hemiLight.intensity=2.5;sunLight.intensity=2.8;sunLight.position.set(-150,230,70);
+  rdoWorld=await window.RDOValentine.load(scene,message=>loading.textContent=message);
+  rdoBuildTrack();initRacers();
+  camCurrentPos.copy(trackNodes[0].pos).add(new THREE.Vector3(0,8,15));camCurrentLook.copy(trackNodes[0].pos);
+  const select=document.createElement('select');select.setAttribute('aria-label','Valentine Rundkurs');
+  select.style.cssText='position:fixed;left:50%;top:118px;transform:translateX(-50%);z-index:55;background:#281b10;color:#f4d8a3;border:1px solid #ca9a50;padding:8px;font:14px Georgia';
+  RDO_COURSES.tracks.forEach((c,i)=>{const o=document.createElement('option');o.value=String(i+1);o.textContent=c.name+(c.branchFree?' · freie Verzweigung':'');o.selected=c.id===rdoCourse.id;select.append(o);});
+  window.__rdoImportedListen.bind(null, select)('change',e=>{try{if(!e||!select.isConnected)return;location.search='?course='+select.value;}catch(error){console.error(error);}});document.body.append(select);
+  loading.remove();lastFrameTime=performance.now();animate(lastFrameTime);
+ }catch(error){loading.textContent='Valentine konnte nicht geladen werden: '+error.message+' · Schließen (Esc) bleibt verfügbar.';console.error(error);}
+}
+</script>
+</body>
+</html>

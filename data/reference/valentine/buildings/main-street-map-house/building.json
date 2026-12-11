@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "main-street-map-house",
+  "name": "Haus an der Hauptstraße",
+  "sourcePlacementIds": [
+    "authored:map-building:main-street-map-house"
+  ],
+  "sourceAssets": [
+    "models/authored/map-main-street-map-house.glb"
+  ],
+  "classification": "authored-gameplay",
+  "originalAccess": {
+    "status": "unknown",
+    "edition": "unspecified",
+    "evidenceRefs": [
+      {
+        "path": "docs/TEMP/User-Intake/Render Grenze/RenderGrenze.jpg",
+        "kind": "map-outline",
+        "pixelCenter": [
+          677.5100401606425,
+          752.2873995983936
+        ],
+        "polygonPixels": [
+          [
+            685,
+            735
+          ],
+          [
+            665,
+            738
+          ],
+          [
+            671,
+            770
+          ],
+          [
+            691,
+            765
+          ]
+        ],
+        "registration": "data/reference/valentine/playable-boundary.json#registration",
+        "uncertaintyMetres": 3
+      }
+    ],
+    "notes": "Map symbol does not establish original name, interior or access."
+  },
+  "interior": {
+    "policy": "provisional-wood",
+    "minimum": "walkable-empty-wood-floor-with-safe-exit",
+    "recognitionFeatures": [
+      "textured timber exterior",
+      "registered map outline"
+    ],
+    "coverage": "built-authored",
+    "floorDefinitions": [
+      {
+        "id": "ground",
+        "file": "floors/ground.json"
+      }
+    ]
+  },
+  "actions": []
+}

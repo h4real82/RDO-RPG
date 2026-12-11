@@ -1,76 +1,77 @@
 import { defineConfig, type ViteDevServer } from 'vite';
-import { createReadStream, existsSync, statSync } from 'node:fs';
-import { extname, resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
+import { createLocalRuntimeMiddleware } from './local-runtime';
+import { isActivityPreviewApiPath } from './src/preview-api-access';
+
+const apiTarget = process.env.RDO_API_TARGET ?? 'http://127.0.0.1:2567';
+const wsTarget = apiTarget.replace(/^http/, 'ws');
+const previewHost = process.env.RDO_PREVIEW_ALLOWED_HOST?.trim();
+const allowedHosts = previewHost && /^[a-z0-9][a-z0-9.-]*$/i.test(previewHost) ? [previewHost] : [];
+const activityHeaders = {
+  'Content-Security-Policy': "frame-ancestors 'self' https://discord.com https://*.discord.com https://discordapp.com https://*.discordapp.com;",
+};
+const proxy = {
+  '/api': { target: apiTarget, changeOrigin: true },
+  '/colyseus': { target: wsTarget, changeOrigin: true, ws: true },
+};
 
 /** Only the explicit local preview directories are exposed; raw inputs stay private. */
-function installLocalRuntime(server: Pick<ViteDevServer, 'middlewares'>): void {
-  const mime: Record<string,string>={'.json':'application/json','.glb':'model/gltf-binary','.png':'image/png',
-    '.jpg':'image/jpeg','.webp':'image/webp','.css':'text/css','.woff2':'font/woff2','.txt':'text/plain'};
-  const mount=(url: string,folder: string): void=> {
-    const root=resolve(__dirname,folder);
-    server.middlewares.use(url,(request,response)=> {
-      try {
-        const pathname=decodeURIComponent(new URL(request.url??'/','http://localhost').pathname);
-        const candidate=resolve(root,`.${pathname}`);
-        if(!candidate.startsWith(`${root}${sep}`) || !existsSync(candidate) || !statSync(candidate).isFile()) {
-          response.statusCode=404;response.end('Local preview asset unavailable');return;
-        }
-        response.setHeader('Content-Type',mime[extname(candidate)]??'application/octet-stream');
-        const stream=createReadStream(candidate);
-        stream.on('error',()=>{response.statusCode=500;response.end('Local preview asset unreadable');});
-        stream.pipe(response);
-      } catch {response.statusCode=400;response.end('Invalid local preview path');}
-    });
+function installLocalRuntime(server: Pick<ViteDevServer, 'middlewares'>, preview = false): void {
+  const mount = (url: string, directory: string): void => {
+    server.middlewares.use(url, createLocalRuntimeMiddleware(resolve(__dirname, directory), undefined, preview));
   };
   mount('/runtime/valentine/verified-scene','../../data/runtime/valentine/verified-scene');
   mount('/runtime/valentine/local-preview','../../data/runtime/valentine/local-preview');
   mount('/runtime/valentine/frontier-ui','../../data/runtime/valentine/frontier-ui');
+  mount('/runtime/valentine/placement-recovery','../../data/runtime/valentine/placement-recovery');
   mount('/runtime/player-models','../../data/runtime/player-models');
   mount('/runtime/tripo','../../data/runtime/tripo');
   mount('/runtime/interiors','../../data/runtime/interiors');
+  mount('/runtime/NPC','../../data/runtime/NPC');
+  mount('/runtime/vehicles','../../data/runtime/vehicles');
+  mount('/runtime/animals','../../data/runtime/Animals');
   mount('/runtime/minigames/darts','../../data/runtime/minigames/darts');
   mount('/runtime/minigames/poker','../../data/runtime/minigames/poker');
-  const file=(url: string,path: string): void=> {
-    server.middlewares.use(url,(request,response)=> {
-      try {
-        const candidate=resolve(__dirname,path);
-        if(new URL(request.url??'/','http://localhost').pathname!=='/' || !existsSync(candidate)) {
-          response.statusCode=404;response.end('Local preview data unavailable');return;
-        }
-        response.setHeader('Content-Type','application/json');
-        const stream=createReadStream(candidate);
-        stream.on('error',()=>{response.statusCode=500;response.end('Local preview data unreadable');});
-        stream.pipe(response);
-      } catch {response.statusCode=400;response.end('Invalid local preview data path');}
-    });
+  const valentineRuntime = resolve(__dirname, '../../data/runtime/valentine');
+  const verifiedScene = resolve(valentineRuntime, 'verified-scene');
+  const file = (url: string, directory: string, relativePath: string): void => {
+    server.middlewares.use(url, createLocalRuntimeMiddleware(directory, relativePath, preview));
   };
-  file('/runtime/valentine/placement-recovery/landmark-source-recovery.json','../../data/runtime/valentine/placement-recovery/landmark-source-recovery.json');
-  file('/runtime/valentine/pois.json','../../data/runtime/valentine/pois.json');
+  file('/runtime/valentine/pois.json', valentineRuntime, 'pois.json');
+  file('/runtime/valentine/rdo_world_manifest.json', verifiedScene, 'rdo_world_manifest.json');
 }
 
 export default defineConfig({
+  optimizeDeps: {
+    include: ['colyseus.js', 'three', 'three-mesh-bvh'],
+  },
   plugins: [{
     name: 'local-valentine-runtime-preview',
-    configureServer: installLocalRuntime,
-    configurePreviewServer: installLocalRuntime,
+    configureServer(server) { installLocalRuntime(server); },
+    configurePreviewServer(server) {
+      if (process.env.RDO_DISCORD_PREVIEW === '1') {
+        server.middlewares.use((req, res, next) => {
+          const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+          if (!path.startsWith('/api/') || isActivityPreviewApiPath(path)) return next();
+          res.statusCode = 404;
+          res.end();
+        });
+      }
+      installLocalRuntime(server, true);
+    },
   }],
   server: {
     port: 3000,
     strictPort: true,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:2567',
-        changeOrigin: true
-      },
-      '/colyseus': {
-        target: 'ws://localhost:2567',
-        ws: true
-      }
-    }
+    proxy,
   },
   build: {
     target: 'esnext',
     rollupOptions:{input:{app:resolve(__dirname,'index.html'),map:resolve(__dirname,'map-preview.html')}}
-  }
-  ,preview:{proxy:{'/api':{target:'http://127.0.0.1:2567',changeOrigin:true}}}
+  },
+  preview: {
+    proxy,
+    allowedHosts,
+    headers: activityHeaders,
+  },
 });

@@ -31,7 +31,7 @@
       "Steckbriefwand"
     ],
     "detailBudget": "retain a few defining layout/features; no decorative clutter requirement",
-    "coverage": "built-pilot",
+    "coverage": "built-authored",
     "floorDefinitions": [
       {
         "id": "ground",
@@ -41,42 +41,54 @@
   },
   "actions": [
     {
-      "id": "sheriff-office",
-      "kind": "sheriff",
-      "label": "Sheriff Curtis Malloy ansprechen",
+      "id": "prisoner-cell-left",
+      "kind": "jail_prisoner_left",
+      "label": "Mit Gefangener (Zelle 1: Ruby) sprechen",
       "floorId": "ground",
       "position": {
-        "x": -274.5,
+        "x": -272.2,
         "y": 118.4,
-        "z": -806.2
+        "z": -808.8
       },
       "interactionPosition": {
-        "x": -275.5,
+        "x": -274.0,
         "y": 118.4,
-        "z": -806.2
+        "z": -808.8
       },
       "radius": 2.0,
       "anchorStatus": "authored-gameplay"
     },
     {
-      "id": "duel-training",
-      "kind": "game",
-      "label": "Duelltraining · Sheriff",
-      "gameId": "duel",
-      "variantId": "artillery-outlaws",
+      "id": "prisoner-cell-right",
+      "kind": "jail_prisoner_right",
+      "label": "Mit Gefangener (Zelle 2: Belle) sprechen",
       "floorId": "ground",
       "position": {
-        "x": -276.2529970523868,
-        "y": 119.4,
-        "z": -805.8632000315663
+        "x": -273.35,
+        "y": 119.65,
+        "z": -805.5432
       },
       "interactionPosition": {
-        "x": -276.2529970523868,
+        "x": -274.0,
         "y": 118.4,
-        "z": -805.8632000315663
+        "z": -805.5432
       },
-      "radius": 1.25,
+      "radius": 1.6,
       "anchorStatus": "authored-gameplay"
     }
-  ]
+  ],
+  "vehicleEscort": {
+    "classification": "authored-gameplay",
+    "invite": "Zwei Frauen stehen hinter dem Fenstergitter und klopfen leise an die Scheibe …",
+    "stop": { "x": -276.5429970523868, "y": 117.72715688418457, "z": -792.5632000315662 },
+    "radius": 6.0,
+    "exit": { "x": -276.5429970523868, "y": 118.4, "z": -801.3632000315662 },
+    "curb": { "x": -276.5429970523868, "y": 117.72715688418457, "z": -795.3632000315662 },
+    "honks": 3,
+    "privateDurationMs": 3800,
+    "guests": [
+      { "name": "Ruby Mae", "seat": "passenger", "style": "prisoner" },
+      { "name": "Belle Starling", "seat": "back-right", "style": "prisoner" }
+    ]
+  }
 }

@@ -20,7 +20,7 @@ export function prepareDrawableMaterialPreview(instance: Group): void {
       }
       if (material instanceof MeshStandardMaterial && material.map) {
         const texName = (material.map.name || (material.map as unknown as { source?: { data?: { name?: string } } }).source?.data?.name || material.name || '').toLowerCase();
-        if (/woodporch|fl_woodplank|woodfloor_ends|cs_woodporch/i.test(texName)) {
+        if (/woodporch|woodplank|woodfloor_ends|cs_woodporch|woodbeam/i.test(texName)) {
           // Warm sun-bleached weathered pine/cedar for porches, stairs, and boardwalks (replaces charred/black appearance)
           material.color.setRGB(2.25, 2.0, 1.7);
           material.roughness = 0.85;

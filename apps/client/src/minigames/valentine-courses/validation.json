@@ -1,0 +1,130 @@
+{
+  "sourceImages": 24,
+  "originalHashesUnchanged": true,
+  "tracks": [
+    {
+      "id": "valentine-kart-1",
+      "closedStartOnRedLine": true,
+      "sourceCenterlineSegmentsInsideYellowCorridor": true,
+      "denseCenterlineSamples": 1576,
+      "minimumCenterlineMarginPixels": 13.309,
+      "pickupAndBoostCentersInsideCorridor": true,
+      "checkpointsInsideCorridor": true,
+      "boundaryLoops": [
+        {
+          "vertices": 16,
+          "samples": 1784,
+          "p95DistanceToOriginalYellowPixels": 0.0,
+          "maxDistanceToOriginalYellowPixels": 3.606
+        },
+        {
+          "vertices": 13,
+          "samples": 1416,
+          "p95DistanceToOriginalYellowPixels": 0.0,
+          "maxDistanceToOriginalYellowPixels": 2.236
+        }
+      ]
+    },
+    {
+      "id": "valentine-kart-2",
+      "closedStartOnRedLine": true,
+      "sourceCenterlineSegmentsInsideYellowCorridor": true,
+      "denseCenterlineSamples": 1684,
+      "minimumCenterlineMarginPixels": 11.715,
+      "pickupAndBoostCentersInsideCorridor": true,
+      "checkpointsInsideCorridor": true,
+      "boundaryLoops": [
+        {
+          "vertices": 25,
+          "samples": 1848,
+          "p95DistanceToOriginalYellowPixels": 0.0,
+          "maxDistanceToOriginalYellowPixels": 3.0
+        },
+        {
+          "vertices": 30,
+          "samples": 1502,
+          "p95DistanceToOriginalYellowPixels": 0.0,
+          "maxDistanceToOriginalYellowPixels": 3.0
+        }
+      ]
+    },
+    {
+      "id": "valentine-kart-3",
+      "closedStartOnRedLine": true,
+      "sourceCenterlineSegmentsInsideYellowCorridor": true,
+      "denseCenterlineSamples": 2409,
+      "minimumCenterlineMarginPixels": 12.686,
+      "pickupAndBoostCentersInsideCorridor": true,
+      "checkpointsInsideCorridor": true,
+      "boundaryLoops": [
+        {
+          "vertices": 32,
+          "samples": 2579,
+          "p95DistanceToOriginalYellowPixels": 0.0,
+          "maxDistanceToOriginalYellowPixels": 3.0
+        },
+        {
+          "vertices": 29,
+          "samples": 2210,
+          "p95DistanceToOriginalYellowPixels": 0.0,
+          "maxDistanceToOriginalYellowPixels": 2.828
+        }
+      ]
+    },
+    {
+      "id": "valentine-kart-4",
+      "closedStartOnRedLine": true,
+      "sourceCenterlineSegmentsInsideYellowCorridor": true,
+      "denseCenterlineSamples": 2330,
+      "minimumCenterlineMarginPixels": 13.413,
+      "pickupAndBoostCentersInsideCorridor": true,
+      "checkpointsInsideCorridor": true,
+      "boundaryLoops": [
+        {
+          "vertices": 41,
+          "samples": 2565,
+          "p95DistanceToOriginalYellowPixels": 0.0,
+          "maxDistanceToOriginalYellowPixels": 3.0
+        },
+        {
+          "vertices": 37,
+          "samples": 2057,
+          "p95DistanceToOriginalYellowPixels": 0.0,
+          "maxDistanceToOriginalYellowPixels": 2.236
+        }
+      ]
+    },
+    {
+      "id": "valentine-kart-5",
+      "closedStartOnRedLine": true,
+      "sourceCenterlineSegmentsInsideYellowCorridor": true,
+      "denseCenterlineSamples": 3308,
+      "minimumCenterlineMarginPixels": 5.445,
+      "pickupAndBoostCentersInsideCorridor": true,
+      "checkpointsInsideCorridor": true,
+      "boundaryLoops": [
+        {
+          "vertices": 65,
+          "samples": 3483,
+          "p95DistanceToOriginalYellowPixels": 0.0,
+          "maxDistanceToOriginalYellowPixels": 3.162
+        },
+        {
+          "vertices": 64,
+          "samples": 3121,
+          "p95DistanceToOriginalYellowPixels": 0.0,
+          "maxDistanceToOriginalYellowPixels": 2.828
+        },
+        {
+          "vertices": 15,
+          "samples": 398,
+          "p95DistanceToOriginalYellowPixels": 0.0,
+          "maxDistanceToOriginalYellowPixels": 1.0
+        }
+      ]
+    }
+  ],
+  "golfMarkersInsideMapBoundary": true,
+  "limits": "Numeric annotation verification only; this does not prove terrain, collision or gameplay acceptance.",
+  "passed": true
+}

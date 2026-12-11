@@ -33,6 +33,18 @@ describe('CemeteryModal', () => {
     expect(cemetery.isOpen).toBe(false);
   });
 
+  it('shows the epitaphs at the graves without reward controls', () => {
+    const balance = WalletService.getSyncBalance();
+    const dialog = cemetery.open('epitaphs');
+    for (const grave of VALENTINE_GRAVES) expect(dialog.content.textContent).toContain(grave.epitaph);
+    const buttons = Array.from(dialog.panel.querySelectorAll('button'));
+    expect(buttons.map(button => button.textContent)).toEqual(['Friedhof verlassen']);
+    buttons[0].click();
+    expect(cemetery.isOpen).toBe(false);
+    expect(WalletService.getSyncBalance()).toBe(balance);
+    expect(changedCount).toBe(0);
+  });
+
   it('switches to secret spots tab and awards loot coins', async () => {
     const dialog = cemetery.open();
     const secretsTabBtn = Array.from(dialog.content.querySelectorAll('button')).find(b => b.textContent?.includes('Secret Spots'));

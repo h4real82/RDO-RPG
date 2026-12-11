@@ -10,15 +10,26 @@
   ],
   "classification": "playable-building",
   "originalAccess": {
-    "status": "unknown",
+    "status": "confirmed-open",
     "edition": "unspecified",
-    "evidenceRefs": [],
-    "notes": "[FLAG: Data Missing] Original entry/access not yet confirmed; missing model files are not evidence of a closed building."
+    "evidenceRefs": [
+      {
+        "path": "docs/TEMP/User-Intake/Investigation/24-10-26/Innen Pl\u00e4ne/Kino Zelt",
+        "kind": "user-gameplay-interior-photographs"
+      }
+    ],
+    "notes": "Supplied interior photos show seating, canvas walls and projection screen; source edition not independently identified."
   },
   "interior": {
-    "policy": "provisional-wood",
+    "policy": "recognizable-adaptation",
     "minimum": "walkable-empty-wood-floor-with-safe-exit",
-    "recognitionFeatures": [],
+    "recognitionFeatures": [
+      "canvas-walls",
+      "central-aisle",
+      "folding-chair-rows",
+      "projection-screen",
+      "entry-projector"
+    ],
     "detailBudget": "retain a few defining layout/features; no decorative clutter requirement",
     "coverage": "built-authored",
     "floorDefinitions": [
@@ -35,14 +46,14 @@
       "kind": "cinema",
       "label": "Wanderkino: Vorstellung ansehen",
       "position": {
-        "x": -340.65459999999996,
-        "y": 117.05,
-        "z": -700.6768000000001
+        "x": -346.1395661541,
+        "y": 116.8,
+        "z": -705.1705578812
       },
       "interactionPosition": {
-        "x": -341.15459999999996,
-        "y": 116.05,
-        "z": -699.0768
+        "x": -347.3395661541,
+        "y": 115.85,
+        "z": -704.7705578812
       },
       "radius": 2.2,
       "anchorStatus": "authored-gameplay",

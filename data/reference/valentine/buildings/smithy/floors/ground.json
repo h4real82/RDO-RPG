@@ -2,28 +2,28 @@
   "schemaVersion": 1,
   "id": "ground",
   "label": "Werkstatt & Esse",
-  "status": "built-pilot",
+  "status": "built-authored",
   "layout": {
-    "x": -369.8,
-    "z": -812,
-    "width": 10.8,
-    "depth": 10.8,
-    "floorY": 115.35,
-    "front": -806.6,
-    "doorX": -369.8,
-    "doorWidth": 3,
-    "rampStart": -802.6,
-    "rampLow": 114.9939055276704,
+    "x": -370.0417123955457,
+    "z": -802.8671146785076,
+    "width": 8,
+    "depth": 11,
+    "floorY": 115.6,
+    "front": -797.3671146785076,
+    "doorX": -370.0417123955457,
+    "doorWidth": 5.8,
+    "rampStart": -794.3671146785076,
+    "rampLow": 115.20576313825542,
     "frontDirection": 1,
-    "yaw": 1.5707963267948966,
+    "yaw": 1.6406094968746698,
     "fixtures": [
       {
         "id": "forge-hearth",
         "kind": "forge",
         "position": {
-          "x": -372.70869999999996,
-          "y": 115.35,
-          "z": -814.3742
+          "x": -372.19630498813825,
+          "y": 115.6,
+          "z": -805.2852813451742
         },
         "size": {
           "x": 2.2,
@@ -38,9 +38,9 @@
         "id": "anvil",
         "kind": "anvil",
         "position": {
-          "x": -370.70869999999996,
-          "y": 115.35,
-          "z": -812.8742
+          "x": -370.7148235066568,
+          "y": 115.6,
+          "z": -803.7575035673965
         },
         "size": {
           "x": 0.9,
@@ -55,9 +55,9 @@
         "id": "blacksmith-bench",
         "kind": "workbench",
         "position": {
-          "x": -366.70869999999996,
-          "y": 115.35,
-          "z": -813.8742
+          "x": -367.7518605436938,
+          "y": 115.6,
+          "z": -804.776022085915
         },
         "size": {
           "x": 1.2,
@@ -72,9 +72,9 @@
         "id": "blacksmith-npc",
         "kind": "npc-clerk",
         "position": {
-          "x": -370.70869999999996,
-          "y": 115.35,
-          "z": -814.0742
+          "x": -370.7148235066568,
+          "y": 115.6,
+          "z": -804.9797257896188
         },
         "size": {
           "x": 0.6,
@@ -89,33 +89,44 @@
     "appearance": {
       "textures": {
         "floor": {
-          "url": "interiors/smithfields-saloon/textures/val_fl_salwood01_ab.png",
+          "url": "textures/terrain/big_dirt_flat_01_abte.png",
           "repeat": [
-            3,
-            3
+            4,
+            5
           ]
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
-        },
-        "wallpaper": {
-          "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
+          "url": "textures/authored/livery-siding.png"
         },
         "stone": {
-          "url": "textures/terrain/hea_dirt_stones_je_02_abte.png",
-          "repeat": [
-            2,
-            2
-          ]
+          "url": "interiors/authored-reference/textures/val_ew_rbrick01_ab.png"
+        },
+        "wallpaper": {
+          "url": "textures/authored/livery-siding.png"
+        },
+        "furnitureWood": {
+          "url": "textures/authored/livery-siding.png"
         }
       }
-    }
+    },
+    "wallHeight": 3.1
   },
   "alignmentEvidence": {
-    "kind": "authored-gameplay annex reflow",
-    "source": "docs/planning/Valentine-Gesamtfertigstellung-2026-10-24.md",
-    "note": "Own smithy annex south of stable, because prior gameplay rooms overlapped. Original interior GLB/placement retained unchanged, own facade replaces its presentation. Entrance east toward yard; native ramp foot114.9939m."
+    "classification": "authored-gameplay",
+    "source": "north-environment.json#smithyAnnex",
+    "note": "Attached open-front lean-to workshop; user correction 27.10, not separate gabled house."
   },
   "designStatus": "Authored blacksmith shop with brick forge hearth, iron anvil, heavy tool bench and smith NPC.",
-  "accessNotes": "Authored annex with independent non-overlapping footprint, east-facing3m opening and4m ramp. No original-door claim."
+  "accessNotes": "Authored annex with independent non-overlapping footprint, east-facing3m opening and4m ramp. No original-door claim.",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  }
 }

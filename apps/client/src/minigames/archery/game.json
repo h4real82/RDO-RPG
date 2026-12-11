@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "archery",
+  "name": "Red Dead Archery · Outlaw Duel",
+  "implementationStatus": "planned",
+  "rulesVersion": "gemini-archery-outlaw-duel-2026-10-28",
+  "implementedModes": [],
+  "plannedModes": [],
+  "runtimeRegistryWired": false,
+  "variants": [
+    {
+      "id": "target-practice",
+      "file": "variants/target-practice.json"
+    }
+  ],
+  "worldPlacement": "bound through building/floor/action IDs and outdoor POIs; no embedded world coordinates",
+  "lifecycleContract": [
+    "available",
+    "joining",
+    "active",
+    "leaving",
+    "closed",
+    "error"
+  ],
+  "runtimeModule": "apps/client/src/minigames/archery/definition.ts",
+  "sourceManifest": "../imported/four-export-provenance.json",
+  "economy": "Export-owned practice currency and progression only; no project wallet, entry fee or Coin payout.",
+  "notes": "Preserved user HTML bow duel with angle/power aiming, wind, arrow selection, opponent, health and export upgrades. The target-practice variant ID remains for existing world action bindings; the former target tournament rules are not the active runtime."
+}

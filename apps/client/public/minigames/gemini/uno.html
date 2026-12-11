@@ -1,0 +1,2327 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- RDO wrapper: isolated practice; original intake retained unchanged. -->
+<script>
+(() => {
+  const listen = EventTarget.prototype.addEventListener;
+  const report = (error) => {
+    try { console.error('[RDO imported game]', error); } catch (_) {}
+  };
+  window.__rdoImportedError = report;
+  window.__rdoImportedListen = (target, type, callback, options) => {
+    if (!target || typeof target.addEventListener !== 'function' || !callback) return;
+    const guarded = function(event) {
+      try {
+        if (!event || !event.currentTarget) return;
+        const result = typeof callback === 'function'
+          ? callback.call(this, event)
+          : typeof callback.handleEvent === 'function' ? callback.handleEvent(event) : undefined;
+        if (result && typeof result.catch === 'function') result.catch(report);
+      } catch (error) { report(error); }
+    };
+    try { listen.call(target, type, guarded, options); } catch (error) { report(error); }
+  };
+  listen.call(window, 'keydown', (event) => {
+    try {
+      if (!event || event.key !== 'Escape') return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (window.parent !== window) window.parent.postMessage({type:'rdo-imported-minigame:close'}, '*');
+    } catch (error) { report(error); }
+  }, true);
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OUTLAW UNO — 1899 Saloon Edition</title>
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="/minigames/gemini/vendor/tailwind-uno.css">
+    <!-- Three.js r128 -->
+    <script src="/minigames/gemini/vendor/three-r128.min.js"></script>
+    <!-- Google Fonts for authentic RDR2 Western Typography -->
+    
+    
+    <link rel="stylesheet" href="/minigames/gemini/vendor/fonts-uno.css">
+
+    <style>
+        :root {
+            --rdr-red: #9e0b0f;
+            --rdr-bright-red: #cc1118;
+            --rdr-parchment: #decba4;
+            --rdr-gold: #d4af37;
+            --rdr-dark: #0a0706;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #080504;
+            font-family: 'Playfair Display', Georgia, serif;
+            color: var(--rdr-parchment);
+        }
+
+        .font-western {
+            font-family: 'Rye', serif;
+            letter-spacing: 0.05em;
+        }
+
+        .font-cinzel {
+            font-family: 'Cinzel', serif;
+            letter-spacing: 0.08em;
+        }
+
+        /* 3D Canvas & 2D FX Canvas Layers */
+        #three-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            display: block;
+        }
+
+        #fx-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        /* Atmospheric Saloon Vignette & Dead Eye Overlay */
+        #vignette-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 45%, transparent 42%, rgba(8, 4, 2, 0.68) 80%, rgba(4, 2, 1, 0.94) 100%);
+            transition: background 0.35s ease, filter 0.35s ease;
+        }
+
+        .dead-eye-active #vignette-overlay {
+            background: radial-gradient(circle at 50% 45%, rgba(180, 20, 15, 0.25) 25%, rgba(140, 10, 10, 0.72) 75%, rgba(30, 0, 0, 0.96) 100%);
+        }
+
+        .dead-eye-active #three-canvas {
+            filter: sepia(0.55) contrast(1.28) saturate(1.4);
+        }
+
+        /* Screen Shake Animation */
+        @keyframes shakeHeavy {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-12px, -8px) rotate(-1.2deg); }
+            30% { transform: translate(11px, 7px) rotate(1.2deg); }
+            45% { transform: translate(-9px, 6px) rotate(-0.8deg); }
+            60% { transform: translate(8px, -6px) rotate(0.9deg); }
+            75% { transform: translate(-5px, 3px) rotate(-0.4deg); }
+        }
+
+        .screen-shake {
+            animation: shakeHeavy 0.52s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        /* RDR2 Distressed Banner Box */
+        .rdr-box {
+            background: linear-gradient(180deg, rgba(20, 14, 11, 0.95) 0%, rgba(10, 7, 5, 0.98) 100%);
+            border: 2px solid #59432e;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), inset 0 0 18px rgba(0, 0, 0, 0.9);
+            position: relative;
+        }
+
+        .rdr-box::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            pointer-events: none;
+        }
+
+        .rdr-btn {
+            background: linear-gradient(180deg, #8b090d 0%, #560406 100%);
+            border: 2px solid #c99e4c;
+            color: #f4e6c8;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.2);
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+        }
+
+        .rdr-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #b80d13 0%, #730609 100%);
+            border-color: #f5d076;
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 6px 20px rgba(158, 11, 15, 0.6), inset 0 1px 0 rgba(255,255,255,0.3);
+        }
+
+        .rdr-btn:active:not(:disabled) {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        /* Player Hand 3D Cards */
+        #player-hand-container {
+            perspective: 1100px;
+        }
+
+        .uno-card {
+            width: 96px;
+            height: 144px;
+            border-radius: 10px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.26s cubic-bezier(0.2, 0.85, 0.3, 1.15), box-shadow 0.26s ease, filter 0.26s ease;
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-left: -26px;
+            box-shadow: -4px 6px 18px rgba(0, 0, 0, 0.85);
+            border: 3px solid #decba4;
+            background-color: #1c130e;
+            overflow: hidden;
+        }
+
+        .uno-card:first-child {
+            margin-left: 0;
+        }
+
+        @media (max-width: 768px) {
+            .uno-card {
+                width: 74px;
+                height: 112px;
+                margin-left: -24px;
+                border-width: 2px;
+            }
+        }
+
+        .uno-card.playable {
+            border-color: #f3d27a;
+            box-shadow: 0 0 16px rgba(212, 175, 55, 0.65), -4px 8px 18px rgba(0, 0, 0, 0.9);
+        }
+
+        .uno-card.playable:hover {
+            transform: translateY(-34px) scale(1.16) rotateZ(0deg) !important;
+            z-index: 50 !important;
+            box-shadow: 0 18px 34px rgba(0, 0, 0, 0.95), 0 0 26px rgba(255, 200, 60, 0.95);
+        }
+
+        .uno-card.unplayable {
+            filter: brightness(0.58) saturate(0.75);
+            cursor: not-allowed;
+        }
+
+        .uno-card.unplayable:hover {
+            transform: translateY(-8px) scale(1.02) !important;
+        }
+
+        /* Western Card Inner Frame */
+        .card-inner-oval {
+            position: absolute;
+            inset: 8px;
+            border: 1.5px solid rgba(222, 203, 164, 0.55);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.65);
+        }
+
+        .card-medallion {
+            width: 82%;
+            height: 72%;
+            border-radius: 50%;
+            border: 2px solid rgba(222, 203, 164, 0.75);
+            transform: rotate(-22deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle, rgba(25, 16, 12, 0.35) 0%, rgba(10, 6, 4, 0.75) 100%);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+        }
+
+        /* Opponent Plaque Active Turn Glow */
+        .opponent-plaque {
+            transition: all 0.3s ease;
+        }
+
+        .opponent-plaque.active-turn {
+            border-color: #f3c64d;
+            box-shadow: 0 0 22px rgba(212, 175, 55, 0.7), inset 0 0 12px rgba(158, 11, 15, 0.55);
+            transform: scale(1.06);
+        }
+
+        /* Skip Stamp Slam Animation */
+        @keyframes stampSlam {
+            0% { transform: translate(-50%, -50%) scale(3.5) rotate(-25deg); opacity: 0; }
+            60% { transform: translate(-50%, -50%) scale(0.92) rotate(-12deg); opacity: 1; }
+            80% { transform: translate(-50%, -50%) scale(1.05) rotate(-14deg); }
+            100% { transform: translate(-50%, -50%) scale(1) rotate(-12deg); opacity: 1; }
+        }
+
+        .stamp-badge {
+            animation: stampSlam 0.38s cubic-bezier(0.17, 0.89, 0.32, 1.28) forwards;
+        }
+
+        /* Letzte Karte Revolver Button Pulse */
+        @keyframes pulseGoldRed {
+            0%, 100% {
+                box-shadow: 0 0 15px #9e0b0f, 0 0 30px #d4af37;
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 28px #ff1e27, 0 0 48px #ffd700;
+                transform: scale(1.09);
+            }
+        }
+
+        .uno-shout-urgent {
+            animation: pulseGoldRed 0.8s infinite;
+        }
+
+        /* Center Dramatic Action Banner */
+        #action-banner {
+            transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+    </style>
+</head>
+<body id="game-body">
+
+    <!-- 3D Saloon WebGL Canvas -->
+    <canvas id="three-canvas"></canvas>
+
+    <!-- 2D Particle & Special Card FX Overlay Canvas -->
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- Atmospheric Vignette -->
+    <div id="vignette-overlay"></div>
+
+    <!-- MAIN HUD OVERLAY -->
+    <div id="hud-layer" class="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-2 sm:p-4">
+
+        <!-- TOP BAR: Title, Saloon Status, Controls -->
+        <div class="flex items-start justify-between w-full gap-2">
+            <!-- Left: RDR2 Brand Header & Rule Info -->
+            <div class="rdr-box px-3 py-2 sm:px-4 sm:py-2.5 rounded pointer-events-auto flex items-center gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#6d070a] border-2 border-[#d4af37] flex items-center justify-center shadow-inner">
+                    <span class="font-western text-lg sm:text-xl text-[#decba4]">🤠</span>
+                </div>
+                <div>
+                    <h1 class="font-western text-base sm:text-xl text-[#decba4] tracking-wider leading-none">
+                        OUTLAW <span class="text-[#cc1118]">UNO</span>
+                    </h1>
+                    <p class="text-[10px] sm:text-xs text-[#a89474] font-cinzel tracking-widest mt-0.5">
+                        VALENTINE SALOON • 1899
+                    </p>
+                </div>
+            </div>
+
+            <!-- Center Top: Opponent "DUTCH" (Across Table) -->
+            <div id="opp-1" class="opponent-plaque rdr-box px-3 py-1.5 sm:px-5 sm:py-2 rounded pointer-events-auto flex items-center gap-3 relative">
+                <div class="relative">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-b from-[#332218] to-[#120b07] border-2 border-[#a88948] flex items-center justify-center text-xl sm:text-2xl shadow-md">
+                        🎩
+                    </div>
+                    <span id="opp-1-uno" class="hidden absolute -bottom-1 -right-1 bg-[#9e0b0f] text-[#f5e1b8] font-western text-[9px] px-1.5 py-0.5 rounded border border-[#d4af37]">
+                        UNO!
+                    </span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-western text-xs sm:text-sm text-[#decba4]">DUTCH</span>
+                        <span id="opp-1-turn-dot" class="hidden w-2 h-2 rounded-full bg-[#f5c842] animate-ping"></span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="text-xs text-[#cbb58d]">Karten:</span>
+                        <span id="opp-1-count" class="font-western text-sm sm:text-base text-[#f5c842]">7</span>
+                    </div>
+                    <div id="opp-1-speech" class="text-[10px] italic text-[#bfa87e] max-w-[140px] truncate">
+                        „Ich habe einen Plan...“
+                    </div>
+                </div>
+                <!-- Skip Stamp Container -->
+                <div id="opp-1-stamp" class="hidden stamp-badge absolute left-1/2 top-1/2 bg-[#8a080c]/95 border-2 border-[#f3c64d] px-2 py-0.5 rounded text-[11px] font-western text-[#f9e5bc] shadow-lg whitespace-nowrap z-30">
+                    AUSGESETZT!
+                </div>
+            </div>
+
+            <!-- Right: Audio, Camera Reset & New Round -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <button id="btn-sound" onclick="if (!event || !event.currentTarget) return; try { game.toggleSound() } catch (error) { window.__rdoImportedError(error); }" class="rdr-box px-2.5 py-2 rounded text-xs sm:text-sm text-[#decba4] hover:border-[#d4af37] transition" title="Ton Ein/Aus">
+                    🔊
+                </button>
+                <button onclick="if (!event || !event.currentTarget) return; try { game.toggleRulesModal(true) } catch (error) { window.__rdoImportedError(error); }" class="rdr-box px-2.5 py-2 rounded text-xs sm:text-sm font-cinzel text-[#decba4] hover:border-[#d4af37] transition">
+                    REGELN
+                </button>
+                <button onclick="if (!event || !event.currentTarget) return; try { game.startNewRound() } catch (error) { window.__rdoImportedError(error); }" class="rdr-btn px-3 py-2 rounded text-xs sm:text-sm font-cinzel font-bold">
+                    NEUES SPIEL
+                </button>
+            </div>
+        </div>
+
+        <!-- MIDDLE SECTION: Left & Right Opponents + Table Info HUD -->
+        <div class="flex-1 flex items-center justify-between w-full relative my-1">
+
+            <!-- Left Opponent: "DOC" -->
+            <div id="opp-0" class="opponent-plaque rdr-box px-2.5 py-2 sm:px-4 sm:py-2.5 rounded pointer-events-auto flex flex-col sm:flex-row items-center gap-2 sm:gap-3 relative">
+                <div class="relative">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-b from-[#2c211b] to-[#120b07] border-2 border-[#a88948] flex items-center justify-center text-xl shadow-md">
+                        🩺
+                    </div>
+                    <span id="opp-0-uno" class="hidden absolute -bottom-1 -right-1 bg-[#9e0b0f] text-[#f5e1b8] font-western text-[9px] px-1.5 py-0.5 rounded border border-[#d4af37]">
+                        UNO!
+                    </span>
+                </div>
+                <div class="text-center sm:text-left">
+                    <div class="flex items-center justify-center sm:justify-start gap-1.5">
+                        <span class="font-western text-xs sm:text-sm text-[#decba4]">DOC</span>
+                        <span id="opp-0-turn-dot" class="hidden w-2 h-2 rounded-full bg-[#f5c842] animate-ping"></span>
+                    </div>
+                    <div class="text-xs text-[#cbb58d]">
+                        Karten: <span id="opp-0-count" class="font-western text-sm text-[#f5c842]">7</span>
+                    </div>
+                    <div id="opp-0-speech" class="hidden sm:block text-[10px] italic text-[#bfa87e] max-w-[115px] truncate">
+                        „Ich bin dein Huckleberry.“
+                    </div>
+                </div>
+                <div id="opp-0-stamp" class="hidden stamp-badge absolute left-1/2 top-1/2 bg-[#8a080c]/95 border-2 border-[#f3c64d] px-2 py-0.5 rounded text-[11px] font-western text-[#f9e5bc] shadow-lg whitespace-nowrap z-30">
+                    AUSGESETZT!
+                </div>
+            </div>
+
+            <!-- CENTER FLOATING BANNERS & CURRENT TABLE STATUS -->
+            <div class="flex flex-col items-center justify-center pointer-events-none mx-auto">
+                <!-- Dramatic Special Card Banner -->
+                <div id="action-banner" class="opacity-0 scale-75 pointer-events-none text-center mb-3 px-6 py-2.5 rounded bg-gradient-to-r from-transparent via-[#140a07]/95 to-transparent border-y-2 border-[#c99e4c] shadow-2xl">
+                    <div id="action-banner-title" class="font-western text-xl sm:text-3xl text-[#e81e25] drop-shadow-[0_3px_6px_rgba(0,0,0,0.95)] tracking-wider">
+                        RICHTUNGSWECHSEL!
+                    </div>
+                    <div id="action-banner-sub" class="font-cinzel text-xs sm:text-sm text-[#decba4] tracking-widest uppercase">
+                        Die Kugel fliegt zurück
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Opponent: "BLACK BELLE" -->
+            <div id="opp-2" class="opponent-plaque rdr-box px-2.5 py-2 sm:px-4 sm:py-2.5 rounded pointer-events-auto flex flex-col sm:flex-row items-center gap-2 sm:gap-3 relative">
+                <div class="relative">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-b from-[#2c211b] to-[#120b07] border-2 border-[#a88948] flex items-center justify-center text-xl shadow-md">
+                        🌹
+                    </div>
+                    <span id="opp-2-uno" class="hidden absolute -bottom-1 -right-1 bg-[#9e0b0f] text-[#f5e1b8] font-western text-[9px] px-1.5 py-0.5 rounded border border-[#d4af37]">
+                        UNO!
+                    </span>
+                </div>
+                <div class="text-center sm:text-left">
+                    <div class="flex items-center justify-center sm:justify-start gap-1.5">
+                        <span class="font-western text-xs sm:text-sm text-[#decba4]">BLACK BELLE</span>
+                        <span id="opp-2-turn-dot" class="hidden w-2 h-2 rounded-full bg-[#f5c842] animate-ping"></span>
+                    </div>
+                    <div class="text-xs text-[#cbb58d]">
+                        Karten: <span id="opp-2-count" class="font-western text-sm text-[#f5c842]">7</span>
+                    </div>
+                    <div id="opp-2-speech" class="hidden sm:block text-[10px] italic text-[#bfa87e] max-w-[125px] truncate">
+                        „Zieh schnell, Fremder.“
+                    </div>
+                </div>
+                <div id="opp-2-stamp" class="hidden stamp-badge absolute left-1/2 top-1/2 bg-[#8a080c]/95 border-2 border-[#f3c64d] px-2 py-0.5 rounded text-[11px] font-western text-[#f9e5bc] shadow-lg whitespace-nowrap z-30">
+                    AUSGESETZT!
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM BAR: Table Status Strip, Revolver UNO Button, Draw Button & Player 3D Hand -->
+        <div class="flex flex-col items-center w-full gap-2">
+
+            <!-- Status & Action Bar right above the Player's cards -->
+            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-4 pointer-events-auto">
+
+                <!-- Active Color & Direction Pill -->
+                <div class="rdr-box px-3.5 py-1.5 rounded-full flex items-center gap-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-cinzel text-[#b59e7a] uppercase">Farbe:</span>
+                        <span id="hud-color-gem" class="w-4 h-4 rounded-full border border-[#f5e1b8] shadow-md inline-block bg-[#9e0b0f]"></span>
+                        <span id="hud-color-name" class="font-western text-xs sm:text-sm text-[#decba4]">BLUTROT</span>
+                    </div>
+                    <div class="h-4 w-[1px] bg-[#59432e]"></div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] font-cinzel text-[#b59e7a] uppercase">Richtung:</span>
+                        <span id="hud-dir-icon" class="font-western text-sm sm:text-base text-[#f5c842] transition-transform duration-300">↻</span>
+                        <span id="hud-dir-text" class="text-xs text-[#decba4] hidden sm:inline">Im Uhrzeigersinn</span>
+                    </div>
+                </div>
+
+                <!-- Turn Indicator Banner -->
+                <div id="turn-banner" class="rdr-box px-4 py-1.5 rounded-full border-[#d4af37]">
+                    <span id="turn-status-text" class="font-cinzel font-bold text-xs sm:text-sm text-[#f5c842] tracking-wider">
+                        DEIN ZUG, OUTLAW!
+                    </span>
+                </div>
+
+                <!-- Draw Card Button (Also clickable directly on the 3D Deck) -->
+                <button id="btn-draw-card" onclick="if (!event || !event.currentTarget) return; try { game.playerDrawCard() } catch (error) { window.__rdoImportedError(error); }" class="rdr-btn px-3.5 py-1.5 rounded-full font-western text-xs sm:text-sm flex items-center gap-2">
+                    <span>🃏</span>
+                    <span>KARTE ZIEHEN</span>
+                </button>
+
+                <!-- "LETZTE KARTE!" (UNO) Revolver Cylinder Button -->
+                <button id="btn-uno-shout" onclick="if (!event || !event.currentTarget) return; try { game.declareUno() } catch (error) { window.__rdoImportedError(error); }" class="rdr-btn px-4 py-1.5 rounded-full font-western text-xs sm:text-sm flex items-center gap-2 border-2 border-[#f5c842]">
+                    <span>🔫</span>
+                    <span>LETZTE KARTE!</span>
+                </button>
+            </div>
+
+            <!-- Player 3D-Tilted Card Hand -->
+            <div class="w-full max-w-5xl pointer-events-auto px-2 pt-3 pb-1 flex items-center justify-center overflow-x-auto no-scrollbar">
+                <div id="player-hand-container" class="flex items-center justify-center min-h-[152px] sm:min-h-[164px] py-2 px-6">
+                    <!-- Player cards dynamically injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- WILD COLOR PICKER MODAL (4-Chamber Revolver Cylinder) -->
+    <div id="wild-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="rdr-box max-w-md w-full p-6 rounded-lg text-center relative">
+            <h2 class="font-western text-2xl sm:text-3xl text-[#decba4] mb-1">FARBWAHL</h2>
+            <p class="font-cinzel text-xs sm:text-sm text-[#b59e7a] mb-6">
+                Lade die Trommel mit deiner gewünschten Farbe, Fremder:
+            </p>
+
+            <!-- Revolver Cylinder Color Selector -->
+            <div class="relative w-64 h-64 mx-auto mb-4 rounded-full border-4 border-[#7a603b] bg-gradient-to-br from-[#2a221e] via-[#14100e] to-[#080605] shadow-[0_0_40px_rgba(0,0,0,0.95),inset_0_0_25px_rgba(0,0,0,0.9)] flex items-center justify-center">
+                <!-- Center Axis Pin -->
+                <div class="w-12 h-12 rounded-full border-2 border-[#c99e4c] bg-[#1c1512] flex items-center justify-center shadow-inner z-10">
+                    <div class="w-4 h-4 rounded-full bg-[#7a603b]"></div>
+                </div>
+
+                <!-- Red Chamber (Top) -->
+                <button onclick="if (!event || !event.currentTarget) return; try { game.chooseWildColor('red') } catch (error) { window.__rdoImportedError(error); }" class="group absolute top-4 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full border-2 border-[#e8c682] bg-gradient-to-b from-[#c41218] to-[#690508] shadow-lg hover:scale-110 transition flex flex-col items-center justify-center">
+                    <span class="font-western text-[10px] text-[#fff2d6] drop-shadow">BLUTROT</span>
+                </button>
+
+                <!-- Yellow/Gold Chamber (Right) -->
+                <button onclick="if (!event || !event.currentTarget) return; try { game.chooseWildColor('yellow') } catch (error) { window.__rdoImportedError(error); }" class="group absolute right-4 top-1/2 -translate-y-1/2 w-16 h-16 rounded-full border-2 border-[#e8c682] bg-gradient-to-b from-[#e0a816] to-[#875f05] shadow-lg hover:scale-110 transition flex flex-col items-center justify-center">
+                    <span class="font-western text-[10px] text-[#fff2d6] drop-shadow">GOLDGELB</span>
+                </button>
+
+                <!-- Green Chamber (Bottom) -->
+                <button onclick="if (!event || !event.currentTarget) return; try { game.chooseWildColor('green') } catch (error) { window.__rdoImportedError(error); }" class="group absolute bottom-4 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full border-2 border-[#e8c682] bg-gradient-to-b from-[#1d7a3a] to-[#0d401c] shadow-lg hover:scale-110 transition flex flex-col items-center justify-center">
+                    <span class="font-western text-[10px] text-[#fff2d6] drop-shadow">SALOON</span>
+                </button>
+
+                <!-- Blue Chamber (Left) -->
+                <button onclick="if (!event || !event.currentTarget) return; try { game.chooseWildColor('blue') } catch (error) { window.__rdoImportedError(error); }" class="group absolute left-4 top-1/2 -translate-y-1/2 w-16 h-16 rounded-full border-2 border-[#e8c682] bg-gradient-to-b from-[#1e4d8c] to-[#0c2447] shadow-lg hover:scale-110 transition flex flex-col items-center justify-center">
+                    <span class="font-western text-[10px] text-[#fff2d6] drop-shadow">NACHTBLAU</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- END OF ROUND WANTED / VICTORY POSTER MODAL -->
+    <div id="gameover-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-[#d8c196] text-[#1f140e] p-6 sm:p-8 rounded border-8 border-[#3b2618] shadow-[0_0_60px_rgba(0,0,0,0.95)] text-center relative">
+            <div class="border-2 border-[#3b2618] p-4">
+                <p class="font-cinzel text-xs tracking-[0.25em] uppercase text-[#5c3c24] font-bold">
+                    VALENTINE COUNTY SHERIFF OFFICE
+                </p>
+                <h2 id="gameover-title" class="font-western text-3xl sm:text-4xl text-[#8f0b0f] my-2 drop-shadow-sm">
+                    SIEG IM SALOON!
+                </h2>
+                <div class="w-full h-[2px] bg-[#3b2618] my-3"></div>
+                <p id="gameover-subtitle" class="font-serif text-base sm:text-lg text-[#291a11] font-semibold mb-4">
+                    Du hast alle Outlaws am Tisch ausgespielt!
+                </p>
+                <div id="gameover-stats" class="bg-[#c7ad7f] border border-[#6e4f35] p-3 rounded text-xs sm:text-sm font-cinzel text-[#2b1c12] mb-6">
+                    Belohnung: $150.00 Kopfgeld
+                </div>
+                <button onclick="if (!event || !event.currentTarget) return; try { game.startNewRound() } catch (error) { window.__rdoImportedError(error); }" class="rdr-btn w-full py-3 rounded font-western text-base tracking-wider">
+                    NOCH EINE RUNDE SPIELEN
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RULES MODAL -->
+    <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="rdr-box max-w-lg w-full p-6 rounded-lg text-left relative">
+            <div class="flex items-center justify-between border-b border-[#59432e] pb-3 mb-4">
+                <h2 class="font-western text-xl sm:text-2xl text-[#decba4]">SALOON UNO REGELN</h2>
+                <button onclick="if (!event || !event.currentTarget) return; try { game.toggleRulesModal(false) } catch (error) { window.__rdoImportedError(error); }" class="text-[#decba4] hover:text-[#f5c842] font-western text-xl">✕</button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm text-[#d4c29e] leading-relaxed">
+                <p><strong class="text-[#f5c842] font-cinzel">Grundregel:</strong> Lege eine Karte, die entweder der aktuellen <strong>Farbe</strong> oder dem <strong>Wert/Symbol</strong> auf dem Ablagestapel entspricht.</p>
+                <p><strong class="text-[#f5c842] font-cinzel">🔄 Richtungswechsel (WECHSEL):</strong> Dreht die Spielrichtung am Tisch mit einem Revolver-Querschläger um.</p>
+                <p><strong class="text-[#f5c842] font-cinzel">🚫 Aussetzen (STOPP):</strong> Der nächste Outlaw wird gebrandmarkt und muss eine Runde aussetzen.</p>
+                <p><strong class="text-[#f5c842] font-cinzel">💥 +2 Ziehen & +4 Dead Eye:</strong> Aktiviert den Dead-Eye-Modus! Der nächste Spieler zieht 2 bzw. 4 Karten und setzt aus.</p>
+                <p><strong class="text-[#f5c842] font-cinzel">🔫 LETZTE KARTE! (UNO-Ruf):</strong> Wenn du deine vorletzte Karte ablegst (oder nur noch 1 Karte hältst), drücke rechtzeitig den <strong>„LETZTE KARTE!“</strong> Revolver-Button, sonst kassierst du +2 Strafkarten!</p>
+                <p><strong class="text-[#f5c842] font-cinzel">🎥 3D Kamera:</strong> Bewege die Maus (oder ziehe bei gedrückter Taste), um dich im Saloon umzusehen. Du kannst auch direkt auf den 3D-Kartenstapel auf dem Tisch klicken, um zu ziehen.</p>
+            </div>
+            <div class="mt-6 text-right">
+                <button onclick="if (!event || !event.currentTarget) return; try { game.toggleRulesModal(false) } catch (error) { window.__rdoImportedError(error); }" class="rdr-btn px-5 py-2 rounded font-western text-xs sm:text-sm">
+                    VERSTANDEN, PARTNER
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================================
+         * 1. PROCEDURAL WESTERN WEB AUDIO ENGINE (Gunshots, Ricochets, Cards, Chords)
+         * ============================================================================ */
+        class WesternAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            // Crisp card slide & slap on oak wood table
+            playCardSlap() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                // Noise burst for card snap
+                const bufferSize = this.ctx.sampleRate * 0.085;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.018));
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1100, now);
+                filter.Q.setValueAtTime(1.8, now);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.45, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            // Metallic Revolver Cylinder Spin + Ricochet Whine (For Reverse Card)
+            playRevolverRicochet() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+
+                // 6 rapid metallic cylinder clicks
+                for (let i = 0; i < 6; i++) {
+                    const t = now + i * 0.048;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(1800 + i * 180, t);
+                    osc.frequency.exponentialRampToValueAtTime(420, t + 0.03);
+
+                    gain.gain.setValueAtTime(0.22, t);
+                    gain.gain.exponentialRampToValueAtTime(0.005, t + 0.032);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.035);
+                }
+
+                // Classic Western Bullet Ricochet ("PEW-WHIIIIING!")
+                const ricStart = now + 0.26;
+                const oscRic = this.ctx.createOscillator();
+                const gainRic = this.ctx.createGain();
+                oscRic.type = 'sawtooth';
+                oscRic.frequency.setValueAtTime(3200, ricStart);
+                oscRic.frequency.exponentialRampToValueAtTime(580, ricStart + 0.12);
+                oscRic.frequency.exponentialRampToValueAtTime(2400, ricStart + 0.35);
+                oscRic.frequency.exponentialRampToValueAtTime(280, ricStart + 0.75);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1600, ricStart);
+                filter.Q.setValueAtTime(4.0, ricStart);
+
+                gainRic.gain.setValueAtTime(0.32, ricStart);
+                gainRic.gain.exponentialRampToValueAtTime(0.001, ricStart + 0.78);
+
+                oscRic.connect(filter);
+                filter.connect(gainRic);
+                gainRic.connect(this.ctx.destination);
+                oscRic.start(ricStart);
+                oscRic.stop(ricStart + 0.8);
+            }
+
+            // Dead Eye Showdown Gunshot + Low Western Twang Chord (For +2 / +4 Cards)
+            playDeadEyeShot(isPlusFour = false) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const shots = isPlusFour ? 2 : 1;
+
+                for (let s = 0; s < shots; s++) {
+                    const shotTime = now + s * 0.18;
+                    const bufferSize = this.ctx.sampleRate * 0.45;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.075));
+                    }
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const lowpass = this.ctx.createBiquadFilter();
+                    lowpass.type = 'lowpass';
+                    lowpass.frequency.setValueAtTime(2400, shotTime);
+                    lowpass.frequency.exponentialRampToValueAtTime(180, shotTime + 0.4);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.65, shotTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, shotTime + 0.44);
+
+                    noise.connect(lowpass);
+                    lowpass.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start(shotTime);
+                }
+
+                // Dramatic RDR2 Low Minor Guitar/Bell Chord
+                const notes = [110, 130.81, 164.81, 220]; // A minor dark western chord
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + 0.05);
+
+                    const lp = this.ctx.createBiquadFilter();
+                    lp.type = 'lowpass';
+                    lp.frequency.setValueAtTime(950, now + 0.05);
+                    lp.frequency.exponentialRampToValueAtTime(240, now + 1.4);
+
+                    gain.gain.setValueAtTime(0.12, now + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+
+                    osc.connect(lp);
+                    lp.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + 0.05);
+                    osc.stop(now + 1.55);
+                });
+            }
+
+            // Heavy Iron Stamp / Brand Slam (For Skip Card)
+            playIronStamp() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                // Low sub thud
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(135, now);
+                osc.frequency.exponentialRampToValueAtTime(32, now + 0.35);
+
+                gain.gain.setValueAtTime(0.7, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.38);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.4);
+
+                // Metallic clank overtone
+                const clang = this.ctx.createOscillator();
+                const clangGain = this.ctx.createGain();
+                clang.type = 'square';
+                clang.frequency.setValueAtTime(620, now);
+                clang.frequency.exponentialRampToValueAtTime(290, now + 0.18);
+
+                clangGain.gain.setValueAtTime(0.18, now);
+                clangGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+                clang.connect(clangGain);
+                clangGain.connect(this.ctx.destination);
+                clang.start(now);
+                clang.stop(now + 0.22);
+            }
+
+            // Revolver Cocking Sound for "LETZTE KARTE!"
+            playRevolverCock() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                [0, 0.09].forEach((offset, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(i === 0 ? 1200 : 1950, now + offset);
+                    osc.frequency.exponentialRampToValueAtTime(400, now + offset + 0.045);
+
+                    gain.gain.setValueAtTime(0.35, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.005, now + offset + 0.05);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.055);
+                });
+            }
+        }
+
+        /* ============================================================================
+         * 2. 2D PARTICLE & SPECIAL CARD FX OVERLAY (Sparks, Revolver, Bullet Holes)
+         * ============================================================================ */
+        class SaloonFXCanvas {
+            constructor() {
+                this.canvas = document.getElementById('fx-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.particles = [];
+                this.bulletHoles = [];
+                this.revolverAnim = null;
+                this.shockwaves = [];
+                this.resize();
+                window.__rdoImportedListen.bind(null, window)('resize', () => this.resize());
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            // Triggered on Richtungswechsel (Reverse)
+            triggerRevolverReverse(newDirection) {
+                const cx = this.canvas.width / 2;
+                const cy = this.canvas.height * 0.43;
+
+                this.revolverAnim = {
+                    x: cx,
+                    y: cy,
+                    angle: 0,
+                    dir: newDirection,
+                    alpha: 1.0,
+                    scale: 0.4,
+                    age: 0,
+                    maxAge: 75
+                };
+
+                // Golden ricochet sparks
+                for (let i = 0; i < 65; i++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = 3 + Math.random() * 11;
+                    this.particles.push({
+                        x: cx,
+                        y: cy,
+                        vx: Math.cos(ang) * spd,
+                        vy: Math.sin(ang) * spd,
+                        size: 2 + Math.random() * 3.5,
+                        color: Math.random() > 0.3 ? '#ffd700' : '#ff5511',
+                        alpha: 1,
+                        decay: 0.016 + Math.random() * 0.015,
+                        gravity: 0.14
+                    });
+                }
+            }
+
+            // Triggered on +2 / +4 Dead Eye Cards
+            triggerDeadEyeBurst(count = 2) {
+                const holesCount = count === 4 ? 5 : 3;
+                const cx = this.canvas.width / 2;
+                const cy = this.canvas.height * 0.42;
+
+                for (let i = 0; i < holesCount; i++) {
+                    setTimeout(() => {
+                        const bx = cx + (Math.random() - 0.5) * 360;
+                        const by = cy + (Math.random() - 0.5) * 200;
+                        this.bulletHoles.push({
+                            x: bx,
+                            y: by,
+                            radius: 14 + Math.random() * 8,
+                            alpha: 1.0,
+                            cracks: Array.from({ length: 7 }, () => ({
+                                angle: Math.random() * Math.PI * 2,
+                                len: 22 + Math.random() * 28
+                            }))
+                        });
+
+                        // Ember & gunpowder burst per bullet
+                        for (let p = 0; p < 28; p++) {
+                            const a = Math.random() * Math.PI * 2;
+                            const s = 2 + Math.random() * 9;
+                            this.particles.push({
+                                x: bx,
+                                y: by,
+                                vx: Math.cos(a) * s,
+                                vy: Math.sin(a) * s,
+                                size: 2 + Math.random() * 4,
+                                color: Math.random() > 0.4 ? '#ff2a1f' : '#ffae00',
+                                alpha: 1,
+                                decay: 0.02 + Math.random() * 0.02,
+                                gravity: 0.08
+                            });
+                        }
+                    }, i * 110);
+                }
+            }
+
+            // Triggered on Aussetzen (Skip)
+            triggerSkipShockwave(xRatio = 0.5, yRatio = 0.4) {
+                const sx = this.canvas.width * xRatio;
+                const sy = this.canvas.height * yRatio;
+
+                this.shockwaves.push({
+                    x: sx,
+                    y: sy,
+                    radius: 10,
+                    maxRadius: 220,
+                    alpha: 0.95,
+                    color: '#d4af37'
+                });
+
+                for (let i = 0; i < 40; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const s = 2 + Math.random() * 7;
+                    this.particles.push({
+                        x: sx,
+                        y: sy,
+                        vx: Math.cos(a) * s,
+                        vy: Math.sin(a) * s,
+                        size: 2.5 + Math.random() * 3.5,
+                        color: '#decba4',
+                        alpha: 0.9,
+                        decay: 0.022,
+                        gravity: 0.04
+                    });
+                }
+            }
+
+            updateAndRender() {
+                const ctx = this.ctx;
+                ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // 1. Render Shockwaves
+                for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+                    const sw = this.shockwaves[i];
+                    sw.radius += (sw.maxRadius - sw.radius) * 0.14;
+                    sw.alpha -= 0.028;
+                    if (sw.alpha <= 0) {
+                        this.shockwaves.splice(i, 1);
+                        continue;
+                    }
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+                    ctx.strokeStyle = sw.color;
+                    ctx.globalAlpha = Math.max(0, sw.alpha);
+                    ctx.lineWidth = 4;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 2. Render Bullet Holes (+2 / +4 Dead Eye)
+                for (let i = this.bulletHoles.length - 1; i >= 0; i--) {
+                    const bh = this.bulletHoles[i];
+                    bh.alpha -= 0.008;
+                    if (bh.alpha <= 0) {
+                        this.bulletHoles.splice(i, 1);
+                        continue;
+                    }
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, bh.alpha);
+                    ctx.translate(bh.x, bh.y);
+
+                    // Radial cracks
+                    ctx.strokeStyle = 'rgba(220, 195, 150, 0.8)';
+                    ctx.lineWidth = 1.5;
+                    bh.cracks.forEach(c => {
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(Math.cos(c.angle) * c.len, Math.sin(c.angle) * c.len);
+                        ctx.stroke();
+                    });
+
+                    // Outer scorched ring
+                    const grad = ctx.createRadialGradient(0, 0, bh.radius * 0.2, 0, 0, bh.radius * 1.4);
+                    grad.addColorStop(0, '#050202');
+                    grad.addColorStop(0.6, '#3b110d');
+                    grad.addColorStop(1, 'transparent');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, bh.radius * 1.4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 3. Render Spinning Revolver Cylinder Overlay (Reverse Card)
+                if (this.revolverAnim) {
+                    const ra = this.revolverAnim;
+                    ra.age++;
+                    ra.angle += 0.28 * ra.dir;
+                    if (ra.age < 15) {
+                        ra.scale += (1.1 - ra.scale) * 0.25;
+                    } else if (ra.age > 50) {
+                        ra.alpha -= 0.04;
+                        ra.scale += 0.02;
+                    }
+
+                    if (ra.alpha <= 0 || ra.age >= ra.maxAge) {
+                        this.revolverAnim = null;
+                    } else {
+                        ctx.save();
+                        ctx.translate(ra.x, ra.y);
+                        ctx.scale(ra.scale, ra.scale);
+                        ctx.globalAlpha = Math.max(0, ra.alpha);
+
+                        // Glowing outer direction arrow ring
+                        ctx.save();
+                        ctx.rotate(-ra.angle * 0.6);
+                        ctx.strokeStyle = '#f5c842';
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 92, 0.2, Math.PI * 1.7);
+                        ctx.stroke();
+                        ctx.restore();
+
+                        // Revolver 6-chamber cylinder
+                        ctx.rotate(ra.angle);
+                        ctx.fillStyle = '#241b16';
+                        ctx.strokeStyle = '#d4af37';
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 70, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // 6 Brass Bullet Chambers
+                        for (let c = 0; c < 6; c++) {
+                            const ca = (c * Math.PI) / 3;
+                            const cx = Math.cos(ca) * 42;
+                            const cy = Math.sin(ca) * 42;
+                            ctx.fillStyle = '#0d0907';
+                            ctx.beginPath();
+                            ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.strokeStyle = '#c99e4c';
+                            ctx.lineWidth = 2;
+                            ctx.stroke();
+
+                            // Brass primer cap
+                            ctx.fillStyle = '#d4af37';
+                            ctx.beginPath();
+                            ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+
+                        ctx.restore();
+                    }
+                }
+
+                // 4. Render Sparks & Embers
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.alpha -= p.decay;
+
+                    if (p.alpha <= 0) {
+                        this.particles.splice(i, 1);
+                        continue;
+                    }
+
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.fillStyle = p.color;
+                    ctx.shadowColor = p.color;
+                    ctx.shadowBlur = 8;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+        }
+
+        /* ============================================================================
+         * 3. PROCEDURAL TEXTURE GENERATOR FOR 3D SALOON & WESTERN UNO CARDS
+         * ============================================================================ */
+        const COLOR_HEX = {
+            red: '#9e0b0f',
+            yellow: '#c98f12',
+            green: '#175e2c',
+            blue: '#163b6e',
+            wild: '#1a1310'
+        };
+
+        const COLOR_NAMES_DE = {
+            red: 'BLUTROT',
+            yellow: 'GOLDGELB',
+            green: 'SALOON-GRÜN',
+            blue: 'NACHTBLAU',
+            wild: 'SCHWARZ'
+        };
+
+        class WesternTextureFactory {
+            constructor() {
+                this.cardTextureCache = new Map();
+                this.backTexture = null;
+            }
+
+            // Aged Oak Saloon Poker Table Texture
+            createSaloonTableTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 1024;
+                canvas.height = 1024;
+                const ctx = canvas.getContext('2d');
+
+                // Deep weathered oak background
+                ctx.fillStyle = '#24140b';
+                ctx.fillRect(0, 0, 1024, 1024);
+
+                // Wood grain rings & planks
+                for (let i = 0; i < 350; i++) {
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(18, 9, 4, 0.35)' : 'rgba(62, 35, 19, 0.25)';
+                    ctx.fillRect(0, Math.random() * 1024, 1024, 2 + Math.random() * 6);
+                }
+
+                // Plank dividers
+                ctx.strokeStyle = 'rgba(8, 4, 2, 0.85)';
+                ctx.lineWidth = 4;
+                for (let y = 128; y < 1024; y += 128) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(1024, y);
+                    ctx.stroke();
+                }
+
+                // Worn dark crimson/leather center saloon mat
+                const grad = ctx.createRadialGradient(512, 512, 40, 512, 512, 330);
+                grad.addColorStop(0, '#3d0e0e');
+                grad.addColorStop(0.75, '#260808');
+                grad.addColorStop(1, '#170d08');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(512, 512, 330, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Ornate Gold Western Rim on Table Felt
+                ctx.strokeStyle = '#9c7a38';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc(512, 512, 318, 0, Math.PI * 2);
+                ctx.stroke();
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.needsUpdate = true;
+                return tex;
+            }
+
+            // Ornate 1899 Outlaw Card Back Texture
+            getCardBackTexture() {
+                if (this.backTexture) return this.backTexture;
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 384;
+                const ctx = canvas.getContext('2d');
+
+                // Aged Parchment border
+                ctx.fillStyle = '#d8c398';
+                ctx.fillRect(0, 0, 256, 384);
+
+                // Dark pitch black & crimson inner panel
+                ctx.fillStyle = '#140c09';
+                ctx.fillRect(12, 12, 232, 360);
+
+                ctx.strokeStyle = '#b89146';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(20, 20, 216, 344);
+
+                // Crimson Western oval
+                ctx.save();
+                ctx.translate(128, 192);
+                ctx.rotate(-0.35);
+                ctx.fillStyle = '#78080b';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 75, 110, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#decba4';
+                ctx.stroke();
+
+                ctx.fillStyle = '#f5deb3';
+                ctx.font = 'bold 42px Cinzel, serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('UNO', 0, -8);
+                ctx.font = 'bold 16px Cinzel, serif';
+                ctx.fillText('1899', 0, 26);
+                ctx.restore();
+
+                this.backTexture = new THREE.CanvasTexture(canvas);
+                return this.backTexture;
+            }
+
+            // Create 3D Card Face Texture matching the played card
+            getCardFaceTexture(card) {
+                const key = `${card.color}_${card.value}`;
+                if (this.cardTextureCache.has(key)) {
+                    return this.cardTextureCache.get(key);
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 384;
+                const ctx = canvas.getContext('2d');
+
+                // Parchment border
+                ctx.fillStyle = '#decba4';
+                ctx.fillRect(0, 0, 256, 384);
+
+                // Card Main Western Color
+                ctx.fillStyle = COLOR_HEX[card.color] || '#1a1310';
+                ctx.fillRect(12, 12, 232, 360);
+
+                // Inner gold line
+                ctx.strokeStyle = 'rgba(222, 203, 164, 0.7)';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(22, 22, 212, 340);
+
+                // Center tilted medallion
+                ctx.save();
+                ctx.translate(128, 192);
+                ctx.rotate(-0.32);
+                ctx.fillStyle = 'rgba(15, 9, 6, 0.65)';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 76, 106, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#decba4';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                ctx.restore();
+
+                // Center Label
+                const symbol = this.getCardDisplaySymbol(card.value);
+                ctx.fillStyle = '#f7e7c4';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.font = symbol.length > 2 ? 'bold 44px Cinzel, serif' : 'bold 92px Cinzel, serif';
+                ctx.fillText(symbol, 128, 194);
+
+                // Corner indices
+                ctx.font = 'bold 28px Cinzel, serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(symbol, 32, 52);
+                ctx.textAlign = 'right';
+                ctx.fillText(symbol, 224, 338);
+
+                const tex = new THREE.CanvasTexture(canvas);
+                this.cardTextureCache.set(key, tex);
+                return tex;
+            }
+
+            getCardDisplaySymbol(value) {
+                switch (value) {
+                    case 'skip': return '⊘';
+                    case 'reverse': return '⇄';
+                    case 'draw2': return '+2';
+                    case 'wild': return '★';
+                    case 'wild4': return '+4';
+                    default: return String(value);
+                }
+            }
+        }
+
+        /* ============================================================================
+         * 4. THREE.JS 3D SALOON SCENE (Table, Kerosene Lantern, 3D Outlaws, 3D Cards)
+         * ============================================================================ */
+        class SaloonScene3D {
+            constructor(textureFactory, onDrawDeckClick) {
+                this.textureFactory = textureFactory;
+                this.onDrawDeckClick = onDrawDeckClick;
+
+                this.canvas = document.getElementById('three-canvas');
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0x080504);
+                this.scene.fog = new THREE.FogExp2(0x080504, 0.055);
+
+                // Camera from seated player's perspective
+                this.camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+                this.baseCamPos = new THREE.Vector3(0, 4.9, 6.2);
+                this.baseLookAt = new THREE.Vector3(0, 0.4, -0.4);
+                this.camera.position.copy(this.baseCamPos);
+                this.camera.lookAt(this.baseLookAt);
+
+                // Renderer
+                this.renderer = new THREE.WebGLRenderer({
+                    canvas: this.canvas,
+                    antialias: true,
+                    powerPreference: 'high-performance'
+                });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+                // Mouse look & Raycaster for 3D Draw Pile click
+                this.raycaster = new THREE.Raycaster();
+                this.mouse = new THREE.Vector2();
+                this.targetYaw = 0;
+                this.targetPitch = 0;
+                this.currentYaw = 0;
+                this.currentPitch = 0;
+                this.camKick = 0;
+
+                // Scene Groups
+                this.discardGroup = new THREE.Group();
+                this.scene.add(this.discardGroup);
+                this.animatedCards = [];
+                this.opponentHandGroups = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
+                this.opponentHandGroups.forEach(g => this.scene.add(g));
+
+                this.turnDirection = 1;
+                this.ringSpeedBoost = 1;
+
+                this.buildLighting();
+                this.buildSaloonTable();
+                this.buildCenterRevolverIndicator();
+                this.buildDrawDeckMesh();
+                this.buildOutlawSilhouettes();
+                this.buildFloatingDust();
+                this.setupInteraction();
+            }
+
+            buildLighting() {
+                const ambient = new THREE.AmbientLight(0x3d281a, 0.75);
+                this.scene.add(ambient);
+
+                // Warm overhead Saloon Chandelier / Kerosene Lamp
+                this.lanternLight = new THREE.PointLight(0xff9c42, 2.2, 18, 1.5);
+                this.lanternLight.position.set(-2.3, 2.8, -0.8);
+                this.lanternLight.castShadow = true;
+                this.lanternLight.shadow.mapSize.width = 1024;
+                this.lanternLight.shadow.mapSize.height = 1024;
+                this.scene.add(this.lanternLight);
+
+                // Secondary subtle rim light from saloon doorway
+                const rimLight = new THREE.DirectionalLight(0x6b321b, 0.65);
+                rimLight.position.set(4, 6, -5);
+                this.scene.add(rimLight);
+            }
+
+            buildSaloonTable() {
+                const tableTex = this.textureFactory.createSaloonTableTexture();
+
+                // Main Round Saloon Table Top
+                const topGeo = new THREE.CylinderGeometry(4.3, 4.45, 0.32, 48);
+                const topMat = new THREE.MeshStandardMaterial({
+                    map: tableTex,
+                    roughness: 0.78,
+                    metalness: 0.08
+                });
+                const tableTop = new THREE.Mesh(topGeo, topMat);
+                tableTop.position.y = -0.16;
+                tableTop.receiveShadow = true;
+                this.scene.add(tableTop);
+
+                // Thick Dark Wood Outer Rim
+                const rimGeo = new THREE.TorusGeometry(4.32, 0.18, 16, 64);
+                const rimMat = new THREE.MeshStandardMaterial({
+                    color: 0x1c0f08,
+                    roughness: 0.55,
+                    metalness: 0.15
+                });
+                const rim = new THREE.Mesh(rimGeo, rimMat);
+                rim.rotation.x = Math.PI / 2;
+                rim.position.y = 0.01;
+                this.scene.add(rim);
+
+                // Kerosene Lantern Prop on Left Side of Table
+                const lanternGroup = new THREE.Group();
+                lanternGroup.position.set(-2.45, 0.0, -0.95);
+
+                const baseMat = new THREE.MeshStandardMaterial({ color: 0x6e5227, metalness: 0.75, roughness: 0.35 });
+                const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.22, 20), baseMat);
+                baseMesh.position.y = 0.11;
+                lanternGroup.add(baseMesh);
+
+                // Glowing Glass Globe
+                const globeMat = new THREE.MeshBasicMaterial({ color: 0xffb85c, transparent: true, opacity: 0.85 });
+                const globeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), globeMat);
+                globeMesh.scale.set(1, 1.35, 1);
+                globeMesh.position.y = 0.42;
+                lanternGroup.add(globeMesh);
+
+                const capMesh = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.18, 20), baseMat);
+                capMesh.position.y = 0.76;
+                lanternGroup.add(capMesh);
+
+                this.scene.add(lanternGroup);
+
+                // Whiskey Glass & Gold Coin Stacks Props on Table
+                const glassMat = new THREE.MeshStandardMaterial({ color: 0xd9822b, transparent: true, opacity: 0.7, roughness: 0.2 });
+                const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.32, 16), glassMat);
+                glass.position.set(2.3, 0.16, 1.4);
+                this.scene.add(glass);
+
+                // Gold Dollar Coins
+                const coinMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.25 });
+                for (let c = 0; c < 6; c++) {
+                    const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 16), coinMat);
+                    coin.position.set(2.0 + (c % 2) * 0.28, 0.02 + c * 0.032, 1.65);
+                    this.scene.add(coin);
+                }
+            }
+
+            buildCenterRevolverIndicator() {
+                this.centerRingGroup = new THREE.Group();
+                this.centerRingGroup.position.set(0, 0.02, 0);
+
+                // Active Color Glowing Ring on Table
+                const ringGeo = new THREE.RingGeometry(1.32, 1.46, 48);
+                this.activeColorRingMat = new THREE.MeshBasicMaterial({
+                    color: 0x9e0b0f,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.85
+                });
+                const ringMesh = new THREE.Mesh(ringGeo, this.activeColorRingMat);
+                ringMesh.rotation.x = -Math.PI / 2;
+                this.centerRingGroup.add(ringMesh);
+
+                // 4 Brass Direction Pointers orbiting the center pile
+                const pointerMat = new THREE.MeshStandardMaterial({
+                    color: 0xd4af37,
+                    metalness: 0.8,
+                    roughness: 0.25
+                });
+
+                for (let i = 0; i < 4; i++) {
+                    const angle = (i * Math.PI) / 2;
+                    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 12), pointerMat);
+                    cone.position.set(Math.cos(angle) * 1.39, 0.04, Math.sin(angle) * 1.39);
+                    cone.rotation.x = Math.PI / 2;
+                    cone.rotation.z = -angle;
+                    this.centerRingGroup.add(cone);
+                }
+
+                this.scene.add(this.centerRingGroup);
+            }
+
+            buildDrawDeckMesh() {
+                const backTex = this.textureFactory.getCardBackTexture();
+                const sideMat = new THREE.MeshStandardMaterial({ color: 0xd8c398, roughness: 0.7 });
+                const topMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.5 });
+
+                // 3D Stack representing Draw Pile on the left of center
+                const materials = [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
+                const deckGeo = new THREE.BoxGeometry(0.78, 0.24, 1.16);
+                this.drawDeckMesh = new THREE.Mesh(deckGeo, materials);
+                this.drawDeckMesh.position.set(-0.68, 0.12, 0.05);
+                this.drawDeckMesh.rotation.y = 0.15;
+                this.drawDeckMesh.castShadow = true;
+                this.drawDeckMesh.receiveShadow = true;
+                this.scene.add(this.drawDeckMesh);
+            }
+
+            buildOutlawSilhouettes() {
+                // 3 AI Outlaw Seats around the table:
+                // 0: Doc (Left), 1: Dutch (Across), 2: Black Belle (Right)
+                const seatConfigs = [
+                    { pos: new THREE.Vector3(-4.55, 0.3, -0.2), rotY: Math.PI / 2, hatColor: 0x1c1410 },
+                    { pos: new THREE.Vector3(0, 0.3, -4.55), rotY: 0, hatColor: 0x140d0a },
+                    { pos: new THREE.Vector3(4.55, 0.3, -0.2), rotY: -Math.PI / 2, hatColor: 0x291611 }
+                ];
+
+                seatConfigs.forEach(cfg => {
+                    const outlaw = new THREE.Group();
+                    outlaw.position.copy(cfg.pos);
+                    outlaw.rotation.y = cfg.rotY;
+
+                    const coatMat = new THREE.MeshStandardMaterial({ color: 0x120c09, roughness: 0.9 });
+                    const hatMat = new THREE.MeshStandardMaterial({ color: cfg.hatColor, roughness: 0.75 });
+
+                    // Torso / Duster Coat
+                    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 1.45, 16), coatMat);
+                    torso.position.y = 0.4;
+                    outlaw.add(torso);
+
+                    // Head
+                    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), coatMat);
+                    head.position.y = 1.38;
+                    outlaw.add(head);
+
+                    // Cowboy Hat Brim & Crown
+                    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.04, 24), hatMat);
+                    brim.position.y = 1.56;
+                    brim.rotation.z = 0.04;
+                    outlaw.add(brim);
+
+                    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.31, 0.32, 20), hatMat);
+                    crown.position.y = 1.72;
+                    outlaw.add(crown);
+
+                    // Glowing Cigar Ember
+                    const ember = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.025, 8, 8),
+                        new THREE.MeshBasicMaterial({ color: 0xff4500 })
+                    );
+                    ember.position.set(0.08, 1.3, 0.27);
+                    outlaw.add(ember);
+
+                    this.scene.add(outlaw);
+                });
+            }
+
+            buildFloatingDust() {
+                const count = 120;
+                const geo = new THREE.BufferGeometry();
+                const positions = new Float32Array(count * 3);
+
+                for (let i = 0; i < count; i++) {
+                    positions[i * 3] = (Math.random() - 0.5) * 9;
+                    positions[i * 3 + 1] = 0.2 + Math.random() * 3.5;
+                    positions[i * 3 + 2] = (Math.random() - 0.5) * 9;
+                }
+
+                geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const mat = new THREE.PointsMaterial({
+                    color: 0xd4af37,
+                    size: 0.035,
+                    transparent: true,
+                    opacity: 0.45
+                });
+
+                this.dustPoints = new THREE.Points(geo, mat);
+                this.scene.add(this.dustPoints);
+            }
+
+            // Update 3D fanned cards held in front of each AI Outlaw
+            updateOpponentHands3D(counts) {
+                const handAnchors = [
+                    { pos: new THREE.Vector3(-2.85, 0.52, -0.2), rotY: Math.PI / 2 },
+                    { pos: new THREE.Vector3(0, 0.52, -2.85), rotY: 0 },
+                    { pos: new THREE.Vector3(2.85, 0.52, -0.2), rotY: -Math.PI / 2 }
+                ];
+
+                const backTex = this.textureFactory.getCardBackTexture();
+                const cardMat = new THREE.MeshStandardMaterial({
+                    map: backTex,
+                    roughness: 0.55,
+                    side: THREE.DoubleSide
+                });
+                const cardGeo = new THREE.PlaneGeometry(0.52, 0.78);
+
+                counts.forEach((cardCount, idx) => {
+                    const group = this.opponentHandGroups[idx];
+                    while (group.children.length > 0) {
+                        group.remove(group.children[0]);
+                    }
+
+                    const anchor = handAnchors[idx];
+                    group.position.copy(anchor.pos);
+                    group.rotation.y = anchor.rotY;
+
+                    const visibleCount = Math.min(cardCount, 10);
+                    const spread = 0.14;
+                    for (let c = 0; c < visibleCount; c++) {
+                        const offset = (c - (visibleCount - 1) / 2) * spread;
+                        const mesh = new THREE.Mesh(cardGeo, cardMat);
+                        mesh.position.set(offset, Math.abs(offset) * -0.08, c * 0.008);
+                        mesh.rotation.x = -0.35;
+                        mesh.rotation.z = -offset * 0.45;
+                        group.add(mesh);
+                    }
+                });
+            }
+
+            // Spawn & animate a played card flying onto the center 3D Discard Pile
+            spawnPlayedCard3D(card, fromSeatIndex = -1) {
+                // Seat Origins: -1 = Human Player (Bottom), 0 = Left, 1 = Top, 2 = Right
+                const origins = {
+                    '-1': new THREE.Vector3(0, 0.9, 3.2),
+                    '0': new THREE.Vector3(-2.9, 0.8, -0.2),
+                    '1': new THREE.Vector3(0, 0.8, -2.9),
+                    '2': new THREE.Vector3(2.9, 0.8, -0.2)
+                };
+
+                const startPos = (origins[String(fromSeatIndex)] || origins['-1']).clone();
+                const pileHeight = 0.015 + this.discardGroup.children.length * 0.0045;
+                const targetPos = new THREE.Vector3(
+                    0.48 + (Math.random() - 0.5) * 0.14,
+                    pileHeight,
+                    (Math.random() - 0.5) * 0.14
+                );
+
+                const faceTex = this.textureFactory.getCardFaceTexture(card);
+                const mat = new THREE.MeshStandardMaterial({
+                    map: faceTex,
+                    roughness: 0.42,
+                    metalness: 0.05,
+                    side: THREE.DoubleSide
+                });
+
+                const geo = new THREE.PlaneGeometry(0.82, 1.22);
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.copy(startPos);
+                mesh.rotation.x = -Math.PI / 2;
+                mesh.rotation.z = (Math.random() - 0.5) * 0.7;
+                mesh.castShadow = true;
+
+                this.discardGroup.add(mesh);
+
+                // Keep max 30 meshes in discard group for crisp performance
+                if (this.discardGroup.children.length > 30) {
+                    this.discardGroup.remove(this.discardGroup.children[0]);
+                }
+
+                this.animatedCards.push({
+                    mesh,
+                    startPos,
+                    targetPos,
+                    progress: 0
+                });
+            }
+
+            clearDiscardPile3D() {
+                while (this.discardGroup.children.length > 0) {
+                    this.discardGroup.remove(this.discardGroup.children[0]);
+                }
+                this.animatedCards = [];
+            }
+
+            setActiveTableColor(colorKey) {
+                const hexMap = {
+                    red: 0xcc1118,
+                    yellow: 0xe6a817,
+                    green: 0x228b3b,
+                    blue: 0x246bce,
+                    wild: 0xd4af37
+                };
+                if (this.activeColorRingMat) {
+                    this.activeColorRingMat.color.setHex(hexMap[colorKey] || 0xd4af37);
+                }
+            }
+
+            setTurnDirection(dir, boost = false) {
+                this.turnDirection = dir;
+                if (boost) {
+                    this.ringSpeedBoost = 8.0;
+                }
+            }
+
+            triggerCameraImpact(strength = 0.35) {
+                this.camKick = strength;
+            }
+
+            setupInteraction() {
+                window.__rdoImportedListen.bind(null, window)('resize', () => {
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+
+                window.__rdoImportedListen.bind(null, window)('mousemove', (e) => {
+                    const nx = (e.clientX / window.innerWidth) * 2 - 1;
+                    const ny = (e.clientY / window.innerHeight) * 2 - 1;
+                    this.targetYaw = nx * 0.35;
+                    this.targetPitch = ny * 0.18;
+                });
+
+                // Clicking the 3D Draw Pile on the table also draws a card
+                window.__rdoImportedListen.bind(null, this.canvas)('pointerdown', (e) => {
+                    const rect = this.canvas.getBoundingClientRect();
+                    this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                    this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+                    this.raycaster.setFromCamera(this.mouse, this.camera);
+                    if (this.drawDeckMesh) {
+                        const hits = this.raycaster.intersectObject(this.drawDeckMesh);
+                        if (hits.length > 0 && this.onDrawDeckClick) {
+                            this.onDrawDeckClick();
+                        }
+                    }
+                });
+            }
+
+            update(time) {
+                // Flickering warm kerosene lantern light
+                if (this.lanternLight) {
+                    this.lanternLight.intensity = 2.1 + Math.sin(time * 0.008) * 0.14 + (Math.random() - 0.5) * 0.08;
+                }
+
+                // Rotate center revolver ring according to turn direction
+                if (this.centerRingGroup) {
+                    this.ringSpeedBoost += (1 - this.ringSpeedBoost) * 0.06;
+                    this.centerRingGroup.rotation.y -= 0.012 * this.turnDirection * this.ringSpeedBoost;
+                }
+
+                // Animate cards flying onto the discard pile
+                for (let i = this.animatedCards.length - 1; i >= 0; i--) {
+                    const anim = this.animatedCards[i];
+                    anim.progress += 0.085;
+                    if (anim.progress >= 1) {
+                        anim.mesh.position.copy(anim.targetPos);
+                        this.animatedCards.splice(i, 1);
+                    } else {
+                        const t = 1 - Math.pow(1 - anim.progress, 3);
+                        anim.mesh.position.lerpVectors(anim.startPos, anim.targetPos, t);
+                        anim.mesh.position.y += Math.sin(anim.progress * Math.PI) * 0.65;
+                    }
+                }
+
+                // Subtle floating saloon dust motes
+                if (this.dustPoints) {
+                    this.dustPoints.rotation.y = time * 0.00015;
+                }
+
+                // Smooth camera parallax + camera kick
+                this.currentYaw += (this.targetYaw - this.currentYaw) * 0.06;
+                this.currentPitch += (this.targetPitch - this.currentPitch) * 0.06;
+                this.camKick *= 0.88;
+
+                this.camera.position.x = this.baseCamPos.x + this.currentYaw * 1.4 + (Math.random() - 0.5) * this.camKick;
+                this.camera.position.y = this.baseCamPos.y - this.currentPitch * 0.7 + (Math.random() - 0.5) * this.camKick;
+                this.camera.lookAt(this.baseLookAt);
+
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        /* ============================================================================
+         * 5. CORE UNO GAME CONTROLLER (German Western Edition)
+         * ============================================================================ */
+        class OutlawUnoGame {
+            constructor() {
+                this.audio = new WesternAudioEngine();
+                this.fx = new SaloonFXCanvas();
+                this.textures = new WesternTextureFactory();
+                this.scene3D = new SaloonScene3D(this.textures, () => this.playerDrawCard());
+
+                this.opponentsMeta = [
+                    { name: 'DOC', quotes: ['„Ich bin dein Huckleberry.“', '„Schachmatt, Cowboy.“', '„Lass die Karten sprechen.“'] },
+                    { name: 'DUTCH', quotes: ['„Ich habe einen Plan!“', '„Habt etwas Vertrauen!“', '„Nur noch ein großer Coup!“'] },
+                    { name: 'BLACK BELLE', quotes: ['„Zieh schnell, Fremder!“', '„Nicht schlecht für einen Anfänger.“', '„Knallhart ausgespielt!“'] }
+                ];
+
+                this.deck = [];
+                this.discardPile = [];
+                this.hands = [[], [], [], []]; // 0: Player, 1: Doc, 2: Dutch, 3: Black Belle
+                this.currentTurn = 0;          // 0 = Player, 1 = Doc, 2 = Dutch, 3 = Black Belle
+                this.direction = 1;            // 1 = Clockwise, -1 = Counter-Clockwise
+                this.activeColor = 'red';
+                this.activeValue = '0';
+                this.isGameOver = false;
+                this.pendingWildCard = null;
+                this.unoDeclared = false;
+                this.unoPenaltyTimer = null;
+                this.aiTimeout = null;
+
+                this.startNewRound();
+            }
+
+            buildDeck() {
+                const colors = ['red', 'yellow', 'green', 'blue'];
+                const deck = [];
+                let idCounter = 1;
+
+                colors.forEach(color => {
+                    deck.push({ id: idCounter++, color, value: '0' });
+                    for (let n = 1; n <= 9; n++) {
+                        deck.push({ id: idCounter++, color, value: String(n) });
+                        deck.push({ id: idCounter++, color, value: String(n) });
+                    }
+                    ['skip', 'reverse', 'draw2'].forEach(action => {
+                        deck.push({ id: idCounter++, color, value: action });
+                        deck.push({ id: idCounter++, color, value: action });
+                    });
+                });
+
+                for (let w = 0; w < 4; w++) {
+                    deck.push({ id: idCounter++, color: 'wild', value: 'wild' });
+                    deck.push({ id: idCounter++, color: 'wild', value: 'wild4' });
+                }
+
+                // Fisher-Yates shuffle
+                for (let i = deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [deck[i], deck[j]] = [deck[j], deck[i]];
+                }
+
+                return deck;
+            }
+
+            startNewRound() {
+                if (this.aiTimeout) clearTimeout(this.aiTimeout);
+                if (this.unoPenaltyTimer) clearTimeout(this.unoPenaltyTimer);
+
+                document.getElementById('gameover-modal').classList.add('hidden');
+                document.getElementById('wild-modal').classList.add('hidden');
+
+                this.deck = this.buildDeck();
+                this.discardPile = [];
+                this.hands = [[], [], [], []];
+                this.currentTurn = 0;
+                this.direction = 1;
+                this.isGameOver = false;
+                this.unoDeclared = false;
+
+                this.scene3D.clearDiscardPile3D();
+                this.scene3D.setTurnDirection(1, false);
+
+                // Deal 7 cards to Player and 3 Outlaws
+                for (let p = 0; p < 4; p++) {
+                    for (let c = 0; c < 7; c++) {
+                        this.hands[p].push(this.deck.pop());
+                    }
+                }
+
+                // Draw initial non-wild starter card
+                let starter = this.deck.pop();
+                while (starter.color === 'wild' || ['skip', 'reverse', 'draw2'].includes(starter.value)) {
+                    this.deck.unshift(starter);
+                    starter = this.deck.pop();
+                }
+
+                this.discardPile.push(starter);
+                this.activeColor = starter.color;
+                this.activeValue = starter.value;
+
+                this.scene3D.spawnPlayedCard3D(starter, 1);
+                this.scene3D.setActiveTableColor(this.activeColor);
+
+                this.updateAllUI();
+                this.showActionBanner('KARTEN GEMISCHT', 'Valentine Saloon — Dein Zug, Outlaw!', '#d4af37');
+            }
+
+            drawFromDeck() {
+                if (this.deck.length === 0) {
+                    const topCard = this.discardPile.pop();
+                    this.deck = this.discardPile.map(c => ({
+                        ...c,
+                        color: (c.value === 'wild' || c.value === 'wild4') ? 'wild' : c.color
+                    }));
+                    this.discardPile = [topCard];
+                    // Shuffle recycled deck
+                    for (let i = this.deck.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
+                    }
+                }
+                return this.deck.pop();
+            }
+
+            isCardPlayable(card) {
+                if (!card) return false;
+                if (card.color === 'wild') return true;
+                if (card.color === this.activeColor) return true;
+                if (card.value === this.activeValue) return true;
+                return false;
+            }
+
+            // Human Player clicks a card in hand
+            playPlayerCard(cardId) {
+                if (this.isGameOver || this.currentTurn !== 0 || this.pendingWildCard) return;
+
+                const idx = this.hands[0].findIndex(c => c.id === cardId);
+                if (idx === -1) return;
+
+                const card = this.hands[0][idx];
+                if (!this.isCardPlayable(card)) return;
+
+                // Remove card from hand
+                this.hands[0].splice(idx, 1);
+                this.audio.playCardSlap();
+
+                // Check UNO ("LETZTE KARTE!") rule when dropping to 1 card
+                if (this.hands[0].length === 1 && !this.unoDeclared) {
+                    this.startUnoQuickDrawTimer();
+                }
+
+                // If it's a Wild card, open the 4-Chamber Revolver Color Picker Modal
+                if (card.color === 'wild') {
+                    this.pendingWildCard = card;
+                    this.updateAllUI();
+                    document.getElementById('wild-modal').classList.remove('hidden');
+                    return;
+                }
+
+                this.executeCardPlay(0, card, card.color);
+            }
+
+            chooseWildColor(chosenColor) {
+                if (!this.pendingWildCard) return;
+                document.getElementById('wild-modal').classList.add('hidden');
+                this.audio.playRevolverCock();
+
+                const card = this.pendingWildCard;
+                this.pendingWildCard = null;
+                this.executeCardPlay(0, card, chosenColor);
+            }
+
+            startUnoQuickDrawTimer() {
+                const btn = document.getElementById('btn-uno-shout');
+                btn.classList.add('uno-shout-urgent');
+
+                if (this.unoPenaltyTimer) clearTimeout(this.unoPenaltyTimer);
+                this.unoPenaltyTimer = setTimeout(() => {
+                    btn.classList.remove('uno-shout-urgent');
+                    if (!this.isGameOver && this.hands[0].length === 1 && !this.unoDeclared) {
+                        // Missed UNO shout -> +2 Penalty Cards
+                        this.hands[0].push(this.drawFromDeck(), this.drawFromDeck());
+                        this.audio.playIronStamp();
+                        this.showActionBanner('ZU LANGSAM GEZOGEN!', '„Letzte Karte!“ vergessen — +2 Strafkarten!', '#cc1118');
+                        this.updateAllUI();
+                    }
+                }, 3400);
+            }
+
+            declareUno() {
+                if (this.isGameOver) return;
+                if (this.hands[0].length <= 2) {
+                    this.unoDeclared = true;
+                    if (this.unoPenaltyTimer) clearTimeout(this.unoPenaltyTimer);
+                    document.getElementById('btn-uno-shout').classList.remove('uno-shout-urgent');
+                    this.audio.playRevolverCock();
+                    this.showActionBanner('LETZTE KARTE!', 'Du hast rechtzeitig die Trommel gespannt!', '#f5c842');
+                } else {
+                    this.showActionBanner('NOCH ZU FRÜH, COWBOY!', 'Du hast noch mehr als 2 Karten auf der Hand.', '#decba4');
+                }
+            }
+
+            playerDrawCard() {
+                if (this.isGameOver || this.currentTurn !== 0 || this.pendingWildCard) return;
+
+                const drawn = this.drawFromDeck();
+                if (!drawn) return;
+
+                this.hands[0].push(drawn);
+                this.unoDeclared = false;
+                this.audio.playCardSlap();
+
+                // If drawn card is immediately playable, let player know or pass turn if not
+                if (this.isCardPlayable(drawn)) {
+                    this.updateAllUI();
+                    this.showActionBanner('KARTE GEZOGEN', 'Du kannst die gezogene Karte direkt legen!', '#f5c842');
+                    // If they still prefer not to play or after a moment, they can play it; or if not playable, advance turn
+                } else {
+                    this.updateAllUI();
+                    this.advanceTurn(1);
+                }
+            }
+
+            // Shared execution for playing any card (Player or Outlaw AI)
+            executeCardPlay(playerIdx, card, chosenColor) {
+                const visualCard = { ...card, color: chosenColor };
+                this.discardPile.push(visualCard);
+                this.activeColor = chosenColor;
+                this.activeValue = card.value;
+
+                // Seat mapping for 3D card flight: Player = -1, Opponents = 0, 1, 2
+                const seat3D = playerIdx === 0 ? -1 : playerIdx - 1;
+                this.scene3D.spawnPlayedCard3D(visualCard, seat3D);
+                this.scene3D.setActiveTableColor(this.activeColor);
+
+                // Check for Victory
+                if (this.hands[playerIdx].length === 0) {
+                    this.updateAllUI();
+                    this.handleGameOver(playerIdx);
+                    return;
+                }
+
+                const actorName = playerIdx === 0 ? 'DU' : this.opponentsMeta[playerIdx - 1].name;
+                let stepCount = 1;
+
+                // Trigger Epic Special Card Effects
+                if (card.value === 'reverse') {
+                    this.direction *= -1;
+                    this.audio.playRevolverRicochet();
+                    this.fx.triggerRevolverReverse(this.direction);
+                    this.scene3D.setTurnDirection(this.direction, true);
+                    this.scene3D.triggerCameraImpact(0.22);
+                    this.showActionBanner(
+                        '🔄 RICHTUNGSWECHSEL!',
+                        `${actorName} jagt die Kugel in die Gegenrichtung!`,
+                        '#f5c842'
+                    );
+                } else if (card.value === 'skip') {
+                    const skippedIdx = this.getNextPlayerIndex(1);
+                    const skippedName = skippedIdx === 0 ? 'DU WIRST' : `${this.opponentsMeta[skippedIdx - 1].name} WIRD`;
+                    this.audio.playIronStamp();
+                    this.scene3D.triggerCameraImpact(0.32);
+                    this.triggerSkipVisualOnTarget(skippedIdx);
+                    this.showActionBanner(
+                        '🚫 AUSGESETZT!',
+                        `${skippedName} für eine Runde blockiert!`,
+                        '#e81e25'
+                    );
+                    stepCount = 2;
+                } else if (card.value === 'draw2') {
+                    const victimIdx = this.getNextPlayerIndex(1);
+                    const victimName = victimIdx === 0 ? 'DU MUSST' : `${this.opponentsMeta[victimIdx - 1].name} MUSS`;
+                    this.hands[victimIdx].push(this.drawFromDeck(), this.drawFromDeck());
+                    if (victimIdx === 0) this.unoDeclared = false;
+
+                    this.triggerDeadEyeEffect(2, `${actorName} FEUERT +2!`, `${victimName} 2 Karten ziehen & aussetzen!`);
+                    stepCount = 2;
+                } else if (card.value === 'wild4') {
+                    const victimIdx = this.getNextPlayerIndex(1);
+                    const victimName = victimIdx === 0 ? 'DU MUSST' : `${this.opponentsMeta[victimIdx - 1].name} MUSS`;
+                    for (let i = 0; i < 4; i++) {
+                        this.hands[victimIdx].push(this.drawFromDeck());
+                    }
+                    if (victimIdx === 0) this.unoDeclared = false;
+
+                    this.triggerDeadEyeEffect(4, `💀 DEAD EYE +4!`, `${victimName} 4 Karten ziehen (${COLOR_NAMES_DE[chosenColor]})!`);
+                    stepCount = 2;
+                } else if (card.value === 'wild') {
+                    this.showActionBanner(
+                        '★ FARBWAHL',
+                        `${actorName} wählt ${COLOR_NAMES_DE[chosenColor]}!`,
+                        '#f5c842'
+                    );
+                }
+
+                this.updateAllUI();
+                this.advanceTurn(stepCount);
+            }
+
+            triggerDeadEyeEffect(cardCount, title, subtitle) {
+                this.audio.playDeadEyeShot(cardCount === 4);
+                this.fx.triggerDeadEyeBurst(cardCount);
+                this.scene3D.triggerCameraImpact(cardCount === 4 ? 0.55 : 0.38);
+
+                const body = document.getElementById('game-body');
+                body.classList.add('dead-eye-active', 'screen-shake');
+                this.showActionBanner(title, subtitle, '#ff242b');
+
+                setTimeout(() => {
+                    body.classList.remove('screen-shake');
+                }, 550);
+                setTimeout(() => {
+                    body.classList.remove('dead-eye-active');
+                }, 1350);
+            }
+
+            triggerSkipVisualOnTarget(targetPlayerIdx) {
+                if (targetPlayerIdx === 0) {
+                    this.fx.triggerSkipShockwave(0.5, 0.78);
+                } else {
+                    const oppIdx = targetPlayerIdx - 1;
+                    const stampEl = document.getElementById(`opp-${oppIdx}-stamp`);
+                    if (stampEl) {
+                        stampEl.classList.remove('hidden');
+                        setTimeout(() => stampEl.classList.add('hidden'), 1800);
+                    }
+                    const coords = [
+                        [0.12, 0.48], // Doc (Left)
+                        [0.50, 0.10], // Dutch (Top)
+                        [0.88, 0.48]  // Black Belle (Right)
+                    ];
+                    const [rx, ry] = coords[oppIdx];
+                    this.fx.triggerSkipShockwave(rx, ry);
+                }
+            }
+
+            getNextPlayerIndex(steps = 1) {
+                let idx = this.currentTurn;
+                for (let s = 0; s < steps; s++) {
+                    idx = (idx + this.direction + 4) % 4;
+                }
+                return idx;
+            }
+
+            advanceTurn(steps = 1) {
+                if (this.isGameOver) return;
+                this.currentTurn = this.getNextPlayerIndex(steps);
+                this.updateAllUI();
+
+                if (this.currentTurn !== 0) {
+                    const delay = 1150 + Math.random() * 450;
+                    this.aiTimeout = setTimeout(() => this.executeAITurn(), delay);
+                }
+            }
+
+            executeAITurn() {
+                if (this.isGameOver || this.currentTurn === 0) return;
+
+                const aiIdx = this.currentTurn;
+                const hand = this.hands[aiIdx];
+                const meta = this.opponentsMeta[aiIdx - 1];
+
+                // Update outlaw speech bubble
+                const speechEl = document.getElementById(`opp-${aiIdx - 1}-speech`);
+                if (speechEl) {
+                    speechEl.textContent = meta.quotes[Math.floor(Math.random() * meta.quotes.length)];
+                }
+
+                // Find playable cards; prioritize action/color cards before wilds
+                const playableIndices = [];
+                hand.forEach((c, idx) => {
+                    if (this.isCardPlayable(c)) playableIndices.push(idx);
+                });
+
+                if (playableIndices.length > 0) {
+                    // Pick strategic card
+                    playableIndices.sort((a, b) => {
+                        const ca = hand[a];
+                        const cb = hand[b];
+                        if (ca.color === 'wild' && cb.color !== 'wild') return 1;
+                        if (cb.color === 'wild' && ca.color !== 'wild') return -1;
+                        return 0;
+                    });
+
+                    const chosenIdx = playableIndices[0];
+                    const card = hand.splice(chosenIdx, 1)[0];
+                    this.audio.playCardSlap();
+
+                    let chosenColor = card.color;
+                    if (card.color === 'wild') {
+                        // Pick color AI has the most of
+                        const counts = { red: 0, yellow: 0, green: 0, blue: 0 };
+                        hand.forEach(c => {
+                            if (counts[c.color] !== undefined) counts[c.color]++;
+                        });
+                        chosenColor = Object.keys(counts).reduce((a, b) => (counts[a] >= counts[b] ? a : b));
+                    }
+
+                    this.executeCardPlay(aiIdx, card, chosenColor);
+                } else {
+                    // AI draws a card
+                    const drawn = this.drawFromDeck();
+                    if (drawn) {
+                        hand.push(drawn);
+                        this.audio.playCardSlap();
+                    }
+                    this.updateAllUI();
+                    this.advanceTurn(1);
+                }
+            }
+
+            handleGameOver(winnerIdx) {
+                this.isGameOver = true;
+                const modal = document.getElementById('gameover-modal');
+                const title = document.getElementById('gameover-title');
+                const subtitle = document.getElementById('gameover-subtitle');
+                const stats = document.getElementById('gameover-stats');
+
+                if (winnerIdx === 0) {
+                    this.audio.playRevolverRicochet();
+                    title.textContent = 'SIEG IM SALOON!';
+                    subtitle.textContent = 'Du hast alle Outlaws am Tisch eiskalt ausgespielt!';
+                    const remainingPoints = this.hands.slice(1).flat().reduce((acc, c) => {
+                        if (c.color === 'wild') return acc + 50;
+                        if (['skip', 'reverse', 'draw2'].includes(c.value)) return acc + 20;
+                        return acc + Number(c.value || 0);
+                    }, 0);
+                    stats.textContent = `Kopfgeld-Prämie: $${remainingPoints}.00 Gold-Dollar`;
+                } else {
+                    this.audio.playIronStamp();
+                    const winnerName = this.opponentsMeta[winnerIdx - 1].name;
+                    title.textContent = 'AUSGESPIELT!';
+                    subtitle.textContent = `${winnerName} hat seine letzte Karte auf den Tisch geknallt!`;
+                    stats.textContent = `Du hattest noch ${this.hands[0].length} Karten auf der Hand.`;
+                }
+
+                modal.classList.remove('hidden');
+            }
+
+            showActionBanner(title, subtitle, titleColor = '#e81e25') {
+                const banner = document.getElementById('action-banner');
+                const titleEl = document.getElementById('action-banner-title');
+                const subEl = document.getElementById('action-banner-sub');
+
+                titleEl.textContent = title;
+                titleEl.style.color = titleColor;
+                subEl.textContent = subtitle;
+
+                banner.classList.remove('opacity-0', 'scale-75');
+                banner.classList.add('opacity-100', 'scale-100');
+
+                if (this.bannerTimer) clearTimeout(this.bannerTimer);
+                this.bannerTimer = setTimeout(() => {
+                    banner.classList.remove('opacity-100', 'scale-100');
+                    banner.classList.add('opacity-0', 'scale-75');
+                }, 2200);
+            }
+
+            toggleSound() {
+                this.audio.enabled = !this.audio.enabled;
+                document.getElementById('btn-sound').textContent = this.audio.enabled ? '🔊' : '🔇';
+            }
+
+            toggleRulesModal(show) {
+                const modal = document.getElementById('rules-modal');
+                if (show) modal.classList.remove('hidden');
+                else modal.classList.add('hidden');
+            }
+
+            // Render Player Hand & Saloon HUD
+            updateAllUI() {
+                // 1. Update Active Color & Direction Pill
+                const colorGem = document.getElementById('hud-color-gem');
+                const colorName = document.getElementById('hud-color-name');
+                colorGem.style.backgroundColor = COLOR_HEX[this.activeColor] || '#9e0b0f';
+                colorName.textContent = COLOR_NAMES_DE[this.activeColor] || 'BLUTROT';
+
+                const dirIcon = document.getElementById('hud-dir-icon');
+                const dirText = document.getElementById('hud-dir-text');
+                dirIcon.textContent = this.direction === 1 ? '↻' : '↺';
+                dirText.textContent = this.direction === 1 ? 'Im Uhrzeigersinn' : 'Gegen Uhrzeigersinn';
+
+                // 2. Update Turn Banner
+                const turnText = document.getElementById('turn-status-text');
+                const drawBtn = document.getElementById('btn-draw-card');
+                if (this.currentTurn === 0) {
+                    turnText.textContent = '🤠 DEIN ZUG, OUTLAW!';
+                    turnText.className = 'font-cinzel font-bold text-xs sm:text-sm text-[#f5c842] tracking-wider';
+                    drawBtn.disabled = false;
+                    drawBtn.classList.remove('opacity-50');
+                } else {
+                    const aiName = this.opponentsMeta[this.currentTurn - 1].name;
+                    turnText.textContent = `⏳ ${aiName} ÜBERLEGT...`;
+                    turnText.className = 'font-cinzel font-bold text-xs sm:text-sm text-[#decba4] tracking-wider';
+                    drawBtn.disabled = true;
+                    drawBtn.classList.add('opacity-50');
+                }
+
+                // 3. Update Opponents HUD & 3D Card Fans
+                for (let i = 0; i < 3; i++) {
+                    const count = this.hands[i + 1].length;
+                    const plaque = document.getElementById(`opp-${i}`);
+                    const countEl = document.getElementById(`opp-${i}-count`);
+                    const unoBadge = document.getElementById(`opp-${i}-uno`);
+                    const turnDot = document.getElementById(`opp-${i}-turn-dot`);
+
+                    countEl.textContent = count;
+                    if (count === 1) unoBadge.classList.remove('hidden');
+                    else unoBadge.classList.add('hidden');
+
+                    if (this.currentTurn === i + 1) {
+                        plaque.classList.add('active-turn');
+                        turnDot.classList.remove('hidden');
+                    } else {
+                        plaque.classList.remove('active-turn');
+                        turnDot.classList.add('hidden');
+                    }
+                }
+
+                this.scene3D.updateOpponentHands3D([
+                    this.hands[1].length,
+                    this.hands[2].length,
+                    this.hands[3].length
+                ]);
+
+                // 4. Render Player's Interactive 3D-Tilted Card Hand
+                this.renderPlayerHand();
+            }
+
+            renderPlayerHand() {
+                const container = document.getElementById('player-hand-container');
+                container.innerHTML = '';
+
+                const hand = this.hands[0];
+                const total = hand.length;
+
+                hand.forEach((card, idx) => {
+                    const playable = this.currentTurn === 0 && !this.pendingWildCard && this.isCardPlayable(card);
+                    const cardEl = document.createElement('div');
+                    cardEl.className = `uno-card ${playable ? 'playable' : 'unplayable'}`;
+
+                    // Subtle 3D Western poker fan arc
+                    const mid = (total - 1) / 2;
+                    const offset = idx - mid;
+                    const rotDeg = Math.max(-18, Math.min(18, offset * 3.2));
+                    const yDrop = Math.min(18, Math.abs(offset) * 2.2);
+                    cardEl.style.transform = `translateY(${yDrop}px) rotateZ(${rotDeg}deg) rotateX(10deg)`;
+                    cardEl.style.zIndex = idx + 1;
+                    cardEl.style.backgroundColor = COLOR_HEX[card.color] || '#1a1310';
+
+                    const { mainSymbol, subLabel } = this.getCardUIDetails(card);
+
+                    cardEl.innerHTML = `
+                        <div class="card-inner-oval">
+                            <span class="absolute top-1 left-1.5 font-western text-xs sm:text-sm text-[#f7e7c4] drop-shadow">${mainSymbol}</span>
+                            <div class="card-medallion flex flex-col items-center justify-center">
+                                <span class="font-western ${mainSymbol.length > 2 ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-4xl'} text-[#f7e7c4] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] leading-none">${mainSymbol}</span>
+                                ${subLabel ? `<span class="font-cinzel text-[8px] sm:text-[9px] text-[#e6cfa3] font-bold tracking-tighter mt-1 uppercase">${subLabel}</span>` : ''}
+                            </div>
+                            <span class="absolute bottom-1 right-1.5 font-western text-xs sm:text-sm text-[#f7e7c4] drop-shadow rotate-180">${mainSymbol}</span>
+                        </div>
+                    `;
+
+                    if (playable) {
+                        window.__rdoImportedListen.bind(null, cardEl)('click', () => this.playPlayerCard(card.id));
+                    }
+
+                    container.appendChild(cardEl);
+                });
+            }
+
+            getCardUIDetails(card) {
+                switch (card.value) {
+                    case 'skip':
+                        return { mainSymbol: '⊘', subLabel: 'AUSSETZEN' };
+                    case 'reverse':
+                        return { mainSymbol: '⇄', subLabel: 'WECHSEL' };
+                    case 'draw2':
+                        return { mainSymbol: '+2', subLabel: 'ZIEHEN' };
+                    case 'wild':
+                        return { mainSymbol: '★', subLabel: 'FARBWAHL' };
+                    case 'wild4':
+                        return { mainSymbol: '+4', subLabel: 'DEAD EYE' };
+                    default:
+                        return { mainSymbol: String(card.value), subLabel: '' };
+                }
+            }
+        }
+
+        /* ============================================================================
+         * 6. BOOTSTRAP & MAIN ANIMATION LOOP
+         * ============================================================================ */
+        let game;
+
+        window.__rdoImportedListen(window, 'load', function () {
+            game = new OutlawUnoGame();
+
+            function animateLoop(timestamp) {
+                requestAnimationFrame(animateLoop);
+                game.scene3D.update(timestamp || 0);
+                game.fx.updateAndRender();
+            }
+
+            animateLoop(0);
+        });
+    </script>
+</body>
+</html>

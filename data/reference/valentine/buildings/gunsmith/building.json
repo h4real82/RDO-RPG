@@ -30,7 +30,7 @@
       "Werkbank"
     ],
     "detailBudget": "retain a few defining layout/features; no decorative clutter requirement",
-    "coverage": "built-pilot",
+    "coverage": "built-authored",
     "floorDefinitions": [
       {
         "id": "ground",
@@ -45,14 +45,14 @@
       "label": "Büchsenmacher Arthur ansprechen",
       "floorId": "ground",
       "position": {
-        "x": -278.2,
+        "x": -278.8,
         "y": 118.5,
-        "z": -784.0
+        "z": -782.05
       },
       "interactionPosition": {
         "x": -279.0,
         "y": 118.5,
-        "z": -784.0
+        "z": -782.05
       },
       "radius": 2.0,
       "anchorStatus": "authored-gameplay"
@@ -91,6 +91,26 @@
         "x": -279.5426,
         "y": 118.5,
         "z": -783.4623
+      },
+      "radius": 1.25,
+      "anchorStatus": "authored-gameplay"
+    },
+    {
+      "id": "gunsmith-duel-training",
+      "kind": "game",
+      "label": "Duelltraining · Büchsenmacher",
+      "gameId": "duel",
+      "variantId": "artillery-outlaws",
+      "floorId": "ground",
+      "position": {
+        "x": -281.5,
+        "y": 118.5,
+        "z": -786.0
+      },
+      "interactionPosition": {
+        "x": -280.5,
+        "y": 118.5,
+        "z": -786.0
       },
       "radius": 1.25,
       "anchorStatus": "authored-gameplay"

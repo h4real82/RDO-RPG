@@ -6,7 +6,7 @@ import {
   LegacyRoomDraftV1,
   loadDraftWithLegacyFallback,
   resolveLegacyTargetId,
-} from '../dist/editor/migration.js';
+} from '../src/editor/migration.js';
 
 describe('Editor Legacy Draft Migration Contract (RoomDraft v1 -> DraftRevision)', () => {
   const sampleLegacyHotelDraft: LegacyRoomDraftV1 = {

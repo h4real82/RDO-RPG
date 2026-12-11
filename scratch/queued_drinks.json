@@ -1,0 +1,107 @@
+[
+  {
+    "id": "bottle_jack_daniels",
+    "name": "bottle_jack_daniels.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/bottle_jack_daniels.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/14ee8b26-9dfd-4d08-af75-2cf97bee6c00"
+  },
+  {
+    "id": "bottle_jim_beam",
+    "name": "bottle_jim_beam.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/bottle_jim_beam.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/94dd9dfb-4388-46f4-a0c0-6698ed201073"
+  },
+  {
+    "id": "bottle_luebzer",
+    "name": "bottle_luebzer.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/bottle_luebzer.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/ca46e489-a98f-460b-b94e-5d27100aa91c"
+  },
+  {
+    "id": "bottle_wikueler",
+    "name": "bottle_wikueler.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/bottle_wikueler.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/9998eed4-5d59-4796-b1eb-87ea060331ee"
+  },
+  {
+    "id": "bottle_heineken",
+    "name": "bottle_heineken.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/bottle_heineken.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/b911e77e-4d89-4fdf-969c-32716007ea08"
+  },
+  {
+    "id": "bottle_paulaner",
+    "name": "bottle_paulaner.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/bottle_paulaner.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/0c99c27a-6253-4089-b8f5-f81f986d3e4c"
+  },
+  {
+    "id": "bottle_jaegermeister",
+    "name": "bottle_jaegermeister.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/bottle_jaegermeister.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/71565cbe-6b65-4eb2-9e53-5a78a8189696"
+  },
+  {
+    "id": "bottle_schnaps",
+    "name": "bottle_schnaps.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/bottle_schnaps.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/993e4675-59c5-4205-8fce-1b05a01cbbc9"
+  },
+  {
+    "id": "bottle_mezcal",
+    "name": "bottle_mezcal.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/bottle_mezcal.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/6c900793-c9c0-4505-b8ae-98e004051904"
+  },
+  {
+    "id": "bottle_absinth",
+    "name": "bottle_absinth.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/bottle_absinth.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/4ba2e750-eb14-4dee-b91b-5987db66fb0d"
+  },
+  {
+    "id": "canister_bleach",
+    "name": "canister_bleach.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/canister_bleach.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/4ac4eaff-5af3-4fce-ad25-2dabf91ef941"
+  },
+  {
+    "id": "glass_whiskey_tumbler",
+    "name": "glass_whiskey_tumbler.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/glass_whiskey_tumbler.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/76d4a436-4112-459f-a432-1e20a0f10bb8"
+  },
+  {
+    "id": "glass_shot_kurze",
+    "name": "glass_shot_kurze.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/glass_shot_kurze.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/d571d2a1-9310-4376-8ec1-082dd3271a8d"
+  },
+  {
+    "id": "glass_absinth_flame",
+    "name": "glass_absinth_flame.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/glass_absinth_flame.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/d351e569-c8ca-4edd-a4d6-fb52553a943e"
+  },
+  {
+    "id": "bartender_safety_gear",
+    "name": "bartender_safety_gear.glb",
+    "category": "drinks",
+    "uiThumb": "apps/client/public/assets/drinks/bartender_safety_gear.png",
+    "url": "https://studio.tripo3d.ai/de/workspace/generate/eb1c0136-6ca1-43fe-9684-a074ee9add1a"
+  }
+]

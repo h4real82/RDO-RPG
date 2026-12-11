@@ -1,0 +1,5250 @@
+{
+  "placements": [
+    {
+      "asset": "models/valentine/val_01_aucbarns_barn2_dec_det.glb",
+      "chunkId": "-2:-3",
+      "id": "source:0b78ffb6a043948f",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -257.0598,
+        "y": 116.4484,
+        "z": -634.8114
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_shed_dcl.glb",
+      "chunkId": "-2:-3",
+      "id": "source:0d71e87f0dc48e53",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -251.6151,
+        "y": 114.3605,
+        "z": -650.902
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_2_neg2.glb",
+      "chunkId": "-2:-4",
+      "id": "source:114603522519e3c5",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -352,
+        "y": 120.8774,
+        "z": -928
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source-verified",
+        "source:root-ymap",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg2_neg3.glb",
+      "chunkId": "-2:-3",
+      "id": "source:158ba8332a6f9b72",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -416,
+        "y": 112.7857,
+        "z": -672
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source-verified",
+        "source:root-ymap",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_1_neg3.glb",
+      "chunkId": "-2:-4",
+      "id": "source:1ba11b183dbb2a3d",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -416,
+        "y": 119.9984,
+        "z": -864
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source-verified",
+        "source:root-ymap",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_01_fence_det.glb",
+      "chunkId": "-1:-3",
+      "id": "source:1d7a4419399c58d0",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -226.9777,
+        "y": 116.625,
+        "z": -643.5338
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.8726638748195519,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_2_neg1.glb",
+      "chunkId": "-2:-4",
+      "id": "source:2760c2b4827af92e",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -288,
+        "y": 127.1558,
+        "z": -927.9932
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source-verified",
+        "source:root-ymap",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_trainstn_ext.glb",
+      "chunkId": "-1:-3",
+      "id": "source:371094a16fdc5b5b",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -177.0218,
+        "y": 119.26,
+        "z": -633.8562
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_2_0.glb",
+      "chunkId": "-1:-4",
+      "id": "source:38ec2520aaff526d",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -224,
+        "y": 133.935,
+        "z": -927.9968
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source-verified",
+        "source:root-ymap",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg4_neg1.glb",
+      "chunkId": "-2:-3",
+      "id": "source:38f1bc03cd11fd07",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -288,
+        "y": 97.64792,
+        "z": -544
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source-verified",
+        "source:root-ymap",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_stables_det.glb",
+      "chunkId": "-1:-3",
+      "id": "source:39f9b118075a70bf",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -248.8353,
+        "y": 116.1527,
+        "z": -693.7951
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.08726571047012709,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_fence_non_prop_01.glb",
+      "chunkId": "-1:-3",
+      "id": "source:3c00ce953dfc6a85",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -203.2152,
+        "y": 112.2576,
+        "z": -612.6515
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_stables.glb",
+      "chunkId": "-1:-3",
+      "id": "source:3d36f17249ef5a21",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -240.5894,
+        "y": 115.328,
+        "z": -687.9747
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucbarns_barn3.glb",
+      "chunkId": "-1:-3",
+      "id": "source:42030fab922b6c61",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -221.4827,
+        "y": 116.7484,
+        "z": -673.5181
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_01_archa.glb",
+      "chunkId": "-1:-3",
+      "id": "source:453738749a7497c7",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -214.018,
+        "y": 114.9593,
+        "z": -613.5537
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.9599313655095505,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_p_barn_dec.glb",
+      "chunkId": "-2:-3",
+      "id": "source:47d3b45035b87651",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -273.4284,
+        "y": 117.8085,
+        "z": -690.1792
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": -1.4835299027025937,
+        "z": 3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_05_res_a_dcl.glb",
+      "chunkId": "-2:-4",
+      "id": "source:527dbcd672d1f1df",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -288.6588,
+        "y": 124.3874,
+        "z": -869.0622
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.09979546301375788,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_filler_fences.glb",
+      "chunkId": "-1:-3",
+      "id": "source:58974caaa02c4a7d",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -232.6777,
+        "y": 113.2242,
+        "z": -636.5826
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_chkcoop.glb",
+      "chunkId": "-1:-3",
+      "id": "source:6347aaeb265dd106",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -248.2455,
+        "y": 112.3002,
+        "z": -674.5961
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_doctor_ext_em_hd.glb",
+      "chunkId": "-2:-4",
+      "id": "source:6559b152288c756a",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -286.4647,
+        "y": 122.6979,
+        "z": -809.085
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:emissive-detail",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_stable2.glb",
+      "chunkId": "-2:-3",
+      "id": "source:6d944660a55d294b",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -276.0304,
+        "y": 117.6904,
+        "z": -656.0528
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucbarns_barn2.glb",
+      "chunkId": "-2:-3",
+      "id": "source:6f1907a25c9b8012",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -257.0598,
+        "y": 116.7484,
+        "z": -634.8114
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_05_pigpen_a.glb",
+      "chunkId": "-2:-4",
+      "id": "source:735f6ec5898228fc",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -293.6426,
+        "y": 120.7691,
+        "z": -842.509
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_05_res_c.glb",
+      "chunkId": "-2:-4",
+      "id": "source:73d34ec005966b97",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -259.3584,
+        "y": 124.2778,
+        "z": -845.5386
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_shed.glb",
+      "chunkId": "-2:-3",
+      "id": "source:74a1d93ad5eb3bc0",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -251.6151,
+        "y": 114.3605,
+        "z": -650.902
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_05_res_a.glb",
+      "chunkId": "-2:-4",
+      "id": "source:777d5c9eae7269f0",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -288.9156,
+        "y": 124.6053,
+        "z": -870.5844
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_trainstation_decal.glb",
+      "chunkId": "-1:-3",
+      "id": "source:7ed3bedd7e5b2794",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -179.8829,
+        "y": 114.9223,
+        "z": -633.7431
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_3_0.glb",
+      "chunkId": "-1:-4",
+      "id": "source:8096d27a10686e46",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -224,
+        "y": 135.0118,
+        "z": -992
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source-verified",
+        "source:root-ymap",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_p_fenceagate.glb",
+      "chunkId": "-2:-4",
+      "id": "source:85b1c8d53603c18e",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -286.7701,
+        "y": 119.6977,
+        "z": -861.444
+      },
+      "rotation": {
+        "x": 0,
+        "y": -1.5707961854300692,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_p_fenceagate_h.glb",
+      "chunkId": "-2:-4",
+      "id": "source:8c40e858108995a0",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -286.7693,
+        "y": 119.9704,
+        "z": -861.4988
+      },
+      "rotation": {
+        "x": 0,
+        "y": -1.5707961854300692,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucbarns_barn3_dec_det.glb",
+      "chunkId": "-1:-3",
+      "id": "source:9ced2ad81924f27d",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -221.4827,
+        "y": 116.4484,
+        "z": -673.5181
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": 0,
+        "z": 3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_01_archb.glb",
+      "chunkId": "-1:-3",
+      "id": "source:9e96f394b6329428",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -227.291,
+        "y": 115.213,
+        "z": -643.2327
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.8726638748195519,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_trainstn_fence.glb",
+      "chunkId": "-1:-3",
+      "id": "source:a0a57f7943ef0429",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -197.6274,
+        "y": 115.0366,
+        "z": -605.0408
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_06_auction_int.glb",
+      "chunkId": "-2:-4",
+      "id": "source:a0cf6881664ac936",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -378.389,
+        "y": 117.5105,
+        "z": -916.8793
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_shippingstand.glb",
+      "chunkId": "-1:-3",
+      "id": "source:a643c53723eeab3f",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -178.1698,
+        "y": 113.8712,
+        "z": -647.2196
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_barn.glb",
+      "chunkId": "-2:-3",
+      "id": "source:ae28db4e8a8406db",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -273.4284,
+        "y": 117.8085,
+        "z": -690.1792
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_3_neg1.glb",
+      "chunkId": "-2:-4",
+      "id": "source:b4c551056cff0dba",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -288,
+        "y": 131.083,
+        "z": -992
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source-verified",
+        "source:root-ymap",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_cattle_rmp_mud.glb",
+      "chunkId": "-1:-3",
+      "id": "source:bbe9384c62f4d3a9",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -197.6274,
+        "y": 115.0366,
+        "z": -605.0408
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg2_neg4.glb",
+      "chunkId": "-2:-3",
+      "id": "source:bee79b803e0396a9",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -479.9954,
+        "y": 106.4014,
+        "z": -672.001
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source-verified",
+        "source:root-ymap",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_06_auction_int_dc.glb",
+      "chunkId": "-2:-4",
+      "id": "source:c097cf344232bcde",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -378.3775,
+        "y": 117.511,
+        "z": -916.8718
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg1_neg3.glb",
+      "chunkId": "-2:-3",
+      "id": "source:cb36db393eee6152",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -416,
+        "y": 112.9207,
+        "z": -736.0037
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source-verified",
+        "source:root-ymap",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_gravenames.glb",
+      "chunkId": "-1:-4",
+      "id": "source:d0bb16dbc2fa6e0b",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -236.4889,
+        "y": 123.6197,
+        "z": -818.771
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_05_res_c_dcl.glb",
+      "chunkId": "-2:-4",
+      "id": "source:d783d29c92cbf3f8",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -259.7002,
+        "y": 124.384,
+        "z": -845.9883
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.08726571047012709,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_05_church_ext.glb",
+      "chunkId": "-1:-4",
+      "id": "source:e3d0a307f73a0fc4",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -226.5936,
+        "y": 133.6269,
+        "z": -804.0024
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_2_neg3.glb",
+      "chunkId": "-2:-4",
+      "id": "source:ed9e384740b031e5",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -416.0063,
+        "y": 110.184,
+        "z": -928
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source-verified",
+        "source:root-ymap",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_stable2_dcl.glb",
+      "chunkId": "-2:-3",
+      "id": "source:edb1c0331c4cf984",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -276.2809,
+        "y": 115.5556,
+        "z": -655.8752
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.6108656511509291,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_05_church_dec.glb",
+      "chunkId": "-1:-4",
+      "id": "source:f8c55e8f4fa43385",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -228.6081,
+        "y": 127.7632,
+        "z": -804.4132
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_05f.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:00f551f36075c63c",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -210.0324,
+        "y": 111.937,
+        "z": -639.8323
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_07_resf_ext.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:00fe3567ba830271",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -409.5711,
+        "y": 117.0768,
+        "z": -655.8354
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_04_em001.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:02b94d3957f53059",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -259.0177,
+        "y": 120.1503,
+        "z": -741.3681
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": 0.08726772854755564,
+        "z": -3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:emissive-detail",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_auc_dcl.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:0307eb9c36b9745b",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -266.6791,
+        "y": 122.899,
+        "z": -757.7681
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": 1.3089966985183707,
+        "z": -3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_props_debris_13.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:041c440f46358aaf",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -306.1545,
+        "y": 118.8997,
+        "z": -833.587
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_genstore_rope.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:04260cbfa3ba7ac0",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -322.626,
+        "y": 119.2842,
+        "z": -794.5329
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.17453337764194857,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_05a.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:05daea28cbaa6266",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -177.2604,
+        "y": 112.5594,
+        "z": -608.9993
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_p_fenceagate_h.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:0a88d738f8b3e039",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -274.94,
+        "y": 116.9068,
+        "z": -762.6036
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.3710895771596218,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_props_debris_09.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:0aa8e1ed74594897",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -297.8627,
+        "y": 117.6523,
+        "z": -808.4682
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_05e.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:0bb545cb730aabd5",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -202.7472,
+        "y": 111.7755,
+        "z": -634.9125
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_1_neg1.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:0d130333df492254",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -287.9981,
+        "y": 120.0226,
+        "z": -864
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_05h.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:113ee5aca2531302",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -194.6904,
+        "y": 112.112,
+        "z": -658.6166
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_07_pigpen_shad.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:14b2bf5cdda53a67",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -434.1967,
+        "y": 113.7478,
+        "z": -652.9266
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:shadow-detail",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_16.glb",
+      "chunkId": "-1:-4",
+      "id": "valentine:14c23e15d80deb0a",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -220.5554,
+        "y": 129.16,
+        "z": -897.4819
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_0_neg2.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:15fe2dd7defc6e9a",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -352.0061,
+        "y": 116.1826,
+        "z": -799.9998
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_05g.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:19a660dba7d3c14b",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -195.6041,
+        "y": 112.0421,
+        "z": -641.0065
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_18.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:1ad4d15c2a072d34",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -363.5737,
+        "y": 115.3545,
+        "z": -741.5361
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_trainstn_int_em_hd.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:1babfdfe8cd4375a",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -180.8372,
+        "y": 113.2691,
+        "z": -626.5492
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:emissive-detail",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_saloon_decal_03.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:1eaa0bce51e3743b",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -308.8703,
+        "y": 118.4572,
+        "z": -810.086
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg1_neg2.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:20e981810e4a58e8",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -352.0054,
+        "y": 115.6101,
+        "z": -736.0061
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_07.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:21ebacc456b6f045",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -258.6195,
+        "y": 112.5815,
+        "z": -665.9987
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_p_fenceagate.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:22e60322b1713340",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -274.8903,
+        "y": 116.634,
+        "z": -762.6229
+      },
+      "rotation": {
+        "x": 0,
+        "y": -1.156391803720157,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_07_magic_ticketbooth.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:24c0c78c63cc346a",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -354.7037,
+        "y": 116.8039,
+        "z": -705.8861
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.5235987020751401,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_stable_ext.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:285038be82adc909",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -367.15,
+        "y": 119.5064,
+        "z": -788.2974
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap",
+        "render:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_06_pigpen.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:2997b4644809fbae",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -402.6699,
+        "y": 118.9081,
+        "z": -939.167
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": -1.4835299027025937,
+        "z": 3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_05c.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:30f15119e1331762",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -220.6038,
+        "y": 111.8597,
+        "z": -620.722
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_07_resf_vines.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:3262217cf7aeb336",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -409.6571,
+        "y": 114.9989,
+        "z": -654.7272
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": 0.3562832555068694,
+        "z": -3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_07_pigpen.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:34453c0524da760b",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -434.1967,
+        "y": 113.7478,
+        "z": -652.9266
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_props_debris_11.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:3613d9499256f0be",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -271.6651,
+        "y": 117.597,
+        "z": -781.8417
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_10.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:3958769e41f16067",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -254.4262,
+        "y": 116.3119,
+        "z": -768.1102
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_08.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:3bad4c7a0c0f7779",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -226.6971,
+        "y": 110.7262,
+        "z": -590.863
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_genstore_ext.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:3d7303bdb5f77f77",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -323.0455,
+        "y": 120.5974,
+        "z": -799.5194
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_17.glb",
+      "chunkId": "-1:-4",
+      "id": "valentine:403bb3a873ad55b7",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -230.5529,
+        "y": 136.9811,
+        "z": -956.8841
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_06_sign_chadwickfarm.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:434da3e471c89552",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -390.5077,
+        "y": 115.5277,
+        "z": -888.8649
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_05_res_e.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:4481729a82f53fdc",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -279.865,
+        "y": 129.2362,
+        "z": -916.7459
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_05_res_d.glb",
+      "chunkId": "-1:-4",
+      "id": "valentine:47508410ee74f2ff",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -246.6961,
+        "y": 139.2332,
+        "z": -962.8948
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_stables_fence.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:4a1ac9ae93ce4ad9",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -380.1211,
+        "y": 117.7592,
+        "z": -779.528
+      },
+      "rotation": {
+        "x": 0,
+        "y": -1.5053461568739057,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_07_props_debris01.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:4ce2a4b2dcba0c7c",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -372.8894,
+        "y": 115.3709,
+        "z": -732.9772
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg1_0.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:4ff152610be00c01",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -224.0005,
+        "y": 117.063,
+        "z": -735.9973
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg3_1.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:5060a08b4a7d31c1",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -160.0017,
+        "y": 113.0043,
+        "z": -607.9985
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_shrffhs_dcl.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:535b24a39073f3c2",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -258.5855,
+        "y": 116.487,
+        "z": -739.0651
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_06.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:5453b4e69de17512",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -228.5441,
+        "y": 113.7354,
+        "z": -704.0095
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_07_magiclantern_ext.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:54699040c3a1d7ca",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -348.3871,
+        "y": 118.4697,
+        "z": -698.2033
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_jail_ext.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:57a3efb964daa498",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -276.1627,
+        "y": 121.7221,
+        "z": -806.7511
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_05_res_e_dcl.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:57f7de2949c92791",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -281.7161,
+        "y": 128.287,
+        "z": -916.7166
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": 0,
+        "z": 3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_04_em003.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:5c288eefbfd9e035",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -266.6794,
+        "y": 122.8988,
+        "z": -757.7681
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": 1.3089983810560704,
+        "z": -3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:emissive-detail",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_gallows_dtl.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:5e327d90dd967d4a",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -314.7774,
+        "y": 121.3148,
+        "z": -731.4235
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_lawoffice_dcl.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:5e7b9af2f4a9c10c",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -291.4229,
+        "y": 121.2688,
+        "z": -779.608
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": 0,
+        "z": 3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_20.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:5feb91a793d0c9be",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -279.1578,
+        "y": 111.5958,
+        "z": -618.7224
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg2_neg1.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:61035b71039b911e",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -288.0046,
+        "y": 113.6431,
+        "z": -672.0054
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_rds_hay004.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:64aaae9d9b74dc62",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -319.6935,
+        "y": 116.7065,
+        "z": -790.577
+      },
+      "rotation": {
+        "x": 0.17803247161526461,
+        "y": -1.402119654626216,
+        "z": -0.06527319452360239
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_gunsmith_ext.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:66d1c61394b1df76",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -279.6426,
+        "y": 121.7859,
+        "z": -782.0623
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_bank.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:6d4672cf966268e0",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -306.4235,
+        "y": 120.6122,
+        "z": -771.1453
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_hotel_ext_prch.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:6ebd826b625bcb3b",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -321.5615,
+        "y": 119.7786,
+        "z": -768.2769
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": -0.43633311318997053,
+        "z": 3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_freightstn.glb",
+      "chunkId": "-1:-4",
+      "id": "valentine:707dfd297328323e",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -233.7582,
+        "y": 119.9693,
+        "z": -754.4468
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_lawoffice_ext.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:70ead86b8af996e6",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -291.2156,
+        "y": 122.5423,
+        "z": -779.5289
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_blksmth_int_detail.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:714a10d6278bec94",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -368.3257,
+        "y": 116.7843,
+        "z": -796.8668
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg2_neg2.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:733fffe1c428d7df",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -352.0007,
+        "y": 112.7642,
+        "z": -672
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_13.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:79ded5c1dd6e4827",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -334.2311,
+        "y": 116.7634,
+        "z": -815.7557
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_saloon_ext.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:7cbd24eb143b9ee6",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -309.1668,
+        "y": 122.6945,
+        "z": -807.5872
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_footboards_dcl02.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:7d6cbda6803aced9",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -326.4919,
+        "y": 115.7876,
+        "z": -790.9999
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_0_0.glb",
+      "chunkId": "-1:-4",
+      "id": "valentine:7d705aec45cd2dfd",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -224.0015,
+        "y": 124.5201,
+        "z": -799.9993
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_p_fenceagate.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:81adeccf53707b84",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -292.7481,
+        "y": 118.3557,
+        "z": -820.8449
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": 1.40284229351861,
+        "z": -3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_auchouse_ext.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:84a118125a16e3f6",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -266.6794,
+        "y": 122.8988,
+        "z": -757.7681
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_p_fenceagate.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:86925af7fd5c6a1b",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -289.6955,
+        "y": 118.4302,
+        "z": -825.9782
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.18468447537313604,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_07_resf_dec.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:89413ea50e307014",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -408.028,
+        "y": 115.7661,
+        "z": -656.7646
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": 0.3562832555068694,
+        "z": -3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_06_stairs_repair01.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:89e47fb7ea7888b6",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -371.0578,
+        "y": 116.8289,
+        "z": -921.3354
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg3_0.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:8aec8561e62c22c6",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -223.9993,
+        "y": 108.7679,
+        "z": -607.9983
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_doctor_decal.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:8be6ce184db77292",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -286.4032,
+        "y": 120.2844,
+        "z": -809.0533
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg1_neg1.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:8beaaaf04d82ce4c",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -287.9998,
+        "y": 115.1164,
+        "z": -735.9971
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_bank_dcl01.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:9e636eb10a65a17f",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -305.2572,
+        "y": 117.3754,
+        "z": -771.6294
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.17453337764194857,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_saloon_decal_02.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:9f49129d5d8faf42",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -315.8367,
+        "y": 116.6634,
+        "z": -802.2782
+      },
+      "rotation": {
+        "x": 0,
+        "y": -1.396264440695647,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg2_0.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:a06e55f9166eec5e",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -224.0015,
+        "y": 114.3361,
+        "z": -672.0047
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_props_debris_01.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:a56af7d8fdab0384",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -271.6932,
+        "y": 117.9206,
+        "z": -820.8683
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_props_debris_04.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:a7a47eaca8bee8e2",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -337.1758,
+        "y": 115.2904,
+        "z": -770.1374
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_gunsmith_dcl.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:a8570ee4fb300b01",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -279.6448,
+        "y": 121.5119,
+        "z": -782.0623
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_props_debris_10.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:aa04db23fc1c0afa",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -290.5354,
+        "y": 117.6054,
+        "z": -798.0369
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_07_magiclantern_dec.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:add70b8f205d699e",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -347.7663,
+        "y": 118.6559,
+        "z": -697.4922
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.5235987020751401,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_06_auchouseb_ext.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:aef24b04fe24c505",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -378.2913,
+        "y": 123.2444,
+        "z": -920.6051
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg3_neg1.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:af95b24a15d5d590",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -288.0056,
+        "y": 106.9604,
+        "z": -607.9978
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_02_props_debris01.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:afc8293ebe4d851f",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -294.1199,
+        "y": 116.7619,
+        "z": -741.9261
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_props_debris_02.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:affe97c317b84340",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -275.5768,
+        "y": 118.0795,
+        "z": -800.2631
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_props_debris_12.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:b1d077937781a8a6",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -344.4507,
+        "y": 115.2224,
+        "z": -796.0683
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_saloon_decal_01.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:b21b3703be44fcab",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -307.6637,
+        "y": 117.5549,
+        "z": -796.8128
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_default_jail.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:bf867eeb3ba101d0",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -279.7559,
+        "y": 114.9548,
+        "z": -804.9147
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_02_em001.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:c379e40415aba12c",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -322.7087,
+        "y": 121.7168,
+        "z": -767.6314
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:emissive-detail",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_jail_decal.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:c8a08ce89d90d071",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -277.3502,
+        "y": 121.1421,
+        "z": -806.5299
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.17453337764194857,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_06_aucb_dec.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:c8e8401f1349491a",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -378.2913,
+        "y": 123.2444,
+        "z": -920.6051
+      },
+      "rotation": {
+        "x": 0,
+        "y": -1.5707953370167411,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_gallows.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:c9f61db168ff21c3",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -315.6021,
+        "y": 119.7646,
+        "z": -731.0102
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_hotel_ext.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:cb03cea32867a99b",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -322.7087,
+        "y": 121.7168,
+        "z": -767.6314
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_19.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:cd0e1cb6a1dbcb52",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -330.7283,
+        "y": 114.9615,
+        "z": -721.7604
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_05b.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:d09f9a6fdf73e9d5",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -190.5916,
+        "y": 112.2007,
+        "z": -618.2795
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_props_debris_08.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:d0d0cef1fb83c531",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -332.6252,
+        "y": 116.5079,
+        "z": -820.5409
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_shrffhs.glb",
+      "chunkId": "-2:-3",
+      "id": "valentine:d39386b4eb21ae1a",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -259.0177,
+        "y": 120.1503,
+        "z": -741.3681
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_props_debris_06.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:d40850ed728aec29",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -313.1508,
+        "y": 116.4775,
+        "z": -782.8646
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_11.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:d6054bdc3577053b",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -303.7687,
+        "y": 116.3606,
+        "z": -791.1087
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_02_em003.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:d60cb7ca455651c0",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -279.6426,
+        "y": 121.7859,
+        "z": -782.0623
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:emissive-detail",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_hotel_prch_dcl.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:d7513e7de5414cd0",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -321.8688,
+        "y": 118.0628,
+        "z": -768.7331
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": -0.43633311318997053,
+        "z": 3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_props_debris_07.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:db345b4baf69106a",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -290.3306,
+        "y": 117.5256,
+        "z": -787.0247
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_butcher_collapsed.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:db9ae93094a388bc",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -336.4391,
+        "y": 116.7049,
+        "z": -768.1857
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_blksmth_int.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:db9b9812f3d914d5",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -370.5913,
+        "y": 117.0154,
+        "z": -796.1258
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap",
+        "render:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_05_res_e_veg.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:dddcbc4ae5b717d1",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -279.7704,
+        "y": 128.9564,
+        "z": -916.8127
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": 0,
+        "z": 3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_02_em002.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:de064691074f853e",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -291.2156,
+        "y": 122.5423,
+        "z": -779.5289
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:emissive-detail",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_15.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:e44ca7828f3c3a1e",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -260.3357,
+        "y": 123.5718,
+        "z": -871.6649
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_doctor_ext.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:e56dda763cb33ef7",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -286.4647,
+        "y": 122.6979,
+        "z": -809.085
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_genstore_dcl.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:ea95816258ff5ff1",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -323.9614,
+        "y": 117.6987,
+        "z": -799.035
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_ladder_01.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:eb5b76d87c41f067",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -306.4235,
+        "y": 120.6122,
+        "z": -771.1453
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_04_em002.glb",
+      "chunkId": "-1:-4",
+      "id": "valentine:ed36103e4b695a6f",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -242.4927,
+        "y": 120.8063,
+        "z": -769.5549
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.2617989965645309,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:emissive-detail",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_props_debris_03.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:eee6354a3f28fd19",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -306.5533,
+        "y": 117.8665,
+        "z": -797.1616
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_saloon2.glb",
+      "chunkId": "-1:-4",
+      "id": "valentine:f02adf080eceead6",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -242.4927,
+        "y": 120.8063,
+        "z": -769.5549
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_06_em001.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:f0e2149972acaa83",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -381.8932,
+        "y": 118.1481,
+        "z": -915.5703
+      },
+      "rotation": {
+        "x": 0,
+        "y": -1.5707961854300692,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_14.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:f716b4e8e55afaa0",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -255.0214,
+        "y": 120.1723,
+        "z": -831.1133
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_blksmth_int_dcl.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:f7b2acd772de9604",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -366.955,
+        "y": 115.6479,
+        "z": -797.2514
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_gunsmith_ladder.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:f7c867bf6c8824a0",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -279.6426,
+        "y": 121.7859,
+        "z": -782.0623
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_freight_dcl.glb",
+      "chunkId": "-1:-4",
+      "id": "valentine:f8d73f7e2c82fcca",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -234.6138,
+        "y": 115.8305,
+        "z": -753.4166
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_0_neg1.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:faae04e8358a9d39",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -287.9988,
+        "y": 117.9777,
+        "z": -800.0029
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/l_09_hd_0_neg2_1.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:fbe76f918d9f2730",
+      "layer": "terrain",
+      "lod": 0,
+      "position": {
+        "x": -160.0022,
+        "y": 117.6046,
+        "z": -672
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:terrain",
+        "source:base-manifest",
+        "terrain:authored-replaced"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_05_glue_02.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:fe71a5879b866eab",
+      "layer": "buildings",
+      "lod": 0,
+      "position": {
+        "x": -259.2714,
+        "y": 136.2084,
+        "z": -969.0496
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_12.glb",
+      "chunkId": "-2:-4",
+      "id": "valentine:feb3c81bb9e3b788",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -345.5904,
+        "y": 115.035,
+        "z": -782.4871
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_03_road_d_05d.glb",
+      "chunkId": "-1:-3",
+      "id": "valentine:fed055c848df468e",
+      "layer": "roadsAndRails",
+      "lod": 0,
+      "position": {
+        "x": -218.8517,
+        "y": 112.17,
+        "z": -634.3904
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "tags": [
+        "collision:none",
+        "exterior",
+        "occlusion:none",
+        "role:decal",
+        "source-verified",
+        "source:root-ymap"
+      ]
+    },
+    {
+      "id": "source:val_01_emrfencegate02x_open:2026-10-24",
+      "asset": "models/valentine/val_01_emrfencegate02x_open.glb",
+      "position": {
+        "x": -246.7488,
+        "y": 113.3187,
+        "z": -659.7882
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-1:-3",
+      "lod": 0,
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap",
+        "state-selection:authored-gameplay-open",
+        "collision:none"
+      ]
+    },
+    {
+      "id": "authored:valentine-dressing-2026-10-21",
+      "asset": "models/authored/valentine-dressing.glb",
+      "position": {
+        "x": -300,
+        "y": 0,
+        "z": -780
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:dressing",
+        "collision:none"
+      ]
+    },
+    {
+      "id": "authored:valentine-dressing-collision",
+      "asset": "models/authored/valentine-dressing-collision.glb",
+      "position": {
+        "x": -300,
+        "y": 0,
+        "z": -780
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:dressing",
+        "render:physics-only",
+        "occlusion:none"
+      ]
+    },
+    {
+      "id": "authored:valentine-backdrop-ground",
+      "asset": "models/authored/valentine-backdrop-ground.glb",
+      "position": {
+        "x": -300,
+        "y": 0,
+        "z": -780
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:dressing",
+        "collision:none",
+        "occlusion:none"
+      ]
+    },
+    {
+      "id": "authored:livery-adaptation:2026-10-24",
+      "asset": "models/authored/livery-adaptation.glb",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:dressing",
+        "collision:none"
+      ]
+    },
+    {
+      "id": "authored:cinema-camp:2026-10-24",
+      "asset": "models/authored/cinema-camp.glb",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:dressing",
+        "collision:none"
+      ]
+    },
+    {
+      "id": "authored:cinema-camp-collision:2026-10-24",
+      "asset": "models/authored/cinema-camp-collision.glb",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:dressing",
+        "render:physics-only",
+        "occlusion:none"
+      ]
+    },
+    {
+      "id": "authored:smithy-annex:2026-10-24",
+      "asset": "models/authored/smithy-annex.glb",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:dressing",
+        "collision:none"
+      ]
+    },
+    {
+      "id": "authored:unfinished-house-frame:2026-10-24",
+      "asset": "models/authored/unfinished-house-frame.glb",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:dressing",
+        "collision:none"
+      ]
+    },
+    {
+      "id": "authored:unfinished-house-collision:2026-10-24",
+      "asset": "models/authored/unfinished-house-collision.glb",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:dressing",
+        "render:physics-only",
+        "occlusion:none"
+      ]
+    },
+    {
+      "id": "authored:valentine-landscape-2026-10-19",
+      "asset": "models/authored/valentine-landscape-v2.glb",
+      "position": {
+        "x": -300,
+        "y": 0,
+        "z": -780
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "terrain",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:terrain",
+        "collision:none",
+        "occlusion:none"
+      ]
+    },
+    {
+      "id": "authored:map-building:main-street-map-house",
+      "asset": "models/authored/map-main-street-map-house.glb",
+      "position": {
+        "x": -295.57326488026706,
+        "y": 117.92,
+        "z": -807.6582284001727
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.17453292519943295,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "collision:none"
+      ]
+    },
+    {
+      "id": "authored:map-building:northwest-farm-map-shed",
+      "asset": "models/authored/map-northwest-farm-map-shed.glb",
+      "position": {
+        "x": -402.51055628296433,
+        "y": 117.18,
+        "z": -938.7506590582509
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.17453292519943295,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "collision:none"
+      ]
+    },
+    {
+      "id": "authored:map-building:doctor-yard-map-shed",
+      "asset": "models/authored/map-doctor-yard-map-shed.glb",
+      "position": {
+        "x": -297.4836377286913,
+        "y": 118.67,
+        "z": -821.7294443144482
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.17453292519943295,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "collision:none"
+      ]
+    },
+    {
+      "id": "authored:map-building:store-yard-map-shed",
+      "asset": "models/authored/map-store-yard-map-shed.glb",
+      "position": {
+        "x": -329.0336009590625,
+        "y": 116.47,
+        "z": -813.071289431686
+      },
+      "rotation": {
+        "x": 0,
+        "y": 3.3161255787892263,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "collision:none"
+      ]
+    },
+    {
+      "asset": "models/valentine/val_01_aucgate1m_open.glb",
+      "position": {
+        "x": -225.3737,
+        "y": 112.5487,
+        "z": -645.7088
+      },
+      "rotation": {
+        "x": 3.141592653589793,
+        "y": 0.8744096305812119,
+        "z": -3.141592653589793
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "lod": 0,
+      "tags": [
+        "exterior",
+        "source-verified",
+        "source:root-ymap",
+        "role:dressing"
+      ],
+      "id": "source:audited-auction-gate-open",
+      "chunkId": "-1:-3"
+    },
+    {
+      "id": "authored:valentine-completion",
+      "asset": "models/authored/valentine-completion.glb",
+      "position": {
+        "x": -300,
+        "y": 0,
+        "z": -780
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:dressing",
+        "collision:none"
+      ]
+    },
+    {
+      "id": "authored:valentine-completion-collision",
+      "asset": "models/authored/valentine-completion-collision.glb",
+      "position": {
+        "x": -300,
+        "y": 0,
+        "z": -780
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "layer": "buildings",
+      "chunkId": "-2:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:dressing",
+        "render:physics-only",
+        "occlusion:none"
+      ]
+    },
+    {
+      "id": "authored:cemetery-statue-monument",
+      "asset": "models/authored/friedhof-statue.glb",
+      "position": {
+        "x": -237.72,
+        "y": 122.96339989348428,
+        "z": -815.9
+      },
+      "rotation": {
+        "x": 0,
+        "y": -1.3252903343664002,
+        "z": 0
+      },
+      "scale": {
+        "x": 1.9,
+        "y": 1.9,
+        "z": 1.9
+      },
+      "layer": "buildings",
+      "chunkId": "-1:-4",
+      "lod": 0,
+      "tags": [
+        "authored-gameplay",
+        "role:dressing",
+        "collision:none"
+      ]
+    }
+  ],
+  "version": 1,
+  "world": "valentine"
+}

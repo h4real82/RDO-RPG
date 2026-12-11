@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "rule": "CodeWalker RenderIsModelFinalRender: renderMask bit0, proxies disabled",
+  "references": {
+    "CodeWalker": {
+      "revision": "485d56b",
+      "file": "CodeWalker/Rendering/Renderer.cs",
+      "function": "RenderIsModelFinalRender"
+    },
+    "Sollumz_RDR": {
+      "revision": "3e4ddd0",
+      "file": "ydr/ydrimport.py",
+      "field": "model_props.render_mask"
+    }
+  },
+  "limitation": "Native mask values are preserved. Preview behavior follows CodeWalker; no precise native shadow/reflection pass identity inferred.",
+  "assets": [
+    {
+      "asset": "models/valentine/val_01_trainstn_ext.glb",
+      "sourcePath": "data/raw/models/val_01_trainstn_ext_ydr/val_01_trainstn_ext.ydr.full",
+      "sourceSha256": "c680406e690dfd19dce21ceced4b030f6136b8b0c3fbf0d47ce7d82a826af37b"
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_stables.glb",
+      "sourcePath": "data/raw/models/val_01_aucyard_stables_ydr/val_01_aucyard_stables.ydr.full",
+      "sourceSha256": "d397051a32724b6d5a1d7310e362afa36db7dc707239866d886222906cec9d55"
+    },
+    {
+      "asset": "models/valentine/val_01_aucbarns_barn3.glb",
+      "sourcePath": "data/raw/models/val_01_aucbarns_barn3_ydr/val_01_aucbarns_barn3.ydr.full",
+      "sourceSha256": "45f999dcd2d551fd00c29136bd9e9bbf2274e192b16692fb66bdc0107a338164"
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_chkcoop.glb",
+      "sourcePath": "data/raw/models/val_01_aucyard_chkcoop_ydr/val_01_aucyard_chkcoop.ydr.full",
+      "sourceSha256": "90a73c9b8b2fd778009f578814c4d1c166dfe70029b68b99395fa2bada3b99e6"
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_stable2.glb",
+      "sourcePath": "data/raw/models/val_01_aucyard_stable2_ydr/val_01_aucyard_stable2.ydr.full",
+      "sourceSha256": "35400ee0bced40f744a826a0684224fa38c0a07cb508c299861e126081c61400"
+    },
+    {
+      "asset": "models/valentine/val_01_aucbarns_barn2.glb",
+      "sourcePath": "data/raw/models/val_01_aucbarns_barn2_ydr/val_01_aucbarns_barn2.ydr.full",
+      "sourceSha256": "81af582d04937ea9cf684e6fbdba363b203b1d91f39de4aca95792b79eb14942"
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_shed.glb",
+      "sourcePath": "data/raw/models/val_01_aucyard_shed_ydr/val_01_aucyard_shed.ydr.full",
+      "sourceSha256": "ea0f2fcca83d8ea926c97fea50684bf271515183d9b6947580ee35a21426a0d9"
+    },
+    {
+      "asset": "models/valentine/val_01_aucyard_barn.glb",
+      "sourcePath": "data/raw/models/val_01_aucyard_barn_ydr/val_01_aucyard_barn.ydr.full",
+      "sourceSha256": "b66ca4580a0594854b3de9e10c479f950435212006bd64e70cecede04c430b89"
+    },
+    {
+      "asset": "models/valentine/val_05_church_ext.glb",
+      "sourcePath": "data/raw/models/val_05_church_ext_ydr/val_05_church_ext.ydr.full",
+      "sourceSha256": "e592166444a9fc5f451501400e63dc6b7c042ebe87dcdf7edb66d0a58461f1f4"
+    },
+    {
+      "asset": "models/valentine/val_07_resf_ext.glb",
+      "sourcePath": "data/raw/models/val_07_resf_ext_ydr/val_07_resf_ext.ydr.full",
+      "sourceSha256": "c4319cd98ce187c1ea8e1f59280337ba9d19f06da28b2040b4873ff8ac540a6a"
+    },
+    {
+      "asset": "models/valentine/val_07_magic_ticketbooth.glb",
+      "sourcePath": "data/raw/models/val_07_magic_ticketbooth_ydr/val_07_magic_ticketbooth.ydr.full",
+      "sourceSha256": "6903d117145ed4de3ef377168c2948055f662833019799c3856293488d220cbc"
+    },
+    {
+      "asset": "models/valentine/val_03_stable_ext.glb",
+      "sourcePath": "data/raw/models/val_03_stable_ext_ydr/val_03_stable_ext.ydr.full",
+      "sourceSha256": "6d2df98c799b0f0c6346f7b1e8923478313f68b549a65b7565700f5426fe4cc2"
+    },
+    {
+      "asset": "models/valentine/val_genstore_ext.glb",
+      "sourcePath": "data/raw/models/val_genstore_ext_ydr/val_genstore_ext.ydr.full",
+      "sourceSha256": "d405835959257002e7975689afe950c58e873b0f49012f6990440e4fd4d46b5e"
+    },
+    {
+      "asset": "models/valentine/val_05_res_e.glb",
+      "sourcePath": "data/raw/models/val_05_res_e_ydr/val_05_res_e.ydr.full",
+      "sourceSha256": "973fba8b300afff99ce851d8a42232f459488ef4f3c3588f073dcbb49f89a2a6"
+    },
+    {
+      "asset": "models/valentine/val_05_res_e_veg.glb",
+      "sourcePath": "data/raw/models/val_05_res_e_veg_ydr/val_05_res_e_veg.ydr.full",
+      "sourceSha256": "4feda4df9cc8fe79d82b80a92e7b94eb6ccae6b4a94abc840e8cc278deddeea9"
+    },
+    {
+      "asset": "models/valentine/val_05_res_d.glb",
+      "sourcePath": "data/raw/models/val_05_res_d_ydr/val_05_res_d.ydr.full",
+      "sourceSha256": "aa05df5d3bd7c95975ac52221fa5a3f660f86333b39057b5fbfa2ae2bc3b641d"
+    },
+    {
+      "asset": "models/valentine/val_07_magiclantern_ext.glb",
+      "sourcePath": "data/raw/models/val_07_magiclantern_ext_ydr/val_07_magiclantern_ext.ydr.full",
+      "sourceSha256": "5d9d8abf4261c851ff479bd379e8e74618abfa98916c8f567181b3ca1a754d0a"
+    },
+    {
+      "asset": "models/valentine/val_03_jail_ext.glb",
+      "sourcePath": "data/raw/models/val_03_jail_ext_ydr/val_03_jail_ext.ydr.full",
+      "sourceSha256": "e476183aeed0ab46f2aa6cd3b775030afc70acff9d11d749c855d7526ad09f29"
+    },
+    {
+      "asset": "models/valentine/val_gunsmith_ext.glb",
+      "sourcePath": "data/raw/models/val_gunsmith_ext_ydr/val_gunsmith_ext.ydr.full",
+      "sourceSha256": "77d131d4a01ea177427254ffc7091b421a8e0892439ed2fcf4586653934d6b8c"
+    },
+    {
+      "asset": "models/valentine/val_bank.glb",
+      "sourcePath": "data/raw/models/val_bank_ydr/val_bank.ydr.full",
+      "sourceSha256": "3cfd432f5da4c91fa9f539236ae469f89fd8950e965a506c67304cc29f41e97e"
+    },
+    {
+      "asset": "models/valentine/val_freightstn.glb",
+      "sourcePath": "data/raw/models/val_freightstn_ydr/val_freightstn.ydr.full",
+      "sourceSha256": "cf7cd560b98ee3fb6d8305d5952abf972299c09b0db7de7072966794d7e85aef"
+    },
+    {
+      "asset": "models/valentine/val_lawoffice_ext.glb",
+      "sourcePath": "data/raw/models/val_lawoffice_ext_ydr/val_lawoffice_ext.ydr.full",
+      "sourceSha256": "1bde4e2fae72049bc8e1e774b166018c8bf0221514af225f4dcb1fb3f2228352"
+    },
+    {
+      "asset": "models/valentine/val_03_saloon_ext.glb",
+      "sourcePath": "data/raw/models/val_03_saloon_ext_ydr/val_03_saloon_ext.ydr.full",
+      "sourceSha256": "4316b5e1a6ecf23a3288c40c27650ee320234bbe2ddc1419df749a4f5553f7d6"
+    },
+    {
+      "asset": "models/valentine/val_auchouse_ext.glb",
+      "sourcePath": "data/raw/models/val_auchouse_ext_ydr/val_auchouse_ext.ydr.full",
+      "sourceSha256": "285b72ecfc2d4f773a43631bded9639c409efd47eb144a9f17068d13301223b6"
+    },
+    {
+      "asset": "models/valentine/val_06_auchouseb_ext.glb",
+      "sourcePath": "data/raw/models/val_06_auchouseb_ext_ydr/val_06_auchouseb_ext.ydr.full",
+      "sourceSha256": "ce08cf34b458bb8134d6b08246ccb6786e5a0b7219bb07acef262d5a87281d35"
+    },
+    {
+      "asset": "models/valentine/val_03_default_jail.glb",
+      "sourcePath": "data/raw/models/val_03_default_jail_ydr/val_03_default_jail.ydr.full",
+      "sourceSha256": "cc34f5661f75118757d4413d4c107468984acea169f231d6471c32581acd08fb"
+    },
+    {
+      "asset": "models/valentine/val_hotel_ext.glb",
+      "sourcePath": "data/raw/models/val_hotel_ext_ydr/val_hotel_ext.ydr.full",
+      "sourceSha256": "19a677fa424d9dfe31d0260cd6b782507d27f58896ff3fac68c9f8609b0d9011"
+    },
+    {
+      "asset": "models/valentine/val_hotel_ext_prch.glb",
+      "sourcePath": "data/raw/models/val_hotel_ext_prch_ydr/val_hotel_ext_prch.ydr.full",
+      "sourceSha256": "8508ba595d6239cb267b169eee3a54745663322ec16def494729eff7f6bbb9ce"
+    },
+    {
+      "asset": "models/valentine/val_shrffhs.glb",
+      "sourcePath": "data/raw/models/val_shrffhs_ydr/val_shrffhs.ydr.full",
+      "sourceSha256": "ff65d128d72bf013b3ed4b575744908b3b6f8f4eab102cf10a2f0d2cbf249a8a"
+    },
+    {
+      "asset": "models/valentine/val_butcher_collapsed.glb",
+      "sourcePath": "data/raw/models/val_butcher_collapsed_ydr/val_butcher_collapsed.ydr.full",
+      "sourceSha256": "2493cd9d9e54ac717abc4b297e76025a0f48af74d95a171fbad42a22f5e9446b"
+    },
+    {
+      "asset": "models/valentine/val_blksmth_int.glb",
+      "sourcePath": "data/raw/models/val_blksmth_int_ydr/val_blksmth_int.ydr.full",
+      "sourceSha256": "9d9d2d07f9586878e102d836373b3b98a5fc8fecff26bd73cd281b6ee7cc261b"
+    },
+    {
+      "asset": "models/valentine/val_03_doctor_ext.glb",
+      "sourcePath": "data/raw/models/val_03_doctor_ext_ydr/val_03_doctor_ext.ydr.full",
+      "sourceSha256": "3bfbaf6c54390aec09d0b216cfdc3aabfba0becf992d172f7d2d5cd814c4c45f"
+    },
+    {
+      "asset": "models/valentine/val_saloon2.glb",
+      "sourcePath": "data/raw/models/val_saloon2_ydr/val_saloon2.ydr.full",
+      "sourceSha256": "08cf1df1095db9c0f482c430c9c1a3708e5b78a91952810e8a3b4d4d3ede401b"
+    },
+    {
+      "asset": "models/valentine/val_05_res_a.glb",
+      "sourcePath": "data/raw/models/val_05_res_a_ydr/val_05_res_a.ydr.full",
+      "sourceSha256": "5c1deb0c351e41877df4356b8ede46c6807804803999d9fd6cc27e8f04180313"
+    },
+    {
+      "asset": "models/valentine/val_05_res_c.glb",
+      "sourcePath": "data/raw/models/val_05_res_c_ydr/val_05_res_c.ydr.full",
+      "sourceSha256": "a5630697d839bcfd1213b13c80a6e0e9866e85a56498fd2bfd23374f0f1fd99a"
+    },
+    {
+      "asset": "models/valentine/val_01_shippingstand.glb",
+      "sourcePath": "data/raw/models/val_01_shippingstand_ydr/val_01_shippingstand.ydr.full",
+      "sourceSha256": "8f7b43679fc1df4c5b46496906e38f8478b8022c526a6435af4f39731ee94bb3"
+    },
+    {
+      "asset": "models/valentine/val_05_pigpen_a.glb",
+      "sourcePath": "data/raw/models/val_05_pigpen_a_ydr/val_05_pigpen_a.ydr.full",
+      "sourceSha256": "c752134ae4f64010ddbdae674f93c642e384312125c7f91ad52f186d1dcc5ac7"
+    }
+  ]
+}

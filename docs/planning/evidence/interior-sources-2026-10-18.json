@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-18",
+  "runtimeModified": false,
+  "tests": {
+    "pipelinePassed": 150,
+    "newPassed": 5,
+    "focusedPassed": 18,
+    "independentPassed": 5
+  },
+  "summary": {
+    "interiors": 14,
+    "anchors": 14,
+    "rooms": 45,
+    "portals": 181,
+    "uniqueResourceReferences": 1008,
+    "resolvedLocalResources": 219
+  },
+  "artifacts": [
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\interior-audit\\2026-10-18-source-report.json",
+      "sha256": "efe26d44b5030d6ce27dd93b89d61f9b04a5fe12fb07d9e75dd6d43073329bcf"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\interior-audit\\2026-10-18-shell-preparation.json",
+      "sha256": "04418a50fafc0de2e0c421efa431c0c9c5511b3399c4b6eb56a6e3ca9fee87c5"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\data\\runtime\\valentine\\verified-scene\\rdo_world_manifest.json",
+      "sha256": "4823c2651fb5715573fa3582807734f07abf36186113731a77a99cc7def43be8"
+    },
+    {
+      "path": "D:\\Projects\\RDO-RPG\\docs\\TEMP\\User-Intake\\App-Planung\\Feedback.md",
+      "sha256": "956e1098d1929d2b354140bca01fa52b459fc16e0fbac307bfd36ba738280f90"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\tools\\rdo_pipeline\\src\\rdo_pipeline\\interior_sources.py",
+      "sha256": "f72304943eca6f7c43ce2b007db0be57da5a615fbad96427b905d10eb45ec79d"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\tools\\rdo_pipeline\\tests\\test_interior_sources.py",
+      "sha256": "b522b6850833d1014885b4eec51fc9b1b91b14437154e59dda7087c338aed4b5"
+    },
+    {
+      "path": "C:\\Users\\h4rea\\.codex\\worktrees\\rdo-restart-foundation\\RDO-RPG\\tools\\audit_valentine_interiors.py",
+      "sha256": "4a5d385990100174817fb9a6f801e67999a4644a50b05c2f9e21965cf38de900"
+    }
+  ]
+}

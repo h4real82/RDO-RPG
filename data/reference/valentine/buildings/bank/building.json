@@ -35,14 +35,14 @@
       "label": "Bankbeamten ansprechen",
       "floorId": "ground",
       "position": {
-        "x": -306.4235,
+        "x": -308.396385475,
         "y": 118.92,
-        "z": -770.8953
+        "z": -776.1053
       },
       "interactionPosition": {
-        "x": -306.4235,
+        "x": -308.396385475,
         "y": 117.77,
-        "z": -771.5453
+        "z": -776.8453000000001
       },
       "radius": 2.2,
       "anchorStatus": "authored-gameplay"

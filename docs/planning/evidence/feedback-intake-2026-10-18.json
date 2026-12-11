@@ -1,0 +1,130 @@
+{
+  "source": "D:\\Projects\\RDO-RPG\\docs\\TEMP\\User-Intake\\App-Planung\\Feedback.md",
+  "sourceSha256": "956e1098d1929d2b354140bca01fa52b459fc16e0fbac307bfd36ba738280f90",
+  "sourcePreserved": true,
+  "reviewedLocalDate": "2026-10-18",
+  "scope": "Feedback analysis and planning, no new product implementation",
+  "decisions": {
+    "activities": [
+      "Poker",
+      "Bar with drinks and music",
+      "Video"
+    ],
+    "friends": {
+      "min": 1,
+      "max": 2
+    },
+    "totalParticipants": {
+      "min": 2,
+      "max": 3
+    },
+    "welcomeCoins": 5000,
+    "entryCoins": 100,
+    "entryRewardTrigger": "User confirmed via chat on2026-10-18: join a new Valentine session; not a minigame round; no repeated reconnect/reload/same-session claim",
+    "header": [
+      "The Valentine Chronicles",
+      "RDO RPG",
+      "Troublemakers OUTLAW Web-Based Experience"
+    ],
+    "persistentMemory": [
+      "Post-it",
+      "won item"
+    ],
+    "remainingRewardTuning": "Additional participation/cooldown rules against repeatedly creating new sessions remain to be specified"
+  },
+  "newIssues": [
+    {
+      "id": "H4R-83",
+      "scope": "Feedback analysis"
+    },
+    {
+      "key": "unstuck",
+      "id": "H4R-84",
+      "uuid": "2601defc-122d-43ba-ad24-477a48517352",
+      "title": "FesthÃƒÆ’Ã‚Â¤ngende Spieler ÃƒÆ’Ã‚Â¼ber einen geprÃƒÆ’Ã‚Â¼ften StraÃƒÆ’Ã…Â¸enpunkt sicher zurÃƒÆ’Ã‚Â¼cksetzen",
+      "url": "https://linear.app/h4real82/issue/H4R-84/festhangende-spieler-uber-einen-gepruften-strassenpunkt-sicher",
+      "status": "Backlog"
+    },
+    {
+      "key": "menu",
+      "id": "H4R-85",
+      "uuid": "04ebc4c8-e3e0-4dab-8026-48e3a0dd10ca",
+      "title": "Stitch-MenÃƒÆ’Ã‚Â¼ mit animierter AtmosphÃƒÆ’Ã‚Â¤re, GlasflÃƒÆ’Ã‚Â¤chen und exaktem Header verfeinern",
+      "url": "https://linear.app/h4real82/issue/H4R-85/stitch-menu-mit-animierter-atmosphare-glasflachen-und-exaktem-header",
+      "status": "Backlog"
+    },
+    {
+      "key": "input",
+      "id": "H4R-86",
+      "uuid": "f321f94e-b626-4829-bf57-7305d31951c3",
+      "title": "Klickbewegung, Kontextaktionen und Kameradrehung mit eindeutigen Mausgesten planen und integrieren",
+      "url": "https://linear.app/h4real82/issue/H4R-86/klickbewegung-kontextaktionen-und-kameradrehung-mit-eindeutigen",
+      "status": "Backlog"
+    },
+    {
+      "key": "wallet",
+      "id": "H4R-87",
+      "uuid": "29b844f8-91ce-48a7-b15a-ec268a39b1fa",
+      "title": "Accountgebundenes Coins-Konto mit einmaligem Startbonus und Anti-Farming entwerfen und implementieren",
+      "url": "https://linear.app/h4real82/issue/H4R-87/accountgebundenes-coins-konto-mit-einmaligem-startbonus-und-anti",
+      "status": "Backlog"
+    },
+    {
+      "key": "economy",
+      "id": "H4R-88",
+      "uuid": "6c07f292-f205-4614-bedf-6ec77384ca36",
+      "title": "Coin-Spenden und SpieleinsÃƒÆ’Ã‚Â¤tze mit atomaren Transfers und Settlement absichern",
+      "url": "https://linear.app/h4real82/issue/H4R-88/coin-spenden-und-spieleinsatze-mit-atomaren-transfers-und-settlement",
+      "status": "Backlog"
+    },
+    {
+      "key": "items",
+      "id": "H4R-89",
+      "uuid": "cf2b1391-a32f-4a43-a149-126d23ad4bd0",
+      "title": "TrophÃƒÆ’Ã‚Â¤en und Preisitems mit Eigentum, Bankverkauf und sicherem Tausch ergÃƒÆ’Ã‚Â¤nzen",
+      "url": "https://linear.app/h4real82/issue/H4R-89/trophaen-und-preisitems-mit-eigentum-bankverkauf-und-sicherem-tausch",
+      "status": "Backlog"
+    },
+    {
+      "key": "catalog",
+      "id": "H4R-90",
+      "uuid": "b24a156f-52e7-4800-b6c2-3e80ccab0fc9",
+      "title": "ZusÃƒÆ’Ã‚Â¤tzliche Valentine-Spiele als abgegrenzten Erweiterungskatalog spezifizieren",
+      "url": "https://linear.app/h4real82/issue/H4R-90/zusatzliche-valentine-spiele-als-abgegrenzten-erweiterungskatalog",
+      "status": "Backlog"
+    }
+  ],
+  "sourceFacts": {
+    "sourceTraversal": "Samples mesh-ground Y; separates terrain, obstacle, boundary",
+    "maxStep": 0.45,
+    "maxDrop": 1.5,
+    "userStuckCause": "not reproduced; height difference is a user hypothesis",
+    "currentEKey": "POI interaction"
+  },
+  "ruleSourceLimits": [
+    "Direct supplied Spielewiki Maexchen/Black_Jack links failed to load",
+    "Other supplied pages and official Mattel rule sheet read as references, no game playtest",
+    "Poker variant and detailed reward limits still proposals"
+  ],
+  "validation": {
+    "mainBuildExitCode": 0,
+    "restartBuildExitCode": 0,
+    "sourceHashUnchanged": true,
+    "nativeDependencyReadback": "Poker blocked by table core and settlement; not Maexchen",
+    "scope": "Documentation/Linear only; no new product or gameplay acceptance"
+  },
+  "nativeDependenciesVerified": {
+    "H4R-74": [
+      "H4R-72",
+      "H4R-88"
+    ],
+    "H4R-88": [
+      "H4R-87"
+    ],
+    "H4R-89": [
+      "H4R-61",
+      "H4R-35",
+      "H4R-87"
+    ]
+  }
+}

@@ -1,13 +1,17 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {clipToCell,makeHeightSampler,makeGapSurface,makeGroundRibbon,loadNativeTerrainSurface} from './prepare-authored-landscape.mjs';
+import {clipToCell,makeHeightSampler,makeGapSurface,makeGroundRibbon,loadNativeTerrainSurface,sourceSampler} from './prepare-authored-landscape.mjs';
 
-test('native render coverage includes slopes excluded from walking support',async()=>{
- const primitive={getAttribute:()=>({getArray:()=>[0,0,0,0,4,1,1,0,0]}),getIndices:()=>({getArray:()=>[0,1,2]})};
+test('indexed and unindexed render coverage include slopes excluded from walking support',async()=>{
+ let indexed=true;
+ const primitive={getAttribute:()=>({getArray:()=>[0,0,0,0,4,1,1,0,0]}),getIndices:()=>indexed?({getArray:()=>[0,1,2]}):null,getMode:()=>4};
  const node={getMesh:()=>({listPrimitives:()=>[primitive]}),getName:()=> 'native-slope',getWorldMatrix:()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]};
  const io={readBinary:async()=>({getRoot:()=>({listNodes:()=>[node]})})};
  const manifest={placements:[{asset:'package.json',layer:'terrain',position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}}]};
  const coverage=await loadNativeTerrainSurface(io,manifest,'.'),walking=await loadNativeTerrainSurface(io,manifest,'.',{minNormalY:.65});
  assert.ok(Math.abs(coverage.source(.2,.2)-.8)<1e-6);assert.equal(walking.source(.2,.2),undefined);
+ indexed=false;
+ const unindexed=await loadNativeTerrainSurface(io,manifest,'.');
+ assert.equal(unindexed.source(.2,.2),coverage.source(.2,.2));
 });
 
 test('gap boundary triangles do not bridge high over curved native terrain',()=>{
@@ -57,14 +61,30 @@ test('road UVs remain continuous between adjacent cross-width subdivisions',()=>
 });
 
 test('feathered road borders fade onto existing terrain without punching holes in the centre',()=>{
- const data=makeGroundRibbon([{x:0,z:0},{x:3,z:0}],5.5,()=>10,0,.035,.8);
- assert.equal(data.colors?.length,data.positions.length/3*4);
- for(let i=0;i<data.positions.length/3;i++){
-  const z=data.positions[i*3+2],alpha=data.colors[i*4+3];
-  if(Math.abs(z)>2.74)assert.equal(alpha,0);
-  if(Math.abs(z)<1.8)assert.equal(alpha,1);
-  assert.ok(alpha>=0&&alpha<=1);
+ const points = [{x:0,z:0},{x:3,z:0}];
+ const width = 5.5;
+ const fadeWidth = .8;
+ const data = makeGroundRibbon(points, width, () => 10, 0, .035, fadeWidth);
+ assert.equal(data.colors?.length, data.positions.length / 3 * 4);
+ for (let i = 0; i < data.positions.length / 3; i++) {
+  // The U coordinate gives the lateral offset before the road edge is displaced.
+  const edgeDistance = width / 2 - Math.abs(data.uv[i * 2] * 3);
+  const alpha = data.colors[i * 4 + 3];
+  assert.ok(alpha >= 0 && alpha <= 1);
+  if (edgeDistance >= fadeWidth) assert.equal(alpha, 1, 'road core is fully opaque');
+  else if (edgeDistance < 1e-6) assert.ok(alpha < .25, 'outermost edge remains nearly transparent');
+  else assert.ok(alpha > 0 && alpha < 1, 'feathered strip has intermediate opacity');
  }
- const rail=makeGroundRibbon([{x:0,z:0},{x:3,z:0}],.085,()=>10);
- assert.equal(rail.colors,undefined,'rail heads do not inherit transparent road borders');
+ const rail = makeGroundRibbon(points, .085, () => 10);
+ assert.equal(rail.colors, undefined, 'rail heads do not inherit transparent road borders');
+});
+
+test('road bends share a mitered cross-section instead of leaving an outer wedge',()=>{
+ const data=makeGroundRibbon([{x:0,z:0},{x:10,z:0},{x:10,z:10}],4,()=>12,0,.035);
+ const triangles=[];for(let i=0;i<data.positions.length;i+=9){const t=[];for(let j=0;j<3;j++)t.push({x:data.positions[i+j*3],y:data.positions[i+j*3+1],z:data.positions[i+j*3+2]});triangles.push(t);}
+ const sample = sourceSampler(triangles);
+ for (const [x, z] of [[11, -1.5], [11.3, -1.3], [11.5, -1.5]]) {
+  assert.ok(Number.isFinite(sample(x, z)), `outer road corner needs a surface at (${x}, ${z})`);
+ }
+ assert.equal(sample(12.5, -2.5), undefined, 'road does not extend beyond the miter');
 });

@@ -1,5 +1,6 @@
 import { POIDefinition } from '@rdo-rpg/shared';
 import fastTravelPointsJson from './world/data/fastTravelPoints.json';
+import { isDetachedTarget, isEditableTarget } from './game/input/InputTarget';
 
 export interface FastTravelPoint {
   id: string;
@@ -77,6 +78,78 @@ export const sampleInventory: InventoryItem[] = [
     qty: 1,
     desc: 'Aus robustem Hanf geflochten. Dient zum Einfangen von Pferden, Flüchtigen und Zeugen ohne tödliche Gewalt.',
     actionText: 'In die Hand nehmen'
+  },
+  {
+    id: 'navy_revolver',
+    name: 'Navy Revolver',
+    type: 'weapon',
+    icon: '🔫',
+    qty: 1,
+    desc: 'Colt 1851 Navy Perkussionsrevolver .36 mit 7.5" Achtkantlauf und gravierter Trommel.',
+    actionText: 'Ausstatten'
+  },
+  {
+    id: 'semi_auto_pistol',
+    name: 'Halbautomatische Pistole',
+    type: 'weapon',
+    icon: '🔫',
+    qty: 1,
+    desc: 'Mauser C96 Selbstladepistole im Kaliber 7.63mm mit rasanter Schussfolge.',
+    actionText: 'Ausstatten'
+  },
+  {
+    id: 'carcano_rifle',
+    name: 'Carcano Scharfschützengewehr',
+    type: 'weapon',
+    icon: '🎯',
+    qty: 1,
+    desc: 'Repetier-Präzisionsgewehr mit Zielfernrohr für weite Distanzen.',
+    actionText: 'Ausstatten'
+  },
+  {
+    id: 'sniper_rifle',
+    name: 'Rolling Block Scharfschützengewehr',
+    type: 'weapon',
+    icon: '🎯',
+    qty: 1,
+    desc: 'Schweres Einzellader-Präzisionsgewehr im Kaliber .45-70 mit enormer Durchschlagskraft.',
+    actionText: 'Ausstatten'
+  },
+  {
+    id: 'shotgun',
+    name: 'Doppelläufige Schrotflinte',
+    type: 'weapon',
+    icon: '💥',
+    qty: 1,
+    desc: '12-Gauge Coach Gun mit Doppelabzug für verheerende Wirkung im Nahbereich.',
+    actionText: 'Ausstatten'
+  },
+  {
+    id: 'hunting_bow',
+    name: 'Verstärkter Jagd-Bogen',
+    type: 'weapon',
+    icon: '🏹',
+    qty: 1,
+    desc: 'Lautloser Jagdbogen aus Eibenholz zur schonenden Wildjagd ohne Geräusche.',
+    actionText: 'Spannen'
+  },
+  {
+    id: 'ammo_revolver',
+    name: 'Revolver-Munition (.45/.36)',
+    type: 'consumable',
+    icon: '📦',
+    qty: 60,
+    desc: 'Schachtel mit Bleigeschossen passend für Cattleman und Navy Revolver.',
+    actionText: 'In Patronengurt laden'
+  },
+  {
+    id: 'ammo_arrows',
+    name: 'Jagdpfeile & Köcher',
+    type: 'consumable',
+    icon: '🏹',
+    qty: 30,
+    desc: 'Gefiederte Pfeile mit gehärteten Spitzen für den Jagdbogen.',
+    actionText: 'In Köcher stecken'
   },
   {
     id: 'knife',
@@ -215,6 +288,9 @@ class RpgMenuManager {
     // Keyboard listener for TAB, ESC, E, and F (F opens Fast Travel overlay)
     window.addEventListener('keydown', (e) => {
       try {
+        if (!e || e.defaultPrevented || isDetachedTarget(e) || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
+        if (e.key === 'Escape' && e.repeat) return;
         if (e.key === 'Tab') {
           e.preventDefault();
           this.toggleLogbook();
@@ -223,6 +299,7 @@ class RpgMenuManager {
           if (this.isFastTravelOpen) this.closeFastTravelModal();
           else if (this.isPoiModalOpen) this.closePOIModal();
           else if (this.isLogbookOpen) this.closeLogbook();
+          else this.openLogbook();
         } else if (e.key === 'f' || e.key === 'F') {
           e.preventDefault();
           if (this.isPoiModalOpen) {
@@ -331,7 +408,9 @@ class RpgMenuManager {
           this.renderChurchMenu(contentEl);
           break;
         case 'station':
-          this.renderStationMenu(contentEl);
+        case 'station_master':
+        case 'station_info':
+          this.renderStationMenu(contentEl, poi.category);
           break;
         case 'travel':
           this.renderTravelMenu(contentEl, poi);
@@ -363,8 +442,13 @@ class RpgMenuManager {
       <button id="close-generic-poi-btn" class="item-action-btn" style="margin-top:20px; padding:10px 24px;">Schließen</button>
     `;
 
-    box.querySelector('#close-generic-poi-btn')?.addEventListener('click', () => {
+    box.querySelector('#close-generic-poi-btn')?.addEventListener('click', (event) => {
+      try {
+        if (!event || !box.isConnected) return;
       this.closePOIModal();
+      } catch (err) {
+        console.error('[RpgMenuManager] Error closing generic POI modal:', err);
+      }
     });
 
     container.appendChild(box);
@@ -650,13 +734,91 @@ class RpgMenuManager {
     container.appendChild(grid);
   }
 
-  private renderStationMenu(container: HTMLElement) {
+  private renderStationMenu(container: HTMLElement, initialCategory: string = 'station') {
+    container.innerHTML = '';
+
+    const tabRow = document.createElement('div');
+    tabRow.className = 'station-tab-row';
+    tabRow.style.display = 'flex';
+    tabRow.style.gap = '8px';
+    tabRow.style.marginBottom = '16px';
+    tabRow.style.borderBottom = '1px solid rgba(212, 175, 55, 0.25)';
+    tabRow.style.paddingBottom = '8px';
+
+    const viewContainer = document.createElement('div');
+    viewContainer.className = 'station-view-container';
+
+    let currentTab: 'tickets' | 'conductor' | 'guide' =
+      initialCategory === 'station_master' ? 'conductor' :
+      initialCategory === 'station_info' ? 'guide' : 'tickets';
+
+    const tabs: Array<{ id: 'tickets' | 'conductor' | 'guide'; label: string; icon: string }> = [
+      { id: 'tickets', label: 'Fahrkarten & Telegraf', icon: '🚂' },
+      { id: 'conductor', label: 'Schaffner Aldridge', icon: '👤' },
+      { id: 'guide', label: 'Orts- & Mechanik-Guide', icon: '📖' }
+    ];
+
+    const renderTabs = () => {
+      tabRow.innerHTML = '';
+      tabs.forEach((tab) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `station-tab-btn ${currentTab === tab.id ? 'active' : ''}`;
+        btn.dataset.tab = tab.id;
+        btn.style.padding = '8px 16px';
+        btn.style.fontFamily = "'Cinzel', serif";
+        btn.style.fontSize = '13px';
+        btn.style.fontWeight = '700';
+        btn.style.cursor = 'pointer';
+        btn.style.borderRadius = '4px';
+        btn.style.border = currentTab === tab.id ? '1px solid #d4af37' : '1px solid rgba(255,255,255,0.15)';
+        btn.style.background = currentTab === tab.id ? 'rgba(212, 175, 55, 0.2)' : 'rgba(0,0,0,0.3)';
+        btn.style.color = currentTab === tab.id ? '#ebdcb9' : '#8c7e6c';
+        btn.innerHTML = `${tab.icon} ${tab.label}`;
+
+        btn.addEventListener('click', () => {
+          try {
+            currentTab = tab.id;
+            renderTabs();
+            renderContent();
+          } catch (err) {
+            console.error('[RpgMenuManager] Error switching station tabs:', err);
+          }
+        });
+        tabRow.appendChild(btn);
+      });
+    };
+
+    const renderContent = () => {
+      viewContainer.innerHTML = '';
+      try {
+        if (currentTab === 'tickets') {
+          this.renderStationTickets(viewContainer);
+        } else if (currentTab === 'conductor') {
+          this.renderStationConductor(viewContainer);
+        } else {
+          this.renderStationGuide(viewContainer);
+        }
+      } catch (err) {
+        console.error('[RpgMenuManager] Error rendering station content:', err);
+      }
+    };
+
+    renderTabs();
+    renderContent();
+
+    container.appendChild(tabRow);
+    container.appendChild(viewContainer);
+  }
+
+  private renderStationTickets(container: HTMLElement) {
     const grid = document.createElement('div');
     grid.className = 'poi-card-grid';
 
     const stationOpts = [
       { name: 'Zugfahrkarte nach Saint Denis', cost: 5.00, icon: '🚂', desc: 'Schnellzug-Fahrkarte in die Metropole Saint Denis in Lemoyne mit Speisewagen.' },
       { name: 'Zugfahrkarte nach Rhodes & Flatneck', cost: 3.50, icon: '🎫', desc: 'Fahrt über die großen Viehweiden und den Flatiron Lake nach Scarlett Meadows.' },
+      { name: 'Zugfahrkarte nach Blackwater & West Elizabeth', cost: 4.00, icon: '🚆', desc: 'Direktverbindung über das Tall Trees Hochplateau an den Blackwater Hafen.' },
       { name: 'Telegrafenamt: Telegramm versenden', cost: 1.00, icon: '✉️', desc: 'Sende ein dringendes Telegrafen-Kabel an die Pinkerton National Detective Agency.' }
     ];
 
@@ -676,12 +838,16 @@ class RpgMenuManager {
       `;
 
       card.querySelector('button')?.addEventListener('click', () => {
-        if (this.playerCash >= s.cost) {
-          this.playerCash -= s.cost;
-          this.updateCashDisplay();
-          this.notifyAction(`${s.name} gebucht! Schaffner pfeift zur Abfahrt.`);
-        } else {
-          this.notifyAction('Nicht genug Geld für die Fahrkarte!');
+        try {
+          if (this.playerCash >= s.cost) {
+            this.playerCash -= s.cost;
+            this.updateCashDisplay();
+            this.notifyAction(`${s.name} gebucht! Schaffner pfeift zur Abfahrt.`);
+          } else {
+            this.notifyAction('Nicht genug Geld für die Fahrkarte!');
+          }
+        } catch (err) {
+          console.error('[RpgMenuManager] Error buying station ticket:', err);
         }
       });
 
@@ -689,6 +855,169 @@ class RpgMenuManager {
     });
 
     container.appendChild(grid);
+  }
+
+  private renderStationConductor(container: HTMLElement) {
+    const box = document.createElement('div');
+    box.className = 'station-conductor-view';
+    box.style.display = 'flex';
+    box.style.flexDirection = 'column';
+    box.style.gap = '14px';
+
+    const intro = document.createElement('div');
+    intro.style.background = 'rgba(212, 175, 55, 0.08)';
+    intro.style.border = '1px solid rgba(212, 175, 55, 0.3)';
+    intro.style.borderRadius = '6px';
+    intro.style.padding = '14px 18px';
+    intro.innerHTML = `
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
+        <span style="font-size:32px;">🎩</span>
+        <div>
+          <div style="font-family:'Cinzel',serif; font-size:16px; font-weight:700; color:#ebdcb9;">Schaffner Aldridge · Bahnhofsleiter Valentine</div>
+          <div style="font-size:12px; color:#c5b8a5;">Cornwall K. & P. Railroad · Linienstelle Heartlands</div>
+        </div>
+      </div>
+      <p style="font-size:13px; color:#d1c7b7; line-height:1.5; margin:0;">
+        „Willkommen in Valentine, Reisender! Wer mit dem Zug ankommt, sucht meistens entweder einen starken Drink, eine gute Partie Karten oder ein ehrliches Geschäft. Hier sind meine persönlichen Empfehlungen für deinen Aufenthalt:“
+      </p>
+    `;
+    box.appendChild(intro);
+
+    const recs = [
+      {
+        icon: '🍻',
+        title: "Smithfield’s Saloon (Hauptstraße)",
+        desc: 'Das pulsierende Herz der Stadt. Bei Barkeeper Sean gibt es Kentucky Bourbon und deftigen Fleischeintopf. An den Tischen laufen Partien Saloon-Darts, Poker und Wettsaufen am Tresen.'
+      },
+      {
+        icon: '🏨',
+        title: 'Valentine Hotel & Erinnerungsraum',
+        desc: 'Direkt gegenüber der Hauptstraße. Im Obergeschoss findest du die Erinnerungslounge mit der Post-it Pinnwand für bleibende Spielernotizen und die Vitrine für deine errungenen Trophäen.'
+      },
+      {
+        icon: '📽️',
+        title: 'Wanderkino · Magic Lantern Theater',
+        desc: 'Auf dem Marktplatz nahe der Auktionshalle. Für nur 2 Coins erhältst du Eintritt zur Vorführung historischer Stummfilme wie „The Great Train Robbery“ auf der 16:9-Leinwand.'
+      },
+      {
+        icon: '⚖️',
+        title: "Sheriff Malloy's Office",
+        desc: 'Vor der Kurve zur Kirche. Am schwarzen Brett hängen offizielle Steckbriefe für gesuchte Gesetzlose und lukrative Bounties. Eine gute Einnahmequelle für treffsichere Revolverhelden.'
+      },
+      {
+        icon: '🎯',
+        title: 'Outdoor-Bogenschießstand',
+        desc: 'Auf der grünen Wiese nordöstlich des Viehmarkts. Tritt im 10-Pfeile-Turnier mit echter Bogenzug-Physik und Winddrift gegen andere Schützen um Gold-, Silber- und Bronzepreise an.'
+      },
+      {
+        icon: '🏦',
+        title: 'Bank von Valentine',
+        desc: 'Westliches Straßenende. Beim Bankbeamten am Schalter kannst du nicht mehr benötigte Heilmittel und Wertgegenstände direkt in klingende Münzen eintauschen.'
+      }
+    ];
+
+    const grid = document.createElement('div');
+    grid.className = 'poi-card-grid';
+    recs.forEach((r) => {
+      const card = document.createElement('div');
+      card.className = 'poi-item-card';
+      card.innerHTML = `
+        <div class="poi-item-header">
+          <span class="poi-item-icon">${r.icon}</span>
+          <div class="poi-item-title">${r.title}</div>
+        </div>
+        <div class="poi-item-desc" style="font-size:12.5px; line-height:1.45; color:#c5b8a5;">${r.desc}</div>
+      `;
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+
+    container.appendChild(box);
+  }
+
+  private renderStationGuide(container: HTMLElement) {
+    const box = document.createElement('div');
+    box.className = 'station-guide-view';
+    box.style.display = 'flex';
+    box.style.flexDirection = 'column';
+    box.style.gap = '14px';
+
+    const header = document.createElement('div');
+    header.style.background = 'rgba(212, 175, 55, 0.08)';
+    header.style.border = '1px solid rgba(212, 175, 55, 0.3)';
+    header.style.borderRadius = '6px';
+    header.style.padding = '14px 18px';
+    header.innerHTML = `
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
+        <span style="font-size:32px;">📖</span>
+        <div>
+          <div style="font-family:'Cinzel',serif; font-size:16px; font-weight:700; color:#ebdcb9;">Offizieller Valentine Orts- & Spielmechanik-Leitfaden</div>
+          <div style="font-size:12px; color:#c5b8a5;">Handbuch für Steuerung, Wirtschaft, Aktivitäten und Fortbewegung</div>
+        </div>
+      </div>
+      <p style="font-size:13px; color:#d1c7b7; line-height:1.5; margin:0;">
+        Dieser Infostand erklärt alle wichtigen Spielmechaniken, Tastenbelegungen und Orientierungshilfen in der 2.5D-Welt von Valentine.
+      </p>
+    `;
+    box.appendChild(header);
+
+    const sections = [
+      {
+        icon: '🕹️',
+        title: 'Steuerung & Kameraperspektive',
+        items: [
+          '<b>W A S D</b>: Bewegung relativ zur aktuellen Blickrichtung. W läuft stets nach oben.',
+          '<b>Shift</b>: Umschalten auf Rennen (im Außenbereich). In Innenräumen, an Treppen und Eingängen wird automatisch Schritttempo gehalten.',
+          '<b>Rechte / Mittlere Maustaste gedrückt halten + Ziehen</b>: Sanfte horizontale und vertikale Kamerarotation (Orbit).',
+          '<b>Q / E</b>: Schnelle 45-Grad-Drehung der Kamera um den Charakter.',
+          '<b>Mausrad / + / −</b>: Stufenloses Zoomen. Taste <b>0</b> setzt Drehung und Zoom auf Standard zurück.',
+          '<b>F oder Klick</b>: Interaktion mit Personen, Gebäuden, Spieltischen und Bänken.'
+        ]
+      },
+      {
+        icon: '🪙',
+        title: 'Outlaw-Wirtschaft & Wetteinsätze',
+        items: [
+          '<b>Startguthaben</b>: Jeder Outlaw startet mit 5.000 Coins auf seinem Bankkonto.',
+          '<b>Minispiele & Einsätze</b>: Spiele wie Blackjack, Poker, Darts, Wettsaufen und Bogenschießen unterstützen atomare Buy-Ins über den <i>WalletService</i>.',
+          '<b>Zero-Loss-Garantie</b>: Brichst du ein Spiel vor Beginn ab oder verlässt den Tisch, wird dein gesamter Einsatz sofort rückerstattet.',
+          '<b>Bankverkauf</b>: Überschüssige Tränke und Gegenstände können beim Schalterbeamten der Valentine Bank in Coins umgetauscht werden.'
+        ]
+      },
+      {
+        icon: '🐎',
+        title: 'Schnellreise & Orientierung',
+        items: [
+          '<b>Postkutschen</b>: An den östlichen und westlichen Ortseingängen warten Kutscher für Schnellreisen nach Strawberry, Rhodes oder Saint Denis.',
+          '<b>Eisenbahn</b>: Hier am Bahnhof erhältst du Zugfahrkarten für die Cornwall K. & P. Hauptstrecke.',
+          '<b>Logbuch [Tab / L]</b>: Führt alle deine aktiven Steckbriefe, Quests und Journal-Einträge übersichtlich zusammen.',
+          '<b>Systemmenü [Esc]</b>: Bietet Grafikeinstellungen, Textskalierung und den Notfall-Straßenpunkt-Reset bei Klemmern.'
+        ]
+      }
+    ];
+
+    const grid = document.createElement('div');
+    grid.className = 'poi-card-grid';
+    sections.forEach((sec) => {
+      const card = document.createElement('div');
+      card.className = 'poi-item-card';
+      card.style.display = 'flex';
+      card.style.flexDirection = 'column';
+      card.style.gap = '8px';
+      card.innerHTML = `
+        <div class="poi-item-header">
+          <span class="poi-item-icon">${sec.icon}</span>
+          <div class="poi-item-title">${sec.title}</div>
+        </div>
+        <ul style="margin:0; padding-left:18px; font-size:12.5px; color:#c5b8a5; line-height:1.5;">
+          ${sec.items.map((it) => `<li style="margin-bottom:6px;">${it}</li>`).join('')}
+        </ul>
+      `;
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+
+    container.appendChild(box);
   }
 
   private renderTravelMenu(container: HTMLElement, poi: POIDefinition) {

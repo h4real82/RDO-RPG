@@ -2,6 +2,7 @@
   "name": "@rdo-rpg/shared",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -20,7 +21,8 @@
     "dev": "tsc --watch"
   },
   "dependencies": {
-    "@colyseus/schema": "^2.0.35"
+    "@colyseus/schema": "^2.0.35",
+    "@rdo-rpg/world-contracts": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.4.5"

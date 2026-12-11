@@ -78,9 +78,11 @@ export class CanvasPointerGestures {
       if (gesture.dragged && (gesture.button === 2 || gesture.button === 1)) {
         const deltaX = event.clientX - gesture.lastX;
         const deltaY = event.clientY - gesture.lastY;
-        this.callbacks.onRotate(deltaX * 0.008);
+        // A viewport-wide drag turns half a revolution. Screen-relative scaling
+        // keeps the same feel on small windows and high-resolution displays.
+        this.callbacks.onRotate(-deltaX * Math.PI / Math.max(800,this.canvas.clientWidth||0));
         if (this.callbacks.onTilt && deltaY !== 0) {
-          this.callbacks.onTilt(-deltaY * 0.006);
+          this.callbacks.onTilt(deltaY * 1.1 / Math.max(600,this.canvas.clientHeight||0));
         }
         event.preventDefault();
       }

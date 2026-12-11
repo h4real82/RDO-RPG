@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "id": "ground",
   "label": "Verkaufsraum & Lager",
-  "status": "built-pilot",
+  "status": "built-authored",
   "layout": {
     "x": -323.0455,
     "z": -799.5194,
     "width": 12.5,
-    "depth": 15.0,
+    "depth": 15,
     "floorY": 116.9,
     "front": -792.0194,
     "doorX": -323.0455,
-    "doorWidth": 2.2,
+    "doorWidth": 2.4,
     "rampStart": -787.8194,
-    "rampLow": 116.3,
+    "rampLow": 115.98745188209863,
     "frontDirection": 1,
     "yaw": 0.17453292519943295,
     "porch": {
@@ -26,7 +26,7 @@
           "id": "front",
           "from": {
             "x": -323.0455,
-            "y": 116.3,
+            "y": 115.98745188209863,
             "z": -787.8194
           },
           "to": {
@@ -34,7 +34,7 @@
             "y": 116.9,
             "z": -789.3194
           },
-          "width": 2.2
+          "width": 2.4
         }
       ]
     },
@@ -45,7 +45,7 @@
         "position": {
           "x": -325.2,
           "y": 116.9,
-          "z": -801.0
+          "z": -801
         },
         "size": {
           "x": 1.4,
@@ -79,7 +79,7 @@
         "position": {
           "x": -325.9,
           "y": 116.9,
-          "z": -801.0
+          "z": -801
         },
         "size": {
           "x": 0.6,
@@ -145,20 +145,32 @@
     "appearance": {
       "textures": {
         "floor": {
-          "url": "interiors/smithfields-saloon/textures/val_fl_salwood01_ab.png",
+          "url": "interiors/material-reference/textures/val_doc_floor02_ab.png",
           "repeat": [
-            3,
-            4
-          ]
+            4.166666666666667,
+            12.5
+          ],
+          "gain": 1.3
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/material-reference/textures/val_genstore_counter_01_ab.png",
+          "gain": 2
         },
         "wallpaper": {
-          "url": "interiors/smithfields-saloon/textures/val_salwallpaper01_ab.png"
+          "url": "interiors/material-reference/textures/val_genstore_counter_01_ab.png",
+          "gain": 2
         },
         "furnitureWood": {
-          "url": "interiors/authored-reference/textures/val_sal2_woodplank03_ab.png"
+          "url": "interiors/material-reference/textures/val_genstore_counter_01_ab.png",
+          "gain": 2
+        },
+        "counterWood": {
+          "url": "interiors/material-reference/textures/val_genstore_counter_02_ab.png",
+          "gain": 2.5
+        },
+        "counterTop": {
+          "url": "interiors/material-reference/textures/val_genstore_counter_top01_ab.png",
+          "gain": 3
         }
       }
     }
@@ -170,5 +182,22 @@
     "note": "General Store aligned to val_genstore_ext.glb at [-323.0455, 120.5974, -799.5194] with verified floor plane at 116.9m."
   },
   "designStatus": "Authored general store interior with shop counter, wall shelving, goods crates and clerk.",
-  "furnitureEvidence": "data/reference/valentine/buildings/general-store/interior-photo-evidence-2026-10-24.json"
+  "furnitureEvidence": "data/reference/valentine/buildings/general-store/interior-photo-evidence-2026-10-24.json",
+  "accessDesign": {
+    "classification": "authored-gameplay",
+    "rules": "data/reference/valentine/level-design.json",
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+  },
+  "accessGrounding": {
+    "classification": "authored-gameplay",
+    "generator": "scripts/repair-grounded-access.mjs",
+    "date": "2026-10-29",
+    "source": "actual promoted terrain triangles sampled independently per flight; max grade0.6"
+  },
+  "materialAdaptation": {
+    "classification": "source-texture-reuse-on-authored-geometry",
+    "generator": "scripts/repair-interior-materials.mjs",
+    "sourceRegister": "data/reference/valentine/buildings/interior-materials-source.json",
+    "note": "Supplied PNG albedos on own simplified room/furniture UVs with explicit authored linear diffuse gain for readable dark donors. Material character follows supplied photos; geometry and collision unchanged. Texture file basenames are local evidence, not claimed OpenIV archive paths."
+  }
 }

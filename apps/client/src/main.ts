@@ -1,4 +1,4 @@
-import { bootstrapGame } from './game/bootstrap';
+import { isDetachedTarget } from './game/input/InputTarget';
 
 function showStartupError(message: string): void {
   try {
@@ -12,9 +12,9 @@ function showStartupError(message: string): void {
     closeButton.type = 'button';
     closeButton.textContent = 'Schließen';
     panel.append(text, closeButton);
-    closeButton?.addEventListener('click', () => {
+    closeButton?.addEventListener('click', (event) => {
       try {
-        if (!panel.isConnected) return;
+        if (!event || !panel.isConnected || isDetachedTarget(event)) return;
         panel.remove();
       } catch (error) {
         console.error('Could not close the startup error panel.', error);
@@ -30,13 +30,10 @@ function showStartupError(message: string): void {
 try {
   const root = document.getElementById('game-container');
   if (!root) throw new Error('Game root is required');
-  const view = new URLSearchParams(window.location.search).get('view');
-  if (import.meta.env.DEV && view !== 'app-concept') document.getElementById('dev-app-entry')?.removeAttribute('hidden');
-  if (!import.meta.env.DEV || view === 'app-concept') {
-    void import('./app/AppShell').then(({startAppShell})=>startAppShell(root)).then((dispose)=> {
-      if(import.meta.hot) import.meta.hot.dispose(dispose);
-    }).catch((error)=>showStartupError(`App-Konzept konnte nicht starten: ${String(error)}`));
-  } else if (import.meta.env.DEV && view === 'inspector') {
+  const query = new URLSearchParams(window.location.search);
+  const view = query.get('view');
+  document.getElementById('dev-app-entry')?.remove();
+  if (import.meta.env.DEV && view === 'inspector') {
     void import('./game/dev/MapInspector').then(({ startMapInspector }) => startMapInspector(root)).then((dispose) => {
       if (import.meta.hot) import.meta.hot.dispose(dispose);
     }).catch((error) => {
@@ -44,7 +41,9 @@ try {
       showStartupError(`Karteninspektor konnte nicht starten: ${String(error)}`);
     });
   } else {
-    bootstrapGame(root, { onStartupError: () => showStartupError('Der lokale Spielstart ist fehlgeschlagen. Bitte Seite neu laden.') });
+    void import('./app/AppShell').then(({startAppShell})=>startAppShell(root)).then((dispose)=> {
+      if(import.meta.hot) import.meta.hot.dispose(dispose);
+    }).catch((error)=>showStartupError(`App konnte nicht starten: ${String(error)}`));
   }
 } catch (error) {
   console.error('Could not start the game.', error);

@@ -1,0 +1,201 @@
+import type { PlayerAccount } from '@rdo-rpg/shared';
+import { UserSessionStore } from './UserSessionStore';
+import './AdminViews.css';
+
+export function escapeAdmin(str: unknown): string {
+  if (typeof str !== 'string') return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function adminFullscreenFrame(toolTitle: string, profileName: string, content: string): string {
+  return `
+    <div class="app-admin-fullscreen">
+      <div class="app-admin-fullscreen-bar">
+        <button type="button" data-action="admin">← Zurück zum Admin Dashboard</button>
+        <span class="app-admin-fullscreen-meta">${escapeAdmin(toolTitle).toUpperCase()} · Session-Profil: ${escapeAdmin(profileName || 'Standard')}</span>
+      </div>
+      <div class="app-admin-fullscreen-body">
+        ${content}
+      </div>
+    </div>
+  `;
+}
+
+export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles = '', activeProfileName = 'Standard', minigameCount = 15): string {
+  const user = UserSessionStore.getUser();
+  const isOwner = Boolean(user?.isOwner ?? profile?.isOwner);
+  const role = user?.role ?? profile?.role ?? 'user';
+  const displayName = user?.username ?? profile?.displayName ?? 'Administrator';
+
+  return `
+    <div class="app-admin-hub">
+      <div class="app-eyebrow">Administrations-Zentrale · Session-Profil &amp; Tools</div>
+      <h1 class="app-ledger-title">Admin Dashboard</h1>
+      <p class="app-lead">
+        Kompakte Steuerung des aktiven Session-Profils. Angemeldet als <strong>${escapeAdmin(displayName)}</strong> (<code>${escapeAdmin(role)}</code>${isOwner ? ' · Owner' : ''}).
+      </p>
+
+      ${sessionProfiles}
+
+      <div class="app-admin-kpis" aria-label="Profil-Kennzahlen">
+        <div class="app-admin-kpi"><strong>14</strong><span>GEBÄUDE</span></div>
+        <div class="app-admin-kpi"><strong>${minigameCount}</strong><span>MINIGAMES</span></div>
+        <div class="app-admin-kpi"><strong>16</strong><span>3D-ASSETS</span></div>
+      </div>
+
+      <div class="app-eyebrow">Admin-Tools für Profil „${escapeAdmin(activeProfileName)}“ (Klick öffnet Vollbild)</div>
+      <div class="app-admin-grid">
+        <!-- Tool 1: World-Editor (H4R-246) -->
+        <article class="app-admin-card" data-card="worldeditor">
+          <div>
+            <div class="app-admin-card-header">
+              <span class="app-admin-badge">TOOL-ED-02</span>
+              <span class="app-admin-status-chip implemented">Bereit</span>
+            </div>
+            <h2>World-Editor</h2>
+            <p>Map, Gebäude, Spawns &amp; Laufwege für „${escapeAdmin(activeProfileName)}“ im Vollbild bearbeiten.</p>
+          </div>
+          <div class="app-admin-card-actions">
+            <button type="button" class="primary" data-action="admin-tool-worldeditor">World-Editor (Vollbild) ↗</button>
+          </div>
+        </article>
+
+        <!-- Tool 2: Asset-Manager (H4R-247) -->
+        <article class="app-admin-card" data-card="asset-manager">
+          <div>
+            <div class="app-admin-card-header">
+              <span class="app-admin-badge">TOOL-AST-01</span>
+              <span class="app-admin-status-chip">Vorbereitet</span>
+            </div>
+            <h2>Asset-Manager</h2>
+            <p>Kategorien, Vorschauen und Metadaten für Inhalte des gewählten Session-Profils.</p>
+          </div>
+          <div class="app-admin-card-actions">
+            <button type="button" class="primary" data-action="admin-tool-assets">Asset-Manager (Vollbild) ↗</button>
+          </div>
+        </article>
+
+        <!-- Tool 3: Logic-Management Console (H4R-248) -->
+        <article class="app-admin-card" data-card="logic-console">
+          <div>
+            <div class="app-admin-card-header">
+              <span class="app-admin-badge">TOOL-LOGIC-01</span>
+              <span class="app-admin-status-chip">Vorbereitet</span>
+            </div>
+            <h2>Logikwerkzeuge</h2>
+            <p>Grundeigenschaften, Minigame-Interaktionen, Asset-Zuweisungen und Szenen-Skripte.</p>
+          </div>
+          <div class="app-admin-card-actions">
+            <button type="button" class="primary" data-action="admin-tool-logic">Logikwerkzeuge (Vollbild) ↗</button>
+          </div>
+        </article>
+      </div>
+    </div>
+  `;
+}
+
+export function adminAssetsView(assetId?: string | null): string {
+  return `
+    <div class="app-admin-subview" id="admin-assets-root" data-selected-asset="${escapeAdmin(assetId ?? '')}">
+      <div id="admin-assets-mount">
+        <!-- Live AdminAssetManager mounts here -->
+        <div class="app-loading" role="status">Lade Asset-Manager und 3D-Katalog ...</div>
+      </div>
+    </div>
+  `;
+}
+
+export function adminLogicView(assetId?: string | null, nodeId?: string | null): string {
+  return `
+    <div class="app-admin-subview" id="admin-logic-root" data-selected-asset="${escapeAdmin(assetId ?? '')}" data-selected-node="${escapeAdmin(nodeId ?? '')}">
+      <div id="admin-logic-mount">
+        <!-- Live AdminLogicConsole mounts here -->
+        <div class="app-loading" role="status">Lade Logic-Management Console, Regelwerk &amp; NPC-Matrix ...</div>
+      </div>
+    </div>
+  `;
+}
+
+function adminEmptyPanel(title: string, className = ''): string {
+  return `<section class="app-admin-empty-panel ${className}" aria-label="${escapeAdmin(title)}"><h2>${escapeAdmin(title)}</h2><div class="app-admin-empty-state" role="status"><span>Leer</span></div></section>`;
+}
+
+export function adminAssetsPreviewView(): string {
+  return `<div class="app-admin-workspace app-admin-assets-preview" data-editor-asset-catalog>
+    <header class="asset-studio-toolbar">
+      <h2>Asset Management Studio</h2>
+      <input type="search" aria-label="Assets suchen" placeholder="Assets suchen …" data-editor-asset-search>
+      <button type="button" data-editor-asset-refresh>Katalog abgleichen</button>
+    </header>
+    <nav class="asset-studio-categories" aria-label="Asset-Kategorien">
+      <h3>Kategorien</h3><div data-editor-asset-categories></div>
+    </nav>
+    <section class="asset-studio-library" aria-label="Bibliothek">
+      <div class="asset-studio-library-heading">
+        <h3>Bibliothek</h3>
+        <label>Freigabestatus <select data-editor-asset-status-filter><option value="">Alle</option><option value="draft">Entwurf</option><option value="approved">Freigegeben</option></select></label>
+      </div>
+      <p data-editor-asset-status role="status">Katalog wird geladen …</p>
+      <div class="asset-studio-cards" data-editor-asset-list></div>
+    </section>
+    <aside class="asset-studio-inspector" aria-label="Asset-Inspektor">
+      <h3 data-editor-asset-title>Asset-Inspektor</h3>
+      <div class="asset-studio-preview" data-editor-asset-preview>Keine Vorschau verfügbar</div>
+      <div data-editor-asset-details>Kein Asset ausgewählt</div>
+    </aside>
+  </div>`;
+}
+
+export function adminLogicPreviewView(): string {
+  return `<div class="app-admin-workspace app-admin-logic-preview">${[
+    'Grundeigenschaften der Karte',
+    'Aktive Minigames & Interaktionseigenschaften',
+    'Karten-Assets & Zuweisungen',
+    'Szenen-Skripte'
+  ].map(title => `<section class="app-admin-empty-panel"><h2>${escapeAdmin(title)}</h2><div class="app-admin-empty-state" role="status">Leer</div></section>`).join('')}</div>`;
+}
+
+export function adminWorldEditorView(): string {
+  return `<div class="app-admin-workspace app-admin-world-editor"><section class="app-admin-world-viewport" aria-label="3D-Viewport"><div data-world-canvas class="app-admin-world-canvas" tabindex="0" aria-label="Leere 3D-Szene. WASD bewegt die Kamera, Q und E ändern die Höhe, rechte Maustaste plus Ziehen dreht die Ansicht."></div><p class="app-admin-world-controls">WASD bewegen · Q/E Höhe · Rechte Maustaste + Ziehen umsehen</p></section><aside class="app-admin-empty-panel app-admin-world-inspector"><h2>Eigenschaften</h2><div class="app-admin-empty-state" role="status">Kein Element ausgewählt</div><p data-world-status class="app-admin-world-status" role="status"></p></aside></div>`;
+}
+
+export function adminLiveOpsView(isOwner: boolean): string {
+  if (!isOwner) {
+    return `
+      <div class="app-admin-subview">
+        <div class="app-admin-subview-nav">
+          <button type="button" data-action="admin">← Zurück zur Administration</button>
+        </div>
+        <div class="app-admin-lock-banner">
+          <h3>[Zugriff verweigert] Owner-Tag erforderlich</h3>
+          <p>Dieses Telemetrie- und Überwachungssystem (TOOL-OPS-01) ist ausschließlich für Administratoren mit verifiziertem Owner-Tag freigegeben.</p>
+        </div>
+      </div>
+    `;
+  }
+
+  return `<div class="app-admin-subview"><div class="app-admin-subview-nav"><button type="button" data-action="admin">← Zurück zur Administration</button><span class="app-admin-badge owner">OWNER</span></div><h2>Live-Ops &amp; Telemetrie</h2><p class="app-lead">Hier sollen laufende Sessions beobachtet und Owner-Datenbankwerkzeuge bereitgestellt werden.</p><p role="status">Die Live-Daten und Datenbankbearbeitung sind noch nicht angeschlossen. Es werden keine Beispielmetriken angezeigt.</p></div>`;
+}
+
+export function adminAdsView(isOwner: boolean): string {
+  if (!isOwner) {
+    return `
+      <div class="app-admin-subview">
+        <div class="app-admin-subview-nav">
+          <button type="button" data-action="admin">← Zurück zur Administration</button>
+        </div>
+        <div class="app-admin-lock-banner">
+          <h3>[Zugriff verweigert] Owner-Tag erforderlich</h3>
+          <p>Dieses Werbemanagement- und Budget-System (TOOL-ADS-01) ist ausschließlich für Administratoren mit verifiziertem Owner-Tag freigegeben.</p>
+        </div>
+      </div>
+    `;
+  }
+
+  return `<div class="app-admin-subview"><div class="app-admin-subview-nav"><button type="button" data-action="admin">← Zurück zur Administration</button><span class="app-admin-badge owner">OWNER</span></div><h2>Ads-Management</h2><p class="app-lead">Platzhalter. Planung und Umsetzung folgen später.</p></div>`;
+}

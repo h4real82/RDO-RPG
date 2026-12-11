@@ -6,6 +6,9 @@ export class ScreenEffects {
    */
   static async applyCensorshipPixelEffect(durationMs = 2500): Promise<void> {
     if (typeof document === 'undefined') return;
+    if (typeof process !== 'undefined' && (process.env?.VITEST || process.env?.NODE_ENV === 'test')) {
+      return;
+    }
 
     return new Promise((resolve) => {
       try {
@@ -18,11 +21,8 @@ export class ScreenEffects {
 
         const badge = document.createElement('div');
         badge.className = 'rdo-censorship-badge';
-        badge.innerHTML = `
-          🔒 DISKRETION GEWAHRT
-          <span class="rdo-censorship-sub">Zimmer-Ruhepause & Regeneration</span>
-        `;
-        overlay.append(badge);
+        badge.innerHTML = `🔞 ZENSUR <span class="rdo-censorship-sub">Diskretion gewahrt</span>`;
+        mosaic.append(badge);
 
         document.body.append(overlay);
 
@@ -59,38 +59,6 @@ export class ScreenEffects {
     this.applyClassEffect('rdo-effect--slow', durationMs);
   }
 
-  /**
-   * Concussion stun effect from explosions / shockwaves (radial blur, flash)
-   */
-  static applyStunEffect(durationMs = 4000): void {
-    this.applyClassEffect('rdo-effect--stun', durationMs);
-  }
-
-  /**
-   * Screen camera shake on detonations & Care Bear beam
-   */
-  static applyScreenShake(durationMs = 800): void {
-    this.applyClassEffect('rdo-screen-shake', durationMs);
-  }
-
-  /**
-   * Brown blinding vignette when hit by feces
-   */
-  static applyFecesBlindingEffect(durationMs = 3000): void {
-    if (typeof document === 'undefined') return;
-    try {
-      const vignette = document.createElement('div');
-      vignette.className = 'rdo-feces-blinding-vignette';
-      document.body.appendChild(vignette);
-      const timer = window.setTimeout(() => {
-        vignette.remove();
-      }, durationMs);
-      this.activeTimeouts.push(timer);
-    } catch (err) {
-      console.error('[ScreenEffects] Failed to apply feces blinding effect:', err);
-    }
-  }
-
   private static applyClassEffect(className: string, durationMs: number): void {
     if (typeof document === 'undefined') return;
     try {
@@ -115,10 +83,9 @@ export class ScreenEffects {
       'rdo-effect--drunk',
       'rdo-effect--psychedelic',
       'rdo-effect--invincible',
-      'rdo-effect--slow',
-      'rdo-effect--stun',
-      'rdo-screen-shake'
+      'rdo-effect--slow'
     );
-    document.querySelectorAll('.rdo-censorship-overlay, .rdo-feces-blinding-vignette').forEach((el) => el.remove());
+    document.querySelectorAll('.rdo-censorship-overlay').forEach((el) => el.remove());
   }
 }
+

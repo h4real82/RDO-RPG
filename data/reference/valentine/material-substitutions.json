@@ -4,6 +4,83 @@
   "note": "Explicit visual substitutions for locally absent decoded diffuse references. Existing original albedos, UVs, raw files and missing-source status stay preserved. Donors are textures already embedded in the same source model; no native binding or color fidelity is claimed.",
   "materials": [
     {
+      "asset": "models/valentine/val_bank.glb",
+      "material": "shader_6_0x512937b5",
+      "shader": "0x512937b5",
+      "missingOriginalTexture": "nbx_metal_rooftrim03_ab",
+      "donorTexture": "nbx_metal_rooftrim03_ab"
+    },
+    {
+      "asset": "models/valentine/val_bank.glb",
+      "material": "shader_8_0x512937b5",
+      "shader": "0x512937b5",
+      "missingOriginalTexture": "nbx_metal_rooftrim03_ab",
+      "donorTexture": "nbx_metal_rooftrim03_ab"
+    },
+    {
+      "asset": "models/valentine/val_03_jail_ext.glb",
+      "material": "shader_11_0x512937b5",
+      "shader": "0x512937b5",
+      "missingOriginalTexture": "nbx_metal_rooftrim03_ab",
+      "donorTexture": "nbx_metal_rooftrim03_ab"
+    },
+    {
+      "asset": "models/valentine/val_03_saloon_ext.glb",
+      "material": "shader_5_0xbcf03fc1",
+      "shader": "0xbcf03fc1",
+      "missingOriginalTexture": "nbx_metal_rooftrim03_ab",
+      "donorTexture": "nbx_metal_rooftrim03_ab"
+    },
+    {
+      "asset": "models/valentine/val_03_saloon_ext.glb",
+      "material": "shader_6_0xbcf03fc1",
+      "shader": "0xbcf03fc1",
+      "missingOriginalTexture": "val_ew_woodplank32_ab",
+      "donorTexture": "val_ew_woodplank32_ab"
+    },
+    {
+      "asset": "models/valentine/val_auchouse_ext.glb",
+      "material": "shader_1_0xbcf03fc1",
+      "shader": "0xbcf03fc1",
+      "missingOriginalTexture": "nbx_metal_rooftrim03_ab",
+      "donorTexture": "nbx_metal_rooftrim03_ab"
+    },
+    {
+      "asset": "models/valentine/val_05_res_a.glb",
+      "material": "shader_12_0xbcf03fc1",
+      "shader": "0xbcf03fc1",
+      "missingOriginalTexture": "nbx_metal_rooftrim03_ab",
+      "donorTexture": "nbx_metal_rooftrim03_ab"
+    },
+    {
+      "asset": "models/valentine/val_05_res_e.glb",
+      "material": "shader_0_0x512937b5",
+      "shader": "0x512937b5",
+      "missingOriginalTexture": "nbx_metal_rooftrim03_ab",
+      "donorTexture": "nbx_metal_rooftrim03_ab"
+    },
+    {
+      "asset": "models/valentine/val_06_auchouseb_ext.glb",
+      "material": "shader_15_0xbcf03fc1",
+      "shader": "0xbcf03fc1",
+      "missingOriginalTexture": "nbx_metal_rooftrim03_ab",
+      "donorTexture": "nbx_metal_rooftrim03_ab"
+    },
+    {
+      "asset": "models/valentine/val_07_resf_ext.glb",
+      "material": "shader_2_0xbcf03fc1",
+      "shader": "0xbcf03fc1",
+      "missingOriginalTexture": "nbx_metal_rooftrim03_ab",
+      "donorTexture": "nbx_metal_rooftrim03_ab"
+    },
+    {
+      "asset": "models/valentine/val_lawoffice_ext.glb",
+      "material": "shader_7_0xd41ddcc3",
+      "shader": "0xd41ddcc3",
+      "missingOriginalTexture": "nbx_metal_rooftrim03_ab",
+      "donorTexture": "nbx_metal_rooftrim03_ab"
+    },
+    {
       "asset": "models/valentine/val_hotel_ext.glb",
       "material": "shader_0_0xbcf03fc1",
       "shader": "0xbcf03fc1",

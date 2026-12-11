@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "valentine-blackjack-table",
+  "gameId": "blackjack",
+  "rulesVersion": "gemini-valentine-blackjack-2026-10-28",
+  "status": "runtime-loaded",
+  "runtimeExport": "/minigames/gemini/blackjack.html",
+  "practiceOnly": true,
+  "rulesSource": "Original HTML runtime; bankroll, chip amounts and practice payouts stay inside the export. Existing world action variant identity is preserved.",
+  "guide": {
+    "rulesVersion": "gemini-valentine-blackjack-2026-10-28",
+    "image": "/runtime/valentine/frontier-ui/guide-blackjack.jpg",
+    "spot": "Am Blackjack-Tisch",
+    "rule": "Komm mit deinen Karten näher an 21 als der Dealer, ohne über 21 zu gehen. Du spielst mit separatem Übungsgeld.",
+    "controls": "Austeilen, Karte ziehen oder halten über die Tischschaltflächen. Leertaste teilt aus, H zieht und S hält."
+  }
+}

@@ -1,0 +1,1363 @@
+{
+  "schemaVersion": 1,
+  "provenance": "authored-gameplay",
+  "sectorImage": {
+    "path": "docs/planning/Valentine Map/Valentine Map Sectors.png",
+    "sha256": "12b30b7c6a7ef3d83a99070a1e2fbd7d082e96994e9226386a0e56e2cc90d66d",
+    "size": [
+      955,
+      1073
+    ]
+  },
+  "buildingImage": {
+    "path": "docs/planning/Valentine Map/Valentine Map Buildings.png",
+    "sha256": "585543b11f924c3c8bb4d6ab0cf941b1b24ec79c12c95a6ab613851dd498ead2",
+    "size": [
+      955,
+      1073
+    ]
+  },
+  "shadeTrees": {
+    "placementId": "authored:valentine-dressing-2026-10-21",
+    "placementSha256": "9a61855ba5ace30817748e447062fadc70d4de4d3a21721bf709c2dcd3593b76",
+    "assetSha256": "5827bb35e50ce1d1d631bf5c0d10081e9cf6754fa98f052b177cb75b82b92dc5",
+    "configSha256": "2fe99153579676adadad7ec973b0d6536415ad9bff77991015c4c283ce6d4ac6",
+    "evidence": "Authored-gameplay shade trees in environment-dressing.json with a trunk and foliage verified in the published dressing GLB. Three-world bounds measured in Blender from the trunk base and leaf vertices within 4.3 m of each configured anchor. The 20th foliage-height percentile defines the lower crown of the simplified wireframe.",
+    "measurements": {
+      "native-shade-0": { "trunkY": 121.2589, "crownMin": [-252.4974, 123.9898, -824.1197], "crownMax": [-244.7997, 128.5907, -815.7795] },
+      "native-shade-1": { "trunkY": 117.7955, "crownMin": [-250.4476, 120.5647, -788.1739], "crownMax": [-242.3258, 125.1964, -779.9922] },
+      "native-shade-3": { "trunkY": 130.6924, "crownMin": [-197.7216, 133.4572, -815.9442], "crownMax": [-189.3916, 137.9769, -807.8525] },
+      "native-shade-4": { "trunkY": 115.8949, "crownMin": [-295.2624, 118.6348, -733.2416], "crownMax": [-287.0005, 123.2, -725.2652] },
+      "native-shade-6": { "trunkY": 111.9168, "crownMin": [-219.0515, 114.6687, -644.5725], "crownMax": [-210.7936, 119.3065, -636.7538] },
+      "native-shade-7": { "trunkY": 112.2216, "crownMin": [-200.8367, 114.9892, -609.8423], "crownMax": [-192.7713, 119.5563, -601.6899] }
+    }
+  },
+  "silhouettes": {
+    "5": {
+      "provenance": "authored-gameplay",
+      "evidence": "Simplified freight depot from the highest LOD of val_freightstn.glb. Blender 5.3.0 measurements in the ridge-aligned local frame use geometry0, geometry2 and geometry11 for the gable, side wing and platform canopy, and geometry4 for platform height. Boards, stairs and railings are omitted.",
+      "assetSha256": "f41671b6c70f25657bc5b2e561ecd23c4baaa3fdf9c1081a9c9fd6e38b53790a",
+      "headingDegrees": 19.2,
+      "parts": {
+        "main": {
+          "vertices": [[-7.5,-3.22,-6.65],[1.04,-3.22,-6.65],[1.18,-3.22,4.92],[-7.43,-3.22,4.92],[-7.5,0.7,-6.65],[1.04,0.5,-6.65],[1.18,0.5,4.92],[-7.43,0.7,4.92],[-3.47,2.77,-6.65],[-3.34,2.77,4.92],[-8.45,0.27,-8.65],[1.21,0.41,-8.22],[1.34,0.41,6.45],[-8.26,0.27,7.04],[-3.49,2.85,-8.68],[-3.34,2.85,7.04]],
+          "faces": [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,8],[6,7,9],[10,14,15,13],[14,11,12,15]]
+        },
+        "sideWing": {
+          "vertices": [[1.04,-3.22,-6.65],[5.87,-3.22,-6.72],[6.02,-3.22,4.86],[1.18,-3.22,4.92],[1.04,0.43,-6.65],[5.87,0.27,-6.72],[6.02,0.25,4.86],[1.18,0.43,4.92],[1.25,0.43,-7.42],[6.66,0.27,-7.42],[6.84,0.24,5.75],[1.34,0.43,5.8]],
+          "faces": [[0,1,5,4],[1,2,6,5],[2,3,7,6],[8,9,10,11]]
+        },
+        "platformCanopy": {
+          "vertices": [[-8.37,0.25,-5.18],[-10,0.01,-5.18],[-9.87,0.01,3.65],[-8.25,0.25,3.65],[-10.56,-3.22,-4.18],[-7.47,-3.22,-4.18],[-7.37,-3.22,2.99],[-10.45,-3.22,2.99],[-9.53,0.06,-3.98],[-9.5,-3.22,-3.98],[-9.44,-3.22,2.61],[-9.48,0.06,2.61]],
+          "faces": [[0,1,2,3],[4,5,6,7],[8,9,10,11]]
+        }
+      }
+    },
+    "6": {
+      "provenance": "authored-gameplay",
+      "evidence": "Simplified Keanes Saloon from the highest LOD of val_saloon2.glb. Blender 5.3.0 measurements in the facade-aligned local frame capture the gabled roof, raised false front and entry deck. Stairs, rails and the lower platform are omitted.",
+      "assetSha256": "511f1e4478ae6d6eb054bd498fb7db5efd906980d3928cc98f357174387d2ef1",
+      "headingDegrees": 19,
+      "parts": {
+        "main": {
+          "vertices": [[-2.67,-3.78,-4.28],[6.88,-3.78,-4.28],[6.88,-3.78,4.35],[-2.52,-3.78,4.35],[-2.67,2.44,-4.28],[6.88,2.44,-4.28],[6.88,2.44,4.35],[-2.52,2.44,4.35],[6.88,3.55,0.22],[-2.68,2.46,-4.48],[7.08,2.48,-4.48],[7.08,2.54,4.57],[-2.54,2.63,4.57],[-2.62,3.64,0.23],[7.08,3.64,0.20]],
+          "faces": [[0,1,5,4],[1,2,6,5],[2,3,7,6],[5,6,8],[9,13,14,10],[13,12,11,14]]
+        },
+        "falseFront": {
+          "vertices": [[-2.96,-0.79,-4.43],[-2.65,-0.79,4.58],[-2.96,4.42,-4.43],[-2.65,4.42,4.58],[-2.76,4.42,-4.43],[-2.42,4.42,4.58]],
+          "faces": [[0,1,3,2],[2,3,5,4]]
+        },
+        "entryDeck": {
+          "vertices": [[-6.02,-0.79,-5.95],[-3.04,-0.79,-5.95],[-2.70,-0.79,4.48],[-5.84,-0.79,4.48]],
+          "faces": [[0,1,2,3]]
+        }
+      }
+    },
+    "11": {
+      "provenance": "authored-gameplay",
+      "evidence": "Simplified bank exterior from the highest LOD of val_bank.glb. Blender 5.3.0 measurements in the facade-aligned local frame capture the flat roof, raised front crest and separate chimney. Pavement and facade details are omitted.",
+      "assetSha256": "9dd32b7d6910e38d1d6a5f70a373e652466656ffaef1b4fbb643cec919b6720b",
+      "headingDegrees": 8.3,
+      "parts": {
+        "main": {
+          "vertices": [[-5.45,-2.8,-9.08],[5.49,-2.8,-9.08],[5.49,-2.8,9.17],[-5.45,-2.8,9.17],[-5.45,1.99,-9.08],[5.49,1.99,-9.08],[5.49,1.99,9.17],[-5.45,1.99,9.17]],
+          "faces": [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]]
+        },
+        "frontCrest": {
+          "vertices": [[-5.5,1.99,-9.2],[5.0,1.99,-9.2],[5.0,1.99,-8.66],[-5.5,1.99,-8.66],[-5.5,3.6,-9.2],[5.0,3.6,-9.2],[5.0,3.6,-8.66],[-5.5,3.6,-8.66]],
+          "faces": [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]]
+        },
+        "chimney": {
+          "vertices": [[0.08,1.99,4.14],[1.2,1.99,4.14],[1.2,1.99,4.77],[0.08,1.99,4.77],[0.08,3.55,4.14],[1.2,3.55,4.14],[1.2,3.55,4.77],[0.08,3.55,4.77]],
+          "faces": [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]]
+        }
+      }
+    },
+    "12": [
+      {
+        "placementId": "valentine:cb03cea32867a99b",
+        "provenance": "authored-gameplay",
+        "evidence": "Simplified hotel shell, longitudinal ridge and lower street-side canopy. Top-down sections of the highest LOD of val_hotel_ext.glb measured in Blender 5.3.0 in the ridge-aligned local frame. Chimneys and smaller roof details are omitted.",
+        "assetSha256": "8a02077f119fe2d808c0eb4ba9cb8df2d0ce7aea3679147c9afb18bf1fe8375f",
+        "headingDegrees": 18,
+        "parts": {
+          "body": {
+            "vertices": [[-6.75,-4.65,-9.6],[2.65,-4.65,-9.6],[4.02,-4.65,8.35],[-5.58,-4.65,8.35],[-6.75,2.1,-9.6],[2.65,2.1,-9.6],[4.02,2.1,8.35],[-5.58,2.1,8.35],[-2.25,5.78,-9.6],[-0.22,5.78,8.35]],
+            "faces": [[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0],[4,8,5],[6,9,7],[4,7,9,8],[8,9,6,5]]
+          },
+          "canopy": {
+            "vertices": [[2.98,-1.23,-8.6],[7.35,-1.73,-8.6],[7.7,-1.73,3.8],[3.86,-1.23,3.8]],
+            "faces": [[0,3,2,1]]
+          }
+        }
+      },
+      {
+        "placementId": "valentine:6ebd826b625bcb3b",
+        "provenance": "authored-gameplay",
+        "evidence": "Simplified raised veranda decks from top-down sections of the highest LOD of val_hotel_ext_prch.glb measured in Blender 5.3.0. Decks follow the higher west walk and lower east and south walks in the mesh-local frame. Small stairs and railings are omitted.",
+        "assetSha256": "695b8639784d1ab019c1e0cbd0e85a2d3bc6bedcfd39e96a38f876ba57c8a886",
+        "headingDegrees": -18,
+        "parts": {
+          "upperWalk": {
+            "vertices": [[-8.5,-2.76,-9.5],[-5.85,-2.76,-9.5],[-6.28,-2.76,8.95],[-8.37,-2.76,9.3],[-8.37,-2.76,11.02],[-1.95,-2.76,11.02],[-1.95,-2.76,8.95]],
+            "faces": [[0,3,2,1],[3,4,5,6],[3,6,2]]
+          },
+          "lowerWalk": {
+            "vertices": [[7.35,-3.39,-5.7],[9.2,-3.39,-5.7],[10.28,-3.39,10.95],[-0.72,-3.39,10.95],[-0.72,-3.39,9.44],[8.85,-3.39,9.44]],
+            "faces": [[0,5,2,1],[4,3,2,5]]
+          }
+        }
+      }
+    ],
+    "16": {
+      "provenance": "authored-gameplay",
+      "evidence": "Simplified shell, longitudinal ridge and front veranda measured from the highest LOD of val_03_saloon_ext.glb in Blender 5.3.0. Geometry2 and geometry4 contain the ridge, eaves and lower front canopy. Coordinates are placement-local metres in the ridge-aligned frame. Veranda supports are simplified.",
+      "assetSha256": "9cbe142389d35b5782649ac93391088f1180db2c7d167bdb6560e8a6447903f6",
+      "headingDegrees": 10,
+      "parts": {
+        "body": {
+          "vertices": [[-5.62,-4.76,-12.05],[5.62,-4.76,-12.05],[5.62,-4.76,9.22],[-5.62,-4.76,9.22],[-5.62,1,-12.05],[5.62,1,-12.05],[5.62,1,9.22],[-5.62,1,9.22],[0,4.7,-12.05],[0,4.7,9.22]],
+          "faces": [[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0],[4,8,5],[6,9,7]]
+        },
+        "roof": {
+          "vertices": [[-5.93,0.98,-12.35],[5.93,0.98,-12.35],[5.93,0.98,9.36],[-5.93,0.98,9.36],[0,4.72,-12.35],[0,4.71,9.36]],
+          "faces": [[0,3,5,4],[4,5,2,1]]
+        },
+        "veranda": {
+          "vertices": [[-5.82,-0.9,9.25],[5.82,-0.9,9.25],[6.06,-1.5,12.25],[-6.06,-1.5,12.25],[-5.97,-1.64,12.25],[5.97,-1.64,12.25]],
+          "faces": [[0,3,2,1],[3,4,5,2]]
+        },
+        "leftSupport": {
+          "vertices": [[-5.83,-4.75,11.87],[-5.6,-4.75,11.87],[-5.6,-1.45,11.87],[-5.83,-1.45,11.87],[-5.83,-4.75,12.08],[-5.83,-1.45,12.08]],
+          "faces": [[0,3,2,1],[0,4,5,3]]
+        },
+        "rightSupport": {
+          "vertices": [[5.6,-4.75,11.87],[5.83,-4.75,11.87],[5.83,-1.45,11.87],[5.6,-1.45,11.87],[5.83,-4.75,12.08],[5.83,-1.45,12.08]],
+          "faces": [[0,3,2,1],[1,2,5,4]]
+        }
+      }
+    },
+    "1": {
+      "provenance": "authored-gameplay",
+      "evidence": "Simplified exterior, main ridge, tower and veranda roofs measured from val_01_trainstn_ext.glb in Blender 5.3.0. Coordinates are placement-local metres in a frame aligned with the roof ridge. Materials 1/12 support shell and roof, 11/12 support veranda roofs.",
+      "assetSha256": "dfa671af298390999323a471fce9cf11fdd5003141eeb637c3ce1f44c5ae81c3",
+      "headingDegrees": -35,
+      "parts": {
+        "main": {
+          "vertices": [[-4.15,-6.23,12.99],[4.53,-6.23,12.99],[4.53,-6.23,-9.72],[-4.15,-6.23,-9.72],[-4.15,-1.03,12.99],[4.53,-1.03,12.99],[4.53,-1.03,-9.72],[-4.15,-1.03,-9.72],[0.03,1.66,12.99],[0.03,1.66,-9.72]],
+          "faces": [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,8],[6,7,9],[4,8,9,7],[8,5,6,9]]
+        },
+        "tower": {
+          "vertices": [[0.82,-0.86,6.85],[6.08,-0.86,6.81],[6.04,-0.86,1.57],[0.78,-0.86,1.59],[0.82,2.23,6.85],[6.08,2.23,6.81],[6.04,2.23,1.57],[0.78,2.23,1.59],[3.43,4.97,4.19]],
+          "faces": [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,8],[5,6,8],[6,7,8],[7,4,8]]
+        },
+        "westVeranda": {
+          "vertices": [[-7.62,-3.15,12.54],[-4.15,-3.15,12.54],[-7.62,-3.15,5.97],[-4.15,-3.15,5.97],[-7.6,0.12,9.25],[-4.13,0.12,9.25]],
+          "faces": [[0,1,5,4],[4,5,3,2],[0,4,2]]
+        },
+        "eastAwning1": {
+          "vertices": [[4.95,-1.22,9.19],[6.13,-1.94,9.19],[6.9,-2.47,9.19],[4.95,-1.22,6.57],[6.13,-1.94,6.57],[6.9,-2.47,6.57]],
+          "faces": [[0,1,4,3],[1,2,5,4]]
+        },
+        "eastAwning2": {
+          "vertices": [[4.95,-1.22,6.57],[6.13,-1.94,6.57],[6.9,-2.47,6.57],[4.95,-1.22,4.24],[6.13,-1.94,4.24],[6.9,-2.47,4.24]],
+          "faces": [[0,1,4,3],[1,2,5,4]]
+        },
+        "eastAwning3": {
+          "vertices": [[4.95,-1.22,4.24],[6.13,-1.94,4.24],[6.9,-2.47,4.24],[4.95,-1.22,1.44],[6.13,-1.94,1.44],[6.9,-2.47,1.44]],
+          "faces": [[0,1,4,3],[1,2,5,4]]
+        },
+        "eastAwning4": {
+          "vertices": [[4.95,-1.22,1.44],[6.13,-1.94,1.44],[6.9,-2.47,1.44],[4.95,-1.22,-1.16],[6.13,-1.94,-1.16],[6.9,-2.47,-1.16]],
+          "faces": [[0,1,4,3],[1,2,5,4]]
+        }
+      }
+    },
+    "8": {
+      "provenance": "authored-gameplay",
+      "evidence": "Simplified shell, longitudinal roof, cross gable and steeple measured from the highest LOD of val_05_church_ext.glb in Blender 5.3.0. Geometry 3 gives the shell and belfry, geometry 4 the eaves, ridges and spire. Placement-local metres in a frame aligned with the main ridge.",
+      "assetSha256": "a6287ac7aafbd4c9ab78b480eb01825985004784195cf7d64beafeed24f0b19a",
+      "headingDegrees": 31.3,
+      "parts": {
+        "nave": {
+          "vertices": [[-7.8,-9.8,-6.2],[10.65,-9.8,-6.2],[10.65,-9.8,2.95],[-7.8,-9.8,2.95],[-7.8,-4.4,-6.2],[10.65,-4.4,-6.2],[10.65,-4.4,2.95],[-7.8,-4.4,2.95],[-7.8,1,-1.6],[10.65,1,-1.6]],
+          "faces": [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,9,8],[5,6,9],[6,7,8,9],[7,4,8]]
+        },
+        "crossGable": {
+          "vertices": [[0.35,-9.8,2.95],[7.35,-9.8,2.95],[7.35,-9.8,8.05],[0.35,-9.8,8.05],[0.35,-4.35,2.95],[7.35,-4.35,2.95],[7.35,-4.35,8.05],[0.35,-4.35,8.05],[3.91,0.79,2.95],[3.91,0.79,8.05]],
+          "faces": [[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,8,9,7],[8,5,6,9],[6,7,9]]
+        },
+        "belfry": {
+          "vertices": [[-8.05,-9.8,1.95],[-4.5,-9.8,1.95],[-4.5,-9.8,5.45],[-8.05,-9.8,5.45],[-8.35,5.2,1.7],[-4.35,5.2,1.7],[-4.35,5.2,5.7],[-8.35,5.2,5.7],[-6.9,8,3.2],[-5.8,8,3.2],[-5.8,8,4.2],[-6.9,8,4.2],[-6.35,11.55,3.7]],
+          "faces": [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,9,8],[5,6,10,9],[6,7,11,10],[7,4,8,11],[8,9,12],[9,10,12],[10,11,12],[11,8,12]]
+        }
+      }
+    }
+  },
+  "landmarks": [
+    {
+      "referenceId": "1",
+      "role": "fit"
+    },
+    {
+      "referenceId": "5",
+      "role": "fit"
+    },
+    {
+      "referenceId": "11",
+      "role": "fit"
+    },
+    {
+      "referenceId": "16",
+      "role": "fit"
+    },
+    {
+      "referenceId": "22",
+      "role": "fit"
+    },
+    {
+      "referenceId": "6",
+      "role": "control"
+    },
+    {
+      "referenceId": "8",
+      "role": "control"
+    },
+    {
+      "referenceId": "19",
+      "role": "control"
+    },
+    {
+      "referenceId": "29",
+      "role": "control"
+    },
+    {
+      "referenceId": "13",
+      "role": "control"
+    },
+    {
+      "referenceId": "4",
+      "role": "control"
+    }
+  ],
+  "sectors": [
+    {
+      "id": "A",
+      "name": "Bahnhofsviertel",
+      "pixels": [
+        [
+          752,
+          671
+        ],
+        [
+          724,
+          652
+        ],
+        [
+          678,
+          639
+        ],
+        [
+          636,
+          631
+        ],
+        [
+          587,
+          630
+        ],
+        [
+          535,
+          640
+        ],
+        [
+          482,
+          657
+        ],
+        [
+          454,
+          676
+        ],
+        [
+          433,
+          694
+        ],
+        [
+          445,
+          737
+        ],
+        [
+          457,
+          783
+        ],
+        [
+          453,
+          814
+        ],
+        [
+          427,
+          851
+        ],
+        [
+          385,
+          883
+        ],
+        [
+          376,
+          898
+        ],
+        [
+          385,
+          920
+        ],
+        [
+          408,
+          949
+        ],
+        [
+          445,
+          990
+        ],
+        [
+          492,
+          1024
+        ],
+        [
+          555,
+          1048
+        ],
+        [
+          651,
+          1045
+        ],
+        [
+          689,
+          1036
+        ],
+        [
+          743,
+          997
+        ],
+        [
+          779,
+          951
+        ],
+        [
+          802,
+          886
+        ],
+        [
+          800,
+          815
+        ],
+        [
+          794,
+          781
+        ],
+        [
+          779,
+          746
+        ],
+        [
+          778,
+          723
+        ],
+        [
+          760,
+          690
+        ]
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Valentine Zentrum",
+      "pixels": [
+        [
+          433,
+          694
+        ],
+        [
+          419,
+          664
+        ],
+        [
+          403,
+          634
+        ],
+        [
+          385,
+          604
+        ],
+        [
+          375,
+          579
+        ],
+        [
+          371,
+          548
+        ],
+        [
+          307,
+          550
+        ],
+        [
+          269,
+          558
+        ],
+        [
+          261,
+          523
+        ],
+        [
+          257,
+          481
+        ],
+        [
+          257,
+          464
+        ],
+        [
+          271,
+          446
+        ],
+        [
+          331,
+          442
+        ],
+        [
+          356,
+          430
+        ],
+        [
+          383,
+          407
+        ],
+        [
+          412,
+          391
+        ],
+        [
+          426,
+          369
+        ],
+        [
+          431,
+          342
+        ],
+        [
+          447,
+          332
+        ],
+        [
+          502,
+          334
+        ],
+        [
+          561,
+          366
+        ],
+        [
+          614,
+          409
+        ],
+        [
+          652,
+          424
+        ],
+        [
+          709,
+          436
+        ],
+        [
+          787,
+          447
+        ],
+        [
+          822,
+          458
+        ],
+        [
+          817,
+          509
+        ],
+        [
+          804,
+          553
+        ],
+        [
+          790,
+          595
+        ],
+        [
+          777,
+          625
+        ],
+        [
+          760,
+          645
+        ],
+        [
+          752,
+          671
+        ],
+        [
+          724,
+          652
+        ],
+        [
+          678,
+          639
+        ],
+        [
+          636,
+          631
+        ],
+        [
+          587,
+          630
+        ],
+        [
+          535,
+          640
+        ],
+        [
+          482,
+          657
+        ],
+        [
+          454,
+          676
+        ]
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Östlicher Bereich",
+      "pixels": [
+        [
+          269,
+          558
+        ],
+        [
+          226,
+          565
+        ],
+        [
+          188,
+          565
+        ],
+        [
+          161,
+          573
+        ],
+        [
+          129,
+          610
+        ],
+        [
+          107,
+          640
+        ],
+        [
+          91,
+          662
+        ],
+        [
+          68,
+          702
+        ],
+        [
+          57,
+          729
+        ],
+        [
+          52,
+          795
+        ],
+        [
+          73,
+          852
+        ],
+        [
+          104,
+          899
+        ],
+        [
+          138,
+          922
+        ],
+        [
+          201,
+          937
+        ],
+        [
+          260,
+          947
+        ],
+        [
+          320,
+          944
+        ],
+        [
+          374,
+          942
+        ],
+        [
+          408,
+          949
+        ],
+        [
+          385,
+          920
+        ],
+        [
+          376,
+          898
+        ],
+        [
+          385,
+          883
+        ],
+        [
+          427,
+          851
+        ],
+        [
+          453,
+          814
+        ],
+        [
+          457,
+          783
+        ],
+        [
+          445,
+          737
+        ],
+        [
+          433,
+          694
+        ],
+        [
+          419,
+          664
+        ],
+        [
+          403,
+          634
+        ],
+        [
+          385,
+          604
+        ],
+        [
+          375,
+          579
+        ],
+        [
+          371,
+          548
+        ],
+        [
+          307,
+          550
+        ]
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Nördlicher Bereich",
+      "pixels": [
+        [
+          269,
+          558
+        ],
+        [
+          261,
+          523
+        ],
+        [
+          257,
+          481
+        ],
+        [
+          257,
+          464
+        ],
+        [
+          271,
+          446
+        ],
+        [
+          331,
+          442
+        ],
+        [
+          356,
+          430
+        ],
+        [
+          383,
+          407
+        ],
+        [
+          412,
+          391
+        ],
+        [
+          426,
+          369
+        ],
+        [
+          431,
+          342
+        ],
+        [
+          447,
+          332
+        ],
+        [
+          502,
+          334
+        ],
+        [
+          561,
+          366
+        ],
+        [
+          614,
+          409
+        ],
+        [
+          652,
+          424
+        ],
+        [
+          709,
+          436
+        ],
+        [
+          787,
+          447
+        ],
+        [
+          822,
+          458
+        ],
+        [
+          817,
+          434
+        ],
+        [
+          821,
+          405
+        ],
+        [
+          798,
+          376
+        ],
+        [
+          795,
+          360
+        ],
+        [
+          778,
+          337
+        ],
+        [
+          765,
+          286
+        ],
+        [
+          763,
+          246
+        ],
+        [
+          747,
+          192
+        ],
+        [
+          735,
+          147
+        ],
+        [
+          730,
+          115
+        ],
+        [
+          710,
+          79
+        ],
+        [
+          688,
+          57
+        ],
+        [
+          622,
+          45
+        ],
+        [
+          561,
+          34
+        ],
+        [
+          527,
+          29
+        ],
+        [
+          484,
+          29
+        ],
+        [
+          442,
+          38
+        ],
+        [
+          428,
+          47
+        ],
+        [
+          419,
+          70
+        ],
+        [
+          389,
+          101
+        ],
+        [
+          347,
+          115
+        ],
+        [
+          300,
+          122
+        ],
+        [
+          234,
+          128
+        ],
+        [
+          193,
+          145
+        ],
+        [
+          166,
+          171
+        ],
+        [
+          144,
+          202
+        ],
+        [
+          118,
+          260
+        ],
+        [
+          106,
+          308
+        ],
+        [
+          118,
+          359
+        ],
+        [
+          148,
+          409
+        ],
+        [
+          165,
+          459
+        ],
+        [
+          176,
+          514
+        ],
+        [
+          174,
+          546
+        ],
+        [
+          161,
+          573
+        ],
+        [
+          188,
+          565
+        ],
+        [
+          226,
+          565
+        ]
+      ]
+    }
+  ],
+  "references": [
+    {
+      "referenceId": "1",
+      "sectorId": "A",
+      "label": "Bahnhof",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "station",
+      "imagePixel": [
+        693,
+        800
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "2",
+      "sectorId": "A",
+      "label": "Docks",
+      "kind": "area",
+      "status": "unresolved",
+      "imagePixel": [
+        651,
+        865
+      ],
+      "evidence": "[FLAG: Data Missing] Keine separate belegte Dock-ID."
+    },
+    {
+      "referenceId": "3",
+      "sectorId": "A",
+      "label": "Viehmarkt",
+      "kind": "area",
+      "status": "unresolved",
+      "imagePixel": [
+        563,
+        743
+      ],
+      "evidence": "[FLAG: Data Missing] Sammelbereich ohne eigene stabile ID. Die Teilflächen sind einzeln erfasst."
+    },
+    {
+      "referenceId": "3a",
+      "sectorId": "A",
+      "label": "Viehmarkt 3a",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-01-aucbarns-barn2",
+      "imagePixel": [
+        543,
+        795
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "3b",
+      "sectorId": "A",
+      "label": "Viehmarkt 3b",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-01-aucyard-stable2",
+      "imagePixel": [
+        507,
+        756
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "3c",
+      "sectorId": "A",
+      "label": "Viehmarkt 3c",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-01-aucyard-barn",
+      "imagePixel": [
+        511,
+        692
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "3d",
+      "sectorId": "A",
+      "label": "Viehmarkt 3d",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-01-aucyard-stables",
+      "imagePixel": [
+        568,
+        692
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "3e",
+      "sectorId": "A",
+      "label": "Viehmarkt 3e",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-01-aucbarns-barn3",
+      "imagePixel": [
+        610,
+        723
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "4",
+      "sectorId": "B",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "sheriff-house",
+      "imagePixel": [
+        539,
+        597
+      ],
+      "evidence": "Symbol #4 liegt am val_shrffhs-Modell; das nummerierte Sheriff Office #13 markiert den getrennten Jail-Bau."
+    },
+    {
+      "referenceId": "5",
+      "sectorId": "B",
+      "label": "Güterbahnhof",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-freightstn",
+      "imagePixel": [
+        585,
+        569
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "6",
+      "sectorId": "B",
+      "label": "Keanes Saloon",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "second-saloon",
+      "imagePixel": [
+        575,
+        540
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "7",
+      "sectorId": "B",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-auchouse-ext",
+      "imagePixel": [
+        527,
+        562
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "8",
+      "sectorId": "B",
+      "label": "Kirche",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "church",
+      "imagePixel": [
+        602,
+        475
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "9",
+      "sectorId": "B",
+      "label": "Büchsenmacher",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "gunsmith",
+      "imagePixel": [
+        500,
+        518
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "10",
+      "sectorId": "B",
+      "label": "Anwaltskanzlei",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "law-office",
+      "imagePixel": [
+        481,
+        523
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "11",
+      "sectorId": "B",
+      "label": "Bank",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "bank",
+      "imagePixel": [
+        451,
+        540
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "12",
+      "sectorId": "B",
+      "label": "Saints Hotel",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "hotel",
+      "imagePixel": [
+        419,
+        544
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "13",
+      "sectorId": "B",
+      "label": "Sheriff Office",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-03-jail-ext",
+      "imagePixel": [
+        508,
+        468
+      ],
+      "evidence": "Symbol #13 an der Hauptstraße neben dem Arzt. val_shrffhs liegt weiter südlich bei #4. Die Sheriff-POI behält ihre eigene Position."
+    },
+    {
+      "referenceId": "14",
+      "sectorId": "B",
+      "label": "Arztpraxis",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "doctor",
+      "imagePixel": [
+        487,
+        463
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "15",
+      "sectorId": "B",
+      "label": "Schuppen",
+      "kind": "building",
+      "status": "unresolved",
+      "imagePixel": [
+        470,
+        468
+      ],
+      "evidence": "[FLAG: Data Missing] Der kleine Bau zwischen Arztpraxis und Saloon ist nicht eindeutig einem Quellmodell zugeordnet."
+    },
+    {
+      "referenceId": "16",
+      "sectorId": "B",
+      "label": "Smithfields Saloon",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "smithfields-saloon",
+      "imagePixel": [
+        444,
+        466
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "17",
+      "sectorId": "B",
+      "label": "Gemischtwarenladen",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "general-store",
+      "imagePixel": [
+        416,
+        481
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "18",
+      "sectorId": "B",
+      "label": "Baustelle",
+      "kind": "placement",
+      "status": "linked",
+      "entityRef": "authored:unfinished-house-frame:2026-10-24",
+      "imagePixel": [
+        393,
+        483
+      ],
+      "evidence": "Baustellenmarkierung im Plan und dort platziertes authored-gameplay-Hausgerüst."
+    },
+    {
+      "referenceId": "19",
+      "sectorId": "B",
+      "label": "Stall",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-03-stable-ext",
+      "imagePixel": [
+        331,
+        504
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "20",
+      "sectorId": "B",
+      "label": "Galgen",
+      "kind": "placement",
+      "status": "linked",
+      "entityRef": "valentine:c9f61db168ff21c3",
+      "imagePixel": [
+        434,
+        614
+      ],
+      "evidence": "Galgenmarkierung im Plan und dort platziertes val_gallows-Modell."
+    },
+    {
+      "referenceId": "21",
+      "sectorId": "C",
+      "label": "Camp",
+      "kind": "area",
+      "status": "unresolved",
+      "imagePixel": [
+        338,
+        612
+      ],
+      "evidence": "[FLAG: Data Missing] Zeltgruppe im Plan. Keine eindeutige eigene Entität für die gesamte Referenzfläche."
+    },
+    {
+      "referenceId": "22",
+      "sectorId": "C",
+      "label": "Kinozelt",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-07-magiclantern-ext",
+      "imagePixel": [
+        372,
+        675
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "23",
+      "sectorId": "C",
+      "label": "Östlicher Hof",
+      "kind": "building",
+      "status": "unresolved",
+      "imagePixel": [
+        216,
+        763
+      ],
+      "evidence": "[FLAG: Data Missing] Geprüftes Wohnhaus val-07-resf-ext liegt rund 22 m vom Plansymbol entfernt."
+    },
+    {
+      "referenceId": "24",
+      "sectorId": "D",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-05-res-c",
+      "imagePixel": [
+        543,
+        399
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "25",
+      "sectorId": "D",
+      "label": "Scheune",
+      "kind": "building",
+      "status": "unresolved",
+      "imagePixel": [
+        466,
+        406
+      ],
+      "evidence": "[FLAG: Data Missing] Kein eindeutig abgegrenztes Placement für das kleine Symbol südlich #26."
+    },
+    {
+      "referenceId": "26",
+      "sectorId": "D",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-05-res-a",
+      "imagePixel": [
+        483,
+        354
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "27",
+      "sectorId": "D",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-05-res-e",
+      "imagePixel": [
+        495,
+        264
+      ],
+      "evidence": "Plansymbol und eindeutig benachbartes Wohnhaus im Laufzeit-Placement. Der projizierte Bildpunkt liegt innerhalb der Hülle; der Hüllenmittelpunkt liegt wegen der Ausrichtung rund 4 m entfernt."
+    },
+    {
+      "referenceId": "28",
+      "sectorId": "D",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-05-res-d",
+      "imagePixel": [
+        563,
+        175
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "29",
+      "sectorId": "D",
+      "label": "Haus",
+      "kind": "building",
+      "status": "linked",
+      "entityRef": "val-06-auchouseb-ext",
+      "imagePixel": [
+        314,
+        256
+      ],
+      "evidence": "Nummeriertes Kartenbild und räumlicher Abgleich mit dem Laufzeit-Placement über das Gebäuderegister."
+    },
+    {
+      "referenceId": "30",
+      "sectorId": "D",
+      "label": "Schuppen",
+      "kind": "building",
+      "status": "unresolved",
+      "imagePixel": [
+        268,
+        221
+      ],
+      "evidence": "[FLAG: Data Missing] Authored Schuppen und Quell-Pferch liegen benachbart. Die Zuordnung zum Plansymbol bleibt offen."
+    }
+  ]
+}

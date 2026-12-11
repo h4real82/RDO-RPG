@@ -15,10 +15,12 @@
     "rampStart": -793.0670702727411,
     "rampLow": 116.96492693713104,
     "frontDirection": 1,
+    "exteriorInterior": true,
     "fixtures": [
       {
         "id": "bar-counter",
         "kind": "bar",
+        "keepOpaque": true,
         "position": {
           "x": -313.4968838354087,
           "y": 117.99,
@@ -36,6 +38,7 @@
       {
         "id": "bar-back-shelf",
         "kind": "backbar",
+        "keepOpaque": true,
         "position": {
           "x": -314.6468838354087,
           "y": 117.99,
@@ -82,11 +85,11 @@
         },
         "color": "#5d4938",
         "collision": true,
-        "yaw": 0
+        "yaw": 3.141592653589793
       },
       {
-        "id": "table-maexchen",
-        "kind": "table-maexchen",
+        "id": "table-uno",
+        "kind": "table-uno",
         "position": {
           "x": -307.79688383540866,
           "y": 117.99,
@@ -97,6 +100,15 @@
           "y": 0.9,
           "z": 1.4
         },
+        "color": "#5d4938",
+        "collision": true,
+        "yaw": 0
+      },
+      {
+        "id": "table-maexchen",
+        "kind": "table-maexchen",
+        "position": { "x": -305.2, "y": 117.99, "z": -811.1 },
+        "size": { "x": 1.6, "y": 0.9, "z": 1.4 },
         "color": "#5d4938",
         "collision": true,
         "yaw": 0
@@ -185,23 +197,6 @@
         "color": "#ead8ba",
         "collision": false,
         "yaw": 1.5707963267948966
-      },
-      {
-        "id": "saloon-side-chair",
-        "kind": "chair",
-        "size": {
-          "x": 0.65,
-          "y": 1.2,
-          "z": 0.65
-        },
-        "position": {
-          "x": -306.3968838354087,
-          "y": 117.99,
-          "z": -804.0920702727412
-        },
-        "yaw": 1.57,
-        "color": "#826d51",
-        "collision": true
       }
     ],
     "wallTargets": [
@@ -265,6 +260,21 @@
             "z": -796.8420702727412
           },
           "width": 2.4
+        },
+        {
+          "id": "general-store-boardwalk",
+          "from": {
+            "x": -316.9968838354087,
+            "y": 116.66,
+            "z": -795.6420702727412
+          },
+          "to": {
+            "x": -316.9968838354087,
+            "y": 116.79,
+            "z": -805.5420702727412
+          },
+          "width": 1.5,
+          "role": "connector"
         }
       ]
     },
@@ -309,6 +319,7 @@
       "models": [
         {
           "url": "interiors/smithfields-saloon/bar-v3.glb",
+          "keepOpaque": true,
           "replaces": [
             "bar-counter",
             "bar-back-shelf"
@@ -322,8 +333,95 @@
             "x": 2.35,
             "y": 2.6,
             "z": 7.2
-          }
-        }
+          },
+          "yaw": 0
+        },
+        {
+          "url": "interiors/npcs/smart-mesh-bartender.glb",
+          "replaces": [
+            "bartender-npc"
+          ],
+          "position": {
+            "x": -4.31,
+            "y": 0,
+            "z": -1.8
+          },
+          "size": {
+            "x": 0.62,
+            "y": 1.74,
+            "z": 0.62
+          },
+          "yaw": 1.5707963267948966,
+          "uniformScale": true
+        },
+        { "id": "shelf-bottle-1-1", "url": "interiors/smithfields-saloon/shelf-props/bottle_wikueler.glb", "replaces": [],
+          "position": { "x": -5.276, "y": 1.49, "z": -4.11 }, "size": { "x": 0.1, "y": 0.28, "z": 0.1 }, "yaw": 1.25, "uniformScale": true },
+        { "id": "shelf-bottle-1-2", "url": "interiors/smithfields-saloon/shelf-props/bottle_luebzer.glb", "replaces": [],
+          "position": { "x": -5.232, "y": 1.49, "z": -3.94 }, "size": { "x": 0.1, "y": 0.3, "z": 0.1 }, "yaw": 1.7, "uniformScale": true },
+        { "id": "shelf-bottle-1-3", "url": "interiors/smithfields-saloon/shelf-props/bottle_schnaps.glb", "replaces": [],
+          "position": { "x": -5.26, "y": 1.49, "z": -3.72 }, "size": { "x": 0.1, "y": 0.25, "z": 0.1 }, "yaw": 1.99, "uniformScale": true },
+        { "id": "shelf-bottle-1-4", "url": "interiors/smithfields-saloon/shelf-props/bottle_jim_beam.glb", "replaces": [],
+          "position": { "x": -5.225, "y": 1.49, "z": -3.35 }, "size": { "x": 0.1, "y": 0.26, "z": 0.1 }, "yaw": 1.46, "uniformScale": true },
+        { "id": "shelf-bottle-1-5", "url": "interiors/smithfields-saloon/shelf-props/bottle_heineken.glb", "replaces": [],
+          "position": { "x": -5.276, "y": 1.49, "z": -3.16 }, "size": { "x": 0.1, "y": 0.3, "z": 0.1 }, "yaw": 1.36, "uniformScale": true },
+        { "id": "shelf-bottle-1-6", "url": "interiors/smithfields-saloon/shelf-props/bottle_heineken.glb", "replaces": [],
+          "position": { "x": -5.232, "y": 1.49, "z": -2.98 }, "size": { "x": 0.1, "y": 0.28, "z": 0.1 }, "yaw": 1.25, "uniformScale": true },
+        { "id": "shelf-bottle-1-7", "url": "interiors/smithfields-saloon/shelf-props/bottle_jaegermeister.glb", "replaces": [],
+          "position": { "x": -5.26, "y": 1.49, "z": -2.69 }, "size": { "x": 0.1, "y": 0.26, "z": 0.1 }, "yaw": 1.7, "uniformScale": true },
+        { "id": "shelf-bottle-1-8", "url": "interiors/smithfields-saloon/shelf-props/bottle_absinth.glb", "replaces": [],
+          "position": { "x": -5.225, "y": 1.49, "z": -2.48 }, "size": { "x": 0.1, "y": 0.28, "z": 0.1 }, "yaw": 1.99, "uniformScale": true },
+        { "id": "shelf-bottle-1-9", "url": "interiors/smithfields-saloon/shelf-props/bottle_paulaner.glb", "replaces": [],
+          "position": { "x": -5.276, "y": 1.49, "z": -2.28 }, "size": { "x": 0.1, "y": 0.3, "z": 0.1 }, "yaw": 1.46, "uniformScale": true },
+        { "id": "shelf-bottle-1-10", "url": "interiors/smithfields-saloon/shelf-props/bottle_jack_daniels.glb", "replaces": [],
+          "position": { "x": -5.232, "y": 1.49, "z": -1.84 }, "size": { "x": 0.1, "y": 0.26, "z": 0.1 }, "yaw": 1.36, "uniformScale": true },
+        { "id": "shelf-bottle-1-11", "url": "interiors/smithfields-saloon/shelf-props/bottle_luebzer.glb", "replaces": [],
+          "position": { "x": -5.26, "y": 1.49, "z": -1.62 }, "size": { "x": 0.1, "y": 0.29, "z": 0.1 }, "yaw": 1.25, "uniformScale": true },
+        { "id": "shelf-bottle-1-12", "url": "interiors/smithfields-saloon/shelf-props/bottle_mezcal.glb", "replaces": [],
+          "position": { "x": -5.225, "y": 1.49, "z": -1.38 }, "size": { "x": 0.1, "y": 0.24, "z": 0.1 }, "yaw": 1.7, "uniformScale": true },
+        { "id": "shelf-bottle-1-13", "url": "interiors/smithfields-saloon/shelf-props/bottle_paulaner.glb", "replaces": [],
+          "position": { "x": -5.276, "y": 1.49, "z": -0.96 }, "size": { "x": 0.1, "y": 0.28, "z": 0.1 }, "yaw": 1.99, "uniformScale": true },
+        { "id": "shelf-bottle-1-14", "url": "interiors/smithfields-saloon/shelf-props/bottle_wikueler.glb", "replaces": [],
+          "position": { "x": -5.232, "y": 1.49, "z": -0.77 }, "size": { "x": 0.1, "y": 0.27, "z": 0.1 }, "yaw": 1.46, "uniformScale": true },
+        { "id": "shelf-bottle-1-15", "url": "interiors/smithfields-saloon/shelf-props/bottle_schnaps.glb", "replaces": [],
+          "position": { "x": -5.26, "y": 1.49, "z": -0.57 }, "size": { "x": 0.1, "y": 0.27, "z": 0.1 }, "yaw": 1.36, "uniformScale": true },
+        { "id": "shelf-bottle-1-16", "url": "interiors/smithfields-saloon/shelf-props/bottle_heineken.glb", "replaces": [],
+          "position": { "x": -5.225, "y": 1.49, "z": -0.25 }, "size": { "x": 0.1, "y": 0.3, "z": 0.1 }, "yaw": 1.25, "uniformScale": true },
+        { "id": "shelf-bottle-1-17", "url": "interiors/smithfields-saloon/shelf-props/bottle_jim_beam.glb", "replaces": [],
+          "position": { "x": -5.276, "y": 1.49, "z": -0.07 }, "size": { "x": 0.1, "y": 0.26, "z": 0.1 }, "yaw": 1.7, "uniformScale": true },
+        { "id": "shelf-bottle-1-18", "url": "interiors/smithfields-saloon/shelf-props/bottle_jack_daniels.glb", "replaces": [],
+          "position": { "x": -5.232, "y": 1.49, "z": 0.13 }, "size": { "x": 0.1, "y": 0.24, "z": 0.1 }, "yaw": 1.99, "uniformScale": true },
+        { "id": "shelf-bottle-2-1", "url": "interiors/smithfields-saloon/shelf-props/bottle_schnaps.glb", "replaces": [],
+          "position": { "x": -5.246, "y": 1.21, "z": -4.02 }, "size": { "x": 0.1, "y": 0.2, "z": 0.1 }, "yaw": 1.7, "uniformScale": true },
+        { "id": "shelf-bottle-2-2", "url": "interiors/smithfields-saloon/shelf-props/bottle_jaegermeister.glb", "replaces": [],
+          "position": { "x": -5.202, "y": 1.21, "z": -3.87 }, "size": { "x": 0.1, "y": 0.22, "z": 0.1 }, "yaw": 1.99, "uniformScale": true },
+        { "id": "shelf-bottle-2-3", "url": "interiors/smithfields-saloon/shelf-props/bottle_paulaner.glb", "replaces": [],
+          "position": { "x": -5.23, "y": 1.21, "z": -3.55 }, "size": { "x": 0.1, "y": 0.22, "z": 0.1 }, "yaw": 1.46, "uniformScale": true },
+        { "id": "shelf-bottle-2-4", "url": "interiors/smithfields-saloon/shelf-props/bottle_mezcal.glb", "replaces": [],
+          "position": { "x": -5.195, "y": 1.21, "z": -3.19 }, "size": { "x": 0.1, "y": 0.19, "z": 0.1 }, "yaw": 1.36, "uniformScale": true },
+        { "id": "shelf-bottle-2-5", "url": "interiors/smithfields-saloon/shelf-props/bottle_jack_daniels.glb", "replaces": [],
+          "position": { "x": -5.246, "y": 1.21, "z": -2.99 }, "size": { "x": 0.1, "y": 0.21, "z": 0.1 }, "yaw": 1.25, "uniformScale": true },
+        { "id": "shelf-bottle-2-6", "url": "interiors/smithfields-saloon/shelf-props/bottle_luebzer.glb", "replaces": [],
+          "position": { "x": -5.202, "y": 1.21, "z": -2.81 }, "size": { "x": 0.1, "y": 0.23, "z": 0.1 }, "yaw": 1.7, "uniformScale": true },
+        { "id": "shelf-bottle-2-7", "url": "interiors/smithfields-saloon/shelf-props/bottle_wikueler.glb", "replaces": [],
+          "position": { "x": -5.23, "y": 1.21, "z": -2.45 }, "size": { "x": 0.1, "y": 0.21, "z": 0.1 }, "yaw": 1.99, "uniformScale": true },
+        { "id": "shelf-bottle-2-8", "url": "interiors/smithfields-saloon/shelf-props/bottle_jim_beam.glb", "replaces": [],
+          "position": { "x": -5.195, "y": 1.21, "z": -2.09 }, "size": { "x": 0.1, "y": 0.2, "z": 0.1 }, "yaw": 1.46, "uniformScale": true },
+        { "id": "shelf-bottle-2-9", "url": "interiors/smithfields-saloon/shelf-props/bottle_absinth.glb", "replaces": [],
+          "position": { "x": -5.246, "y": 1.21, "z": -1.9 }, "size": { "x": 0.1, "y": 0.22, "z": 0.1 }, "yaw": 1.36, "uniformScale": true },
+        { "id": "shelf-bottle-2-10", "url": "interiors/smithfields-saloon/shelf-props/bottle_jaegermeister.glb", "replaces": [],
+          "position": { "x": -5.202, "y": 1.21, "z": -1.72 }, "size": { "x": 0.1, "y": 0.2, "z": 0.1 }, "yaw": 1.25, "uniformScale": true },
+        { "id": "shelf-bottle-2-11", "url": "interiors/smithfields-saloon/shelf-props/bottle_heineken.glb", "replaces": [],
+          "position": { "x": -5.23, "y": 1.21, "z": -1.32 }, "size": { "x": 0.1, "y": 0.21, "z": 0.1 }, "yaw": 1.7, "uniformScale": true },
+        { "id": "shelf-bottle-2-12", "url": "interiors/smithfields-saloon/shelf-props/bottle_schnaps.glb", "replaces": [],
+          "position": { "x": -5.195, "y": 1.21, "z": -1.14 }, "size": { "x": 0.1, "y": 0.22, "z": 0.1 }, "yaw": 1.99, "uniformScale": true },
+        { "id": "shelf-bottle-2-13", "url": "interiors/smithfields-saloon/shelf-props/bottle_jack_daniels.glb", "replaces": [],
+          "position": { "x": -5.246, "y": 1.21, "z": -0.73 }, "size": { "x": 0.1, "y": 0.2, "z": 0.1 }, "yaw": 1.46, "uniformScale": true },
+        { "id": "shelf-bottle-2-14", "url": "interiors/smithfields-saloon/shelf-props/bottle_luebzer.glb", "replaces": [],
+          "position": { "x": -5.202, "y": 1.21, "z": -0.38 }, "size": { "x": 0.1, "y": 0.22, "z": 0.1 }, "yaw": 1.36, "uniformScale": true },
+        { "id": "shelf-bottle-2-15", "url": "interiors/smithfields-saloon/shelf-props/bottle_mezcal.glb", "replaces": [],
+          "position": { "x": -5.23, "y": 1.21, "z": -0.2 }, "size": { "x": 0.1, "y": 0.21, "z": 0.1 }, "yaw": 1.25, "uniformScale": true },
+        { "id": "shelf-bottle-2-16", "url": "interiors/smithfields-saloon/shelf-props/bottle_paulaner.glb", "replaces": [],
+          "position": { "x": -5.195, "y": 1.21, "z": 0.06 }, "size": { "x": 0.1, "y": 0.21, "z": 0.1 }, "yaw": 1.7, "uniformScale": true }
       ]
     }
   },
@@ -338,7 +436,13 @@
   "accessDesign": {
     "classification": "authored-gameplay",
     "rules": "data/reference/valentine/level-design.json",
-    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged."
+    "purpose": "Broad readable entrances and continuous ramps; original model provenance unchanged.",
+    "generalStoreBoardwalk": {
+      "classification": "authored-gameplay",
+      "reference": "H4R-139",
+      "source": "models/valentine/val_genstore_ext.glb#geometry12__model0__lod_hi__0val_genstore_ext",
+      "note": "Support for the lower plank strip alongside the west wall. Slope and width fit within the visible planks sampled in the live scene; this is independent of the higher veranda and west entrance flight."
+    }
   },
   "accessGrounding": {
     "classification": "authored-gameplay",

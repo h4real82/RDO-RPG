@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "valentine-holdem-practice",
+  "gameId": "poker",
+  "rulesVersion": "valentine-holdem-practice-v1",
+  "status": "runtime-loaded",
+  "startingChips": 1000,
+  "smallBlind": 5,
+  "bigBlind": 10
+}

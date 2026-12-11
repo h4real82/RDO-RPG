@@ -51,6 +51,8 @@ try{
   assert.ok(!page.url().includes('token_hash'));
   await action('account-verify').click();await page.getByRole('alert').waitFor();
   await action('account-verify').click();await screen('password-update');assert.equal(verificationAttempts,2);
+  await page.goto(base+'//?account=recovery&token_hash=test-recovery-token-hash&type=recovery');await screen('verify');
+  assert.ok(!page.url().includes('token_hash'),'also scrub verification tokens on a double-slash path');
  });
  await check('unavailable service shows retry, no fake zero balance or Google',async()=>{
   available=false;await page.reload();await action('character').first().waitFor();await action('character').first().click();await screen('character');await action('account-retry').waitFor();assert.equal(await page.locator('.app-coin-balance').count(),0);assert.equal(await page.getByText('Mit Google anmelden',{exact:true}).count(),0);await noOverflow();

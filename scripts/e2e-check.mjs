@@ -42,7 +42,7 @@ async function main() {
     await page.goto(url, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => document.querySelector('#game-container')?.getAttribute('data-game-ready') === 'true');
     const before = await page.evaluate(() => window.__rdoPreview?.getState());
-    const screenshots = path.join(root, 'data/runtime/valentine/test-artifacts/zoom');
+    const screenshots = path.join(root, 'data/reference/test-artifacts/zoom');
     await mkdir(screenshots, { recursive: true });
     await page.screenshot({ path: path.join(screenshots, 'default.png') });
     await page.locator('canvas').hover();
@@ -68,7 +68,7 @@ async function main() {
     await page.keyboard.up('w');
     if (blurred.player.z !== inactive.player.z) throw new Error('Movement continued after window blur.');
     await page.evaluate(() => window.__rdoPreview?.teleport({ x: -259.0177, y: 120.1503, z: -741.3681 }));
-    await page.keyboard.press('e');
+    await page.keyboard.press('f');
     await page.waitForSelector('section[role="dialog"]');
     const dialogPosition = await page.evaluate(() => window.__rdoPreview?.getState().player);
     await page.keyboard.press('+');

@@ -1,34 +1,55 @@
 import { VenueDialog, text } from './VenueDialog';
-import { isDetachedTarget } from '../input/InputTarget';
+import { sceneAssetUrl } from '../world/SceneSource';
+import { ArtworkStore, type SaloonArtworkSlotId } from './SaloonArtwork';
 import './Venues.css';
 
 export interface ArtworkSlot {
   id: string;
   title: string;
-  artist: string;
-  year: string;
+  artist?: string;
+  year?: string;
   aspect: string;
   recommendedSize: string;
   defaultUrl: string;
   currentUrl?: string;
+  originalAtlasQuadrant?: 'bottom-right';
 }
 
 export const DEFAULT_SALOON_ARTWORK: ArtworkSlot = {
   id: 'smithfields-saloon-wall-a',
-  title: 'Cumberland Falls im Abendlicht',
-  artist: 'Albert Bierstadt (zugeschrieben)',
-  year: '1898',
+  title: 'Wandgemälde A',
   aspect: '4:3',
   recommendedSize: '1024 × 768 px (PNG / WebP / JPG)',
-  defaultUrl: '/runtime/valentine/verified-scene/textures/interiors/smithfields-saloon/val_cs_salpaintings08_ab.png'
+  defaultUrl: sceneAssetUrl('interiors/smithfields-saloon/textures/val_cs_salpaintings08_ab.png'),
+  originalAtlasQuadrant: 'bottom-right'
 };
+
+export const SALOON_ARTWORK_SLOTS: Record<SaloonArtworkSlotId, ArtworkSlot> = {
+  'smithfields-saloon-wall-a': DEFAULT_SALOON_ARTWORK,
+  'smithfields-saloon-wall-b': {
+    ...DEFAULT_SALOON_ARTWORK,
+    id: 'smithfields-saloon-wall-b',
+    title: 'Wandgemälde B'
+  },
+  'hotel-lobby-wall': { ...DEFAULT_SALOON_ARTWORK, id: 'hotel-lobby-wall', title: 'Wandgemälde in der Hotellobby' },
+  'hotel-upper-wall': { ...DEFAULT_SALOON_ARTWORK, id: 'hotel-upper-wall', title: 'Wandgemälde im Hotelzimmer' },
+  'hotel-upper-lounge-wall': { ...DEFAULT_SALOON_ARTWORK, id: 'hotel-upper-lounge-wall', title: 'Wandgemälde in der Hotellounge' }
+};
+
+interface ArtworkViewerOptions {
+  store?: ArtworkStore;
+}
 
 export class ArtworkViewer {
   private dialog?: VenueDialog;
-  private currentArtwork: ArtworkSlot = { ...DEFAULT_SALOON_ARTWORK };
-  private userUploadedBlobUrl?: string;
+  private releasePreview?: () => void;
+  private readonly store: ArtworkStore;
+  private readonly onTextureUpdated?: (url: string) => void;
 
-  constructor(private readonly onTextureUpdated?: (blobUrl: string) => void) {}
+  constructor(options: ArtworkViewerOptions | ((url: string) => void) = {}) {
+    this.store = (typeof options === 'function' ? undefined : options.store) ?? new ArtworkStore();
+    if (typeof options === 'function') this.onTextureUpdated = options;
+  }
 
   get isOpen(): boolean {
     return Boolean(this.dialog?.isOpen);
@@ -36,30 +57,31 @@ export class ArtworkViewer {
 
   open(parent: HTMLElement, slot: ArtworkSlot = DEFAULT_SALOON_ARTWORK): VenueDialog {
     this.close();
-    this.currentArtwork = { ...slot };
 
     const dialog = new VenueDialog(parent, 'Wandgemälde · Detailansicht & Anpassung', () => {
       this.close();
     });
     this.dialog = dialog;
     dialog.panel.dataset.venue = 'artwork-viewer';
+    dialog.panel.dataset.artworkSlot = slot.id;
 
-    this.render(dialog);
+    this.render(dialog, slot);
     return dialog;
   }
 
   close(): void {
     try {
-      this.dialog?.close();
+      const dialog = this.dialog;
       this.dialog = undefined;
+      this.releasePreview?.();
+      this.releasePreview = undefined;
+      dialog?.close();
     } catch (err) {
       console.error('[ArtworkViewer] Error closing dialog:', err);
     }
   }
 
-  private render(dialog: VenueDialog): void {
-    dialog.content.replaceChildren();
-
+  private render(dialog: VenueDialog, slot: ArtworkSlot): void {
     const container = document.createElement('div');
     container.className = 'rdo-artwork-viewer-container';
     container.style.display = 'flex';
@@ -81,14 +103,16 @@ export class ArtworkViewer {
     frame.style.display = 'flex';
     frame.style.justifyContent = 'center';
 
+    const canvas = document.createElement('div');
+    canvas.style.overflow = 'hidden';
     const img = document.createElement('img');
-    img.src = this.userUploadedBlobUrl || this.currentArtwork.currentUrl || this.currentArtwork.defaultUrl;
-    img.alt = this.currentArtwork.title;
+    img.alt = slot.title;
     img.style.maxWidth = 'min(580px, 85vw)';
     img.style.maxHeight = '360px';
     img.style.objectFit = 'contain';
     img.style.display = 'block';
-    frame.append(img);
+    canvas.append(img);
+    frame.append(canvas);
     container.append(frame);
 
     // 2. Painting Legend & Details
@@ -96,19 +120,22 @@ export class ArtworkViewer {
     captionBox.style.textAlign = 'center';
     captionBox.style.maxWidth = '600px';
 
-    const titleEl = text('h3', this.currentArtwork.title, captionBox);
+    const titleEl = text('h3', slot.title, captionBox);
     titleEl.style.margin = '4px 0';
     titleEl.style.fontSize = '20px';
     titleEl.style.color = '#382215';
 
-    const metaEl = text('p', `Öl auf Leinwand · ${this.currentArtwork.artist}, ${this.currentArtwork.year}`, captionBox);
-    metaEl.style.margin = '0 0 8px 0';
-    metaEl.style.fontStyle = 'italic';
-    metaEl.style.color = '#6a513d';
+    const attribution = [slot.artist, slot.year].filter(Boolean).join(', ');
+    if (attribution) {
+      const metaEl = text('p', attribution, captionBox);
+      metaEl.style.margin = '0 0 8px 0';
+      metaEl.style.fontStyle = 'italic';
+      metaEl.style.color = '#6a513d';
+    }
 
     const specNote = text(
       'p',
-      `📐 Format: ${this.currentArtwork.aspect} | Empfohlen: ${this.currentArtwork.recommendedSize}`,
+      `Format ${slot.aspect} · Empfohlen ${slot.recommendedSize}`,
       captionBox
     );
     specNote.style.fontSize = '13px';
@@ -129,62 +156,73 @@ export class ArtworkViewer {
     fileInput.accept = 'image/png,image/webp,image/jpeg';
     fileInput.style.display = 'none';
 
-    fileInput.addEventListener('change', (event) => {
-      try {
-        if (!event || isDetachedTarget(event)) return;
-        const file = fileInput.files?.[0];
-        if (!file) return;
-
-        if (this.userUploadedBlobUrl) {
-          URL.revokeObjectURL(this.userUploadedBlobUrl);
-        }
-        this.userUploadedBlobUrl = URL.createObjectURL(file);
-        img.src = this.userUploadedBlobUrl;
-        dialog.status.textContent = `✓ Eigenes Bild „${file.name}“ erfolgreich geladen und im Saloon platziert!`;
-        this.onTextureUpdated?.(this.userUploadedBlobUrl);
-      } catch (err) {
-        console.error('[ArtworkViewer] Could not load user image:', err);
-        dialog.status.textContent = 'Fehler beim Laden des ausgewählten Bildes.';
-      }
-    });
-
-    const uploadBtn = document.createElement('button');
-    uploadBtn.type = 'button';
+    actionsRow.append(fileInput);
+    const uploadBtn = dialog.button('Eigenes Bild auswählen', () => fileInput.click(), actionsRow);
     uploadBtn.className = 'rdo-venue__btn';
-    uploadBtn.textContent = '🖼️ Eigenes Bild auswählen (PNG / WebP / JPG)';
-    uploadBtn.addEventListener('click', (event) => {
+    const resetBtn = dialog.button('Originalbild wiederherstellen', () => change(null), actionsRow);
+    resetBtn.className = 'rdo-venue__btn';
+
+    const change = async (file: File | null) => {
+      uploadBtn.disabled = true;
+      resetBtn.disabled = true;
       try {
-        if (!event || isDetachedTarget(event)) return;
-        fileInput.click();
-      } catch (err) {
-        console.error('[ArtworkViewer] Error triggering file input:', err);
+        if (file) await this.store.replace(slot.id, file);
+        else await this.store.restore(slot.id);
+        if (!dialog.isOpen) return;
+        dialog.status.textContent = file
+          ? `„${file.name}“ wurde für diesen Rahmen gespeichert.`
+          : 'Originalgemälde wiederhergestellt.';
+        this.onTextureUpdated?.(previewUrl ?? slot.defaultUrl);
+      } catch (error) {
+        console.error('[ArtworkViewer] Could not update the painting:', error);
+        if (dialog.isOpen) dialog.status.textContent = error instanceof Error
+          ? error.message : 'Das Bild konnte nicht gespeichert werden.';
+      } finally {
+        uploadBtn.disabled = false;
+        resetBtn.disabled = false;
       }
+    };
+    dialog.listen(fileInput, 'change', () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = '';
+      if (file && !uploadBtn.disabled) void change(file);
     });
 
-    actionsRow.append(fileInput, uploadBtn);
-
-    if (this.userUploadedBlobUrl) {
-      const resetBtn = document.createElement('button');
-      resetBtn.type = 'button';
-      resetBtn.className = 'rdo-venue__btn';
-      resetBtn.style.opacity = '0.85';
-      resetBtn.textContent = '↺ Originalbild wiederherstellen';
-      resetBtn.addEventListener('click', () => {
-        try {
-          if (this.userUploadedBlobUrl) {
-            URL.revokeObjectURL(this.userUploadedBlobUrl);
-            this.userUploadedBlobUrl = undefined;
-          }
-          img.src = this.currentArtwork.defaultUrl;
-          dialog.status.textContent = 'Originalgemälde wiederhergestellt.';
-          this.onTextureUpdated?.(this.currentArtwork.defaultUrl);
-          this.render(dialog);
-        } catch (err) {
-          console.error('[ArtworkViewer] Error restoring original artwork:', err);
-        }
-      });
-      actionsRow.append(resetBtn);
-    }
+    let previewUrl: string | undefined;
+    const show = (blob: Blob | null) => {
+      const nextUrl = blob ? URL.createObjectURL(blob) : undefined;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = nextUrl;
+      resetBtn.hidden = !blob;
+      const atlas = !blob && !slot.currentUrl && slot.originalAtlasQuadrant === 'bottom-right';
+      canvas.style.position = atlas ? 'relative' : '';
+      canvas.style.width = atlas ? 'min(480px, 65vw, 45vh)' : '';
+      canvas.style.aspectRatio = atlas ? slot.aspect.replace(':', ' / ') : '';
+      img.style.position = atlas ? 'absolute' : '';
+      img.style.width = atlas ? '200%' : '';
+      img.style.height = atlas ? '200%' : '';
+      img.style.maxWidth = atlas ? 'none' : 'min(580px, 85vw)';
+      img.style.maxHeight = atlas ? 'none' : '360px';
+      img.style.objectFit = atlas ? 'fill' : 'contain';
+      img.style.transform = atlas ? 'translate(-50%, -50%)' : '';
+      img.src = previewUrl ?? slot.currentUrl ?? slot.defaultUrl;
+    };
+    show(null);
+    let updated = false;
+    const unsubscribe = this.store.subscribe(slot.id, blob => {
+      updated = true;
+      show(blob);
+    });
+    void this.store.read(slot.id).then(blob => {
+      if (dialog.isOpen && !updated && blob) show(blob);
+    }).catch(error => {
+      console.warn('[ArtworkViewer] Could not read the saved painting:', error);
+      if (dialog.isOpen && !updated) dialog.status.textContent = 'Gespeichertes Bild konnte nicht geladen werden.';
+    });
+    this.releasePreview = () => {
+      unsubscribe();
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
 
     container.append(actionsRow);
     dialog.content.append(container);

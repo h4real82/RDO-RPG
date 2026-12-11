@@ -115,7 +115,7 @@ describe('StationDesk Specifications and Ticket Booking (H4R-66 & H4R-67)', () =
       expect(guideView).not.toBeNull();
       expect(guideView?.textContent).toContain('Offizieller Valentine Orts- & Spielmechanik-Leitfaden');
       expect(guideView?.textContent).toContain('W A S D');
-      expect(guideView?.textContent).toContain('Zero-Loss-Garantie');
+      expect(guideView?.textContent).not.toContain('Zero-Loss-Garantie');
     });
 
     it('allows switching between tabs and purchasing tickets with changed callback', async () => {

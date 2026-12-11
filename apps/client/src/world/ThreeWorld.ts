@@ -25,6 +25,7 @@ import { WorldChunkManager } from './WorldChunkManager';
 import { CowboyCharacter } from './CowboyCharacter';
 import { TextureGenerator } from './TextureGenerator';
 import { MinimapSystem } from './MinimapSystem';
+import { isDetachedTarget, isEditableTarget } from '../game/input/InputTarget';
 
 interface ClickTargetMarker {
   x: number;
@@ -472,6 +473,8 @@ export class ThreeWorld {
         if (!e || !e.code) return;
         if (rpgMenuManager?.isMenuOpen()) return;
 
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+        if (isDetachedTarget(e) || isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
         this.keysPressed.add(e.code);
 
         // Cancel click destination when player uses keyboard
@@ -539,6 +542,7 @@ export class ThreeWorld {
       try {
         if (!e) return;
         e.preventDefault();
+        if (e.defaultPrevented || isDetachedTarget(e) || e.ctrlKey || e.metaKey || e.altKey) return;
         const zoomDelta = e.deltaY * 0.008;
         this.cameraZoomDistance = THREE.MathUtils.clamp(
           this.cameraZoomDistance + zoomDelta,
@@ -567,7 +571,7 @@ export class ThreeWorld {
     // Pointer events: Left click for navigation, Right click for Orbit / Pitch / Yaw
     this.renderer.domElement.addEventListener('pointerdown', (e: PointerEvent) => {
       try {
-        if (!e || rpgMenuManager?.isMenuOpen()) return;
+        if (!e || e.defaultPrevented || isDetachedTarget(e) || rpgMenuManager?.isMenuOpen()) return;
 
         if (e.button === 2) {
           // Right-click: start free camera orbit
@@ -783,6 +787,20 @@ export class ThreeWorld {
     this.room.state.listen('weather', (value) => {
       if (value && Object.values(WeatherState).includes(value as WeatherState)) {
         this.applyWeather(value as WeatherState);
+      }
+    });
+
+    this.room.onLeave(async (code) => {
+      console.log('[ThreeWorld] Left room with code: ' + code);
+      if (code > 1000 && this.room?.reconnectionToken) {
+        try {
+          console.log('[ThreeWorld] Unexpected disconnect. Attempting graceful reconnection within 30s...');
+          this.room = await this.client.reconnect(this.room.reconnectionToken);
+          console.log('[ThreeWorld] Gracefully reconnected to session!');
+          this.initNetworkListeners();
+        } catch (err) {
+          console.error('[ThreeWorld] Reconnection failed or expired:', err);
+        }
       }
     });
   }

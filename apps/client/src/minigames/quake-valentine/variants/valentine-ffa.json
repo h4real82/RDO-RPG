@@ -1,0 +1,13 @@
+{
+  "id": "valentine-ffa",
+  "gameId": "quake-valentine",
+  "rulesVersion": "quake-valentine-v1",
+  "status": "runtime-loaded",
+  "name": "Quake Valentine · Sektor A+B FFA",
+  "fragLimit": 20,
+  "timeLimitSec": 600,
+  "respawnDelaySec": 3,
+  "postMatchDurationSec": 10,
+  "countdownDurationSec": 3,
+  "botCount": 3
+}

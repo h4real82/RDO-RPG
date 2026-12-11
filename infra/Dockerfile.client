@@ -1,24 +1,31 @@
-FROM node:20-alpine AS build
-RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
+FROM node:24-alpine
+RUN npm install --global pnpm@9.1.0
 WORKDIR /app
 
-COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/content/package.json ./packages/content/
+COPY packages/world-contracts/package.json ./packages/world-contracts/
 COPY apps/client/package.json ./apps/client/
 
-RUN pnpm install --frozen-lockfile || pnpm install
+RUN pnpm install --frozen-lockfile
 
 COPY packages/shared ./packages/shared
 COPY packages/content ./packages/content
+COPY packages/world-contracts ./packages/world-contracts
 COPY apps/client ./apps/client
+COPY data/reference/valentine/*.json ./data/reference/valentine/
+COPY data/reference/valentine/buildings ./data/reference/valentine/buildings
 
+COPY data/runtime/valentine/pois.json ./data/runtime/valentine/pois.json
+COPY data/runtime/valentine/verified-scene/rdo_world_manifest.json ./data/runtime/valentine/verified-scene/rdo_world_manifest.json
+COPY infra/valentine-runtime.sha256 ./infra/valentine-runtime.sha256
+RUN sha256sum -c infra/valentine-runtime.sha256
+
+RUN pnpm --filter @rdo-rpg/world-contracts build
 RUN pnpm --filter @rdo-rpg/shared build
 RUN pnpm --filter @rdo-rpg/content build
 RUN pnpm --filter @rdo-rpg/client build
 
-FROM caddy:2.7-alpine
-WORKDIR /srv
-COPY --from=build /app/apps/client/dist /srv
 EXPOSE 3000
-CMD ["caddy", "file-server", "--root", "/srv", "--listen", ":3000"]
+CMD ["pnpm", "--filter", "@rdo-rpg/client", "exec", "vite", "preview", "--host", "0.0.0.0", "--port", "3000", "--strictPort"]

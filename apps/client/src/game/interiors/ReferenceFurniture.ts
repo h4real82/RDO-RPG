@@ -1,18 +1,19 @@
-import {BoxGeometry,CylinderGeometry,Group,Mesh,MeshStandardMaterial,SphereGeometry} from 'three';
+import {BoxGeometry,CylinderGeometry,Group,LatheGeometry,Mesh,MeshStandardMaterial,SphereGeometry,TorusGeometry,Vector2} from 'three';
 
-/** Own, UV-mapped gameplay models interpreted from the user's 24.10.26 photos.
+/** Own, UV-mapped gameplay models for photo adaptations and authored room roles.
  * Source wood/fabric maps are installed by RoomAppearance; no original model claim. */
-export const REFERENCE_FURNITURE_KINDS=['chair','desk','dresser','wardrobe','armchair','sofa','washstand','stove','rifle-rack','medicine-cabinet','goods-shelf','ticket-booth','cell-bars','crate-stack','exam-cot','folding-chair','cash-register','plain-table','stall-divider','trough','forge','anvil','workbench','cinema-screen'] as const;
+export const REFERENCE_FURNITURE_KINDS=['chair','desk','dresser','wardrobe','armchair','sofa','washstand','stove','fireplace','rifle-rack','medicine-cabinet','goods-shelf','ticket-booth','cell-bars','crate-stack','exam-cot','folding-chair','cash-register','plain-table','stall-divider','trough','hay-stack','feed-barrel','forge','anvil','workbench','cinema-screen','saddle-rack','floor-hatch','serving-cask','church-pew','church-altar','church-pulpit','church-cross','trophy-stag','dried-herbs','window-frame','whirlpool','bed-deluxe','rug-runner','rug-oval'] as const;
 export function createReferenceFurniture(kind:string,width:number,depth:number,height=1):Group|undefined {
  if(!(REFERENCE_FURNITURE_KINDS as readonly string[]).includes(kind))return;
  const root=new Group();root.name=`reference-${kind}`;root.scale.set(width,height,depth);
  root.userData.provenance='authored-gameplay';root.userData.referenceSet='user-interiors-2026-10-24';
- const wood=new MeshStandardMaterial({color:'#c2b59d',roughness:.8}),trim=new MeshStandardMaterial({color:'#a79474',roughness:.72});
+ if(['saddle-rack','floor-hatch','church-pew','church-altar','church-pulpit','church-cross'].includes(kind))root.userData.referenceSet='authored-room-role-correction-2026-10-29';
+ const wood=new MeshStandardMaterial({color:'#d4b68e',roughness:.75}),trim=new MeshStandardMaterial({color:'#b38256',roughness:.68});
  wood.userData.interiorRole='furnitureWood';trim.userData.interiorRole='furnitureWood';
- const iron=new MeshStandardMaterial({color:'#343431',metalness:.72,roughness:.55});
- const brass=new MeshStandardMaterial({color:'#9b7c43',metalness:.7,roughness:.4});
- const fabric=new MeshStandardMaterial({color:'#86594c',roughness:1});fabric.userData.interiorRole='rug';
- const porcelain=new MeshStandardMaterial({color:'#d4cfb8',roughness:.35});
+ const iron=new MeshStandardMaterial({color:'#2b2b29',metalness:.75,roughness:.5});
+ const brass=new MeshStandardMaterial({color:'#c8a35e',metalness:.75,roughness:.35});
+ const fabric=new MeshStandardMaterial({color:'#963844',roughness:.95});fabric.userData.interiorRole='rug';
+ const porcelain=new MeshStandardMaterial({color:'#ede8d8',roughness:.3});
  const box=(name:string,x:number,y:number,z:number,w:number,h:number,d:number,material=wood)=>{
   const mesh=new Mesh(new BoxGeometry(w,h,d),material);mesh.name=name;mesh.position.set(x,y,z);root.add(mesh);return mesh;
  };
@@ -41,9 +42,74 @@ export function createReferenceFurniture(kind:string,width:number,depth:number,h
   }
   crown();
  };
- if(kind==='stall-divider'){
+ if(kind==='church-pew'){
+  box('pew-seat',0,.5,.04,.96,.08,.85,trim);
+  for(const x of[-.455,.455]){
+   box('pew-end',x,.38,0,.07,.76,.92,wood);
+   box('pew-back-post',x,.5,-.43,.07,1,.1,trim);
+  }
+  box('pew-back',0,.77,-.43,.9,.4,.1,wood);
+  box('pew-top-rail',0,.96,-.43,.98,.08,.12,trim);
+  box('pew-stretcher',0,.18,0,.9,.08,.1,wood);
+ }else if(kind==='church-altar'){
+  box('altar-plinth',0,.045,0,1,.09,1,trim);
+  box('altar-body',0,.48,0,.91,.8,.88,wood);
+  box('altar-top',0,.955,0,1,.09,1,trim);
+  for(const x of[-.3,0,.3])box('altar-front-panel',x,.5,-.455,.24,.58,.03,trim);
+  box('altar-cross-upright',0,.5,-.478,.025,.34,.015,wood);
+  box('altar-crossbar',0,.56,-.478,.14,.025,.015,wood);
+ }else if(kind==='church-pulpit'){
+  box('pulpit-base',0,.045,0,1,.09,1,trim);
+  box('pulpit-body',0,.45,0,.82,.81,.82,wood);
+  for(const x of[-.415,.415])box('pulpit-edge',x,.45,-.4,.06,.81,.08,trim);
+  box('pulpit-front-panel',0,.46,-.425,.65,.55,.035,trim);
+  const rest=box('pulpit-reading-rest',0,.88,0,.98,.07,.9,trim);rest.rotation.x=-.15;
+  box('pulpit-book-stop',0,.96,-.4,.85,.06,.04,wood);
+ }else if(kind==='church-cross'){
+  box('cross-base',0,.035,0,.65,.07,.9,trim);
+  box('cross-upright',0,.5,0,.18,1,.3,wood);
+  box('crossbeam',0,.72,0,1,.06,.34,trim);
+ }else if(kind==='serving-cask'){
+  const stave=wood.clone();stave.userData.interiorRole='barrel';
+  const body=new Mesh(new LatheGeometry([[.3,-.43],[.35,-.37],[.39,0],[.35,.37],[.3,.43]].map(([r,h])=>new Vector2(r,h)),16),stave);
+  body.name='horizontal-cask';body.rotation.z=-Math.PI/2;body.position.y=.57;root.add(body);
+  for(const x of[-.435,.435]){const lid=cylinder('cask-head',x,.57,0,.3,.025,stave);lid.rotation.z=Math.PI/2;}
+  for(const[x,r]of[[-.32,.365],[0,.395],[.32,.365]]){const hoop=new Mesh(new TorusGeometry(r,.014,5,16),iron);hoop.name='cask-hoop';hoop.rotation.y=Math.PI/2;hoop.position.set(x,.57,0);root.add(hoop);}
+  for(const x of[-.32,.32])box('cask-stand',x,.135,0,.12,.27,.78,trim);
+  box('cask-stand-stretcher',0,.1,0,.75,.08,.1,wood);
+  const tap=cylinder('cask-tap',.48,.43,0,.025,.12,brass);tap.rotation.z=Math.PI/2;
+  cylinder('cask-spout',.53,.37,0,.02,.1,brass);box('cask-tap-handle',.48,.48,0,.06,.025,.15,brass);
+ }else if(kind==='saddle-rack'){
+  for(const z of[-.36,0,.36]){
+   for(const x of[-.37,.37])box('rack-leg',x,.4,z,.09,.8,.07,trim);
+   box('saddle-support',0,.84,z,1,.14,.18,wood);
+   box('rack-stretcher',0,.18,z,.8,.06,.07,trim);
+  }
+  for(const x of[-.37,.37])box('rack-long-rail',x,.48,0,.06,.07,.94,wood);
+ }else if(kind==='floor-hatch'){
+  box('hatch-panel',0,.46,0,.94,.88,.94,wood);
+  for(const x of[-.49,.49])box('hatch-frame',x,.5,0,.02,1,1,trim);
+  for(const z of[-.49,.49])box('hatch-frame',0,.5,z,.96,1,.02,trim);
+  for(const x of[-.3,.3])box('hatch-hinge',x,.94,-.32,.1,.1,.27,iron);
+  box('hatch-pull',0,.97,.28,.21,.06,.08,iron);
+ }else if(kind==='hay-stack'){
+  const straw=new MeshStandardMaterial({color:'#c6ac66',roughness:1});straw.userData.interiorRole='hay';
+  const twine=new MeshStandardMaterial({color:'#79643d',roughness:1});
+  for(const z of[-.25,.25]){
+   box('hay-bale',0,.22,z,.96,.44,.46,straw);
+   for(const x of[-.27,.27])box('bale-binding',x,.226,z,.018,.452,.472,twine);
+  }
+  box('hay-bale',0,.705,0,.82,.53,.82,straw);
+  for(const x of[-.25,.25])box('bale-binding',x,.705,0,.018,.542,.832,twine);
+ }else if(kind==='feed-barrel'){
+  wood.userData.interiorRole='barrel';trim.userData.interiorRole='barrel';
+  const profile=[[.39,0],[.43,.08],[.47,.42],[.46,.72],[.4,.97]].map(([x,y])=>new Vector2(x,y));
+  const staves=new Mesh(new LatheGeometry(profile,16),wood);staves.name='barrel-staves';root.add(staves);
+  cylinder('barrel-lid',0,.985,0,.4,.03,trim);cylinder('barrel-bottom',0,.015,0,.39,.03,wood);
+  for(const[y,r]of[[.1,.435],[.43,.47],[.85,.43]]){const hoop=new Mesh(new TorusGeometry(r,.014,5,16),iron);hoop.name='barrel-hoop';hoop.rotation.x=Math.PI/2;hoop.position.y=y;root.add(hoop);}
+ }else if(kind==='stall-divider'){
   for(const x of [-.47,.47])box('stall-post',x,.5,0,.06,1,.9,trim);
-  for(const y of [.2,.45,.7,.95])box('stall-rail',0,y,0,.98,.1,.8,wood);
+  for(const y of [.25,.6,.88])box('stall-rail',0,y,0,.98,.065,.8,wood);
  }else if(kind==='trough'){
   box('trough-bottom',0,.3,0,.9,.12,.9);
   for(const x of [-.45,.45])box('trough-side',x,.6,0,.1,.55,1,trim);
@@ -79,6 +145,15 @@ export function createReferenceFurniture(kind:string,width:number,depth:number,h
   const bowl=cylinder('wash-basin',-.16,.83,.04,.25,.12,porcelain);bowl.scale.y=.65;
   cylinder('basin-water',-.16,.873,.04,.18,.01,iron);cylinder('water-pitcher',.3,.86,-.1,.11,.22,porcelain);
   box('back-splash',0,.88,-.45,.96,.22,.06,trim);
+ }else if(kind==='fireplace'){
+  const masonry=new MeshStandardMaterial({color:'#c1b9b0',roughness:1});masonry.userData.interiorRole='masonry';
+  box('fireplace-hearth',0,.04,0,1,.08,1,masonry);
+  for(const x of[-.4,.4])box(x<0?'fireplace-left-jamb':'fireplace-right-jamb',x,.45,-.03,.18,.74,.78,masonry);
+  box('fireplace-lintel',0,.85,-.03,1,.16,.78,masonry);
+  box('fireplace-dark-back',0,.44,-.4,.64,.66,.05,iron);
+  box('fireplace-grate',0,.13,-.02,.62,.07,.62,iron);
+  for(const x of[-.22,0,.22])box('fireplace-grate-bar',x,.2,.22,.025,.18,.025,iron);
+  box('fireplace-mantel',0,.96,-.02,1.04,.08,.94,trim);
  }else if(kind==='stove'){
   feet();const body=cylinder('cast-iron-stove',0,.39,0,.38,.49);box('stove-door',0,.4,.36,.39,.31,.04,iron);
   box('stove-latch',.12,.4,.4,.06,.025,.04,brass);cylinder('chimney-pipe',0,.79,-.23,.09,.42);
@@ -144,6 +219,58 @@ export function createReferenceFurniture(kind:string,width:number,depth:number,h
   box('register-header',0,.9,-.14,.92,.18,.4,brass);box('amount-window',0,.9,.07,.69,.1,.015,iron);
   for(let row=0;row<3;row++)for(let col=0;col<6;col++)cylinder('register-key',-.33+col*.13,.4+row*.045,.38-row*.12,.025,.04,porcelain);
   box('cash-drawer-pull',0,.13,.51,.3,.045,.035,brass);
+ }else if(kind==='trophy-stag'){
+  box('trophy-shield',0,.5,-.46,.45,.65,.06,trim);
+  box('stag-head',0,.5,-.25,.22,.28,.38,wood);
+  for(const sx of[-1,1]){
+   box('antler-base',sx*.15,.72,-.28,.04,.3,.04,porcelain);
+   box('antler-tine',sx*.26,.85,-.25,.18,.03,.03,porcelain);
+   box('antler-crown',sx*.22,.96,-.22,.03,.2,.03,porcelain);
+  }
+ }else if(kind==='dried-herbs'){
+  const herbs=new MeshStandardMaterial({color:'#4a5d23',roughness:.95});
+  box('herb-twine',0,.9,-.42,.08,.05,.08,trim);
+  cylinder('herb-stem-1',-.04,.75,-.4,.012,.3,wood);
+  cylinder('herb-stem-2',.04,.75,-.4,.012,.3,wood);
+  box('herb-bunch-main',0,.45,-.38,.22,.5,.18,herbs);
+  box('herb-bunch-lower',0,.2,-.38,.14,.3,.14,herbs);
+  box('herb-accent',0,.38,-.34,.16,.22,.12,fabric);
+ }else if(kind==='window-frame'){
+  const glass=new MeshStandardMaterial({color:'#7a9ebd',roughness:.1,transparent:true,opacity:.35});
+  box('window-sill',0,.04,0,1.05,.08,.2,trim);
+  box('window-lintel',0,.96,0,1.05,.08,.2,trim);
+  for(const x of[-.46,.46])box('window-jamb',x,.5,0,.08,.84,.16,wood);
+  box('window-mullion-v',0,.5,0,.04,.84,.08,trim);
+  box('window-transom-h',0,.55,0,.84,.04,.08,trim);
+  box('window-glass',0,.5,0,.84,.84,.02,glass);
+ }else if(kind==='whirlpool'){
+  const water=new MeshStandardMaterial({color:'#2b6cb0',roughness:.15,transparent:true,opacity:.85});
+  cylinder('whirlpool-basin',0,.36,0,.35,.72,trim);
+  cylinder('whirlpool-water',0,.62,0,.32,.04,water);
+  for(const y of[.12,.36,.6]){
+   const hoop=new Mesh(new TorusGeometry(.355,.012,5,24),iron);
+   hoop.rotation.x=Math.PI/2;hoop.position.y=y;root.add(hoop);
+  }
+  box('whirlpool-step',0,.12,.32,.4,.24,.14,wood);
+  cylinder('water-pipe',0,.75,-.31,.025,.22,brass);
+  box('water-spout',0,.82,-.26,.05,.05,.1,brass);
+ }else if(kind==='bed-deluxe'){
+  for(const x of[-.45,.45])for(const z of[-.35,.35])box('bed-post',x,.55,z,.08,1.1,.08,trim);
+  box('headboard',0,.75,-.35,.85,.65,.07,wood);
+  box('footboard',0,.42,.35,.85,.45,.07,wood);
+  box('bed-frame',0,.25,0,.92,.22,.68,trim);
+  box('mattress',0,.4,0,.88,.22,.66,porcelain);
+  box('bed-duvet',0,.48,.06,.9,.12,.52,fabric);
+  for(const x of[-.22,.22])box('pillow',x,.54,-.22,.32,.1,.18,porcelain);
+ }else if(kind==='rug-runner'){
+  box('rug-runner-border',0,.05,0,.98,.1,.98,trim);
+  box('rug-runner-body',0,.06,0,.95,.12,.95,fabric);
+  for(const z of[-.48,.48])box('fringe',0,.06,z,.96,.08,.03,trim);
+ }else if(kind==='rug-oval'){
+  const rim=cylinder('rug-oval-rim',0,.05,0,.49,.1,trim);
+  rim.scale.set(1,1,.65);
+  const oval=cylinder('rug-oval-body',0,.06,0,.47,.12,fabric);
+  oval.scale.set(1,1,.65);
  }
  return root;
 }

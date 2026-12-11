@@ -1662,7 +1662,7 @@ export class ValentineCity {
       if (typeof window !== 'undefined') {
         const loader = new GLTFLoader();
         loader.load(
-          '/models/friedhof-statue.glb',
+          '/runtime/valentine/verified-scene/models/authored/friedhof-statue.glb',
           (gltf) => {
             const model = gltf.scene;
             model.scale.set(1.65, 1.65, 1.65);

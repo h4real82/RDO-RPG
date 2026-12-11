@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "valentine-routes",
+  "gameId": "valentine-kart",
+  "rulesVersion": "gemini-valentine-kart-v1",
+  "status": "runtime-loaded",
+  "coursesSource": "../valentine-courses/courses.json",
+  "courseCount": 5
+}

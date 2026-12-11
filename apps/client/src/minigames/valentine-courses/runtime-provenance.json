@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "manifest": [
+    {
+      "id": "kart",
+      "source": "D:\\Projects\\RDO-RPG\\docs\\TEMP\\User-Intake\\Mini Game\\Valentine Kart\\red_dead_kart_valentine_drift.html",
+      "sourceSha256": "5241ffe196c0d56d780353fcdc672dd33663a1d8a50bb94c39c858dead1f3fe1",
+      "output": "apps/client/public/minigames/gemini/kart.html",
+      "outputSha256": "62c1395e32093074991cff01173a2c7751ecff029ecad440506511f9bf62c239",
+      "retained": "Original input, UI, character meshes, sound, game loop, power-ups or shot mechanics",
+      "adapted": "Project Valentine scene/terrain/collision and user supplied courses",
+      "limitations": []
+    },
+    {
+      "id": "golf",
+      "source": "D:\\Projects\\RDO-RPG\\docs\\TEMP\\User-Intake\\Mini Game\\Valentine Golf\\valentine_outlaw_tour_rdr2_cross_golf.html",
+      "sourceSha256": "4085cedf01a7147b5ad1950636e2e7a08fb0c312af17d1c9666b35823176dcf0",
+      "output": "apps/client/public/minigames/gemini/golf.html",
+      "outputSha256": "90f2ce28700b6174bd3544fb0515759f48e57970e902f1c28c3e0638129a94a6",
+      "retained": "Original input, UI, character meshes, sound, game loop, power-ups or shot mechanics",
+      "adapted": "Project Valentine scene/terrain/collision and user supplied courses",
+      "limitations": [
+        "Par 4 provisional for all19; authored gameplay baseline, not a user decision"
+      ]
+    }
+  ]
+}

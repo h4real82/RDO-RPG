@@ -70,6 +70,19 @@
     }
   ],
   "cemetery": null,
+  "cemeteryReading": {
+    "id": "valentine-cemetery-reading",
+    "name": "Grabinschriften lesen",
+    "category": "cemetery-reading",
+    "classification": "authored-gameplay",
+    "position": {
+      "x": -238.5,
+      "y": 122.33,
+      "z": -809.5
+    },
+    "radius": 1.8,
+    "evidence": "Measured walkable approach to source-prop:0x8BD50881:1022 at the grave rows beside the church."
+  },
   "fenceNetworks": [],
   "districtProps": [],
   "sourceObjectPolicy": "Use CMapData placements matched against pinned name catalog; authored bodies, inferred fence spans and simplified collision. No original model geometry claim.",
@@ -93,6 +106,13 @@
     "depth": 4,
     "classification": "authored-gameplay",
     "note": "One authored gate for matched near-coincident source component pairs. Visible and physical fence spans share local passage subtraction. Native records/anchors retained; no original gate bounds or component roles claimed."
+  },
+  "barrelTopLanterns": {
+    "source-prop:0x1308875C:129": {
+      "barrel": "source-prop:0x2203C309:387",
+      "classification": "authored-gameplay",
+      "reference": "Valentine browser feedback at player X -358.7, Z -784.4. Seat the replacement oil lantern on the adjacent barrel."
+    }
   },
   "sourcePropPlacements": {
     "source-prop:0xE8E84D21:631": {
@@ -248,31 +268,22 @@
     },
     "cemeteryStatue": {
       "id": "cemetery-statue-monument",
-      "model": "interiors/church/friedhof-statue.glb",
+      "classification": "authored-gameplay",
+      "model": "models/authored/friedhof-statue.glb",
+      "asset": "models/authored/friedhof-statue.glb",
       "position": {
-        "x": -224.0,
-        "z": -808.0
+        "x": -237.72,
+        "z": -815.9
       },
-      "yaw": -1.175,
       "scale": [
         1.9,
         1.9,
         1.9
       ],
-      "facing": "Saints Hotel (-326.5, 117.8, -765.2)",
-      "description": "Weathered stone cemetery monument positioned between the gravestones facing southwest towards the Saints Hotel"
+      "facingBuildingId": "smithfields-saloon",
+      "description": "User-supplied statue placed between the measured grave anchors 604, 607 and 1030. The model faces positive local Z and is aimed at the registered saloon doorway."
     },
     "carriages": [
-      {
-        "id": "stagecoach-saloon-frontage",
-        "kind": "stagecoach",
-        "position": {
-          "x": -303,
-          "z": -772.5
-        },
-        "yaw": -0.12,
-        "description": "Concord passenger stagecoach parked along Main Street outside Smithfields Saloon"
-      },
       {
         "id": "stagecoach-livery-approach",
         "kind": "stagecoach",
@@ -371,16 +382,6 @@
         }
       ],
       "streetDogs": [
-        {
-          "id": "dog-saloon-porch-sleeping",
-          "position": {
-            "x": -306.8,
-            "z": -791.8
-          },
-          "yaw": 0.85,
-          "pose": "sleeping",
-          "description": "Coonhound resting asleep on shaded Smithfields Saloon wooden porch boardwalk"
-        },
         {
           "id": "dog-livery-sitting",
           "position": {

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { AnimationClip, Bone, BoxGeometry, Group, Mesh, MeshStandardMaterial, Skeleton, SkinnedMesh, Texture } from 'three';
 import { ModelAssetCache } from './ModelAssetCache';
 import { Raycaster, Vector3 } from 'three';
 import { OcclusionController } from '../player/OcclusionController';
@@ -9,7 +9,7 @@ describe('ModelAssetCache', () => {
     const source = new Group(), shared = new MeshStandardMaterial({ map: new Texture(), alphaTest: 0.4 });
     const roof = new Mesh(new BoxGeometry(1, 1, 1), shared), floor = new Mesh(new BoxGeometry(1, 1, 1), shared);
     floor.position.x = 5; source.add(roof, floor);
-    const cache = new ModelAssetCache(async () => source);
+    const cache = new ModelAssetCache(async () => ({ scene: source, animations: [] }));
     const lease = await cache.acquire('house'); lease.instance.updateWorldMatrix(true, true);
     const [a, b] = lease.instance.children as Mesh<BoxGeometry, MeshStandardMaterial>[];
     const occlusion = new OcclusionController([lease.instance]);
@@ -30,7 +30,7 @@ describe('ModelAssetCache', () => {
     const material = new MeshStandardMaterial({ map: new Texture() });
     source.add(new Mesh(new BoxGeometry(), material));
     let loads = 0;
-    const cache = new ModelAssetCache(async () => { loads += 1; return source; });
+    const cache = new ModelAssetCache(async () => { loads += 1; return { scene: source, animations: [] }; });
     const [a, b] = await Promise.all([cache.acquire('building'), cache.acquire('building')]);
     const first = a.instance.children[0] as Mesh<BoxGeometry, MeshStandardMaterial>;
     const second = b.instance.children[0] as Mesh<BoxGeometry, MeshStandardMaterial>;
@@ -51,16 +51,63 @@ describe('ModelAssetCache', () => {
     expect(textureDisposals).toBe(1);
   });
 
+  it('releases each skinned placement without disposing the other placement or their shared geometry', async () => {
+    const source = new Group();
+    const bone = new Bone();
+    const geometry = new BoxGeometry();
+    const mesh = new SkinnedMesh(geometry, new MeshStandardMaterial());
+    mesh.add(bone);
+    source.add(mesh);
+    mesh.bind(new Skeleton([bone]));
+    const cache = new ModelAssetCache(async () => ({ scene: source, animations: [] }));
+
+    const [a, b] = await Promise.all([cache.acquire('npc'), cache.acquire('npc')]);
+    const first = a.instance.children[0] as SkinnedMesh;
+    const second = b.instance.children[0] as SkinnedMesh;
+    expect(first.skeleton.bones[0]).not.toBe(second.skeleton.bones[0]);
+    expect(first.geometry).toBe(second.geometry);
+
+    first.skeleton.computeBoneTexture();
+    second.skeleton.computeBoneTexture();
+    const firstDispose = vi.fn(), secondDispose = vi.fn(), geometryDispose = vi.fn();
+    first.skeleton.boneTexture!.addEventListener('dispose', firstDispose);
+    second.skeleton.boneTexture!.addEventListener('dispose', secondDispose);
+    geometry.addEventListener('dispose', geometryDispose);
+
+    a.dispose();
+    a.dispose();
+    expect(firstDispose).toHaveBeenCalledTimes(1);
+    expect(first.skeleton.boneTexture).toBeNull();
+    expect(secondDispose).not.toHaveBeenCalled();
+    expect(second.skeleton.boneTexture).not.toBeNull();
+    expect(geometryDispose).not.toHaveBeenCalled();
+
+    b.dispose();
+    expect(secondDispose).toHaveBeenCalledTimes(1);
+    expect(geometryDispose).toHaveBeenCalledTimes(1);
+  });
+
   it('retries a failed asset load instead of retaining a rejected promise', async () => {
     let attempts = 0;
     const cache = new ModelAssetCache(async () => {
       attempts += 1;
       if (attempts === 1) throw new Error('unavailable');
-      return new Group();
+      return { scene: new Group(), animations: [] };
     });
     await expect(cache.acquire('building')).rejects.toThrow('unavailable');
     const lease = await cache.acquire('building');
     expect(lease.instance).toBeInstanceOf(Group);
+    lease.dispose();
+  });
+
+  it('forwards animation clips with the lease so characters can be animated', async () => {
+    const source = new Group();
+    source.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial()));
+    const clip = new AnimationClip('Idle', 1, []);
+    const cache = new ModelAssetCache(async () => ({ scene: source, animations: [] }));
+
+    const lease = await cache.acquire('npc');
+
     lease.dispose();
   });
 
@@ -71,7 +118,7 @@ describe('ModelAssetCache', () => {
     material.onBeforeCompile = hook;
     material.customProgramCacheKey = () => 'rdo-terrain-four-layer-v1';
     source.add(new Mesh(new BoxGeometry(), material));
-    const cache = new ModelAssetCache(async () => source);
+    const cache = new ModelAssetCache(async () => ({ scene: source, animations: [] }));
 
     const lease = await cache.acquire('terrain');
     const instance = lease.instance.children[0] as Mesh<BoxGeometry, MeshStandardMaterial>;

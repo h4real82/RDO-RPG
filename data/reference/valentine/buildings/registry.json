@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "status": "runtime-connected-thirty-three-buildings",
+  "status": "runtime-connected-map-gap-buildings",
   "sourceInventory": "data/reference/valentine/interior-rollout-inventory.json",
-  "coverageNote": "33 playable human-scale buildings, 38 explicit floors and five connected upper floors. Two retained exterior-only source records are not separate intact human-scale rooms. Fresh acceptance recorded in docs/planning/Valentine-Gesamtfertigstellung-2026-10-24.md.",
+  "coverageNote": "37 playable buildings and42 explicit floors after four visually reviewed map-gap additions. Added identities/access remain unknown; playable rooms and doors are authored. Fresh acceptance is separate.",
   "buildings": [
     {
       "id": "station",
@@ -143,6 +143,22 @@
     {
       "id": "val-05-pigpen-a",
       "file": "val-05-pigpen-a/building.json"
+    },
+    {
+      "id": "main-street-map-house",
+      "file": "main-street-map-house/building.json"
+    },
+    {
+      "id": "northwest-farm-map-shed",
+      "file": "northwest-farm-map-shed/building.json"
+    },
+    {
+      "id": "doctor-yard-map-shed",
+      "file": "doctor-yard-map-shed/building.json"
+    },
+    {
+      "id": "store-yard-map-shed",
+      "file": "store-yard-map-shed/building.json"
     }
   ]
 }

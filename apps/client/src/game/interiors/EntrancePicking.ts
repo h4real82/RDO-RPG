@@ -13,7 +13,9 @@ export function pickEntrance(ray:Raycaster,player:Position,buildings:BuildingDef
   }
   const door=toWorld(c,{x:c.doorX,y:c.floorY,z:c.front}),normal=new Vector3(Math.sin(c.yaw??0)*c.frontDirection,0,Math.cos(c.yaw??0)*c.frontDirection);
   const hit=ray.ray.intersectPlane(new Plane().setFromNormalAndCoplanarPoint(normal,new Vector3(door.x,door.y,door.z)),new Vector3());if(!hit)continue;
-  const local=toRoom(c,hit);if(Math.abs(local.x-c.doorX)>c.doorWidth/2 || local.y<c.floorY-(inside?1.5:0) || local.y>c.floorY+2.8)continue;
+  const threshold=c.porch?.stairs.find(stair=>stair.role==='threshold');
+  const clickBottom=inside?c.floorY-1.5:threshold?.from.y??c.floorY;
+  const local=toRoom(c,hit);if(Math.abs(local.x-c.doorX)>c.doorWidth/2 || local.y<clickBottom || local.y>c.floorY+2.8)continue;
   const destination=toWorld(c,{x:c.doorX,y:c.floorY,z:c.front+c.frontDirection*(inside?.85:-.85)});
   if((inside||onAccess)&&reachable(destination)||!inside&&approach?.(c))return new Vector3(destination.x,destination.y,destination.z);
  }
