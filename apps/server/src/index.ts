@@ -7,12 +7,17 @@ import { WorldRoom } from './rooms/WorldRoom';
 import { SourceBoundaryRoom } from './rooms/SourceBoundaryRoom';
 import { PrivateSessionRoom } from './rooms/PrivateSessionRoom';
 import { HorseRaceRoom } from './rooms/HorseRaceRoom';
+import { QuakeValentineRoom } from './rooms/QuakeValentineRoom';
 import { config } from './config';
 import { accountRuntime } from './accounts/AccountRuntime';
 import { createAdminRouter } from './admin/AdminHttp';
 import { seedInitialOwner, INITIAL_OWNER_CONFIG } from './accounts/InitialOwnerSeed';
 import { EditorStore } from './editor/EditorStore';
 import { createEditorRouter } from './editor/EditorHttp';
+import { discordActivityAdmission, isDiscordActivityId } from './accounts/DiscordActivityAdmission';
+import { MountWasteStore } from './accounts/MountWasteStore';
+import { SessionStore } from './accounts/SessionStore';
+import { readValentineVariants } from './rooms/ValentineAppearanceRuntime';
 
 // Defensive process event handlers to prevent unhandled errors from terminating dev server
 process.on('unhandledRejection', (reason) => {
@@ -27,6 +32,72 @@ app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: '16kb' }));
 
 const accounts = accountRuntime();
+const validDiscordApp = /^\d{15,22}$/.test(config.discordClientId) && Boolean(config.discordClientSecret);
+
+// Health check endpoint
+app.get('/health', (req: Request, res: Response) => {
+  res.json({ status: 'ok', time: new Date().toISOString() });
+});
+
+// Discord Activity OAuth Token Exchange endpoint
+app.get('/api/discord/activity-config', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!validDiscordApp || !config.discordBotToken) {
+    return res.status(503).json({ error: 'discord_activity_unavailable' });
+  }
+  return res.json({ applicationId: config.discordClientId });
+});
+
+app.post('/api/token', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  try {
+    const { code, activityId } = req.body ?? {};
+    if (typeof code !== 'string' || !code) {
+      return res.status(400).json({ error: 'Code is required for token exchange' });
+    }
+    if (activityId !== undefined && !isDiscordActivityId(activityId)) return res.status(400).json({ error: 'invalid_activity' });
+
+    if (!validDiscordApp) {
+      return res.status(503).json({ error: 'Discord authentication is not configured' });
+    }
+    if (activityId && !config.discordBotToken) return res.status(503).json({ error: 'discord_activity_unavailable' });
+
+    const response = await fetch('https://discord.com/api/oauth2/token', {
+      method: 'POST',
+      signal: AbortSignal.timeout(5000),
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: new URLSearchParams({
+        client_id: config.discordClientId,
+        client_secret: config.discordClientSecret,
+        grant_type: 'authorization_code',
+        code: code
+      })
+    });
+
+    const data = await response.json();
+    if (activityId) {
+      if (!response.ok || typeof data.access_token !== 'string') return res.status(401).json({ error: 'invalid_discord_token' });
+      const sessionTicket = await discordActivityAdmission.issue({
+        applicationId: config.discordClientId, botToken: config.discordBotToken,
+      }, activityId, data.access_token);
+      if (!sessionTicket) return res.status(403).json({ error: 'discord_activity_membership_required' });
+      return res.setHeader('Cache-Control', 'no-store').json({ access_token: data.access_token, sessionTicket });
+    }
+    return res.json(data);
+  } catch (error) {
+    console.error('Error exchanging Discord token:', error);
+    return res.status(500).json({ error: 'Failed to exchange token' });
+  }
+});
+
+// The Activity exchange uses its own OAuth code and instance proof. Account
+// mutations below continue to require the browser account's origin and header.
+app.get('/api/character-variants', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store').json(readValentineVariants());
+});
 app.use('/api', accounts.router);
 if (accounts.store) {
   app.use('/api/admin', createAdminRouter({ accountStore: accounts.store }));
@@ -40,44 +111,6 @@ if (accounts.db) {
     config,
   }));
 }
-
-// Health check endpoint
-app.get('/health', (req: Request, res: Response) => {
-  res.json({ status: 'ok', time: new Date().toISOString() });
-});
-
-// Discord Activity OAuth Token Exchange endpoint
-app.post('/api/token', async (req: Request, res: Response) => {
-  try {
-    const { code } = req.body;
-    if (!code) {
-      return res.status(400).json({ error: 'Code is required for token exchange' });
-    }
-
-    if (!config.discordClientId || !config.discordClientSecret) {
-      return res.status(503).json({ error: 'Discord authentication is not configured' });
-    }
-
-    const response = await fetch('https://discord.com/api/oauth2/token', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: new URLSearchParams({
-        client_id: config.discordClientId,
-        client_secret: config.discordClientSecret,
-        grant_type: 'authorization_code',
-        code: code
-      })
-    });
-
-    const data = await response.json();
-    return res.json(data);
-  } catch (error) {
-    console.error('Error exchanging Discord token:', error);
-    return res.status(500).json({ error: 'Failed to exchange token' });
-  }
-});
 
 const server = http.createServer(app);
 
@@ -97,16 +130,26 @@ const gameServer = new Server({
 });
 
 // Define Rooms
+PrivateSessionRoom.wasteStore = accounts.db ? new MountWasteStore(accounts.db) : undefined;
+const sessionProfiles = accounts.db ? new SessionStore(accounts.db) : undefined;
+PrivateSessionRoom.loadProfileRevision = async mode => {
+  if (!sessionProfiles) throw new Error('Session profiles unavailable.');
+  return (await sessionProfiles.getDefault(mode)).revision;
+};
 gameServer.define('world_room', WorldRoom);
 gameServer.define('valentine_source', SourceBoundaryRoom);
 gameServer.define('private_session', PrivateSessionRoom);
+gameServer.define('discord_valentine', PrivateSessionRoom, { pairedJoin: true }).filterBy(['activityId']);
 gameServer.define('horse_race', HorseRaceRoom);
+gameServer.define('quake_valentine', QuakeValentineRoom);
 
 // Start server
 void accounts.ready
   .then(async () => {
-    if (accounts.store) {
-      const res = await seedInitialOwner(accounts.store.db);
+    const ownerPassword = process.env.RDO_INITIAL_OWNER_PASSWORD;
+    if (ownerPassword && ownerPassword.length < 12) throw new Error('RDO_INITIAL_OWNER_PASSWORD must have at least 12 characters.');
+    if (accounts.store && (config.nodeEnv !== 'production' || ownerPassword)) {
+      const res = await seedInitialOwner(accounts.store.db, ownerPassword);
       if (res.seeded) {
         console.log(`[RDO-RPG Server] Initial owner account seeded: ${INITIAL_OWNER_CONFIG.email} (${res.accountId})`);
       } else {
@@ -115,7 +158,7 @@ void accounts.ready
     }
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
-      server.listen(config.port, () => {
+      server.listen(config.port, process.env.RDO_SERVER_HOST || '0.0.0.0', () => {
         server.off('error', reject);
         console.log(`[RDO-RPG Server] Listening on http://localhost:${config.port}`);
         console.log(`[Colyseus] Room 'world_room' registered and ready.`);

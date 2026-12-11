@@ -1,16 +1,14 @@
 {
   "schemaVersion": 1,
   "id": "horse-race",
-  "name": "Valentine Pferderennen",
-  "implementationStatus": "local-prototype",
+  "name": "Pferderennen",
+  "implementationStatus": "planned",
   "rulesVersion": "valentine-horse-race-v2",
-  "implementedModes": [
-    "local-practice"
-  ],
+  "implementedModes": [],
   "plannedModes": [
     "private-session"
   ],
-  "runtimeRegistryWired": true,
+  "runtimeRegistryWired": false,
   "variants": [
     {
       "id": "stable-menu",

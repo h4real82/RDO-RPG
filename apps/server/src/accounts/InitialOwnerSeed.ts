@@ -1,5 +1,8 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { hashPassword } from './ScryptAuth';
-import type { Database } from './AccountStore';
+import type { Database, Db } from './AccountStore';
+import { ensureSessionSchema, SessionStore } from './SessionStore';
 
 export const INITIAL_OWNER_CONFIG = {
   email: 'h4real82@gmail.com',
@@ -19,16 +22,22 @@ export interface SeedResult {
  * Completely idempotent and resilient against unmigrated databases.
  */
 export async function ensureDatabaseSchema(db: Database): Promise<void> {
+  const adminMigration = await readFile(resolve(__dirname, '../../migrations/20261118220000_admin_sys_rbac_and_management.sql'), 'utf8');
+  await db.transaction(async tx => {
+    await tx.query('select pg_advisory_xact_lock(295423631)');
+    await ensureBaseSchema(tx);
+    await tx.query(adminMigration);
+    await ensureSessionSchema(tx);
+  });
+}
+
+async function ensureBaseSchema(db: Db): Promise<void> {
   // 1. player_profiles
   await db.query(`
     create table if not exists public.player_profiles (
       account_id uuid primary key default gen_random_uuid(),
       auth_user_id text unique,
       display_name text not null,
-      role text not null default 'user' check (role in ('user', 'admin', 'gamemaster')),
-      is_owner boolean not null default false,
-      is_banned boolean not null default false,
-      is_muted boolean not null default false,
       discord_id text,
       discord_name text,
       discord_avatar text,
@@ -39,14 +48,16 @@ export async function ensureDatabaseSchema(db: Database): Promise<void> {
 
   await db.query(`
     do $$ begin
-      alter table public.player_profiles add column if not exists role text not null default 'user' check (role in ('user', 'admin', 'gamemaster'));
-      alter table public.player_profiles add column if not exists is_owner boolean not null default false;
-      alter table public.player_profiles add column if not exists is_banned boolean not null default false;
-      alter table public.player_profiles add column if not exists is_muted boolean not null default false;
       alter table public.player_profiles add column if not exists discord_id text;
       alter table public.player_profiles add column if not exists discord_name text;
       alter table public.player_profiles add column if not exists discord_avatar text;
     exception when others then null; end $$;
+  `);
+
+  await db.query(`
+    create unique index if not exists player_profiles_discord_id_uidx
+      on public.player_profiles(discord_id)
+      where discord_id is not null;
   `);
 
   // 2. characters
@@ -101,31 +112,7 @@ export async function ensureDatabaseSchema(db: Database): Promise<void> {
     );
   `);
 
-  // 7. user_credentials
-  await db.query(`
-    create table if not exists public.user_credentials (
-      account_id uuid primary key references public.player_profiles(account_id) on delete cascade,
-      email text not null,
-      email_normalized text not null unique,
-      password_hash text not null,
-      email_confirmed_at timestamptz,
-      created_at timestamptz not null default now(),
-      updated_at timestamptz not null default now()
-    );
-  `);
-
-  // 8. auth_tokens
-  await db.query(`
-    create table if not exists public.auth_tokens (
-      token_hash text primary key,
-      account_id uuid not null references public.player_profiles(account_id) on delete cascade,
-      kind text not null check (kind in ('verify', 'reset')),
-      expires_at timestamptz not null,
-      created_at timestamptz not null default now()
-    );
-  `);
-
-  // 9. app_sessions
+  // 7. app_sessions
   await db.query(`
     create table if not exists public.app_sessions (
       token_hash text primary key,
@@ -140,125 +127,23 @@ export async function ensureDatabaseSchema(db: Database): Promise<void> {
     );
   `);
 
-  // 10. gameplay_leases
+  // 8. gameplay_leases
   await db.query(`
     create table if not exists public.gameplay_leases (
       account_id uuid primary key references public.player_profiles(account_id) on delete cascade,
       session_id text not null,
+      fence bigint not null default 1,
       checkpoint jsonb,
       expires_at timestamptz not null
     );
   `);
-
-  // 11. Admin Tables (safe creation)
   await db.query(`
-    create table if not exists public.admin_assets (
-      id uuid primary key default gen_random_uuid(),
-      slug text not null unique,
-      name text not null,
-      category text not null,
-      tags text[] not null default '{}',
-      lod_class text not null default 'high',
-      model_path text,
-      texture_maps jsonb not null default '{}'::jsonb,
-      vertex_count int not null default 0,
-      poly_count int not null default 0,
-      bounding_box jsonb not null default '{}'::jsonb,
-      file_size_bytes bigint not null default 0,
-      status text not null default 'draft',
-      gameplay_properties jsonb not null default '{}'::jsonb,
-      created_at timestamptz not null default now(),
-      updated_at timestamptz not null default now()
-    );
+    do $$ begin
+      alter table public.gameplay_leases add column if not exists fence bigint not null default 1;
+    exception when others then null; end $$;
   `);
 
-  await db.query(`
-    create table if not exists public.world_layout_diffs (
-      id uuid primary key default gen_random_uuid(),
-      environment text not null,
-      version int not null default 1,
-      author_id uuid references public.player_profiles(account_id) on delete set null,
-      diff_payload jsonb not null,
-      is_active boolean not null default false,
-      created_at timestamptz not null default now()
-    );
-  `);
-
-  await db.query(`
-    create table if not exists public.game_logic_nodes (
-      id uuid primary key default gen_random_uuid(),
-      graph_id text not null,
-      node_type text not null,
-      title text not null,
-      implementation_status text not null default 'planned',
-      config jsonb not null default '{}'::jsonb,
-      connections jsonb not null default '[]'::jsonb,
-      created_at timestamptz not null default now(),
-      updated_at timestamptz not null default now()
-    );
-  `);
-
-  await db.query(`
-    create table if not exists public.logic_snapshots (
-      id uuid primary key default gen_random_uuid(),
-      graph_id text not null,
-      version_tag text not null,
-      snapshot_data jsonb not null,
-      created_by uuid references public.player_profiles(account_id) on delete set null,
-      created_at timestamptz not null default now(),
-      constraint uq_logic_snapshot unique (graph_id, version_tag)
-    );
-  `);
-
-  await db.query(`
-    create table if not exists public.npc_spawn_configs (
-      id uuid primary key default gen_random_uuid(),
-      npc_key text not null unique,
-      name text not null,
-      role text not null,
-      spawn_type text not null,
-      conditions jsonb not null default '{}'::jsonb,
-      behavior_tree jsonb not null default '{}'::jsonb,
-      preferences jsonb not null default '{}'::jsonb,
-      cinematic_sequence jsonb,
-      implementation_status text not null default 'planned',
-      created_at timestamptz not null default now(),
-      updated_at timestamptz not null default now()
-    );
-  `);
-
-  await db.query(`
-    create table if not exists public.admin_audit_logs (
-      id uuid primary key default gen_random_uuid(),
-      actor_id uuid not null references public.player_profiles(account_id) on delete cascade,
-      tool_source text not null,
-      action text not null,
-      target_id text,
-      before_state jsonb,
-      after_state jsonb,
-      created_at timestamptz not null default now()
-    );
-  `);
-
-  await db.query(`
-    create table if not exists public.ad_campaigns (
-      id uuid primary key default gen_random_uuid(),
-      name text not null,
-      placement text not null,
-      target_location text not null default 'valentine_all',
-      ad_media_url text not null,
-      status text not null default 'review',
-      rotation_weight int not null default 1,
-      impressions_count bigint not null default 0,
-      clicks_count bigint not null default 0,
-      budget_total numeric(12,2) not null default 0.00,
-      budget_spent numeric(12,2) not null default 0.00,
-      created_at timestamptz not null default now(),
-      updated_at timestamptz not null default now()
-    );
-  `);
-
-  // 12. Editor Tables (H4R-M4..M6)
+  // 9. Editor Tables (H4R-M4..M6)
   await db.query(`
     create table if not exists public.editor_assignments (
       id uuid primary key default gen_random_uuid(),
@@ -386,12 +271,13 @@ export async function ensureDatabaseSchema(db: Database): Promise<void> {
  * Ensures required auth tables and columns exist in PostgreSQL
  * and seeds the initial admin/owner account if not already present.
  */
-export async function seedInitialOwner(db: Database): Promise<SeedResult> {
+export async function seedInitialOwner(db: Database, password: string = INITIAL_OWNER_CONFIG.password): Promise<SeedResult> {
   // 1. Ensure schema and tables exist first
   await ensureDatabaseSchema(db);
+  await new SessionStore(db).seedInitialProfile();
 
   const normalizedEmail = INITIAL_OWNER_CONFIG.email.toLowerCase().trim();
-  const passwordHash = await hashPassword(INITIAL_OWNER_CONFIG.password);
+  const passwordHash = await hashPassword(password);
 
   // Check if owner credentials already exist
   const existingCred = (await db.query(

@@ -2,15 +2,13 @@
   "schemaVersion": 1,
   "id": "mini-golf",
   "name": "Valentine Cross Golf",
-  "implementationStatus": "runtime-connected-local-practice",
+  "implementationStatus": "planned",
   "rulesVersion": "valentine-mini-golf-v1",
-  "implementedModes": [
-    "local-practice"
-  ],
+  "implementedModes": [],
   "plannedModes": [
     "private-session"
   ],
-  "runtimeRegistryWired": true,
+  "runtimeRegistryWired": false,
   "variants": [
     {
       "id": "cross-golf",

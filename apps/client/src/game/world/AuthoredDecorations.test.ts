@@ -53,7 +53,7 @@ describe('Authored Decorative Large Objects & Animals (H4R-127)', () => {
     expect(statue.classification).toBe('authored-gameplay');
     expect(statue.position).toEqual({ x: -237.72, z: -815.9 });
     expect(statue.facingBuildingId).toBe('smithfields-saloon');
-    expect(statue.model).toBe('interiors/church/friedhof-statue.glb');
+    expect(statue.model).toBe('models/authored/friedhof-statue.glb');
     expect(statue.asset).toBe('models/authored/friedhof-statue.glb');
   });
 });

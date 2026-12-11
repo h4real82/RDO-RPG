@@ -2,15 +2,13 @@
   "schemaVersion": 1,
   "id": "maexchen",
   "name": "Mäxchen",
-  "implementationStatus": "playable",
+  "implementationStatus": "planned",
   "rulesVersion": "valentine-maexchen-v1",
-  "implementedModes": [
-    "local-practice"
-  ],
+  "implementedModes": [],
   "plannedModes": [
     "private-session"
   ],
-  "runtimeRegistryWired": true,
+  "runtimeRegistryWired": false,
   "variants": [
     {
       "id": "valentine-maexchen-practice",

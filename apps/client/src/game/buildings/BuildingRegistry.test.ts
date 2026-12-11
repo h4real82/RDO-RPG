@@ -116,6 +116,16 @@ it('registers the next three measured ground-floor pilots without inventing orig
  }
 });
 
+it('gives the freight depot a timber interior with a plank floor and no furnishings', () => {
+  const layout = BUILDINGS.byId.get('val-freightstn')!.floors[0].layout;
+  const textures = layout.appearance?.textures;
+  const depotPlanks = 'interiors/material-reference/textures/val_depot_iw_planks01_ab.png';
+  expect(textures?.wood?.url).toBe(depotPlanks);
+  expect(textures?.wallpaper?.url).toBe(depotPlanks);
+  expect(textures?.floor?.url).toMatch(/wood/);
+  expect(layout.fixtures).toEqual([]);
+});
+
 
 it('attaches the smithy to the stable side without overlapping their playable floors',()=>{
  const smithy=BUILDINGS.byId.get('smithy')!.floors[0].layout,stable=BUILDINGS.byId.get('val-03-stable-ext')!.floors[0].layout;

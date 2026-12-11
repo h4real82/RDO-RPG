@@ -21,7 +21,7 @@ try{
   event.preventDefault();
   if(pause.isOpen){pause.close();return;}
   if(session.closeInteractionMenu())return;
-  pause.open('Spielmenü · Valentine',[{label:'Fortsetzen',run:()=>pause.close()},{label:'Minigames & Spielorte',run:showActivities},{label:'Cowboy · Modellnachweis',run:()=>pause.open(COWBOY_CREDIT,[{label:'Quelle auf Sketchfab',run:()=>{window.open(COWBOY_SOURCE,'_blank','noopener,noreferrer');}}])}]);
+  pause.open('Spielmenü · Valentine',[{label:'Fortsetzen',run:()=>pause.close()},{label:'Minigames & Spielorte',run:showActivities},{label:'Cowboy · Modellnachweis',run:()=>pause.open(COWBOY_CREDIT,[{label:'Modellherkunft öffnen',run:()=>{window.open(COWBOY_SOURCE,'_blank','noopener,noreferrer');}}])}]);
  }catch(error){console.error('Could not process map menu input.',error);}};
  // The tactical briefing owns Escape in window capture before it reaches the game menu.
  document.addEventListener('keydown',onMenuKey,true);

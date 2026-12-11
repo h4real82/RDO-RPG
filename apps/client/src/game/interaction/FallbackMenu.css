@@ -6,3 +6,13 @@
 #game-container>aside,.app-concept .app-world>aside{box-sizing:border-box}
 #game-container>aside{max-width:calc(100% - 2rem)}
 @media(max-width:640px){#dev-app-entry{bottom:5.5rem}.app-concept .rdo-hud-wallet{top:1rem!important;right:5.5rem!important}}
+.rdo-mount-stamina {
+  position: fixed;
+  z-index: 5;
+  left: 1rem;
+  bottom: 3.5rem;
+  width: min(10rem, 45vw);
+  height: .75rem;
+  accent-color: #d3b271;
+}
+.rdo-mount-stamina[hidden] { display: none; }

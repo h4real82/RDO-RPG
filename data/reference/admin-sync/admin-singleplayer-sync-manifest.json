@@ -1,0 +1,14 @@
+{
+  "timestamp": "2026-11-22T18:16:35.803Z",
+  "buildingCount": 39,
+  "locationCount": 42,
+  "npcModelCount": 8,
+  "activeHubsAudited": [
+    "hotel:ground",
+    "hotel:upper",
+    "smithfields-saloon:ground"
+  ],
+  "status": "synchronized",
+  "issues": [],
+  "warnings": []
+}

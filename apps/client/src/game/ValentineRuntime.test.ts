@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorldManifest } from '@rdo-rpg/world-contracts';
 
 import * as runtime from './ValentineRuntime';
-import { applyPlacementTransform, selectSpawnPosition } from './ValentineRuntime';
+import { applyPlacementTransform, selectSpawnPosition, initialSpawnPreloadRadius } from './ValentineRuntime';
 
 it('applies manifest pitch and roll instead of flattening them to heading', () => {
   const instance = new Group();
@@ -39,6 +39,13 @@ describe('selectSpawnPosition', () => {
     ] } satisfies WorldManifest;
 
     expect(selectSpawnPosition(manifest)).toEqual({ x: -300, y: 120, z: 750 });
+  });
+});
+
+describe('shared session startup loading', () => {
+  it('uses a bounded initial preload for every playable session', () => {
+    expect(initialSpawnPreloadRadius(true)).toBe(10);
+    expect(initialSpawnPreloadRadius(false)).toBeUndefined();
   });
 });
 

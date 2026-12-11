@@ -255,3 +255,16 @@ test('WorldRoom & Shared Contracts - Voice policy platform boundaries', () => {
   assert.equal(VOICE_PLATFORM_POLICY.inEngineProximityVoiceSupported, false);
   assert.equal(VOICE_PLATFORM_POLICY.maxChatLength, MAX_CHAT_MESSAGE_LENGTH);
 });
+
+test('shared chat budget releases the oldest slot exactly at 5000 ms', () => {
+  let timestamps: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const check = checkChatRateLimit(timestamps, undefined, undefined, 100 + i);
+    assert.equal(check.allowed, true);
+    timestamps = check.activeTimestamps;
+  }
+  const blocked = checkChatRateLimit(timestamps, undefined, undefined, 5099);
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.retryAfterMs, 1);
+  assert.equal(checkChatRateLimit(timestamps, undefined, undefined, 5100).allowed, true);
+});

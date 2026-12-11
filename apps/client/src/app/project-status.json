@@ -1,0 +1,50 @@
+{
+  "updatedAt": "2026-11-27",
+  "changelogs": [
+    {
+      "id": "H4R-244",
+      "tag": "DONE",
+      "title": "Native PostgreSQL & Scrypt Auth",
+      "desc": "Eigenständige PostgreSQL- und Scrypt-Authentifizierung; Session-Layer mit niedriger Latenz für Multiplayer aktiv."
+    },
+    {
+      "id": "S4 · KINO",
+      "tag": "100%",
+      "title": "Kino-Zelt, Pferderennen & Erinnerungsorte",
+      "desc": "Valentine Cinema und Pferderenn-Ablauf vollständig in die Ortsstruktur integriert."
+    },
+    {
+      "id": "S3 · SALOON",
+      "tag": "100%",
+      "title": "Karten- & Würfeltische im Saloon",
+      "desc": "Blackjack, Darts 301, Mäxchen und Uno über das Saloon-Wallet angebunden."
+    },
+    {
+      "id": "3D-M3",
+      "tag": "100%",
+      "title": "Tiere, Fauna & 8 Spieler-Reittiere",
+      "desc": "Alle 8 Spielerfiguren & 8 Reittiere (Thirty-Thirty bis Zebra) geriggt und optimiert."
+    },
+    {
+      "id": "UX · UI",
+      "tag": "100%",
+      "title": "Frontier-UI Page 1–3 Design-Vereinheitlichung",
+      "desc": "Desktop & iPad, Logged-In Ansichten, Minigames-Guide & kompaktes Admin-Dashboard."
+    }
+  ],
+  "milestones": [
+    { "label": "M0 · Valentine Kernroute", "pct": 100, "tone": "done" },
+    { "label": "S1–S4 · Solo, Saloon, Kino & Spiele", "pct": 100, "tone": "done" },
+    { "label": "M1 · The Outlaw Skeleton", "pct": 70.5, "tone": "active" },
+    { "label": "S6 · Personalisierung & Innenräume", "pct": 54.2, "tone": "active" },
+    { "label": "Valentine · Multiplayer-Alpha", "pct": 47.9, "tone": "active" },
+    { "label": "S7 / S8 · NPC-Leben & Gunplay", "pct": 17.5, "tone": "early" }
+  ],
+  "upcoming": [
+    { "ms": "S6 · 54%", "title": "Personalisierung & individuelle Innenräume", "text": "Eigene Zimmerausstattung & Geheimnisse in Valentine." },
+    { "ms": "S7 · 18%", "title": "NPC-Rollen, Stadtleben & Dialoge", "text": "Tagesabläufe, Saloon-Gäste und interaktive Dialoge." },
+    { "ms": "S8 · 13%", "title": "Waffensystem, Dead Eye & Gunplay", "text": "Duell-Mechanik, Trefferfeedback & Dead-Eye-Zeitlupe." },
+    { "ms": "S9 · 5%", "title": "Reiten, Minigame-Polish & Sound-Design", "text": "Aufsitzen auf die 8 Mounts, Galopp & räumlicher Sound." },
+    { "ms": "S10 · 0%", "title": "Ingame-Navigation & Discord-Multiplayer", "text": "Minimap, Colyseus-Multiplayer-Sync & Go-Live." }
+  ]
+}

@@ -42,7 +42,13 @@ caddy_config/
 
 # RDO-RPG restart: generated local-only artifacts
 /data/raw/
-/data/runtime/
+/data/runtime/*
+!/data/runtime/valentine/
+/data/runtime/valentine/*
+!/data/runtime/valentine/pois.json
+!/data/runtime/valentine/verified-scene/
+/data/runtime/valentine/verified-scene/*
+!/data/runtime/valentine/verified-scene/rdo_world_manifest.json
 data/runtime/pgdata/
 data/runtime/**/cache/
 data/runtime/**/reference-renders/

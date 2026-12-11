@@ -47,7 +47,7 @@ export function create(parent:HTMLElement,variant:unknown,_venue:Venue){
   if(game.phase==='playing'&&game.current.id!=='you'&&!paused){const revision=game.revision,actor=game.current.id;timer=setTimeout(()=>{try{timer=undefined;if(disposed||!dialog?.isOpen||paused||game.revision!==revision)return;const guest=game.current,move=chooseSchnautzMove(guest.hand,game.market,{mayKnock:game.knocker===undefined,turnNumber:game.turnNumber,knockAt:guest.knockAt});game.act(actor,move,revision);sound.play(move.type==='knock');render();}catch(error){if(dialog?.isOpen){paused=true;dialog.status.textContent='Der Tisch ist angehalten. Du kannst eine neue Partie beginnen.';}console.error('Schnautz guest turn failed.',error);}},750);}
  };
  return{get isOpen(){return Boolean(dialog?.isOpen);},open(){
-  dialog=new VenueDialog(parent,'Schnautz31 · Keane’s Saloon',stop);const d=dialog;d.panel.classList.add('rdo-schnautz');
+  dialog=new VenueDialog(parent,'Schnautz 31 · Keane’s Saloon',stop);const d=dialog;d.panel.classList.add('rdo-schnautz');
   d.listen(d.content,'click',event=>{
    if(!event||!(event.target instanceof Element)||disposed)return;const b=event.target.closest<HTMLButtonElement>('button[data-action]');if(!b||!d.content.contains(b)||b.disabled)return;event.preventDefault();const action=b.dataset.action;
    if(action==='leave'){d.close();return;}

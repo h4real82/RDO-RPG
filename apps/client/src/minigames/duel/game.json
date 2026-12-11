@@ -2,16 +2,28 @@
   "schemaVersion": 1,
   "id": "duel",
   "name": "Red Dead Duel 1899 · Artillery Outlaws",
-  "implementationStatus": "runtime-connected-isolated-practice",
+  "implementationStatus": "planned",
   "rulesVersion": "gemini-artillery-outlaws-2026-10-28",
-  "implementedModes": ["local-practice"],
+  "implementedModes": [],
   "plannedModes": [],
-  "runtimeRegistryWired": true,
+  "runtimeRegistryWired": false,
   "runtimeModule": "apps/client/src/minigames/duel/definition.ts",
-  "variants": [{ "id": "artillery-outlaws", "file": "variants/artillery-outlaws.json" }],
+  "variants": [
+    {
+      "id": "artillery-outlaws",
+      "file": "variants/artillery-outlaws.json"
+    }
+  ],
   "worldPlacement": "Standalone export arena; no authored world coordinates or building action is implied.",
   "sourceManifest": "../imported/four-export-provenance.json",
   "economy": "Export-owned practice state only; no project wallet, payout or multiplayer authority.",
-  "lifecycleContract": ["available", "joining", "active", "leaving", "closed", "error"],
+  "lifecycleContract": [
+    "available",
+    "joining",
+    "active",
+    "leaving",
+    "closed",
+    "error"
+  ],
   "notes": "Preserved user HTML game with weapon selection, angle and power, wind/weather, destructible terrain and its original turn flow."
 }

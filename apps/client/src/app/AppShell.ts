@@ -1,10 +1,9 @@
-import { readPlayerModelSelection } from './PlayerModelSelection';
 import { FOOT_KEYS, footControlGuide, keyLabel } from '../game/input/FootControls';
 import { version as clientVersion } from '../../package.json';
-import { bootstrapGame } from '../game/bootstrap';
+import { bootstrapGame, type GameBootstrapOptions, type GameSession } from '../game/bootstrap';
 import { BUILDINGS } from '../game/buildings/BuildingRegistry';
 import { MINIGAMES } from '../minigames/MinigameRegistry';
-import { readMinigameGuide, type MinigameGuide } from '../minigames/MinigameGuide';
+import { formatMinigameCatalogEntry, readMinigameGuide, type MinigameGuide } from '../minigames/MinigameGuide';
 import './MinigameGuide.css';
 import { AppSessionController } from './AppSessionController';
 import {
@@ -15,13 +14,40 @@ import { isDetachedTarget } from '../game/input/InputTarget';
 import { loadAppSettings, normalizeAppSettings, saveAppSettings, type AppSettings } from './AppSettings';
 import './AppShell.css';
 import { AccountController } from './AccountController';
-import { EditorAccessController } from './EditorAccessController';
-import { accountView, accountHeader, escapeAccount, modelCredits } from './AccountViews';
+import { LocalAccountStore } from '../game/economy/LocalAccountStore';
+import { accountView, accountHeader, escapeAccount } from './AccountViews';
+import { modelRoster } from './ModelRoster';
+import { readPlayerModelSelection, storePlayerModelSelection } from './PlayerModelSelection';
 import './AccountViews.css';
-import { adminGatewayView, adminWorldeditorView, adminAssetsView, adminLogicView, adminLiveOpsView, adminAdsView } from './AdminViews';
-import { UserSessionStore, type UserSessionState } from './UserSessionStore';
+import { adminGatewayView, adminAssetsView, adminLogicView, adminAssetsPreviewView, adminLogicPreviewView, adminWorldEditorView, adminLiveOpsView, adminAdsView, adminFullscreenFrame } from './AdminViews';
+import projectStatus from './project-status.json';
+import { UserSessionStore } from './UserSessionStore';
+import { SessionProfileClient } from './SessionProfileClient';
+import { SaveMountWastePort } from './SaveMountWastePort';
+import { playerClothingColors } from '@rdo-rpg/shared';
+import type { CreateGameSaveRequest, GameMode, GameSave, PlayerPairJoinResult, PlayerPairSelection, SessionProfile, UpdateGameSaveRequest } from '@rdo-rpg/shared';
+import type { PlayerSaveState } from '../game/ValentineRuntime';
+import type { PairConnectionOptions, PlayerPairConnection } from '../game/sessions/PlayerPairConnection';
 
-type Screen='directory'|'modes'|'game'|'system'|'loading'|'settings'|'activities'|'manual'|'status'|'error'|'world-editor'|'admin'|'admin-worldeditor'|'admin-assets'|'admin-logic'|'admin-liveops'|'admin-ads'|string;
+type Screen='directory'|'modes'|'game'|'system'|'settings'|'activities'|'status'|'about'|'roadmap'|'error'|'admin'|'admin-worldeditor'|'admin-assets'|'admin-logic'|'admin-liveops'|'admin-ads'|string;
+const ROADMAP_ITEMS = [
+  { group: 'Welt erleben', title: 'Valentine erkunden', status: 'Spielbar', tone: 'ready', detail: 'Die lokale 2,5D-Welt begehen, Orte entdecken und den Startpunkt wählen.', next: 'Wege, Gebäude und Kollisionen abschnittsweise abnehmen.' },
+  { group: 'Welt erleben', title: 'Bewegen und orientieren', status: 'Grundlage vorhanden', tone: 'partial', detail: 'Tastaturbewegung, Kamera, Interaktionen und Minikarte helfen bei der Orientierung.', next: 'Touch-Steuerung und vollständige Geländeabdeckung ergänzen.' },
+  { group: 'Zusammen spielen', title: 'Konto und Charakter', status: 'Teilweise spielbar', tone: 'partial', detail: 'Konto, Profil, Inventar und Coins sind angelegt; die Vorschau speichert keinen Spielfortschritt.', next: 'Charaktermodelle und dauerhaften Spielstand verbinden.' },
+  { group: 'Zusammen spielen', title: 'Private Mehrspieler-Sessions', status: 'Beitritt verfügbar', tone: 'partial', detail: 'Mit Einladung starten beide Spielermodelle gemeinsam in Valentine.', next: 'Gemeinsame Bewegung und Interaktionen anbinden.' },
+  { group: 'Aktivitäten', title: 'Minispiele und gemeinsame Orte', status: 'In Arbeit', tone: 'partial', detail: 'Mehrere Spiele und Gebäudestationen sind vorhanden; Verfügbarkeit hängt vom konkreten Spielort ab.', next: 'Jede Variante auf Regeln, Teilnahme und Rückkehr in die Welt prüfen.' },
+  { group: 'Aktivitäten', title: 'Pferderennen', status: 'Grundlage vorhanden', tone: 'partial', detail: 'Rennlogik und Streckeninhalte sind angelegt.', next: 'Rennen mit mehreren Teilnehmenden und kompletter Route abnehmen.' },
+  { group: 'Fortschritt', title: 'Inventar, Bank und Besitz', status: 'Teilweise spielbar', tone: 'partial', detail: 'Konto, Inventar und Coin-Konto haben konkrete Ansichten und Serverbausteine.', next: 'Spielaktionen und gespeicherte Gegenstände durchgehend verbinden.' },
+  { group: 'Fortschritt', title: 'Quests, Kampf und Jagd', status: 'Späterer Ausbau', tone: 'planned', detail: 'Diese Bereiche sind als spätere Spielsysteme vorgesehen, nicht Voraussetzung für die erste soziale Welt.', next: 'Gewünschten Umfang und Reihenfolge für einen ersten Spielablauf festlegen.' },
+  { group: 'Betreiben und pflegen', title: 'Welteditor und Inhaltsverwaltung', status: 'Werkzeuge vorhanden', tone: 'ready', detail: 'Adminwerkzeuge verwalten Weltbereiche, Assets, Logik und Einstellungen.', next: 'Bearbeitungsabläufe und Freigabe vor Veröffentlichung prüfen.' },
+  { group: 'Betreiben und pflegen', title: 'Moderation und Live-Betrieb', status: 'Eingeschränkt verfügbar', tone: 'partial', detail: 'Konten- und Betreiberwerkzeuge sind vorhanden; sensible Live-Funktionen sind rollenbeschränkt.', next: 'Berechtigungen, Servermetriken und Wiederverbindung gemeinsam abnehmen.' },
+];
+function roadmapView(): string {
+  const groups = Array.from(new Set(ROADMAP_ITEMS.map(item => item.group)));
+  let planned = new Set<string>();
+  try { planned = new Set<string>(JSON.parse(window.localStorage.getItem('rdo-roadmap-plan-v1') ?? '[]')); } catch { /* Use an unmarked view when storage is blocked. */ }
+  return `<header class="app-roadmap-intro"><span class="app-eyebrow">Planungsübersicht</span><h1>Die Grundfunktionen im Überblick</h1><p class="app-lead">Von der ersten Erkundung bis zum gemeinsamen Spiel: Hier siehst du, was bereits da ist und welcher nächste Schritt je Bereich ansteht.</p><p class="app-roadmap-key"><span>Spielbar</span><span>Teilweise vorhanden</span><span>Noch offen</span></p></header>${groups.map(group => `<section class="app-roadmap-group"><h2>${escapeAccount(group)}</h2><div class="app-roadmap-grid">${ROADMAP_ITEMS.filter(item => item.group === group).map(item => `<article class="app-roadmap-card"><div class="app-roadmap-card-top"><span class="app-roadmap-status ${item.tone}">${escapeAccount(item.status)}</span><button type="button" data-action="roadmap-plan" data-roadmap-plan="${escapeAccount(item.title)}" aria-pressed="${planned.has(item.title)}">${planned.has(item.title) ? 'Vorgemerkt' : 'Vormerken'}</button></div><h3>${escapeAccount(item.title)}</h3><p>${escapeAccount(item.detail)}</p><p class="app-roadmap-next"><strong>Nächster Schritt</strong>${escapeAccount(item.next)}</p></article>`).join('')}</div></section>`).join('')}<p class="app-roadmap-footnote">Die Markierungen sind deine persönliche Planung auf diesem Gerät. Sie ändern keine Projektstatus. Statusangaben fassen aktuelle Projektmodule und Planungsunterlagen zusammen; die vollständige Abnahme jeder Funktion ist damit nicht behauptet.</p>`;
+}
 function minigameLocations(): string {
   const guides = new Map<string, { title: string; guide: MinigameGuide; locations: string[] }>();
   const cards = BUILDINGS.playable.flatMap(building => {
@@ -65,6 +91,88 @@ function minigameLocations(): string {
   return illustrated + locations;
 }
 
+function buildActivitiesView(selectedId: string): string {
+  const details = MINIGAMES.all.map(game => {
+    const locs: string[] = [];
+    for (const b of BUILDINGS.playable) {
+      for (const a of b.actions) {
+        if (a.gameId === game.id) {
+          const fl = b.floors.find(f => f.id === a.floorId);
+          const loc = `${b.name}${fl ? ` · ${fl.label}` : ''}`;
+          if (!locs.includes(loc)) locs.push(loc);
+        }
+      }
+    }
+    return formatMinigameCatalogEntry(game, locs);
+  }).sort((a, b) => Number(a.planned) - Number(b.planned));
+  const active = details.find(d => d.id === selectedId) ?? details[0];
+  const worldKeys = [
+    { key: 'WASD', desc: 'Bewegen' },
+    { key: 'SHIFT', desc: 'Rennen (Außen)' },
+    { key: 'F', desc: 'Interaktion / Reiten' },
+    { key: 'TAB / ESC', desc: 'Menü / Pause' },
+  ];
+  return `
+    <div class="app-eyebrow">Spielprinzip, Steuerung &amp; Spielorte</div>
+    <h1 class="app-ledger-title" data-screen-heading tabindex="-1">Anleitung &amp; Minigames</h1>
+    <div class="app-guide-top">
+      <section class="app-guide-card">
+        <h2>Spielprinzip &amp; Weltsteuerung</h2>
+        <p class="app-note">Erkunde Valentine in 2,5D, verdiene Dollar im Saloon und reite mit deinem gewählten Pferd.</p>
+        <div class="app-key-grid">${worldKeys.map(k => `<div class="app-key-chip"><kbd>${escapeAccount(k.key)}</kbd><span>${escapeAccount(k.desc)}</span></div>`).join('')}</div>
+      </section>
+      <section class="app-guide-card">
+        <h2>Welt-Interaktionen in Valentine</h2>
+        <div class="app-world-int-list">
+          <div class="app-world-int-item"><strong>📻 Radiosender abspielen</strong><small>An Radios im Saloon oder Lager mit F den Sender wechseln, pausieren und Lautstärke regeln.</small></div>
+          <div class="app-world-int-item"><strong>🎬 Kino-Zelt (Valentine Cinema)</strong><small>Am Kino-Zelt mit F eintreten, um Western- &amp; Stummfilm-Vorführungen direkt im Spiel anzusehen.</small></div>
+        </div>
+      </section>
+    </div>
+    <div class="app-eyebrow">Alle bekannten Minigames (Dynamisch aus MinigameRegistry · Eintrag wählen)</div>
+    <div class="app-minigames-split">
+      <div class="app-minigames-list" role="listbox" aria-label="Minigames">${details.map(d => `<button type="button" class="app-minigame-item${d.planned ? ' is-planned' : ''}" data-action="select-minigame" data-minigame-id="${escapeAccount(d.id)}" role="option" aria-selected="${d.id === active?.id}"><span>${d.id === active?.id ? '▸ ' : ''}${escapeAccount(d.title)}</span><span class="app-minigame-badge ${d.planned ? 'app-minigame-badge--planned' : 'app-minigame-badge--ready'}">${escapeAccount(d.statusLabel)}</span></button>`).join('')}</div>
+      ${active ? `<article class="app-minigame-detail">
+        <div class="app-minigame-detail-head">
+          ${active.guide?.image ? `<img src="${escapeAccount(active.guide.image)}" alt="${escapeAccount(active.title)}" width="900" height="600">` : ''}
+          <div>
+            <div class="app-eyebrow">Ausgewähltes Minigame · <span class="app-minigame-badge ${active.planned ? 'app-minigame-badge--planned' : 'app-minigame-badge--ready'}">${escapeAccount(active.statusLabel)}</span></div>
+            <h2>${escapeAccount(active.title)}</h2>
+            <p class="app-minigame-location">${escapeAccount(active.locations.join(' · '))}</p>
+            <p>${escapeAccount(active.rule)}</p>
+          </div>
+        </div>
+        <div class="app-minigame-detail-controls">
+          <div class="app-eyebrow">${active.planned ? 'Status' : `Steuerung &amp; Ablauf (${escapeAccount(active.title)})`}</div>
+          ${active.planned
+            ? '<p class="app-note">Dieses Minigame befindet sich noch in Vorbereitung und ist derzeit nicht im Spiel startbar.</p>'
+            : `<div class="app-key-grid">${active.controls.split(/\s*·\s*/).filter(Boolean).map(part => {
+                const m = part.match(/^([^=:]+)\s*[=:]\s*(.+)$/);
+                return m ? `<div class="app-key-chip"><kbd>${escapeAccount(m[1].trim())}</kbd><span>${escapeAccount(m[2].trim())}</span></div>` : `<div class="app-key-chip"><span>${escapeAccount(part)}</span></div>`;
+              }).join('')}</div>`}
+        </div>
+      </article>` : ''}
+    </div>`;
+}
+
+function buildStatusView(): string {
+  return `
+    <div class="app-eyebrow">Linear · Dynamische Meilensteine &amp; Changelog</div>
+    <h1 class="app-ledger-title">Projektstand</h1>
+    <div class="app-status-open">
+      <section class="app-status-col">
+        <h2>Aktuelle Changelogs (Linear Issues)</h2>
+        <div class="app-changelog-list">${projectStatus.changelogs.map(c => `<div class="app-changelog-item"><small>${escapeAccount(c.id)} · ${escapeAccount(c.tag)}</small><strong>${escapeAccount(c.title)}</strong><p>${escapeAccount(c.desc)}</p></div>`).join('')}</div>
+      </section>
+      <section class="app-status-col">
+        <h2>Projektfortschrittsdiagramm (Linear)</h2>
+        <div class="app-progress-bars">${projectStatus.milestones.map(m => `<div><div class="app-progress-row-head"><span>${escapeAccount(m.label)}</span><strong>${m.pct}%</strong></div><div class="app-progress-track"><div class="app-progress-fill ${escapeAccount(m.tone)}" style="width:${Math.max(4, Math.min(100, m.pct))}%"></div></div></div>`).join('')}</div>
+        <h2>Pre-View: Kommende Neuerungen (Milestones)</h2>
+        <div class="app-upcoming-list">${projectStatus.upcoming.map(u => `<div class="app-upcoming-item"><span>${escapeAccount(u.ms)}</span><div><strong>${escapeAccount(u.title)}</strong><small>${escapeAccount(u.text)}</small></div></div>`).join('')}</div>
+      </section>
+    </div>`;
+}
+
 /** Shared browser shell; unavailable online/activity states stay explicit. */
 export function startAppShell(root: HTMLElement): ()=>void {
   if(!root) throw new Error('App root is required');
@@ -74,19 +182,59 @@ export function startAppShell(root: HTMLElement): ()=>void {
   const systemReducedMotion=motionPreference?.matches ?? false;
   let settings=loadAppSettings(storage,systemReducedMotion), persisted=Boolean(storage);
   let screen: Screen='directory', disposed=false, renderGeneration=0, returnFocusAction='', nextFocusAction='';
-  let activitiesFromManual = false;
   let selectedStart: ValentineStartPointId = DEFAULT_VALENTINE_START_POINT.id;
+  let selectedMinigameId = MINIGAMES.all[0]?.id ?? 'blackjack';
+  let stopEditorAssetCatalog: (() => void) | undefined;
   let stopModelSelectors:(()=>void)|undefined;
-  let stopSceneInspector:(()=>void)|undefined;
   let stopAssetManager:(()=>void)|undefined;
   let stopLogicConsole:(()=>void)|undefined;
-  let stopLiveOpsDashboard:(()=>void)|undefined;
-  let stopAdsManager:(()=>void)|undefined;
+  let stopWorldEditorViewport:(()=>void)|undefined;
   let activeAssetId: string | null = null;
   let activeNodeId: string | null = null;
   let pendingAdminScreen: Screen | undefined;
+  const sessionClient = new SessionProfileClient();
+  let soloProfile: SessionProfile | undefined;
+  let soloSaves: GameSave[] = [];
+  let soloLoading = false;
+  let soloError = '';
+  let selectedProfileId = '';
+  let adminProfiles: SessionProfile[] = [];
+  let adminDefaults: Record<GameMode, string> | undefined;
+  let adminError = '';
+  let adminBusy = false;
+  let soloLoadKey = '';
+  let adminLoadKey = '';
+  let launchName = '';
+  let launchRevision: SessionProfile['revision'] | undefined;
+  let launchState: PlayerSaveState | undefined;
+  let activeSave: GameSave | undefined;
+  let activeSessionOwnerId: string | null = null;
+  let saveMessage = '';
+  let saveBusy = false;
+  let pendingCreateRequest: CreateGameSaveRequest | undefined;
+  let pendingUpdateRequest: { saveId: string; payload: UpdateGameSaveRequest } | undefined;
+  let pendingDeleteSaveId: string | null = null;
+  let pairLaunch: Extract<PairConnectionOptions, { mode: 'multiplayer' }> | { mode: 'discord' } | undefined;
+  let pairInvite = '';
+  let activeWastePort: SaveMountWastePort | undefined;
+  let pairNetworkStatus = '';
+  let modelConflict: {
+    selection: PlayerPairSelection;
+    result: Extract<PlayerPairJoinResult, { status: 'conflict' }>;
+    choose(selection: PlayerPairSelection): void;
+  } | undefined;
   const app=document.createElement('div');app.className='app-concept';
-  app.innerHTML=`<link rel="stylesheet" href="/runtime/valentine/frontier-ui/fonts.css"><div class="app-atmosphere" aria-hidden="true"></div><div class="app-world" aria-label="Valentine Solo-Vorschau"></div>
+  const embers = Array.from({ length: 36 }, (_, i) => {
+    const left = ((i * 37 + 11) % 98) + 1;
+    const size = 1.6 + (i % 4) * 0.65;
+    const dur = 10 + (i % 7) * 1.6;
+    const delay = -((i * 1.7) % 14);
+    const drift = ((i % 2 === 0 ? 1 : -1) * (12 + (i % 5) * 7));
+    const color = i % 3 === 0 ? '#d22d19' : '#e68c1e';
+    const alpha = 0.48 + (i % 4) * 0.12;
+    return `<span class="app-ember" style="left:${left}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;background:${color};box-shadow:0 0 ${Math.round(size * 3)}px ${color};--dur:${dur.toFixed(1)}s;--delay:${delay.toFixed(1)}s;--drift:${drift}px;--alpha:${alpha.toFixed(2)}"></span>`;
+  }).join('');
+  app.innerHTML=`<link rel="stylesheet" href="/runtime/valentine/frontier-ui/fonts.css"><div class="app-atmosphere" aria-hidden="true">${embers}</div><div class="app-world" aria-label="Valentine Solo-Vorschau"></div>
     <div class="app-concept-tag">VALENTINE <span>· ${import.meta.env.DEV ? 'ENTWICKLUNG' : 'LOKALE ERKUNDUNG'}</span></div>
     <button type="button" class="app-system-toggle" data-action="system" hidden>Menü <kbd>${keyLabel(FOOT_KEYS.menu)}</kbd></button>
     <section class="app-overlay" aria-label="Valentine Menü"></section>`;
@@ -98,14 +246,101 @@ export function startAppShell(root: HTMLElement): ()=>void {
   const accounts=new AccountController(()=>{if(!disposed)render();});
   const canAccessAdmin = (): boolean => {
     const profile = accounts.profile;
+    const role = (profile?.role ?? '').toLowerCase();
     return accounts.state === 'authenticated' && Boolean(profile && (
-      profile.isOwner || profile.role === 'admin' || profile.role === 'gamemaster'
+      profile.isOwner || ['admin', 'server_admin', 'gamemaster', 'owner'].includes(role)
     ));
   };
-  const editorAccess=EditorAccessController.getShared();
-  const controller: AppSessionController=new AppSessionController(()=>bootstrapGame(world,{
-    pixelRatioCap:settings.pixelRatioCap,runtimeOptions:{...readPlayerModelSelection(localStorage,accounts.profile?.id??'guest'),startPointId:selectedStart,newGame:true,onAccountChanged:()=>{void accounts.load();void editorAccess.load();},isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion},
-  }),()=> {
+  const controller: AppSessionController=new AppSessionController(()=>{
+    const prof=accounts.state==='authenticated'?accounts.profile:undefined;
+    const modelSelection = readPlayerModelSelection(storage, prof?.id ?? 'guest',
+      prof?.characterId ?? LocalAccountStore.getProfile().characterId);
+    const bootstrapOptions: GameBootstrapOptions = {
+    pixelRatioCap:settings.pixelRatioCap,runtimeOptions:{startPointId:selectedStart,newGame:true,profileRevision:launchRevision,initialPlayerState:launchState,
+      onRestoreNotice:(notice)=>{saveMessage=notice;},onAccountChanged:()=>{void accounts.load();},
+      isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion,
+      mouseSensitivity:()=>settings.mouseSensitivity/100,scrollSensitivity:()=>settings.scrollSensitivity/100,
+      ...modelSelection},
+    };
+    if (!pairLaunch) {
+      activeWastePort = new SaveMountWastePort(sessionClient, activeSave?.id);
+      return bootstrapGame(world, { ...bootstrapOptions, runtimeOptions: { ...bootstrapOptions.runtimeOptions, mountWaste: activeWastePort } });
+    }
+    const launch = pairLaunch;
+    const abort = new AbortController();
+    let connection: PlayerPairConnection | undefined;
+    let session: GameSession | undefined;
+    const ready = (async () => {
+      let connectionOptions: PairConnectionOptions;
+      if (launch.mode === 'discord') {
+        const { discordManager } = await import('../discord');
+        await discordManager.initialize();
+        if (!discordManager.isEmbedded || !discordManager.sdk?.instanceId || !discordManager.sessionTicket) {
+          throw new Error(discordManager.errorMessage || 'Öffne Valentine als Discord-Aktivität und versuche es erneut.');
+        }
+        connectionOptions = { mode: 'discord', activityId: discordManager.sdk.instanceId, sessionTicket: discordManager.sessionTicket };
+      } else connectionOptions = launch;
+      abort.signal.throwIfAborted();
+      const { PlayerPairConnection } = await import('../game/sessions/PlayerPairConnection');
+      connection = await PlayerPairConnection.connect(connectionOptions, abort.signal);
+      if (launch.mode === 'multiplayer' && launch.worldKey) {
+        try { storage?.setItem(privateWorldStorageKey(), launch.worldKey); } catch { /* World continues for this connection. */ }
+      }
+      if (launch.mode === 'multiplayer') pairInvite = await connection.invite();
+      let selection = modelSelection;
+      for (;;) {
+        const result = await connection.reserve(selection);
+        if (result.status === 'reserved') {
+          selection = { ...selection, characterVariantUrl: result.characterVariantUrl };
+          break;
+        }
+        if (result.status !== 'conflict') throw new Error('Die Modellauswahl konnte nicht reserviert werden.');
+        if (result.appearanceExhausted) throw new Error('In dieser Karteninstanz ist gerade keine freie Charaktervariante verfügbar.');
+        selection = await new Promise<PlayerPairSelection>((resolve, reject) => {
+          const cancel = () => {
+            try { reject(new DOMException('Sessionbeitritt abgebrochen.', 'AbortError')); }
+            catch (error) { reject(error); }
+          };
+          abort.signal.addEventListener('abort', cancel, { once: true });
+          modelConflict = { selection, result, choose(value) {
+            abort.signal.removeEventListener('abort', cancel);
+            modelConflict = undefined;
+            render();
+            resolve(value);
+          } };
+          render();
+        });
+      }
+      const profileRevision = await connection.profile();
+      abort.signal.throwIfAborted();
+      connection.observeConnection(status => {
+        if (abort.signal.aborted) return;
+        pairNetworkStatus = status === 'reconnecting' ? 'Verbindung wird wiederhergestellt …'
+          : status === 'disconnected' ? 'Die Verbindung zur Sitzung ist abgelaufen.' : '';
+        if (status !== 'connected') controller.pause();
+        render();
+      });
+      session = bootstrapGame(world, { ...bootstrapOptions, runtimeOptions: {
+        ...bootstrapOptions.runtimeOptions, ...selection, profileRevision, initialPlayerState: undefined,
+        isInputCaptured: () => controller.inputCaptured || Boolean(pairNetworkStatus),
+        pairConnection: connection,
+      } });
+      await session.ready;
+    })();
+    return {
+      ready,
+      setPixelRatioCap: cap => session?.setPixelRatioCap(cap),
+      closeInteractionMenu: () => session?.closeInteractionMenu() ?? false,
+      dispose() {
+        abort.abort();
+        modelConflict = undefined;
+        pairInvite = '';
+        pairNetworkStatus = '';
+        connection?.dispose();
+        session?.dispose();
+      },
+    };
+  },()=> {
     screen=controller.state==='menu'?'directory':controller.state==='paused'?'system':controller.state==='playing'?'game':controller.state;
     if(controller.state==='paused' && controller.recoveryResult && !controller.recovering) nextFocusAction='recover';
     render();
@@ -113,29 +348,186 @@ export function startAppShell(root: HTMLElement): ()=>void {
   const accountScreens=['character','login','register','password-reset','password-update','verify'];
   let verification:{tokenHash:string;type:'email'|'recovery'}|null=null;
   let isLoginModalOpen = false;
+  let authModalTab: 'login' | 'register' | 'forgot' = 'login';
   let loginModalError = '';
+  let loginModalNotice = '';
   let loginModalBusy = false;
 
   const button=(action: string,label: string,primary=false): string=>`<button type="button" data-action="${action}"${primary?' class="primary"':''}>${label}</button>`;
-  const back=(): string=>button('back',screen==='activities' && activitiesFromManual?'Zurück zur Anleitung':controller.hasSession?'Zurück zum Systemmenü':'Zurück zum Hauptmenü');
+  const back=(): string=>button('back',controller.hasSession?'Zurück zum Systemmenü':'Zurück');
   const title=(eyebrow: string,heading: string,body: string): string=>`<div class="app-eyebrow">${eyebrow}</div><h1>${heading}</h1><p class="app-lead">${body}</p>`;
-  const modeCards=(): string=>`<div class="app-mode-grid">
+  const explainServiceError=(error:unknown):string=>{
+    const failure=error as Error&{status?:number};
+    if(failure.message==='manifest_unavailable')return 'Die archivierte Profilversion ist vorübergehend nicht verfügbar.';
+    if(failure.status===503)return 'Der Session- und Spielstanddienst ist vorübergehend nicht verfügbar.';
+    if(failure.message.includes('Prüfsumme')||failure.message.includes('Profilversion'))return 'Die gespeicherte Weltversion konnte nicht sicher geprüft werden.';
+    if(failure.message==='account_changed')return 'Das angemeldete Konto hat sich geändert. Die Aktion wurde nicht übernommen.';
+    if(failure.status===409)return 'Der Spielstand wurde zwischenzeitlich geändert. Lade die Spielstände neu und versuche es erneut.';
+    if(failure.status===401)return 'Deine Anmeldung ist abgelaufen. Melde dich erneut an.';
+    if(failure.status===404)return 'Der angeforderte Spielstand oder das Profil ist nicht mehr verfügbar.';
+    if(failure.message==='Failed to fetch'||failure.message==='session_service_unavailable')return 'Der Anmeldeserver ist derzeit nicht erreichbar.';
+    return failure.message||'Unbekannter Verbindungsfehler';
+  };
+  async function refreshSoloData(): Promise<void> {
+    const identity = accounts.state === 'authenticated' ? accounts.profile?.id ?? null : null;
+    soloLoading = true; soloError = ''; render();
+    try {
+      const profile = await sessionClient.default('singleplayer');
+      const saves = identity ? await sessionClient.saves('singleplayer') : [];
+      if (disposed || screen !== 'modes' || identity !== (accounts.state === 'authenticated' ? accounts.profile?.id ?? null : null)) return;
+      soloProfile = profile; soloSaves = saves;
+    } catch (error) {
+      if (!disposed) soloError = explainServiceError(error);
+    } finally { soloLoading = false; if (!disposed) render(); }
+  }
+  async function refreshAdminProfiles(): Promise<void> {
+    adminBusy = true; adminError = ''; render();
+    try {
+      const data = await sessionClient.listAdmin();
+      if (disposed || !canAccessAdmin()) return;
+      adminProfiles = data.profiles; adminDefaults = data.defaults;
+      if (!adminProfiles.some(profile => profile.id === selectedProfileId)) selectedProfileId = data.defaults.singleplayer;
+    } catch (error) { if (!disposed) adminError = explainServiceError(error); }
+    finally { adminBusy = false; if (!disposed) render(); }
+  }
+  const newRequestId = (): string => crypto.randomUUID();
+  const privateWorldStorageKey = () => `rdo-rpg:private-world:${accounts.profile?.id ?? 'guest'}`;
+  const previousPrivateWorld = (): string | undefined => {
+    try { return storage?.getItem(privateWorldStorageKey()) ?? undefined; } catch { return undefined; }
+  };
+  async function submitNewSave(payload: CreateGameSaveRequest): Promise<void> {
+    const owner = accounts.profile?.id;
+    const wastePort = activeWastePort;
+    if (accounts.state !== 'authenticated' || !owner || owner !== activeSessionOwnerId) { saveMessage = 'Zum Speichern musst du mit dem Konto angemeldet sein, mit dem diese Sitzung gestartet wurde.'; return; }
+    const saved = await sessionClient.createSave('singleplayer', payload);
+    if (accounts.profile?.id !== owner) throw new Error('account_changed');
+    activeSave = saved; pendingCreateRequest = undefined; soloSaves = [saved, ...soloSaves.filter(item => item.id !== saved.id)];
+    await wastePort?.bind(saved.id);
+  }
+  async function beginNewSolo(): Promise<void> {
+    if (soloLoading || controller.hasSession) return;
+    pairLaunch = undefined;
+    saveMessage = ''; activeSave = undefined; pendingCreateRequest = undefined; pendingUpdateRequest = undefined;
+    try {
+      soloProfile = await sessionClient.default('singleplayer');
+      launchRevision = soloProfile.revision; launchState = undefined;
+      activeSessionOwnerId = accounts.state === 'authenticated' ? accounts.profile?.id ?? null : null;
+      const input = overlay?.querySelector<HTMLInputElement>('[data-new-save-name]');
+      launchName = (input?.value ?? '').trim() || 'Mein Spielstand';
+      screen = 'spawn'; render();
+    } catch (error) { soloError = explainServiceError(error); render(); }
+  }
+  async function continueSolo(saveId: string): Promise<void> {
+    const owner = accounts.profile?.id;
+    if (!owner || accounts.state !== 'authenticated') { soloError = 'Für gespeicherte Spielstände ist eine Anmeldung erforderlich.'; render(); return; }
+    soloLoading = true; soloError = ''; render();
+    pairLaunch = undefined;
+    try {
+      const save = await sessionClient.getSave('singleplayer', saveId);
+      if (disposed || accounts.profile?.id !== owner || accounts.state !== 'authenticated') return;
+      activeSave = save; activeSessionOwnerId = owner; launchRevision = save.revision;
+      launchState = { pose: save.pose, activeTimeMs: save.activeTimeMs }; launchName = save.name;
+      saveMessage = ''; screen = 'loading'; render(); await controller.start();
+    } catch (error) { soloError = explainServiceError(error); }
+    finally { soloLoading = false; if (!disposed) render(); }
+  }
+  async function saveCurrentSolo(): Promise<void> {
+    if (saveBusy) return;
+    const owner = accounts.profile?.id;
+    if (accounts.state !== 'authenticated' || !owner || owner !== activeSessionOwnerId) { saveMessage = 'Gastspielstände werden nicht gespeichert. Melde dich mit dem Sitzungskonto an.'; render(); return; }
+    saveBusy = true; saveMessage = 'Spielstand wird gespeichert …'; render();
+    try {
+      if (pendingCreateRequest) await submitNewSave(pendingCreateRequest);
+      else if (activeSave) {
+        const current = controller.capturePlayerState();
+        if (!pendingUpdateRequest) pendingUpdateRequest = { saveId: activeSave.id, payload: {
+          name: activeSave.name, pose: current.pose, activeTimeMs: current.activeTimeMs,
+          requestId: newRequestId(), expectedVersion: activeSave.version,
+        } };
+        const saved = await sessionClient.updateSave('singleplayer', pendingUpdateRequest.saveId, pendingUpdateRequest.payload);
+        if (accounts.profile?.id !== owner) throw new Error('account_changed');
+        activeSave = saved; pendingUpdateRequest = undefined; soloSaves = [saved, ...soloSaves.filter(item => item.id !== saved.id)];
+      } else {
+        if (!launchRevision) throw new Error('profile_revision_unavailable');
+        const current = controller.capturePlayerState();
+        pendingCreateRequest = { name: launchName || 'Mein Spielstand', pose: current.pose, activeTimeMs: current.activeTimeMs,
+          requestId: newRequestId(), profileRevisionId: launchRevision.id };
+        await submitNewSave(pendingCreateRequest);
+      }
+      saveMessage = `„${activeSave?.name ?? launchName}“ wurde auf dem Server gespeichert.`;
+    } catch (error) {
+      saveMessage = error instanceof Error && error.message === 'Bitte beende die laufende Aktion und speichere zu Fuß.'
+        ? error.message : `Speichern fehlgeschlagen: ${explainServiceError(error)} Du kannst denselben Speichervorgang erneut versuchen.`;
+    } finally { saveBusy = false; if (!disposed) render(); }
+  }
+  async function submitAdminProfile(form: HTMLFormElement): Promise<void> {
+    if (!canAccessAdmin() || adminBusy) return;
+    const owner = accounts.profile?.id;
+    const data = new FormData(form); adminBusy = true; adminError = ''; render();
+    try {
+      if (form.dataset.adminProfileForm === 'create') {
+        const profile = await sessionClient.create(String(data.get('name') ?? ''));
+        selectedProfileId = profile.id;
+      } else {
+        const profile = await sessionClient.rename(String(data.get('profileId') ?? ''), String(data.get('name') ?? ''));
+        selectedProfileId = profile.id;
+      }
+      if (accounts.profile?.id !== owner || !canAccessAdmin()) return;
+      await refreshAdminProfiles();
+    } catch (error) { adminError = explainServiceError(error); }
+    finally { adminBusy = false; if (!disposed) render(); }
+  }
+  const modeCards=(): string=>`<div class="app-eyebrow">Game Session Selector</div><h2 class="app-ledger-title">Choose Your Path</h2><div class="app-mode-grid">
     <article data-mode="solo">
       <img class="app-mode-emblem" src="/runtime/valentine/frontier-ui/solo-emblem.png" alt="" width="512" height="512">
-      <h2>Allein erkunden</h2><p>Wähle deinen Startpunkt und entdecke Valentine. Du kannst direkt als Gast spielen.</p>
-      ${button('start','Singleplayer',true)}
+      <h2>Singleplayer</h2><p>Erkunde Valentine. Mit Konto kannst du mehrere benannte Spielstände speichern.</p>
+      ${button('modes','Start Solo Lobby',true)}
     </article>
-    <article data-mode="private" class="planned">
+    <article data-mode="private">
       <img class="app-mode-emblem" src="/runtime/valentine/frontier-ui/posse-emblem.png" alt="" width="512" height="512">
-      <h2>Private Session</h2><p>Gemeinsam mit eingeladenen Freunden spielen.</p>
-      <button type="button" disabled>Noch nicht verfügbar</button>
+      <h2>Multiplayer</h2><p>Private Einladung und gemeinsamer Start mit Figur und Reittier.</p>
+      ${button('private-lobby','Private Session')}
     </article>
-    <article data-mode="discord" class="planned">
+    <article data-mode="discord">
       <img class="app-mode-emblem" src="/runtime/valentine/frontier-ui/discord-emblem.png" alt="" width="512" height="512">
-      <h2>Discord-Session</h2><p>Valentine mit deiner Gruppe in Discord starten.</p>
-      <button type="button" disabled>Noch nicht verfügbar</button>
+      <h2>Discord Session</h2><p>Valentine direkt mit deiner Gruppe oder Community in Discord starten.</p>
+      ${window.self !== window.top ? button('join-discord','Discord-Session beitreten') : '<p>In der Discord-Aktivität verfügbar.</p>'}
     </article>
   </div>`;
+  const conflictView = (conflict: NonNullable<typeof modelConflict>): string => {
+    const field = (kind: 'characters' | 'horses', label: string, selected: string, available: (id: string) => boolean) =>
+      `<label>${label}<select name="${kind}" required><option value=""${selected ? '' : ' selected'}>Anderes Modell wählen</option>${modelRoster.filter(model => model.kind === kind && available(model.id))
+        .map(model => `<option value="${model.id}"${model.id === selected ? ' selected' : ''}>${escapeAccount(model.label)}</option>`).join('')}</select></label>`;
+    const { result, selection } = conflict;
+    const currentColor = selection.characterColor ?? 'original';
+    return `${title('', 'Modell bereits belegt', 'Wähle eine freie Kleidungsfarbe oder eine andere Spielfigur. Ein belegtes Reittier braucht ein anderes Modell.')}
+      <form data-pair-models>
+        ${field('characters', 'Spielfigur', selection.characterId, () => true)}
+        <label>Kleidungsfarbe für Stiefel und Saum <select name="characterColor">${playerClothingColors.map(color =>
+          `<option value="${color.id}"${color.id === currentColor ? ' selected' : ''}>${color.label}</option>`).join('')}</select></label>
+        ${field('horses', 'Reittier', result.mountTaken ? '' : selection.horseId, id => !result.occupiedModels.some(model => model.horseId === id))}
+        <p data-pair-model-status role="status">${result.characterTaken ? 'Diese Spielfigur ist in der gewählten Farbe belegt.' : 'Wähle ein freies Reittier.'}</p>
+        <button type="submit" class="primary" disabled>OK</button>
+        ${button('leave', 'Abbrechen')}
+      </form>`;
+  };
+  const checkConflictFields = (form: HTMLFormElement): PlayerPairSelection | undefined => {
+    if (!modelConflict) return undefined;
+    const data = new FormData(form);
+    const character = modelRoster.find(model => model.kind === 'characters' && model.id === data.get('characters'));
+    const mount = modelRoster.find(model => model.kind === 'horses' && model.id === data.get('horses'));
+    const color = playerClothingColors.find(item => item.id === data.get('characterColor'));
+    const occupied = modelConflict.result.occupiedModels;
+    const characterTaken = !modelConflict.result.variantAllocation && occupied.some(model => model.characterId === character?.id && model.characterColor === color?.id);
+    const mountTaken = occupied.some(model => model.horseId === mount?.id);
+    const valid = Boolean(character && mount && color && !characterTaken && !mountTaken);
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const status = form.querySelector<HTMLElement>('[data-pair-model-status]');
+    if (submit) submit.disabled = !valid;
+    if (status) status.textContent = characterTaken ? 'Diese Spielfigur ist in der gewählten Farbe belegt.'
+      : !mount || mountTaken ? 'Wähle ein freies Reittier.' : 'Auswahl frei. Der Server bestätigt die Reservierung mit OK.';
+    return valid && character && mount && color ? { characterId: character.id, horseId: mount.id, characterColor: color.id } : undefined;
+  };
   const startPointPicker=(): string => {
     const choices = VALENTINE_START_POINTS.map(point => `
       <button type="button" class="app-start-point" data-action="spawn-${point.id}"
@@ -146,43 +538,111 @@ export function startAppShell(root: HTMLElement): ()=>void {
     return `<div class="app-start-points" role="group" aria-label="Startpunkte">${choices}</div>
       <div class="app-start-actions">${button('spawn-back','Zurück')}${button('launch-solo','Singleplayer starten',true)}</div>`;
   };
+  const soloModeView=(): string=>`<div class="app-eyebrow">Singleplayer · Server-Spielstände</div><h1>Spielstand &amp; Startpunkt</h1><div class="app-status-open"><div class="app-status-col"><p class="app-lead">Profilvorlage: <strong>${escapeAccount(soloProfile?.name ?? (soloLoading?'Wird geladen …':'nicht geladen'))}</strong>.</p>${soloError?`<p class="app-session-message" role="alert">${escapeAccount(soloError)}</p>`:''}${soloLoading?'<p role="status">Spielstände werden geladen …</p>':''}${accounts.state==='authenticated'?`<section class="app-save-list"><h2>Deine Spielstände</h2>${soloSaves.length?soloSaves.map(save=>`<article class="app-save-row"><div><strong>${escapeAccount(save.name)}</strong><small>Gespeichert ${escapeAccount(new Date(save.savedAt).toLocaleString('de-DE'))} · Profil ${escapeAccount(save.revision.number)}</small></div><button type="button" data-action="continue-save" data-save-id="${escapeAccount(save.id)}" ${soloLoading?'disabled':''}>Fortsetzen</button>${pendingDeleteSaveId===save.id?`<div class="app-save-delete-confirm"><span>Spielstand wirklich löschen?</span><button type="button" data-action="confirm-delete-save" data-save-id="${escapeAccount(save.id)}" class="app-save-delete-btn-danger">Ja, löschen</button><button type="button" data-action="cancel-delete-save">Abbrechen</button></div>`:`<button type="button" class="app-save-delete-btn" data-action="request-delete-save" data-save-id="${escapeAccount(save.id)}" ${soloLoading?'disabled':''}>Löschen</button>`}</article>`).join(''):'<p>Noch keine gespeicherten Spielstände.</p>'}</section>`:'<p class="app-note">Als Gast kannst du spielen. Dauerhaft speichern ist nur mit Konto möglich.</p>'}<section class="app-save-new"><h2>Neue Welt erkunden</h2><label for="new-save-name">Name des Spielstands</label><input id="new-save-name" data-new-save-name maxlength="80" value="Neues Abenteuer"><p class="app-note">Startet am rechts gewählten Punkt mit deiner Spielfigur &amp; Mount.</p><button type="button" class="primary" data-action="new-solo" ${soloLoading?'disabled':''}>Startpunkt wählen</button></section>${back()}</div><div class="app-status-col"><h2>Startpunkt in Valentine wählen</h2>${startPointPicker()}</div></div>`;
+  const adminProfilePanel=(): string=>{
+    const selected=adminProfiles.find(profile=>profile.id===selectedProfileId) ?? adminProfiles.find(profile=>profile.id===adminDefaults?.singleplayer);
+    const readOnly=Boolean(adminError);
+    return `<section class="app-session-admin" aria-labelledby="session-admin-title"><div><span class="app-eyebrow">Session-Profil</span><h2 id="session-admin-title">${escapeAccount(selected?.name ?? (adminBusy?'Profile werden geladen …':'Profil nicht geladen'))}</h2><p>Änderungen gelten für neue Sessions. Bestehende Spielstände behalten ihre Profilversion.</p></div><label>Ausgewähltes Profil<select data-admin-profile-select ${adminBusy||readOnly?'disabled':''}>${adminProfiles.map(profile=>`<option value="${escapeAccount(profile.id)}"${profile.id===selected?.id?' selected':''}>${escapeAccount(profile.name)}</option>`).join('')}</select></label><div class="app-session-mode-assignments">${(['singleplayer','multiplayer','discord'] as GameMode[]).map(mode=>`<label>${mode==='singleplayer'?'Singleplayer':mode==='multiplayer'?'Multiplayer':'Discord-Session'}<select data-assign-mode="${mode}" ${adminBusy||readOnly?'disabled':''}>${adminProfiles.map(profile=>`<option value="${escapeAccount(profile.id)}"${profile.id===adminDefaults?.[mode]?' selected':''}>${escapeAccount(profile.name)}</option>`).join('')}</select></label>`).join('')}</div><form data-admin-profile-form="create"><label>Neues Profil<input name="name" maxlength="80" required placeholder="Profilname" ${adminBusy||readOnly?'disabled':''}></label><button type="submit" ${adminBusy||readOnly?'disabled':''}>Profil erstellen</button></form>${selected?`<form data-admin-profile-form="rename"><input type="hidden" name="profileId" value="${escapeAccount(selected.id)}"><label>Profil umbenennen<input name="name" maxlength="80" required value="${escapeAccount(selected.name)}" ${adminBusy||readOnly?'disabled':''}></label><button type="submit" ${adminBusy||readOnly?'disabled':''}>Namen speichern</button></form>`:''}${adminError?`<p role="alert">Verbindung fehlgeschlagen: ${escapeAccount(adminError)}. Schreibgeschützte Daten bleiben sichtbar.</p>`:''}<button type="button" data-action="admin-profiles-refresh" ${adminBusy?'disabled':''}>${adminBusy?'Lädt …':'Profile aktualisieren'}</button></section>`;
+  };
+  const navIcon = (name: string): string => {
+    const paths: Record<string, string> = {
+      home: '<polygon points="5,3 19,12 5,21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+      character: '<polygon points="12,3 14.9,8.6 21,9.5 16.5,13.9 17.6,20 12,17.1 6.4,20 7.5,13.9 3,9.5 9.1,8.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+      activities: '<rect x="3" y="6" width="18" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 12h4M10 10v4M15.5 11h.01M17.5 13h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+      settings: '<circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+      status: '<path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+      admin: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    };
+    return `<svg class="app-nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">${paths[name] ?? ''}</svg>`;
+  };
   const ledgerFrame=(content:string):string=>{
     const isAdmin = canAccessAdmin();
-    return `<div class="app-ledger"><header class="app-ledger-header"><img class="app-portrait" src="/runtime/valentine/frontier-ui/outlaw-portrait.png" alt="" width="512" height="512"><div><div class="app-eyebrow">The Valentine Chronicles</div><h1 class="app-wordmark">RDO <em>RPG</em></h1></div><div class="app-ledger-connection">${accountHeader(accounts)}</div></header><div class="app-ledger-body"><nav class="app-ledger-nav" aria-label="Hauptmenü"><div class="app-eyebrow">Hauptmenü</div>${button('modes','Spielen <span>→</span>',screen==='directory'||screen==='modes')}${button('character','Charakter <span>→</span>',screen==='character')}${editorAccess.canAccessEditor?button('world-editor','Welteditor <span>→</span>',screen==='world-editor'):''}${button('activities','Minigames <span>→</span>')}${button('settings','Einstellungen <span>→</span>')}${button('manual','Anleitung <span>→</span>')}${button('status','Projektstand <span>→</span>')}${isAdmin?button('admin','Administration <span>→</span>',screen.startsWith('admin')):''}</nav><section class="app-ledger-main" aria-label="${accountScreens.includes(screen)?'Spielerprofil und Anmeldung':screen.startsWith('admin')?'Administrations-Zentrale':'Spielmodus wählen'}">${content}</section></div></div>`;
+    return `<div class="app-ledger"><header class="app-ledger-header"><img class="app-portrait" src="/runtime/valentine/frontier-ui/outlaw-portrait.png" alt="" width="512" height="512"><div><div class="app-eyebrow">The Valentine Chronicles</div><h1 class="app-wordmark">RDO <em>RPG</em></h1><p class="app-header-subtitle">A TroubleMakers Project</p></div><div class="app-ledger-connection">${accountHeader(accounts)}<button type="button" class="app-fullscreen-btn" data-action="toggle-fullscreen" aria-label="Vollbild umschalten" title="Vollbild umschalten"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/></svg></button></div></header><div class="app-ledger-body"><nav class="app-ledger-nav" aria-label="Hauptmenü"><div class="app-eyebrow">Hauptmenü</div>${button('home',`${navIcon('home')}Spielen <span>❯</span>`,screen==='directory'||screen==='modes'||screen==='spawn')}${button('character',`${navIcon('character')}Charakter <span>❯</span>`,screen==='character')}${button('activities',`${navIcon('activities')}Anleitung &amp; Minigames <span>❯</span>`,screen==='activities')}${button('settings',`${navIcon('settings')}Einstellungen <span>❯</span>`,screen==='settings')}${button('status',`${navIcon('status')}Projektstand <span>❯</span>`,screen==='status')}${button('about',`${navIcon('status')}About <span>❯</span>`,screen==='about')}${isAdmin?button('admin',`${navIcon('admin')}Administration <span>❯</span>`,screen==='admin'):''}</nav><section class="app-ledger-main" aria-label="${accountScreens.includes(screen)?'Spielerprofil und Anmeldung':screen.startsWith('admin')?'Administrations-Zentrale':'Hauptbereich'}">${content}</section></div></div>`;
   };
   const authModal=(): string=>{
     if(!isLoginModalOpen) return '';
-    return `<div class="app-auth-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-      <div class="app-auth-modal-card">
-        <div class="app-auth-modal-header">
-          <div>
-            <div class="app-eyebrow">The Valentine Chronicles · Auth</div>
-            <h2 id="auth-modal-title" class="app-ledger-title">Konto-Anmeldung</h2>
-          </div>
-          <button type="button" class="app-modal-close-btn" data-action="close-login-modal" aria-label="Schließen">✕</button>
+    const isLogin = authModalTab === 'login';
+    const isRegister = authModalTab === 'register';
+    const isForgot = authModalTab === 'forgot';
+    const rightForm = isLogin ? `
+      <form class="app-auth-modal-form" data-auth-modal-form="login">
+        <div class="app-auth-ledger-field">
+          <label for="modal-login-identifier">ACCOUNT ODER E-MAIL</label>
+          <input id="modal-login-identifier" name="identifier" type="text" placeholder="E-Mail-Adresse oder Benutzername" required autocomplete="username" ${loginModalBusy ? 'disabled' : ''}>
         </div>
-        <p class="app-lead">Melde dich mit deinem Benutzerkonto an, um Berechtigungen und Spielstand zu laden.</p>
-        <form class="app-auth-modal-form" data-auth-modal-form>
-          <div class="app-form-group">
-            <label for="modal-login-identifier">Benutzername / E-Mail</label>
-            <input id="modal-login-identifier" name="identifier" type="text" placeholder="E-Mail-Adresse oder Benutzername" required autocomplete="username" ${loginModalBusy ? 'disabled' : ''}>
-          </div>
-          <div class="app-form-group">
-            <label for="modal-login-password">Passwort</label>
-            <input id="modal-login-password" name="password" type="password" placeholder="Passwort" required autocomplete="current-password" ${loginModalBusy ? 'disabled' : ''}>
-          </div>
-          ${loginModalError ? `<div class="app-auth-modal-error" role="alert">${escapeAccount(loginModalError)}</div>` : ''}
-          <div class="app-auth-modal-actions">
-            <button type="submit" class="primary app-auth-submit-btn" ${loginModalBusy ? 'disabled' : ''}>
-              ${loginModalBusy ? 'Wird angemeldet …' : 'Anmelden'}
-            </button>
-            <button type="button" data-action="close-login-modal" ${loginModalBusy ? 'disabled' : ''}>Abbrechen</button>
-          </div>
-        </form>
+        <div class="app-auth-ledger-field">
+          <label for="modal-login-password">PASSWORT</label>
+          <input id="modal-login-password" name="password" type="password" placeholder="Passwort" required autocomplete="current-password" ${loginModalBusy ? 'disabled' : ''}>
+        </div>
+        <div class="app-auth-ledger-row">
+          <label class="app-check"><input type="checkbox" name="remember" ${loginModalBusy ? 'disabled' : ''}>Angemeldet bleiben</label>
+          <button type="button" class="app-auth-link-btn" data-action="auth-tab-forgot" ${loginModalBusy ? 'disabled' : ''}>Passwort vergessen?</button>
+        </div>
+        ${loginModalNotice ? `<div class="app-auth-modal-notice" role="status">${escapeAccount(loginModalNotice)}</div>` : ''}
+        ${loginModalError ? `<div class="app-auth-modal-error" role="alert">${escapeAccount(loginModalError)}</div>` : ''}
+        <button type="submit" class="app-auth-submit-btn" ${loginModalBusy ? 'disabled' : ''}>${loginModalBusy ? 'WIRD ANGEMELDET …' : '★ ANMELDEN ★'}</button>
+        <div class="app-auth-divider"><span>◆ ODER SCHNELL-AUTHENTIFIZIERUNG ◆</span></div>
+        <div class="app-auth-oauth-row">
+          <button type="button" class="app-auth-oauth-btn app-auth-oauth-google" data-action="auth-oauth-google" ${loginModalBusy ? 'disabled' : ''}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+            Mit Google anmelden
+          </button>
+          <button type="button" class="app-auth-oauth-btn app-auth-oauth-discord" data-action="auth-oauth-discord" ${loginModalBusy ? 'disabled' : ''}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>
+            Mit Discord anmelden
+          </button>
+        </div>
+      </form>` : isRegister ? `
+      <form class="app-auth-modal-form" data-auth-modal-form="register">
+        <div class="app-auth-ledger-field">
+          <label for="modal-reg-name">ANZEIGENAME</label>
+          <input id="modal-reg-name" name="displayName" type="text" placeholder="z. B. Outlaw" required maxlength="80" autocomplete="nickname" ${loginModalBusy ? 'disabled' : ''}>
+        </div>
+        <div class="app-auth-ledger-field">
+          <label for="modal-reg-email">E-MAIL-ADRESSE</label>
+          <input id="modal-reg-email" name="email" type="email" placeholder="name@beispiel.de" required maxlength="254" autocomplete="email" ${loginModalBusy ? 'disabled' : ''}>
+        </div>
+        <div class="app-auth-ledger-field">
+          <label for="modal-reg-pw">PASSWORT (MIN. 12 ZEICHEN)</label>
+          <input id="modal-reg-pw" name="password" type="password" placeholder="Passwort" required minlength="12" maxlength="128" autocomplete="new-password" ${loginModalBusy ? 'disabled' : ''}>
+        </div>
+        <div class="app-auth-ledger-field">
+          <label for="modal-reg-pw2">PASSWORT BESTÄTIGEN</label>
+          <input id="modal-reg-pw2" name="confirmPassword" type="password" placeholder="Passwort wiederholen" required minlength="12" maxlength="128" autocomplete="new-password" ${loginModalBusy ? 'disabled' : ''}>
+        </div>
+        <p class="app-auth-hint">Mindestens 12 Zeichen. Wir senden dir eine E-Mail zur Bestätigung.</p>
+        ${loginModalNotice ? `<div class="app-auth-modal-notice" role="status">${escapeAccount(loginModalNotice)}</div>` : ''}
+        ${loginModalError ? `<div class="app-auth-modal-error" role="alert">${escapeAccount(loginModalError)}</div>` : ''}
+        <button type="submit" class="app-auth-submit-btn" ${loginModalBusy ? 'disabled' : ''}>${loginModalBusy ? 'KONTO WIRD ERSTELLT …' : '◆ KONTO ERSTELLEN ◆'}</button>
+      </form>` : `
+      <form class="app-auth-modal-form" data-auth-modal-form="forgot">
+        <h2 id="auth-modal-title" class="app-auth-forgot-heading">PASSWORT WIEDERHERSTELLEN</h2>
+        <p class="app-auth-forgot-lead">Gib deine E-Mail-Adresse ein. Wenn dazu ein Konto existiert, senden wir dir einen Link zur Wiederherstellung.</p>
+        <div class="app-auth-ledger-field">
+          <label for="modal-forgot-email">E-MAIL-ADRESSE</label>
+          <input id="modal-forgot-email" name="email" type="email" placeholder="name@beispiel.de" required maxlength="254" autocomplete="email" ${loginModalBusy ? 'disabled' : ''}>
+        </div>
+        ${loginModalNotice ? `<div class="app-auth-modal-notice" role="status">${escapeAccount(loginModalNotice)}</div>` : ''}
+        ${loginModalError ? `<div class="app-auth-modal-error" role="alert">${escapeAccount(loginModalError)}</div>` : ''}
+        <button type="submit" class="app-auth-submit-btn" ${loginModalBusy ? 'disabled' : ''}>${loginModalBusy ? 'WIRD GESENDET …' : 'LINK ANFORDERN'}</button>
+        <div><button type="button" class="app-auth-link-btn" data-action="auth-tab-login" ${loginModalBusy ? 'disabled' : ''}>← Zurück zur Anmeldung</button></div>
+      </form>`;
+    return `<div class="app-auth-modal-backdrop" role="dialog" aria-modal="true" aria-label="Kontozugang">
+      <div class="app-auth-ledger-modal">
+        <aside class="app-auth-left-rail">
+          <button type="button" class="app-auth-tab-btn${isLogin ? ' active' : ''}" data-action="auth-tab-login" ${loginModalBusy ? 'disabled' : ''}>
+            <span>★ ANMELDEN</span>${isLogin ? '<span class="app-auth-tab-tag">[AKTIV]</span>' : ''}
+          </button>
+          <button type="button" class="app-auth-tab-btn${isRegister ? ' active' : ''}" data-action="auth-tab-register" ${loginModalBusy ? 'disabled' : ''}>
+            <span>◆ REGISTRIEREN</span>${isRegister ? '<span class="app-auth-tab-tag">[AKTIV]</span>' : isLogin ? '<span class="app-auth-tab-tag">[NEU]</span>' : ''}
+          </button>
+          <button type="button" class="app-auth-back-btn" data-action="close-login-modal" ${loginModalBusy ? 'disabled' : ''}>← ZURÜCK ZUM HAUPTMENÜ [ESC]</button>
+        </aside>
+        <div class="app-auth-right-pane">${rightForm}</div>
       </div>
     </div>`;
   };
-  const frontierLedger=(): string=>ledgerFrame(`<h2 class="app-ledger-title">Valentine spielen</h2>${modeCards()}`);
+  const frontierLedger=(): string=>ledgerFrame(modeCards());
   const applySettings=(): void=> {
     app.style.setProperty('--app-scale',String(settings.uiScale/100));
     app.dataset.reducedMotion=String(settings.reducedMotion);
@@ -199,76 +659,143 @@ export function startAppShell(root: HTMLElement): ()=>void {
       screen = pendingAdminScreen;
       pendingAdminScreen = undefined;
     }
+    const accountKey = accounts.state === 'authenticated' ? accounts.profile?.id ?? 'unknown' : 'guest';
+    if (screen === 'modes' && soloLoadKey !== accountKey) { soloLoadKey = accountKey; void refreshSoloData(); }
+    if (screen === 'admin' && canAccessAdmin() && adminLoadKey !== accountKey) { adminLoadKey = accountKey; void refreshAdminProfiles(); }
     if (screen.startsWith('admin') && !canAccessAdmin()) screen = 'directory';
-    const isOwner = Boolean(accounts.profile?.isOwner);
+    const isOwner = Boolean(UserSessionStore.getUser()?.isOwner ?? accounts.profile?.isOwner);
     if ((screen === 'admin-liveops' || screen === 'admin-ads') && !isOwner) screen = 'admin';
-    const currentScene = screen === 'admin' && stopSceneInspector
-      ? overlay.querySelector<HTMLElement>('#admin-scene-mount')
-      : null;
-    if (!currentScene) {
-      stopSceneInspector?.();
-      stopSceneInspector = undefined;
-    }
     stopModelSelectors?.();stopModelSelectors=undefined;
+    stopEditorAssetCatalog?.();stopEditorAssetCatalog=undefined;
     const generation=++renderGeneration;
     app.dataset.screen=screen;app.dataset.sessionState=controller.state;
     const playing=screen==='game';
-    overlay.hidden=playing;menuButton.hidden=!playing;world.hidden=!controller.hasSession;
+    overlay.hidden=playing;menuButton.hidden=screen!=='game'&&screen!=='system';world.hidden=!controller.hasSession;
     overlay.setAttribute('role',controller.hasSession?'dialog':'region');
-    overlay.setAttribute('aria-modal',controller.hasSession?'true':'false');
+    if (controller.hasSession) { overlay.setAttribute('aria-modal','true'); } else { overlay.removeAttribute('aria-modal'); }
     if(playing) {overlay.innerHTML='';}
     else {
       let content='';
       switch(screen) {
         case 'character': case 'login': case 'register': case 'password-reset': case 'password-update': case 'verify': content=ledgerFrame(accountView(screen,accounts));break;
         case 'directory': content=frontierLedger();break;
-        case 'modes': content=frontierLedger();break;
-        case 'loading': content=`${title('','Valentine wird geladen','Der gewählte Startpunkt wird vorbereitet.')}<div class="app-loading" role="status">Die Welt wird geladen …</div>${button('leave','Laden abbrechen')}`;break;
-        case 'spawn': content=`<h2>Startpunkt wählen</h2>${startPointPicker()}`;break;
-        case 'system': content=`${title('Du bist in Valentine','Systemmenü','Die lokale Bewegung und Kamerasteuerung ruhen, solange dieses Menü geöffnet ist.')}<nav class="app-system-nav" aria-label="Systemmenü">${controller.recovering?'<button type="button" disabled>Fortsetzen</button>':button('resume','Fortsetzen',true)}${controller.recovering?'<button type="button" disabled>Straßenpunkt wird geprüft …</button>':button('recover','Zur Straße zurücksetzen')}${button('activities','Minigames')}${button('settings','Einstellungen')}${button('manual','Anleitung')}${button('status','Quellen- und Projektstand')}${button('leave','Solo-Vorschau beenden')}</nav><p data-recovery-status role="status"></p>`;break;
-        case 'settings': content=`${title('Dein Gerät, deine Ansicht','Einstellungen','Passe Lesbarkeit, Menübewegung und Render-Auflösung für dieses Gerät an.')}<div class="app-settings"><label for="app-text-scale">Textgröße <output id="app-scale-value">${settings.uiScale}%</output></label><input id="app-text-scale" data-setting="uiScale" type="range" min="100" max="150" step="25" value="${settings.uiScale}"><label for="app-pixel-ratio">Render-Auflösung: maximaler Gerätefaktor</label><select id="app-pixel-ratio" data-setting="pixelRatioCap">${[1,1.5,2].map(v=>`<option value="${v}"${settings.pixelRatioCap===v?' selected':''}>${v}×${v===2?' · Standard':''}</option>`).join('')}</select><p class="app-note">Begrenzt den tatsächlichen Canvas-Backbuffer auf die Geräteauflösung. Sichtbar bei Geräten mit höherem Pixelfaktor.</p><label class="app-check"><input data-setting="reducedMotion" type="checkbox"${settings.reducedMotion?' checked':''}>Kamera- und Menüanimationen reduzieren</label><p class="app-note">Audio, Voice, Schatten und FOV sind hier nicht als Scheinregler aktiv. Die aktuelle Kamera ist orthografisch.</p><p data-save-state role="status">${persisted?'Auf diesem Gerät gespeichert.':'Nur für diese Sitzung: Browser-Speicher nicht verfügbar.'}</p>${button('reset-settings','Einstellungen zurücksetzen')}${back()}</div>`;break;
-        case 'activities': content=`<h1 data-screen-heading tabindex="-1">Minigames in Gebäuden</h1><p class="app-lead">Geh zum Spielort und wähle die Aktion vor Ort.</p>${minigameLocations()}${back()}`;break;
-        case 'manual': content=`<h1>Anleitung</h1><dl class="app-manual">${footControlGuide().map(row => `<dt>${row.keys}</dt><dd>${row.description}</dd>`).join('')}</dl><p class="app-note">Das responsive Menü ist mobil nutzbar. Eine vollständige Touch-Weltsteuerung ist noch nicht implementiert.</p>${button('activities','Minigame-Anleitungen')} ${back()}`;break;
-        case 'status': content=`<h1>Projektstand</h1><p class="app-lead" data-client-version>Client-Version ${escapeAccount(clientVersion)} · ${import.meta.env.DEV ? 'Entwicklung' : 'Lokaler Build'}</p><p>Valentine ist im Singleplayer verfügbar. Private Sessions und Discord sind in diesem Build noch geschlossen.</p>${modelCredits()}${back()}`;break;
-        case 'admin': content=ledgerFrame(adminGatewayView(accounts.profile));break;
-        case 'admin-worldeditor': content=ledgerFrame(adminWorldeditorView());break;
-        case 'admin-assets': content=ledgerFrame(adminAssetsView(activeAssetId));break;
-        case 'admin-logic': content=ledgerFrame(adminLogicView(activeAssetId, activeNodeId));break;
+        case 'modes': content=ledgerFrame(soloModeView());break;
+        case 'private-lobby': content=ledgerFrame(`${title('', 'Private Session', 'Erstelle eine Einladung oder tritt mit einem Einladungscode bei.')}
+          ${button('create-private', 'Session erstellen', true)}
+          ${previousPrivateWorld() ? button('continue-private', 'Letzte private Welt fortsetzen') : ''}
+          <form data-pair-invite><label>Einladungscode <input name="invite" required maxlength="100" autocomplete="off"></label><button type="submit">Beitreten</button></form>${back()}`);break;
+        case 'loading': content=modelConflict ? conflictView(modelConflict)
+          : `${title('','Valentine wird geladen','Der gewählte Startpunkt wird vorbereitet.')}<div class="app-loading" role="status">Die Welt wird geladen …</div>${button('leave','Laden abbrechen')}`;break;
+        case 'spawn': content=ledgerFrame(`<h2>Startpunkt wählen</h2>${startPointPicker()}`);break;
+        case 'system': content=`${title('Du bist in Valentine','Systemmenü','Die lokale Bewegung und Kamerasteuerung ruhen, solange dieses Menü geöffnet ist.')}<nav class="app-system-nav" aria-label="Systemmenü"><div class="app-system-nav-top"><div>${controller.recovering?'<button type="button" disabled>Fortsetzen</button>':button('resume','Fortsetzen',true)}${controller.recovering?'<button type="button" disabled>Straßenpunkt wird geprüft …</button>':button('recover','Zur Straße zurücksetzen')}</div><button type="button" class="app-fullscreen-btn app-system-fullscreen-btn" data-action="toggle-fullscreen" aria-label="Vollbild umschalten" title="Vollbild umschalten"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/></svg></button></div>${accounts.state==='authenticated'&&activeSessionOwnerId===accounts.profile?.id?button('save-game',saveBusy?'Speichert …':'Spielstand speichern',true):accounts.state==='authenticated'?'':'<p>Gastspiel: Speichern ist nur mit Konto verfügbar.</p>'}${button('activities','Anleitung & Minigames')}${button('settings','Einstellungen')}${button('status','Projektstand')}${button('leave','Solo-Vorschau beenden')}</nav><p data-save-message role="status">${escapeAccount(saveMessage)}</p><p data-recovery-status role="status"></p>`;break;
+        case 'settings': content=ledgerFrame(`<div class="app-eyebrow">Dein Gerät, deine Ansicht</div><h1>Einstellungen</h1><div class="app-settings-card"><div class="app-settings"><label for="app-text-scale">Textgröße <output id="app-scale-value">${settings.uiScale}%</output></label><input id="app-text-scale" data-setting="uiScale" type="range" min="100" max="150" step="25" value="${settings.uiScale}"><label for="app-mouse-sensitivity">Maus- und Touchempfindlichkeit <output id="app-mouse-value">${settings.mouseSensitivity}%</output></label><input id="app-mouse-sensitivity" data-setting="mouseSensitivity" type="range" min="50" max="150" step="25" value="${settings.mouseSensitivity}"><label for="app-scroll-sensitivity">Scrollgeschwindigkeit der Kamera <output id="app-scroll-value">${settings.scrollSensitivity}%</output></label><input id="app-scroll-sensitivity" data-setting="scrollSensitivity" type="range" min="50" max="150" step="25" value="${settings.scrollSensitivity}"><label for="app-pixel-ratio">Render-Auflösung: maximaler Gerätefaktor</label><select id="app-pixel-ratio" data-setting="pixelRatioCap">${[1,1.5,2].map(v=>`<option value="${v}"${settings.pixelRatioCap===v?' selected':''}>${v}×${v===2?' · Standard':''}</option>`).join('')}</select><label class="app-check"><input data-setting="reducedMotion" type="checkbox"${settings.reducedMotion?' checked':''}>Kamera- und Menüanimationen reduzieren</label><p data-save-state role="status">${persisted?'Auf diesem Gerät gespeichert.':'Nur für diese Sitzung: Browser-Speicher nicht verfügbar.'}</p>${button('reset-settings','Einstellungen zurücksetzen')}</div></div>`);break;
+        case 'activities': content=ledgerFrame(buildActivitiesView(selectedMinigameId));break;
+        case 'status': content=ledgerFrame(buildStatusView());break;
+        case 'about': content=ledgerFrame(`<div class="app-eyebrow">The Valentine Chronicles</div><h1>About</h1><p class="app-lead">RDO RPG ist ein gemeinsames, browserbasiertes Rollenspielprojekt rund um Valentine.</p><section class="app-about-legal" aria-labelledby="about-legal-heading"><h2 id="about-legal-heading">Rechtliches</h2><p>Informationen zur Nutzung des Spiels und zum Umgang mit Daten.</p><p><a href="/legal/terms.html" target="_blank" rel="noopener noreferrer">Nutzungsbedingungen <span aria-hidden="true">↗</span></a></p><p><a href="/legal/privacy.html" target="_blank" rel="noopener noreferrer">Datenschutzerklärung <span aria-hidden="true">↗</span></a></p></section><p class="app-about-note">Fragen zum Projekt oder zu diesen Hinweisen? Nutze den <a href="https://github.com/h4real82/RDO-RPG/issues" target="_blank" rel="noopener noreferrer">Projektkontakt auf GitHub</a>.</p>`);break;
+        case 'roadmap': content=ledgerFrame(roadmapView());break;
+        case 'admin': {
+          const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
+          content=ledgerFrame(adminGatewayView(accounts.profile,adminProfilePanel(),activeProf?.name ?? 'Standard', MINIGAMES.all.length));
+          break;
+        }
+        case 'admin-worldeditor': {
+          const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
+          content=adminFullscreenFrame('World-Editor', activeProf?.name ?? 'Standard', adminWorldEditorView());
+          break;
+        }
+        case 'admin-assets-preview': {
+          const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
+          content=adminFullscreenFrame('Asset-Manager', activeProf?.name ?? 'Standard', adminAssetsPreviewView());
+          break;
+        }
+        case 'admin-logic-preview': {
+          const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
+          content=adminFullscreenFrame('Logic-Management', activeProf?.name ?? 'Standard', adminLogicPreviewView());
+          break;
+        }
+        case 'admin-assets': {
+          const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
+          content=adminFullscreenFrame('Asset-Manager', activeProf?.name ?? 'Standard', adminAssetsView(activeAssetId));
+          break;
+        }
+        case 'admin-logic': {
+          const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
+          content=adminFullscreenFrame('Logikwerkzeuge', activeProf?.name ?? 'Standard', adminLogicView(activeAssetId, activeNodeId));
+          break;
+        }
         case 'admin-liveops': {
           const u = UserSessionStore.getUser();
-          content=ledgerFrame(adminLiveOpsView(Boolean(u?.isOwner ?? accounts.profile?.isOwner)));
+          const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
+          content=adminFullscreenFrame('Live-Ops & Telemetrie', activeProf?.name ?? 'Standard', adminLiveOpsView(Boolean(u?.isOwner ?? accounts.profile?.isOwner)));
           break;
         }
         case 'admin-ads': {
           const u = UserSessionStore.getUser();
-          content=ledgerFrame(adminAdsView(Boolean(u?.isOwner ?? accounts.profile?.isOwner)));
+          const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
+          content=adminFullscreenFrame('Ads-Management', activeProf?.name ?? 'Standard', adminAdsView(Boolean(u?.isOwner ?? accounts.profile?.isOwner)));
           break;
         }
-        case 'error': content=`${title('','Valentine konnte nicht starten','Wähle einen Startpunkt oder kehre zum Hauptmenü zurück.')}<p data-error-detail role="alert"></p>${button('start','Startpunkt wählen',true)}${button('leave','Zum Hauptmenü')}`;break;
-        default: content=`${title('','Ansicht nicht verfügbar','Kehre zum Menü zurück.')} ${back()}`;
+        case 'error': content=`${title('','Valentine konnte nicht starten','Prüfe die Meldung und versuche es erneut.')}<p data-error-detail role="alert"></p>${button('retry-session','Erneut versuchen',true)}${pairLaunch ? '' : button('start','Startpunkt wählen')}${button('leave','Zum Hauptmenü')}`;break;
+        default: content=`${title('','Ansicht nicht verfügbar','Kehre zum Menü zurück.')} `;
       }
-      overlay.innerHTML=`<div class="app-page">${!['directory','modes',...accountScreens].includes(screen)&&!screen.startsWith('admin')?'<div class="app-small-brand">RDO RPG <span>◆</span> Valentine</div>':''}${content}<footer><span>VALENTINE · NEW HANOVER</span><span>Lokale Erkundung · Welt im Aufbau</span></footer></div>${authModal()}`;
-      if (currentScene) overlay.querySelector('#admin-scene-mount')?.replaceWith(currentScene);
+      overlay.innerHTML=`<div class="app-page">${screen==='system'?'<div class="app-small-brand">RDO RPG <span>◆</span> Valentine</div>':''}${content}<footer><span>${screen==='system'?'VALENTINE · NEW HANOVER · [ESC] FORTSETZEN':'VALENTINE · NEW HANOVER'}</span><span>Lokale Erkundung · Welt im Aufbau</span></footer></div>${authModal()}`;
       const recoveryStatus=overlay.querySelector<HTMLElement>('[data-recovery-status]');
       if(recoveryStatus) recoveryStatus.textContent=controller.recovering?'Straßenpunkt und freier Weg werden geprüft …':controller.recoveryResult?.message ?? 'Wenn du festhängst, kannst du zu einem geprüften Straßenpunkt zurückkehren.';
       const errorDetail=overlay.querySelector<HTMLElement>('[data-error-detail]');
       if(errorDetail) errorDetail.textContent=controller.error ?? 'Unbekannter Startfehler';
+      if (screen === 'system' && pairLaunch) {
+        overlay.querySelector('[data-action="recover"]')?.remove();
+        overlay.querySelector('[data-recovery-status]')?.remove();
+        const leave = overlay.querySelector('[data-action="leave"]');
+        if (leave) leave.textContent = 'Session verlassen';
+        const extra = document.createElement('div');
+        if (pairInvite) extra.innerHTML = `<label>Einladungscode <input readonly value="${escapeAccount(pairInvite)}"></label>`;
+        if (pairNetworkStatus) {
+          const message = document.createElement('p');
+          message.setAttribute('role', 'status');
+          message.textContent = pairNetworkStatus;
+          extra.append(message);
+          const resume = overlay.querySelector<HTMLButtonElement>('[data-action="resume"]');
+          if (resume) resume.disabled = true;
+        }
+        leave?.before(extra);
+      }
+      overlay.querySelectorAll<HTMLInputElement>('.app-settings input[type="range"]').forEach(el => {
+        const min = Number(el.min || 0), max = Number(el.max || 100);
+        const rawPct = max > min ? ((Number(el.value) - min) / (max - min)) * 100 : 0;
+        const pct = min === 100 ? 25 + rawPct * 0.75 : rawPct;
+        el.style.setProperty('--range-pct', `${pct}%`);
+      });
     }
     if(screen==='character')void import('./ModelSelector').then(module=>{
       if(disposed||generation!==renderGeneration||!overlay.isConnected)return;
-      stopModelSelectors=module.mountModelSelectors(overlay,accounts.profile?.id??'guest',()=>settings.reducedMotion||Boolean(motionPreference?.matches));
+      stopModelSelectors=module.mountModelSelectors(overlay,()=>settings.reducedMotion||Boolean(motionPreference?.matches));
     }).catch(()=>{/* Missing WebGL/module leaves unavailable tiles without breaking account forms. */});
-    if (screen === 'admin' && !currentScene) {
-      void import('./AdminSceneInspector').then(module => {
-        if (disposed || generation !== renderGeneration || !canAccessAdmin()) return;
-        const mount = overlay.querySelector<HTMLElement>('#admin-scene-mount');
-        if (mount) stopSceneInspector = module.mountAdminSceneInspector(mount, { isOwner, pixelRatioCap: settings.pixelRatioCap });
+    if(screen==='admin-assets-preview')void import('./EditorAssetCatalog').then(module=>{
+      if(disposed||generation!==renderGeneration||!overlay.isConnected)return;
+      const host=overlay.querySelector<HTMLElement>('[data-editor-asset-catalog]');
+      if(host)stopEditorAssetCatalog=module.mountEditorAssetCatalog(host);
+    }).catch(()=>{});
+    if(screen==='admin-worldeditor') {
+      stopWorldEditorViewport?.();
+      stopWorldEditorViewport = undefined;
+      const mountGeneration = generation;
+      void import('./AdminWorldEditorViewport').then(module => {
+        if(disposed || mountGeneration!==renderGeneration || screen!=='admin-worldeditor' || !overlay.isConnected) return;
+        const mountEl=overlay.querySelector<HTMLElement>('[data-world-canvas]')?.parentElement;
+        if(mountEl) {
+          const viewport=module.mountAdminWorldEditorViewport(mountEl);
+          stopWorldEditorViewport=()=>viewport.dispose();
+        }
       }).catch(error => {
-        if (disposed || generation !== renderGeneration) return;
-        const mount = overlay.querySelector<HTMLElement>('#admin-scene-mount');
-        if (mount) mount.textContent = 'Der Szeneninspektor konnte nicht geladen werden.';
-        console.error('Could not mount AdminSceneInspector.', error);
+        if(disposed || mountGeneration!==renderGeneration || screen!=='admin-worldeditor') return;
+        const status=overlay.querySelector<HTMLElement>('[data-world-status]');
+        if(status) { status.textContent='Der 3D-Viewport konnte nicht geladen werden. Die übrigen Editor-Bereiche bleiben nutzbar.'; status.setAttribute('role','alert'); }
+        console.error('[AppShell] Could not mount WorldEditor viewport:',error);
       });
+    } else {
+      stopWorldEditorViewport?.();
+      stopWorldEditorViewport=undefined;
     }
     if(screen==='admin-assets') {
       stopAssetManager?.();
@@ -318,52 +845,6 @@ export function startAppShell(root: HTMLElement): ()=>void {
       stopLogicConsole?.();
       stopLogicConsole = undefined;
     }
-    if(screen==='admin-liveops') {
-      stopLiveOpsDashboard?.();
-      stopLiveOpsDashboard = undefined;
-      void import('./AdminLiveOpsDashboard').then(module => {
-        if(disposed||generation!==renderGeneration||!overlay.isConnected) return;
-        const mountEl = overlay.querySelector<HTMLElement>('#admin-liveops-mount');
-        if(mountEl) {
-          const isOwner = Boolean(UserSessionStore.getUser()?.isOwner ?? accounts.profile?.isOwner);
-          const mgr = module.mountLiveOpsDashboard(mountEl, {
-            isOwner,
-            onNavigate: (targetScreen) => {
-              open(targetScreen as Screen);
-            }
-          });
-          stopLiveOpsDashboard = () => mgr.dispose();
-        }
-      }).catch(err => {
-        console.error('[AppShell] Could not mount AdminLiveOpsDashboard:', err);
-      });
-    } else {
-      stopLiveOpsDashboard?.();
-      stopLiveOpsDashboard = undefined;
-    }
-    if(screen==='admin-ads') {
-      stopAdsManager?.();
-      stopAdsManager = undefined;
-      void import('./AdminAdsManager').then(module => {
-        if(disposed||generation!==renderGeneration||!overlay.isConnected) return;
-        const mountEl = overlay.querySelector<HTMLElement>('#admin-ads-mount');
-        if(mountEl) {
-          const isOwner = Boolean(UserSessionStore.getUser()?.isOwner ?? accounts.profile?.isOwner);
-          const mgr = module.mountAdsManager(mountEl, {
-            isOwner,
-            onNavigate: (targetScreen) => {
-              open(targetScreen as Screen);
-            }
-          });
-          stopAdsManager = () => mgr.dispose();
-        }
-      }).catch(err => {
-        console.error('[AppShell] Could not mount AdminAdsManager:', err);
-      });
-    } else {
-      stopAdsManager?.();
-      stopAdsManager = undefined;
-    }
     requestAnimationFrame(()=> {
       if(disposed || generation!==renderGeneration || !app.isConnected) return;
       if(playing) {const canvas=world.querySelector('canvas');if(canvas){canvas.tabIndex=0;canvas.focus();}}
@@ -390,11 +871,18 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if(controller.state==='playing') controller.pause();
     screen=next;render();
   };
+  function beginPairSession(launch: NonNullable<typeof pairLaunch>): void {
+    if (controller.hasSession) return;
+    if (launch.mode === 'multiplayer' && !launch.invite && !launch.worldKey) launch = { ...launch, worldKey: crypto.randomUUID() };
+    pairLaunch = launch;
+    activeSessionOwnerId = null;
+    launchState = undefined;
+    launchRevision = undefined;
+    saveMessage = '';
+    void controller.start();
+  }
   const goBack=(): void=> {
-    if (screen==='activities' && activitiesFromManual) {
-      activitiesFromManual=false;nextFocusAction='activities';open('manual');return;
-    }
-    if (screen.startsWith('admin-')) {
+    if (screen.startsWith('admin-') && screen !== 'admin-assets-preview' && screen !== 'admin-logic-preview') {
       nextFocusAction='admin';open('admin');return;
     }
     nextFocusAction=returnFocusAction;screen=controller.hasSession?'system':'directory';render();
@@ -405,44 +893,89 @@ export function startAppShell(root: HTMLElement): ()=>void {
     const guarded=(event: Event): void=> {try {if(!event || disposed || !app.isConnected || event.defaultPrevented || isDetachedTarget(event)) return; callback(event);}catch(error){console.error(`App ${type} failed.`,error);}};
     node.addEventListener(type,guarded,options);cleanup.push(()=>node.removeEventListener(type,guarded,options));
   };
+  const onFullscreenChange=(): void=> {try {window.dispatchEvent(new Event('resize'));render();}catch(error){console.error('Fullscreen update failed.',error);}};
+  document.addEventListener('fullscreenchange',onFullscreenChange);
+  cleanup.push(()=>document.removeEventListener('fullscreenchange',onFullscreenChange));
   listen(app,'click',(event)=> {
     if(!(event.target instanceof Element)) return;
+    const modelButton=event.target.closest<HTMLButtonElement>('button[data-model-id]');
+    if(modelButton&&app.contains(modelButton)) {
+      const id=modelButton.dataset.modelId??'';
+      const slot = modelRoster.find(model => model.id === id);
+      if (slot) {
+        if (accounts.state === 'unavailable' && accounts.profile) return;
+        storePlayerModelSelection(storage, accounts.state === 'authenticated' ? accounts.profile?.id ?? 'guest' : 'guest', slot);
+        if (slot.kind === 'characters') {
+          const charLabel=overlay.querySelector<HTMLElement>('[data-selected-char-label]');
+          const ttTitle=overlay.querySelector<HTMLElement>('[data-turntable-title]');
+          if(charLabel&&slot) charLabel.textContent=slot.label;
+          if(ttTitle&&slot) ttTitle.textContent=`3D-Vorschau · ${slot.label.toUpperCase()}`;
+        } else {
+          const horseLabel=overlay.querySelector<HTMLElement>('[data-selected-horse-label]');
+          if(horseLabel&&slot) horseLabel.textContent=slot.label;
+        }
+        modelButton.parentElement?.querySelectorAll<HTMLButtonElement>('button[data-model-id]').forEach(button=>button.setAttribute('aria-pressed',String(button===modelButton)));
+      }
+      return;
+    }
     const target=event.target.closest<HTMLButtonElement>('button[data-action]');
     if(!target || target.disabled || !app.contains(target)) return;
     const action=target.dataset.action;
-    if(target.dataset.assetId) activeAssetId=target.dataset.assetId;
+    if(action==='roadmap-plan' && target.dataset.roadmapPlan) {
+      try {
+        const selected=new Set<string>(JSON.parse(window.localStorage.getItem('rdo-roadmap-plan-v1') ?? '[]'));
+        const title=target.dataset.roadmapPlan;
+        if(selected.has(title)) selected.delete(title); else selected.add(title);
+        window.localStorage.setItem('rdo-roadmap-plan-v1',JSON.stringify([...selected]));
+        target.setAttribute('aria-pressed',String(selected.has(title)));
+        target.textContent=selected.has(title)?'Vorgemerkt':'Vormerken';
+      } catch { /* Planning remains usable if storage is unavailable. */ }
+      return;
+    }    if(target.dataset.assetId) activeAssetId=target.dataset.assetId;
     if(target.dataset.nodeId) activeNodeId=target.dataset.nodeId;
-    if(action==='open-login-modal') {isLoginModalOpen=true;loginModalError='';loginModalBusy=false;render();}
-    else if(action==='close-login-modal') {isLoginModalOpen=false;loginModalError='';loginModalBusy=false;render();}
+    if(action==='open-login-modal') {isLoginModalOpen=true;authModalTab='login';loginModalError='';loginModalNotice='';loginModalBusy=false;render();}
+    else if(action==='close-login-modal') {isLoginModalOpen=false;loginModalError='';loginModalNotice='';loginModalBusy=false;render();}
+    else if(action==='auth-tab-login') {authModalTab='login';loginModalError='';loginModalNotice='';render();}
+    else if(action==='auth-tab-register') {authModalTab='register';loginModalError='';loginModalNotice='';render();}
+    else if(action==='auth-tab-forgot') {authModalTab='forgot';loginModalError='';loginModalNotice='';render();}
+    else if(action==='auth-oauth-google') {loginModalError='';loginModalNotice='Google-Anmeldung ist noch nicht angebunden.';render();}
+    else if(action==='auth-oauth-discord') {
+      if(accounts.capabilities.discordLink && accounts.state==='authenticated') {void accountAction('/discord/link/start',{},true);}
+      else {loginModalError='';loginModalNotice='Discord-Schnell-Anmeldung benötigt zuerst eine konfigurierte Discord-App.';render();}
+    }
+    else if(action==='toggle-fullscreen') {
+      try {
+        if(!document.fullscreenElement) void document.documentElement.requestFullscreen?.();
+        else void document.exitFullscreen?.();
+      } catch { /* Fullscreen API may be blocked by browser policy. */ }
+    }
     else if(action==='quick-logout') {
-      UserSessionStore.setUser(null);
-      accounts.profile=null;
-      accounts.state='signed-out';
-      controller.leave();
-      editorAccess.resetToGuest();
-      void accounts.action('/auth/logout',{}).catch(()=>{});
-      render();
+      controller.leave();activeSave=undefined;pendingCreateRequest=undefined;pendingUpdateRequest=undefined;activeSessionOwnerId=null;
+      void accountAction('/auth/logout',{});
     }
     else if(accountScreens.includes(action??'')){if(['verification-required','reset-requested'].includes(accounts.state))accounts.state='signed-out';returnFocusAction=action??'';open(action!);}
     else if(action==='account-retry')void accounts.load();
     else if(action==='account-discord')void accountAction('/discord/link/start',{},true);
-    else if(action==='account-logout'||action==='account-logout-all'){controller.leave();editorAccess.resetToGuest();void accountAction(action==='account-logout'?'/auth/logout':'/auth/logout-all',{});}
-    else if(action==='world-editor'){window.location.assign('/?view=room-editor');return;}
+    else if(action==='account-logout'||action==='account-logout-all'){controller.leave();activeSave=undefined;pendingCreateRequest=undefined;pendingUpdateRequest=undefined;activeSessionOwnerId=null;void accountAction(action==='account-logout'?'/auth/logout':'/auth/logout-all',{});}
     else if(action==='account-verify'&&verification)void confirmVerification();
     else if(action==='account-history')void showHistory();
     else if(action==='activities') {
-      activitiesFromManual=screen==='manual';
-      if(!activitiesFromManual) returnFocusAction=action;
-      open(action);
+      returnFocusAction=action;open(action);
     }
-    else if(['settings','manual','status'].includes(action??'')) {returnFocusAction=action??'';open(action!);}
+    else if(action==='select-minigame' && target.dataset.minigameId) {
+      selectedMinigameId = target.dataset.minigameId;
+      nextFocusAction = action;
+      render();
+    }
+    else if(['settings','status','about','roadmap'].includes(action??'')) {returnFocusAction=action??'';open(action!);}
+    else if(action==='admin-profiles-refresh') {adminLoadKey='';void refreshAdminProfiles();}
     else if(action==='admin') {
       if(!canAccessAdmin())return;
       returnFocusAction=action;open('admin');
     }
     else if(action==='admin-tool-worldeditor') {returnFocusAction=action;open('admin-worldeditor');}
-    else if(action==='admin-tool-assets') {returnFocusAction=action;open('admin-assets');}
-    else if(action==='admin-tool-logic') {returnFocusAction=action;open('admin-logic');}
+    else if(action==='admin-tool-assets') {returnFocusAction=action;open('admin-assets-preview');}
+    else if(action==='admin-tool-logic') {returnFocusAction=action;open('admin-logic-preview');}
     else if(action==='admin-tool-liveops') {
       const u=UserSessionStore.getUser();
       if(!Boolean(u?.isOwner??accounts.profile?.isOwner))return;
@@ -453,38 +986,70 @@ export function startAppShell(root: HTMLElement): ()=>void {
       if(!Boolean(u?.isOwner??accounts.profile?.isOwner))return;
       returnFocusAction=action;open('admin-ads');
     }
-    else if(action==='admin-launch-worldeditor') {
-      try {
-        const targetId = target.dataset.target ?? 'valentine:hotel:upper';
-        const editorUrl = new URL(window.location.href);
-        editorUrl.searchParams.set('view', 'room-editor');
-        editorUrl.searchParams.set('target', targetId);
-        window.location.assign(editorUrl.href);
-      } catch (error) {
-        console.error('Could not launch room editor.', error);
-      }
+    else if(action==='home') {open('directory');}
+    else if(action==='modes') {soloLoadKey='';open('modes');}
+    else if(action==='start') {pairLaunch=undefined;open('modes');}
+    else if (action === 'private-lobby') open('private-lobby');
+    else if (action === 'create-private' && screen === 'private-lobby') beginPairSession({ mode: 'multiplayer' });
+    else if (action === 'continue-private' && screen === 'private-lobby') {
+      const worldKey = previousPrivateWorld();
+      if (worldKey) beginPairSession({ mode: 'multiplayer', worldKey });
     }
-    else if(action==='modes') {nextFocusAction='start';open('modes');}
-    else if(action==='start') {nextFocusAction=`spawn-${selectedStart}`;open('spawn');}
+    else if (action === 'join-discord' && screen === 'directory') beginPairSession({ mode: 'discord' });
+    else if (action === 'retry-session' && screen === 'error') void controller.start();
+    else if(action==='new-solo') {void beginNewSolo();}
+    else if(action==='continue-save' && target.dataset.saveId) {void continueSolo(target.dataset.saveId);}
+    else if(action==='request-delete-save' && target.dataset.saveId) {pendingDeleteSaveId=target.dataset.saveId;render();}
+    else if(action==='cancel-delete-save') {pendingDeleteSaveId=null;render();}
+    else if(action==='confirm-delete-save' && target.dataset.saveId) {
+      const idToDelete=target.dataset.saveId;pendingDeleteSaveId=null;soloLoading=true;render();
+      void (async()=>{
+        try{await sessionClient.deleteSave('singleplayer',idToDelete);soloSaves=soloSaves.filter(s=>s.id!==idToDelete);soloError='';}
+        catch(error){soloError=explainServiceError(error);}
+        finally{soloLoading=false;if(!disposed)render();}
+      })();
+    }
+    else if(action==='save-game') {void saveCurrentSolo();}
     else if(action==='spawn-back' && screen==='spawn') {nextFocusAction='start';open('modes');}
-    else if(action==='launch-solo' && screen==='spawn') void controller.start();
-    else if(action?.startsWith('spawn-') && screen==='spawn') {
+    else if(action==='launch-solo' && (screen==='spawn' || screen==='modes')) {
+      pairLaunch=undefined;
+      if (screen === 'modes') { activeSave = undefined; launchState = undefined; }
+      if(!launchRevision && soloProfile) {launchRevision=soloProfile.revision;launchState=undefined;}
+      // Ensure owner is set when launching directly from modes (bypassing beginNewSolo)
+      if(!activeSessionOwnerId) activeSessionOwnerId=accounts.state==='authenticated'?accounts.profile?.id??null:null;
+      if(!launchName) {const inp=overlay?.querySelector<HTMLInputElement>('[data-new-save-name]');launchName=(inp?.value??'').trim()||'Mein Spielstand';}
+      screen='loading';saveMessage='';render();
+      void (async()=>{
+        await controller.start();
+        if(disposed||controller.state!=='playing')return;
+        if(accounts.state==='authenticated'&&accounts.profile?.id&&accounts.profile.id===activeSessionOwnerId&&launchRevision){
+          try {
+            const current=controller.capturePlayerState();
+            pendingCreateRequest={name:launchName||'Mein Spielstand',pose:current.pose,activeTimeMs:current.activeTimeMs,requestId:newRequestId(),profileRevisionId:launchRevision.id};
+            await submitNewSave(pendingCreateRequest);saveMessage=`„${activeSave?.name??launchName}“ wurde angelegt.`;
+          } catch(error) {saveMessage=`Spiel läuft, aber der erste Speicherstand konnte nicht bestätigt werden: ${error instanceof Error?error.message:'Verbindung unterbrochen'}. Im Pausenmenü kannst du es erneut versuchen.`;}
+        } else {saveMessage='Gastspiel gestartet. Zum Speichern brauchst du ein Konto.';}
+        if(!disposed)render();
+      })();
+    }
+    else if(action?.startsWith('spawn-') && (screen==='spawn' || screen==='modes')) {
       const point=findValentineStartPoint(action.slice('spawn-'.length));
       if(point){selectedStart=point.id;nextFocusAction=action;render();}
     }
     else if(action==='system') controller.pause();
     else if(action==='recover') void controller.resetToRoad();
-    else if(action==='resume') controller.resume();
-    else if(action==='leave') controller.leave();
+    else if(action==='resume' && !pairNetworkStatus) controller.resume();
+    else if(action==='leave' || action==='main-menu') controller.leave();
     else if(action==='back') goBack();
     else if(action==='reset-settings') {settings=normalizeAppSettings(null,systemReducedMotion);persist();applySettings();render();}
   });
   async function accountAction(path:string,body:unknown,navigate=false,method='POST'):Promise<void>{
     try{
       const data=await accounts.action(path,body,method);if(disposed||!data)return;
+      if(path==='/auth/logout'||path==='/auth/logout-all') { if(data.state==='signed-out'){controller.leave();open('login');} else render(); return; }
       if(navigate){const url=new URL(data.url,location.origin);if(url.protocol!=='https:')throw new Error('Invalid provider URL');location.assign(url.href);return;}
       if(data.state==='password-update'){open('password-update');return;}
-      if(data.profile){await accounts.load();await editorAccess.load();if(!disposed)open('character');}
+      if(data.profile){await accounts.load();if(!disposed)open('character');}
       else if(data.state==='signed-out')open('login');else render();
     }catch{if(!disposed)accounts.feedback('accounts_unavailable');}
   }
@@ -494,7 +1059,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
       const data=await accounts.action('/auth/verify',verification);if(!data||disposed)return;
       verification=null;
       if(data.state==='password-update')open('password-update');
-      else if(data.profile){await accounts.load();await editorAccess.load();if(!disposed)open('character');}
+      else if(data.profile){await accounts.load();if(!disposed)open('character');}
     }catch{if(!disposed)accounts.feedback('accounts_unavailable');}
   }
   async function showHistory():Promise<void>{
@@ -507,82 +1072,131 @@ export function startAppShell(root: HTMLElement): ()=>void {
     }catch{if(!disposed)accounts.feedback('accounts_unavailable');}
   }
   listen(app,'submit',async (event)=>{
+    const pairForm = event.target instanceof HTMLFormElement ? event.target : undefined;
+    if (pairForm?.matches('[data-pair-models]')) {
+      event.preventDefault();
+      const selection = checkConflictFields(pairForm);
+      if (selection) modelConflict?.choose(selection);
+      return;
+    }
+    if (pairForm?.matches('[data-pair-invite]')) {
+      event.preventDefault();
+      const invite = String(new FormData(pairForm).get('invite') ?? '').trim();
+      if (invite) beginPairSession({ mode: 'multiplayer', invite });
+      return;
+    }
     if(!(event.target instanceof HTMLFormElement))return;
     const form=event.target;
-    if(form.matches('[data-auth-modal-form]')) {
+    if(form.dataset.adminProfileForm) {event.preventDefault();void submitAdminProfile(form);return;}
+    if(form.matches('[data-local-character-form]')) {
       event.preventDefault();
-      const data=new FormData(form);
-      const identifier=String(data.get('identifier')??'').trim();
-      const password=String(data.get('password')??'');
-      if(!identifier||!password) return;
-
-      loginModalBusy=true;
-      loginModalError='';
-      render();
-
-      try {
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-RDO-Request': '1'
-          },
-          body: JSON.stringify({
-            identifier,
-            email: identifier,
-            username: identifier,
-            password,
-            remember: true
-          })
-        });
-
-        const resData = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(resData.error ?? 'invalid_credentials');
-        }
-
-        const userState: UserSessionState = {
-          id: resData.user?.id ?? resData.profile?.id ?? 'user-id',
-          username: resData.user?.username ?? resData.profile?.displayName ?? identifier,
-          role: (resData.user?.role ?? resData.profile?.role ?? 'USER').toUpperCase(),
-          isOwner: Boolean(resData.user?.isOwner ?? resData.profile?.isOwner)
-        };
-
-        UserSessionStore.setUser(userState);
-
-        if (resData.profile) {
-          accounts.profile = resData.profile;
-        } else {
-          accounts.profile = {
-            id: userState.id,
-            displayName: userState.username,
-            characterId: 'char-' + userState.id,
-            coins: '5000',
-            role: userState.role.toLowerCase() as any,
-            isOwner: userState.isOwner,
-            inventory: [],
-            discord: null
-          };
-        }
-        accounts.state = 'authenticated';
-        isLoginModalOpen = false;
-        loginModalBusy = false;
-        loginModalError = '';
-        void editorAccess.load();
-        render();
-      } catch (err: any) {
-        loginModalBusy = false;
-        if (err.message === 'invalid_credentials') {
-          loginModalError = 'Ungültige Anmeldedaten. Bitte überprüfe Benutzername/E-Mail und Passwort.';
-        } else if (err.message === 'accounts_unavailable') {
-          loginModalError = 'Der Authentifizierungsdienst ist derzeit nicht erreichbar.';
-        } else {
-          loginModalError = `Anmeldung fehlgeschlagen (${err.message || 'Fehler'}).`;
-        }
-        render();
+      const input=form.elements.namedItem('displayName');
+      if(input instanceof HTMLInputElement) {
+        const name=input.value.trim().slice(0,32);
+        if(name) {const profile=LocalAccountStore.setDisplayName(name);if(accounts.state==='authenticated'&&accounts.profile){void accounts.action('/me',{displayName:name},'PATCH');}else {accounts.profile=profile;accounts.message='Name auf diesem Gerät gespeichert.';render();}}
       }
       return;
+    }
+    if(form.matches('[data-local-horse-form]')) {
+      event.preventDefault();
+      const input=form.elements.namedItem('horseName');
+      if(input instanceof HTMLInputElement) {
+        const horseName=input.value.trim().slice(0,32);
+        if(horseName) {
+          try { storage?.setItem('rdo-rpg:horse-name', horseName); } catch { /* Storage blocked */ }
+          accounts.message=`Pferdename „${horseName}“ gespeichert.`;
+          render();
+        }
+      }
+      return;
+    }
+    if(form.matches('[data-auth-modal-form]')) {
+      event.preventDefault();
+      const mode = form.getAttribute('data-auth-modal-form') || 'login';
+      const data = new FormData(form);
+      loginModalBusy = true;
+      loginModalError = '';
+      loginModalNotice = '';
+
+      if (mode === 'login') {
+        const identifier = String(data.get('identifier') ?? '').trim();
+        const password = String(data.get('password') ?? '');
+        const remember = data.get('remember') === 'on';
+        if (!identifier || !password) { loginModalBusy = false; return; }
+        render();
+        try {
+          const resData = await accounts.action('/auth/login', { identifier, email: identifier, username: identifier, password, remember });
+          if (!resData?.profile) throw new Error(accounts.error || 'invalid_credentials');
+          if (accounts.state !== 'authenticated' || !accounts.profile) throw new Error(accounts.error || 'invalid_credentials');
+          isLoginModalOpen = false;
+          loginModalBusy = false;
+          loginModalError = '';
+          render();
+        } catch (err: any) {
+          loginModalBusy = false;
+          if (err.message === 'invalid_credentials') {
+            loginModalError = 'Ungültige Anmeldedaten. Bitte überprüfe Benutzername/E-Mail und Passwort.';
+          } else if (err.message === 'accounts_unavailable') {
+            loginModalError = 'Der Authentifizierungsdienst ist derzeit nicht erreichbar.';
+          } else {
+            loginModalError = `Anmeldung fehlgeschlagen (${err.message || 'Fehler'}).`;
+          }
+          render();
+        }
+        return;
+      }
+
+      if (mode === 'register') {
+        const displayName = String(data.get('displayName') ?? '').trim();
+        const email = String(data.get('email') ?? '').trim();
+        const password = String(data.get('password') ?? '');
+        const confirmPassword = String(data.get('confirmPassword') ?? '');
+        if (password !== confirmPassword) {
+          loginModalBusy = false;
+          loginModalError = 'Die Passwörter stimmen nicht überein.';
+          render();
+          return;
+        }
+        render();
+        try {
+          const resData = await accounts.action('/auth/register', { displayName, email, password, confirmPassword });
+          loginModalBusy = false;
+          if (!resData) throw new Error(accounts.error || 'registration_failed');
+          if (resData.profile) {
+            isLoginModalOpen = false;
+            render();
+            return;
+          }
+          loginModalNotice = 'Konto angelegt. Bitte prüfe dein Postfach zur E-Mail-Bestätigung.';
+          render();
+        } catch (err: any) {
+          loginModalBusy = false;
+          loginModalError = err.message === 'accounts_unavailable'
+            ? 'Der Authentifizierungsdienst ist derzeit nicht erreichbar.'
+            : `Registrierung fehlgeschlagen (${err.message || 'Fehler'}).`;
+          render();
+        }
+        return;
+      }
+
+      if (mode === 'forgot') {
+        const email = String(data.get('email') ?? '').trim();
+        render();
+        try {
+          const resData = await accounts.action('/auth/password-reset', { email });
+          loginModalBusy = false;
+          if (!resData) throw new Error(accounts.error || 'accounts_unavailable');
+          loginModalNotice = 'Wenn zu dieser Adresse ein Konto existiert, erhältst du eine Nachricht zur Wiederherstellung.';
+          render();
+        } catch (err: any) {
+          loginModalBusy = false;
+          loginModalError = err.message === 'accounts_unavailable'
+            ? 'Der Authentifizierungsdienst ist derzeit nicht erreichbar.'
+            : `Anfrage fehlgeschlagen (${err.message || 'Fehler'}).`;
+          render();
+        }
+        return;
+      }
     }
     if(!form.dataset.accountForm)return;
     event.preventDefault();if(accounts.busy)return;
@@ -595,14 +1209,34 @@ export function startAppShell(root: HTMLElement): ()=>void {
   });
   listen(app,'contextmenu',event=>{if(event)event.preventDefault();},{capture:true});
   listen(app,'change',(event)=> {
+    const pairForm = event.target instanceof Element ? event.target.closest<HTMLFormElement>('[data-pair-models]') : null;
+    if (pairForm) { checkConflictFields(pairForm); return; }
     const target=event.target;
     if(!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
+    const mode=target instanceof HTMLSelectElement?target.dataset.assignMode:undefined;
+    if(mode && ['singleplayer','multiplayer','discord'].includes(mode)) {
+      const owner=accounts.profile?.id;
+      if(!canAccessAdmin()||adminBusy||!target.value)return;
+      adminBusy=true;adminError='';render();
+      void sessionClient.assign(mode as GameMode,target.value).then(()=>accounts.profile?.id===owner&&canAccessAdmin()?refreshAdminProfiles():undefined).catch(error=>{
+        adminError=explainServiceError(error);
+      }).finally(()=>{adminBusy=false;if(!disposed)render();});
+      return;
+    }
+    if(target instanceof HTMLSelectElement && target.dataset.adminProfileSelect) {selectedProfileId=target.value;render();return;}
     const key=target.dataset.setting;
     if(key==='uiScale') settings=normalizeAppSettings({...settings,uiScale:Number(target.value)});
     else if(key==='pixelRatioCap') settings=normalizeAppSettings({...settings,pixelRatioCap:Number(target.value)});
+    else if(key==='mouseSensitivity') settings=normalizeAppSettings({...settings,mouseSensitivity:Number(target.value)});
+    else if(key==='scrollSensitivity') settings=normalizeAppSettings({...settings,scrollSensitivity:Number(target.value)});
     else if(key==='reducedMotion' && target instanceof HTMLInputElement) settings={...settings,reducedMotion:target.checked};
     else return;
-    applySettings();persist();const output=app.querySelector<HTMLOutputElement>('#app-scale-value');if(output)output.value=`${settings.uiScale}%`;
+    applySettings();persist();const outputs:{mouseSensitivity:string;scrollSensitivity:string;uiScale:string}={mouseSensitivity:'#app-mouse-value',scrollSensitivity:'#app-scroll-value',uiScale:'#app-scale-value'};const selector=outputs[key as keyof typeof outputs];if(selector){const output=app.querySelector<HTMLOutputElement>(selector);if(output)output.value=`${settings[key as keyof AppSettings]}%`;}
+    if(target instanceof HTMLInputElement && target.type==='range') {
+      const min=Number(target.min||0),max=Number(target.max||100);
+      const pct=max>min?((Number(target.value)-min)/(max-min))*100:0;
+      target.style.setProperty('--range-pct',`${pct}%`);
+    }
   });
   listen(app,'error',(event)=> {
     if(event.target instanceof HTMLImageElement) event.target.hidden=true;
@@ -622,7 +1256,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
       if(controller.state==='loading') controller.leave();
       else if(screen==='spawn') {nextFocusAction='start';open('modes');}
       else if(screen==='game') {if(!controller.closeInteractionMenu()) controller.pause();}
-      else if(screen==='system') controller.resume();
+      else if(screen==='system' && !pairNetworkStatus) controller.resume();
       else if(screen!=='directory') goBack();
     }
     if(key.key==='Tab' && controller.hasSession && screen!=='game') {
@@ -661,10 +1295,22 @@ export function startAppShell(root: HTMLElement): ()=>void {
 
     if(view||tokenHash){for(const name of ['account','token_hash','type','auth_error'])query.delete(name);const cleanUrl=new URL(location.href);cleanUrl.search=query.toString();history.replaceState(null,'',cleanUrl.href);}
   }catch{/* A blocked History API does not prevent opening the menu. */}
-  applySettings();render();void accounts.load();void editorAccess.load();
+  let lastAccountIdentity: string | null = accounts.state==='authenticated'?accounts.profile?.id??null:null;
+  const unsubscribeUserSession=UserSessionStore.subscribe(()=>{
+    if(disposed)return;
+    const identity=accounts.state==='authenticated'?accounts.profile?.id??null:null;
+    if(identity!==lastAccountIdentity){
+      lastAccountIdentity=identity;soloSaves=[];soloProfile=undefined;soloLoadKey='';adminProfiles=[];adminDefaults=undefined;adminLoadKey='';
+    }
+    if(controller.hasSession&&identity!==activeSessionOwnerId){
+      controller.leave();activeSave=undefined;pendingCreateRequest=undefined;pendingUpdateRequest=undefined;activeSessionOwnerId=null;
+      saveMessage='Das Konto hat sich geändert. Die vorherige Sitzung wurde beendet.';
+    }
+    render();
+  });  applySettings();render();void accounts.load();
   return ()=> {
     if(disposed) return;
-    disposed=true;stopModelSelectors?.();stopSceneInspector?.();stopAssetManager?.();stopLogicConsole?.();stopLiveOpsDashboard?.();stopAdsManager?.();accounts.dispose();editorAccess.dispose();verification=null;cleanup.forEach(stop=>stop());controller.leave();app.remove();
+    disposed=true;unsubscribeUserSession();stopEditorAssetCatalog?.();stopModelSelectors?.();stopAssetManager?.();stopLogicConsole?.();stopWorldEditorViewport?.();accounts.dispose();verification=null;cleanup.forEach(stop=>stop());controller.leave();app.remove();
     if(window.__rdoAppConcept===api) delete window.__rdoAppConcept;
   };
 }

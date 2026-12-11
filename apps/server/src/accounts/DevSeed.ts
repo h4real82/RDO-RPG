@@ -2,6 +2,7 @@ import type { Database } from './AccountStore';
 import type { EditorRole } from '@rdo-rpg/world-contracts';
 import { ensureDatabaseSchema } from './InitialOwnerSeed';
 import { hashPassword } from './ScryptAuth';
+import { SessionStore } from './SessionStore';
 
 export interface DevSeedUser {
   email: string;
@@ -72,6 +73,7 @@ export const DEV_SEED_USERS: DevSeedUser[] = [
 
 export async function seedDevUsers(db: Database): Promise<void> {
   await ensureDatabaseSchema(db);
+  await new SessionStore(db).seedInitialProfile();
   for (const user of DEV_SEED_USERS) {
     const isOwner = user.role === 'owner' || user.role === 'server_admin';
     const profileRole = user.role === 'server_admin' ? 'admin' : 'user';

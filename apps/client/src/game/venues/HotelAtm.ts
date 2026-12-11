@@ -8,6 +8,12 @@ import { HOTEL_ATM_REWARD, LocalAccountStore } from '../economy/LocalAccountStor
 import { formatCoins, WalletService } from '../economy/WalletService';
 import { LocalGameDay } from '../economy/LocalGameDay';
 
+const sessionDay = new Map<string,string>();
+const sessionStorage = {
+  getItem(key: string): string | null { return sessionDay.get(key) ?? null; },
+  setItem(key: string,value: string): void { sessionDay.set(key,value); },
+};
+
 const FUSE_SECONDS = 2.5;
 const REPAIR_SECONDS = 5;
 
@@ -39,7 +45,8 @@ export class HotelAtm {
   private clock: LocalGameDay;
 
   constructor(parent: HTMLElement, atm: Group, private readonly changed: () => void) {
-    this.clock = new LocalGameDay(window.localStorage);
+    // Daily ATM progress is transient until it is backed by the account wallet.
+    this.clock = new LocalGameDay(sessionStorage);
     this.faceplate = atm.getObjectByName('atm-faceplate') as Mesh | undefined;
     this.screen = atm.getObjectByName('atm-screen') as Mesh | undefined;
     this.fx.position.set(0, .9, .42);

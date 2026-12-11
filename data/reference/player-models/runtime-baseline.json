@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "source": "RDO-21 pre-migration SHA-256 audit, verified against the preserved 16-model runtime roster",
+  "models": {
+    "characters/cowboy-01": {
+      "sha256": "f830f6f4c3f163907b5acf56c850e6a02ba82ee1eedd957023cc3b24e6b73ae7",
+      "triangles": 19325
+    },
+    "characters/cowboy-02": {
+      "sha256": "e9027ea2346a62a3bc7772babcbdf3c5847ecb3921ba2940818a3612f295d7aa",
+      "triangles": 19369
+    },
+    "characters/cowboy-03": {
+      "sha256": "df247d9226e32edf04dea0fbd22ca5e411d748d79a20938b504004668063960c",
+      "triangles": 20707
+    },
+    "characters/cowboy-04": {
+      "sha256": "3093ec4fa34666e8e2ddf42084dddfe7ce05ce37b262141115eac20df8670285",
+      "triangles": 19333
+    },
+    "characters/cowboy-05": {
+      "sha256": "968edb149fe45a4c720a438c18dbc056c927f11a97bb6aae25ebf5fba52d4f31",
+      "triangles": 19434
+    },
+    "characters/cowboy-06": {
+      "sha256": "3f41ce1fdc1a2deff7fcdea3dcfeacdd5b93a9aa5799f65da489cd817cda096a",
+      "triangles": 19187
+    },
+    "characters/cowboy-07": {
+      "sha256": "05e39d731c63c5ba6b66d7d541ea6d488a0ad1805a0af7e1ac5474467ff43183",
+      "triangles": 19144
+    },
+    "characters/cowboy-08": {
+      "sha256": "5af90c717be893a4b0000e7c11531e0250c9c565e3954c282b55d12a72ebda0b",
+      "triangles": 19470
+    },
+    "horses/horse-01": {
+      "sha256": "6ee25758f19e210c9ceeef565a5d5d618d49769bfc4966b922f68e7be8c43791",
+      "triangles": 19257
+    },
+    "horses/horse-02": {
+      "sha256": "ca070c6cd73127d6368f2b12b026b3ffbbcdda21983a85ec68de7926023607bb",
+      "triangles": 19449
+    },
+    "horses/horse-03": {
+      "sha256": "f405089ba6894d90858ddd75558ae0138041fddbdda10835530db67aac1e6bed",
+      "triangles": 21134
+    },
+    "horses/horse-04": {
+      "sha256": "7f969fce908df52159e2d7595e5d3120bfb53188431e011c746369dacdfe78d4",
+      "triangles": 20322
+    },
+    "horses/horse-05": {
+      "sha256": "1e723b9eb4ce9a888fc78caa9078607413782aeae16e3c8c73bb2c297b3d0371",
+      "triangles": 19634
+    },
+    "horses/horse-06": {
+      "sha256": "d4c7282a30911a76c9cc36a75a7902fa7d2aa60d6c848e2ccec3c0a0cc66f61a",
+      "triangles": 19491
+    },
+    "horses/horse-07": {
+      "sha256": "15e406940dd7e7976b2173ad6c4de227450651e7e1b4a33ab59e8391e03440e9",
+      "triangles": 21655
+    },
+    "horses/horse-08": {
+      "sha256": "05cb29c19559092c691aa803df7fd0e3e7247b68c86fa7740728164a33fb7e78",
+      "triangles": 19148
+    }
+  }
+}

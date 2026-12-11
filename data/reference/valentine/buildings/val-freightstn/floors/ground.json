@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "ground",
-  "label": "Erdgeschoss (Spielraum-Pilot)",
-  "status": "built-pilot",
+  "label": "Erdgeschoss",
+  "status": "built-authored",
   "provenance": "authored-gameplay",
   "layout": {
     "x": -234.7519937421668,
@@ -42,10 +42,10 @@
           ]
         },
         "wood": {
-          "url": "interiors/smithfields-saloon/textures/val_cs_salwoodtrim00_ab.png"
+          "url": "interiors/material-reference/textures/val_depot_iw_planks01_ab.png"
         },
         "wallpaper": {
-          "url": "interiors/hotel/textures/val_cs_hotelwallpaper_03_ab.png"
+          "url": "interiors/material-reference/textures/val_depot_iw_planks01_ab.png"
         }
       }
     }
@@ -66,7 +66,11 @@
     "source": "actual browser TerrainGround.sampleGround without structural floors",
     "notes": "Ramp foot 0.035m under measured terrain; entrance remains inside the user-defined playable boundary."
   },
-  "acceptance": "Authored single-room pilot; original access unknown and no upper floor claimed. Requires real-input entry/exit check.",
+  "materialEvidence": {
+    "classification": "authored-gameplay",
+    "note": "The empty room uses a wooden floor and reuses the railway station's documented timber albedo for both wall sections. Donor material for the authored freight depot interior.",
+    "source": "data/reference/valentine/buildings/interior-materials-source.json"
+  },
   "accessDesign": {
     "classification": "authored-gameplay",
     "rules": "data/reference/valentine/level-design.json",

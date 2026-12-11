@@ -15,7 +15,8 @@ export class UserSessionStore {
     if (this.user) return this.user;
     try {
       if (typeof window !== 'undefined') {
-        const stored = window.sessionStorage?.getItem(STORAGE_KEY) ?? window.localStorage?.getItem(STORAGE_KEY);
+        // Session auth must never be revived from a stale persistent browser session.
+        const stored = window.sessionStorage?.getItem(STORAGE_KEY);
         if (stored) {
           const parsed = JSON.parse(stored) as UserSessionState;
           if (parsed && typeof parsed.id === 'string' && typeof parsed.username === 'string') {
@@ -37,11 +38,12 @@ export class UserSessionStore {
         if (user) {
           const json = JSON.stringify(user);
           window.sessionStorage?.setItem(STORAGE_KEY, json);
-          window.localStorage?.setItem(STORAGE_KEY, json);
         } else {
           window.sessionStorage?.removeItem(STORAGE_KEY);
           window.localStorage?.removeItem(STORAGE_KEY);
         }
+        // Remove legacy copies written by earlier builds, including after login.
+        window.localStorage?.removeItem(STORAGE_KEY);
       }
     } catch {
       // In-memory fallback
@@ -68,7 +70,7 @@ export class UserSessionStore {
 
   static isAdmin(): boolean {
     const user = this.getUser();
-    return Boolean(user && user.role.toUpperCase() === 'ADMIN');
+    return Boolean(user && ['ADMIN', 'SERVER_ADMIN', 'GAMEMASTER', 'OWNER'].includes(user.role.toUpperCase()));
   }
 
   static isOwner(): boolean {

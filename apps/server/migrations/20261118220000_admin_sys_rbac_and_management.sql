@@ -7,17 +7,16 @@
 -- ============================================================
 
 -- 1. Extend player_profiles with RBAC, Owner Tag and moderation flags
-do $$ begin
-  alter table public.player_profiles add column if not exists role text not null default 'user' check (role in ('user', 'admin', 'gamemaster'));
-  alter table public.player_profiles add column if not exists is_owner boolean not null default false;
-  alter table public.player_profiles add column if not exists is_banned boolean not null default false;
-  alter table public.player_profiles add column if not exists is_muted boolean not null default false;
-exception when others then null; end $$;
+alter table public.player_profiles
+  add column if not exists role text not null default 'user' check (role in ('user', 'admin', 'gamemaster')),
+  add column if not exists is_owner boolean not null default false,
+  add column if not exists is_banned boolean not null default false,
+  add column if not exists is_muted boolean not null default false;
 
 create index if not exists idx_player_profiles_role on public.player_profiles(role);
 create index if not exists idx_player_profiles_is_owner on public.player_profiles(is_owner);
 
--- 2. Native Scrypt Credentials and Auth Tokens (Pure PostgreSQL, zero Supabase)
+-- 2. Native Scrypt Credentials and Auth Tokens (Pure PostgreSQL)
 create table if not exists public.user_credentials (
   account_id uuid primary key references public.player_profiles(account_id) on delete cascade,
   email text not null,
@@ -155,14 +154,8 @@ alter table public.npc_spawn_configs enable row level security;
 alter table public.admin_audit_logs enable row level security;
 alter table public.ad_campaigns enable row level security;
 
--- Revoke all direct client queries; strictly allow access via service_role/backend
+-- The account server connects as the owner of the migration tables.
 revoke all on public.user_credentials, public.auth_tokens, public.admin_assets,
   public.world_layout_diffs, public.game_logic_nodes, public.logic_snapshots,
   public.npc_spawn_configs, public.admin_audit_logs, public.ad_campaigns
-  from public, anon, authenticated;
-
-grant select, insert, update, delete on
-  public.user_credentials, public.auth_tokens, public.admin_assets,
-  public.world_layout_diffs, public.game_logic_nodes, public.logic_snapshots,
-  public.npc_spawn_configs, public.admin_audit_logs, public.ad_campaigns
-  to service_role;
+  from public;

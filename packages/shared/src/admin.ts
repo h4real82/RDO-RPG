@@ -1,3 +1,4 @@
+import agValentineAssets from './ag-valentine-assets.json' with { type: 'json' };
 export type UserRole = 'user' | 'admin' | 'gamemaster';
 
 export type AssetCategoryKey =
@@ -67,7 +68,7 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     catalogId: 'catalog:furniture:bed-deluxe',
     tags: ['hotel', 'furniture', 'bed', 'interactive', 'wood'],
     lodClass: 'high',
-    modelPath: '/runtime/valentine/models/prop_hotel_bed_double.glb',
+    modelPath: '/runtime/valentine/verified-scene/interiors/hotel/bed-v1.glb',
     thumbnailUrl: '/textures/interiors/wood_planks.png',
     sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     textureMaps: {
@@ -104,7 +105,6 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     catalogId: 'catalog:furniture:table-dining',
     tags: ['saloon', 'table', 'furniture', 'minigame', 'wood'],
     lodClass: 'high',
-    modelPath: '/runtime/valentine/models/prop_saloon_table_round.glb',
     thumbnailUrl: '/runtime/minigames/poker/saloon-table-v1.png',
     sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
     textureMaps: {
@@ -138,7 +138,6 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     catalogId: 'catalog:furniture:whirlpool',
     tags: ['bathroom', 'luxury', 'fixture', 'metal', 'water'],
     lodClass: 'med',
-    modelPath: '/runtime/valentine/models/prop_whirlpool_square.glb',
     thumbnailUrl: '/runtime/valentine/verified-scene/textures/dressing/p_barrela_1_ab.png',
     sha256: '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8',
     textureMaps: {
@@ -171,7 +170,7 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     catalogId: 'catalog:prop:barrel',
     tags: ['saloon', 'prop', 'bottle', 'destructible', 'glass'],
     lodClass: 'high',
-    modelPath: '/runtime/valentine/models/prop_whiskey_bottle.glb',
+    modelPath: '/runtime/tripo/drinks/bottle_jack_daniels.glb',
     thumbnailUrl: '/assets/drinks/bottle_jack_daniels.png',
     sha256: '4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a',
     textureMaps: {
@@ -204,7 +203,7 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     catalogId: 'catalog:lighting:streetlamp',
     tags: ['street', 'exterior', 'lighting', 'prop', 'iron'],
     lodClass: 'high',
-    modelPath: '/runtime/valentine/models/prop_street_lantern.glb',
+    modelPath: '/runtime/valentine/ag/gaslampe_strasse/gaslampe_strasse_lod0.glb',
     thumbnailUrl: '/runtime/valentine/frontier-ui/saloon-backdrop.jpg',
     sha256: 'ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d',
     textureMaps: {
@@ -322,7 +321,10 @@ export const DEFAULT_ADMIN_ASSETS: AdminAssetRecord[] = [
     },
     createdAt: '2026-11-17T11:00:00.000Z',
     updatedAt: '2026-11-18T18:30:00.000Z'
-  }
+  },
+  // BEGIN_AG_GENERATED_ASSETS
+  ...(agValentineAssets as unknown as AdminAssetRecord[]),
+  // END_AG_GENERATED_ASSETS
 ];
 
 export interface WorldLayoutDiff {

@@ -2,15 +2,13 @@
   "schemaVersion": 1,
   "id": "valentine-kart",
   "name": "Valentine Kart",
-  "implementationStatus": "runtime-connected-local-practice",
+  "implementationStatus": "planned",
   "rulesVersion": "gemini-valentine-kart-v1",
-  "implementedModes": [
-    "local-practice"
-  ],
+  "implementedModes": [],
   "plannedModes": [
     "private-session"
   ],
-  "runtimeRegistryWired": true,
+  "runtimeRegistryWired": false,
   "variants": [
     {
       "id": "valentine-routes",

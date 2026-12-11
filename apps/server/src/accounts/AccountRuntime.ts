@@ -6,6 +6,8 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { AccountStore, type Database } from './AccountStore';
 import { createAccountRouter } from './AccountHttp';
 import { seedDevUsers } from './DevSeed';
+import { ensureDatabaseSchema } from './InitialOwnerSeed';
+import { SessionStore } from './SessionStore';
 
 export interface AccountRuntimeResult {
   store?: AccountStore;
@@ -51,12 +53,13 @@ function wrapPglite(pglite: PGlite): Database & { close: () => Promise<void> } {
 
 export function accountRuntime(options?: { devMode?: boolean; dataDir?: string }): AccountRuntimeResult {
   const origin = process.env.PUBLIC_ORIGIN ?? 'http://127.0.0.1:4180';
-  const url = process.env.SUPABASE_URL;
-  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
   const encryptionKey = Buffer.from(process.env.ACCOUNT_SESSION_KEY ?? '', 'base64');
 
   const rawDbUrl = process.env.DATABASE_URL;
   const dbUrl = rawDbUrl?.trim() ?? '';
+  const isDev = options?.devMode || process.env.NODE_ENV === 'development'
+    || process.argv.some(a => a.includes('tsx') || a.includes('src/index.ts'))
+    || process.env.npm_lifecycle_event === 'dev';
 
   let db: Database | undefined;
   let pool: Pool | null = null;
@@ -96,10 +99,12 @@ export function accountRuntime(options?: { devMode?: boolean; dataDir?: string }
     // 1) devMode option is set
     // 2) DATABASE_URL explicitly says 'pglite' or 'memory'
     // 3) Or running in dev mode / tsx (unless DATABASE_URL is explicitly set to '' in a test of unconfigured server)
-    const isTsxOrDev = process.argv.some(a => a.includes('tsx') || a.includes('src/index.ts')) || process.env.npm_lifecycle_event === 'dev';
-    const isExplicitUnconfigured = rawDbUrl === '' && !isTsxOrDev && !options?.devMode;
+    // An empty DATABASE_URL from a local .env file means "no external Postgres".
+    // In development we still need the embedded account store so login and
+    // profile screens work without external PostgreSQL credentials.
+    const isExplicitUnconfigured = rawDbUrl === '' && process.env.NODE_ENV !== 'development' && !options?.devMode;
 
-    if (!isExplicitUnconfigured && (options?.devMode || dbUrl === 'pglite' || dbUrl === 'memory' || isTsxOrDev || process.env.NODE_ENV === 'development')) {
+    if (!isExplicitUnconfigured && (isDev || dbUrl === 'pglite' || dbUrl === 'memory')) {
       try {
         if (dbUrl === 'memory' || options?.dataDir === 'memory') {
           const pglite = new PGlite({ extensions: { pgcrypto } });
@@ -107,9 +112,9 @@ export function accountRuntime(options?: { devMode?: boolean; dataDir?: string }
         } else {
           let dataDir = options?.dataDir ?? process.env.PGLITE_DATA_DIR;
           const repoRoot = resolve(__dirname, '../../../..');
-          // Keep the embedded dev database separate from PostgreSQL data and any
-          // other local PGlite runtime using the legacy shared path.
-          if (!dataDir) dataDir = resolve(repoRoot, 'data/runtime/pglite-dev');
+          // Keep the embedded development account database separate from PostgreSQL data.
+          // Older checkouts may contain an incompatible PGlite directory at the legacy path.
+          if (!dataDir) dataDir = resolve(repoRoot, 'data/runtime/pglite-accounts');
           else if (!isAbsolute(dataDir)) dataDir = resolve(repoRoot, dataDir);
           mkdirSync(dataDir, { recursive: true });
           const pglite = new PGlite(dataDir, { extensions: { pgcrypto } });
@@ -122,22 +127,20 @@ export function accountRuntime(options?: { devMode?: boolean; dataDir?: string }
   }
 
   let ready: Promise<void> = Promise.resolve();
-  if (db && (options?.devMode || dbUrl === 'pglite' || dbUrl === 'memory' || process.argv.some(a => a.includes('tsx') || a.includes('src/index.ts')))) {
-    // Serialize schema and seed writes on the single embedded PGlite instance.
-    ready = seedDevUsers(db).catch(err => {
-      console.error('[RDO-RPG Server] Failed to seed dev users in PGlite:', err);
-      throw err;
-    });
+  if (db) {
+    const database = db;
+    ready = isDev ? seedDevUsers(database) : (async () => {
+      await ensureDatabaseSchema(database);
+      await new SessionStore(database).seedInitialProfile();
+    })();
   }
 
   const store = db ? new AccountStore(db) : undefined;
   const router = createAccountRouter({
     origin,
-    supabaseUrl: url,
-    publishableKey,
     encryptionKey,
     store,
-    discordClientId: process.env.DISCORD_CLIENT_ID ?? process.env.VITE_DISCORD_CLIENT_ID,
+    discordClientId: process.env.DISCORD_CLIENT_ID?.trim() || process.env.VITE_DISCORD_CLIENT_ID?.trim(),
     discordSecret: process.env.DISCORD_CLIENT_SECRET
   });
 

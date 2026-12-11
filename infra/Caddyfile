@@ -6,7 +6,8 @@
 
 :80, :443 {
   # Discord OAuth API and Backend Endpoints
-  handle /api/* {
+  @backend path /api/* /health
+  handle @backend {
     reverse_proxy server:2567
   }
 
@@ -22,14 +23,15 @@
 
   # Client Static Frontend & Vite HMR in dev
   handle {
-    reverse_proxy client:3000
+    reverse_proxy client:3000 {
+      header_up Host 127.0.0.1:3000
+    }
   }
 
   # Security headers for Discord Activity iframe embedding
   header {
     # Allow embedding within Discord iframe
-    Content-Security-Policy "frame-ancestors https://*.discord.com https://discord.com;"
-    X-Frame-Options "ALLOW-FROM https://discord.com"
+    Content-Security-Policy "frame-ancestors 'self' https://discord.com https://*.discord.com https://discordapp.com https://*.discordapp.com;"
     X-Content-Type-Options "nosniff"
     Referrer-Policy "strict-origin-when-cross-origin"
   }

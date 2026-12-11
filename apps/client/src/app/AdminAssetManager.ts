@@ -26,6 +26,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { disposeObjectResources } from '../game/world/ResourceDisposer';
+import { mountCharacterVariantMatrix } from './CharacterVariantMatrix';
 
 export function escapeHtml(str: unknown): string {
   if (typeof str !== 'string') return '';
@@ -72,6 +73,7 @@ export class AdminAssetManager {
   private cleanupFns: (() => void)[] = [];
   private onNavigate?: (screen: string, params?: Record<string, string>) => void;
   private apiBaseUrl: string;
+  private disposeVariantMatrix?: () => void;
 
   private threeRenderer?: WebGLRenderer;
   private threeScene?: Scene;
@@ -663,6 +665,8 @@ export class AdminAssetManager {
   // ==========================================
   public render(): void {
     if (this.disposed || !this.container) return;
+    const variantsOpen = this.container.querySelector<HTMLDetailsElement>('[data-character-variants]')?.open;
+    this.disposeVariantMatrix?.();
 
     const filtered = this.getFilteredAssets();
     const selected = this.getSelectedAsset();
@@ -692,6 +696,11 @@ export class AdminAssetManager {
             <button type="button" class="primary" data-action="open-create-modal">+ Neues Asset registrieren</button>
           </div>
         </div>
+
+        <details class="rdo-character-variants" data-character-variants ${variantsOpen ? 'open' : ''}>
+          <summary>Charakter- und NPC-Varianten</summary>
+          <div data-variant-matrix></div>
+        </details>
 
         <!-- Metrics Row -->
         <div class="app-admin-metrics-row">
@@ -836,6 +845,8 @@ export class AdminAssetManager {
         </aside>
       </div>
     `;
+    const variants = this.container.querySelector<HTMLDetailsElement>('[data-character-variants]');
+    this.disposeVariantMatrix = mountCharacterVariantMatrix(variants, this.apiBaseUrl);
   }
 
   private renderTableView(assets: AdminAssetRecord[]): string {
@@ -1951,6 +1962,7 @@ export class AdminAssetManager {
 
   public dispose(): void {
     this.disposed = true;
+    this.disposeVariantMatrix?.();
     this.disposeThreePreview();
     for (const fn of this.cleanupFns) {
       try {

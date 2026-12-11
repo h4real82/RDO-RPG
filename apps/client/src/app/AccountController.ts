@@ -167,6 +167,18 @@ export class AccountController {
         WalletService.setActiveProfile(null, false);
         UserSessionStore.setUser(null);
       }
+      if (path === '/auth/login') {
+        if (!data.profile) throw new Error('invalid_credentials');
+        this.profile = data.profile;
+        this.state = 'authenticated';
+        this.isLocal = false;
+        WalletService.setActiveProfile(data.profile, true);
+        UserSessionStore.setUser({id:data.profile.id,username:data.profile.displayName,role:(data.profile.role??'user').toUpperCase(),isOwner:Boolean(data.profile.isOwner)});
+      }
+      if (path === '/auth/logout' || path === '/auth/logout-all') {
+        this.profile = null;this.state='signed-out';this.isLocal=false;
+        WalletService.setActiveProfile(null,false);UserSessionStore.setUser(null);
+      }
       return data;
     } catch (e) {
       if (!this.disposed && generation === this.generation) {

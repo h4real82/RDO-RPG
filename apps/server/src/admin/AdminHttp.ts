@@ -3,6 +3,11 @@ import { createHash } from 'node:crypto';
 import { AccountStore, AccountError } from '../accounts/AccountStore.js';
 import { AdminStore, AdminError, findCyclePath } from './AdminStore.js';
 import type { UserRole, AdminAuditLogRecord } from '@rdo-rpg/shared';
+import { listValentineAppearanceRooms, readValentineVariants } from '../rooms/ValentineAppearanceRuntime';
+import { localVariantGenerationAvailable, startVariantGeneration, variantGenerationStatus } from './VariantGeneration';
+
+import { editorAssetCatalog } from './EditorAssetCatalog.js';
+import { variantRepositoryRoot } from '../rooms/ValentineAppearanceRuntime';
 
 const hashToken = (value: string) => createHash('sha256').update(value).digest('hex');
 
@@ -127,6 +132,31 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
   // ==========================================
   // Tool 2: Asset-Manager (H4R-247)
   // ==========================================
+  router.get('/editor-assets', route(async (_req, res) => {
+    res.json({ assets: await editorAssetCatalog(variantRepositoryRoot) });
+  }));
+
+  router.post('/editor-assets/refresh', route(async (req, res) => {
+    if (!localVariantGenerationAvailable(req, true)) throw new AdminError('local_windows_required', 403);
+    res.json({ assets: await editorAssetCatalog(variantRepositoryRoot, 'refresh') });
+  }));
+
+  router.patch('/editor-assets/:id', route(async (req, res) => {
+    if (!localVariantGenerationAvailable(req, true)) throw new AdminError('local_windows_required', 403);
+    const environment = req.body?.environment;
+    const status = req.body?.status;
+    const confirmsEnvironment = environment === 'outdoor' || environment === 'indoor';
+    if (confirmsEnvironment ? status !== undefined : environment !== undefined || (status !== 'draft' && status !== 'approved')) {
+      throw new AdminError('invalid_status', 400);
+    }
+    const revision = req.body?.assetRevision;
+    if (typeof revision !== 'string' || !/^[a-f0-9]{64}$/.test(revision)) throw new AdminError('asset_revision_required', 400);
+    const [asset] = await editorAssetCatalog(variantRepositoryRoot, environment === 'outdoor' || environment === 'indoor'
+      ? { id: req.params.id, environment, revision }
+      : { id: req.params.id, status, revision });
+    res.json({ asset });
+  }));
+
   router.get('/assets', route(async (req, res) => {
     const category = typeof req.query.category === 'string' ? req.query.category : undefined;
     const status = typeof req.query.status === 'string' ? req.query.status : undefined;
@@ -135,6 +165,26 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
     const lodClass = typeof req.query.lodClass === 'string' ? req.query.lodClass : undefined;
     const assets = await adminStore.listAssets({ category, status, tag, search, lodClass });
     res.json({ assets });
+  }));
+
+  router.get('/assets/character-variants', route(async (req, res) => {
+    res.json({ variants: readValentineVariants(), instances: listValentineAppearanceRooms(),
+      canGenerate: localVariantGenerationAvailable(req), job: variantGenerationStatus() });
+  }));
+
+  router.post('/assets/character-variants/generate', route(async (req, res) => {
+    if (!localVariantGenerationAvailable(req, true)) throw new AdminError('local_windows_required', 403);
+    if (variantGenerationStatus()?.state === 'running') throw new AdminError('generation_already_running', 409);
+    const modelId = req.body?.modelId;
+    const count = req.body?.count ?? 1;
+    if (typeof modelId !== 'string' || !/^glb-[a-f0-9]{24}$/.test(modelId) || !Number.isInteger(count) || count < 1 || count > 6) {
+      throw new AdminError('invalid_character_variant_request', 400);
+    }
+    const variants = readValentineVariants().filter(variant => variant.baseModelId === modelId);
+    if (!variants.length) throw new AdminError('character_variant_base_not_found', 404);
+    if (variants.length + count > 6) throw new AdminError('character_variant_palette_exhausted', 409);
+    const job = startVariantGeneration(modelId, count);
+    res.status(202).json({ job });
   }));
 
   router.get('/assets/:id', route(async (req, res) => {
