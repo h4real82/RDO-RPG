@@ -326,7 +326,7 @@ async function checkRouting() {
     await serveSoloSession(page);
     await serveRuntimeFixtures(page);
     await page.goto(values.origin + '/?view=app-concept');
-    for (const action of ['modes', 'start', 'spawn-station-road', 'launch-solo']) {
+    for (const action of ['modes', 'spawn-station-road', 'launch-solo']) {
       await page.locator(`[data-action=${action}]`).click();
     }
     const open = page.locator('[data-tactical-open]');
@@ -463,7 +463,7 @@ try {
     const frame = fixture.name === 'embedded'
       ? await (await page.locator('iframe').elementHandle()).contentFrame()
       : page.mainFrame();
-    for (const action of ['modes', 'start', 'spawn-station-road', 'launch-solo']) {
+    for (const action of ['modes', 'spawn-station-road', 'launch-solo']) {
       await frame.locator(`[data-action=${action}]`).click();
     }
     const open = frame.locator('[data-tactical-open]');
