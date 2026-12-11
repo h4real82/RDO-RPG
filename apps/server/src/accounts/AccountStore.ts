@@ -113,10 +113,13 @@ export class AccountStore {
    await this.storeItemEvent(db,id,event,JSON.stringify({kind:'bank-sale',itemId,catalog:BANK_CATALOG_VERSION,coins:quote.coins}),mode);
   });return this.profile(id,mode);
  }
- async createSession(hash:string,accountId:string,cipher:string,persistent:boolean,recovery=false){
-  await this.db.query(`insert into public.app_sessions(token_hash,account_id,provider_cipher,persistent,expires_at,absolute_expires_at,recovery)
-   values($1,$2,$3,$4,now()+case when $4 then interval '30 days' else interval '12 hours' end,
-    now()+case when $4 then interval '90 days' else interval '12 hours' end,$5)`,[hash,accountId,cipher,persistent,recovery]);
+ async createSession(hash: string, accountId: string, cipher: string, persistent: boolean, recovery = false, previousHash?: string) {
+  await this.db.transaction(async tx => {
+   await tx.query(`insert into public.app_sessions(token_hash,account_id,provider_cipher,persistent,expires_at,absolute_expires_at,recovery)
+    values($1,$2,$3,$4,now()+case when $4 then interval '30 days' else interval '12 hours' end,
+     now()+case when $4 then interval '90 days' else interval '12 hours' end,$5)`, [hash, accountId, cipher, persistent, recovery]);
+   if (previousHash) await tx.query('delete from public.app_sessions where token_hash=$1', [previousHash]);
+  });
  }
  async session(hash:string){
   return (await this.db.query(`update public.app_sessions set last_seen_at=now(),
@@ -143,32 +146,33 @@ export class AccountStore {
  }
  async findCredentials(identifier: string) {
   const norm = identifier.trim().toLowerCase();
-  const res = await this.db.query(
-   `select c.account_id, c.password_hash, c.email, p.display_name,
-           coalesce(p.role, 'user') as role, coalesce(p.is_owner, false) as is_owner
+  const result = await this.db.query(
+   `select c.account_id, c.password_hash, c.email, p.display_name, c.email_normalized = $1 as exact_email
     from public.user_credentials c
     join public.player_profiles p on p.account_id = c.account_id
     left join public.characters ch on ch.account_id = c.account_id
-    where c.email_normalized = $1
-       or lower(p.display_name) = $1
-       or lower(coalesce(ch.username, '')) = $1
-    limit 1`,
-   [norm]
+    where c.email_normalized = $1 or lower(p.display_name) = $1 or lower(ch.username) = $1
+    order by exact_email desc
+    limit 2`, [norm]
   );
-  return res.rows[0] ?? null;
+  if (result.rows.length === 1 || result.rows[0]?.exact_email) return result.rows[0];
+  return null;
  }
+
  async updatePassword(accountId: string, passwordHash: string) {
-  await this.db.query(
-   `update public.user_credentials set password_hash = $1, updated_at = now() where account_id = $2`,
-   [passwordHash, accountId]
-  );
+  await this.db.transaction(async tx => {
+   await tx.query(
+    'update public.user_credentials set password_hash = $1, updated_at = now() where account_id = $2',
+    [passwordHash, accountId]
+   );
+   await tx.query('delete from public.app_sessions where account_id = $1', [accountId]);
+  });
  }
+
  async registerNative(input: { email: string; displayName: string; passwordHash: string }): Promise<AccountProfile> {
   const email = input.email.trim();
   const norm = email.toLowerCase();
   const id = await this.db.transaction(async db => {
-   const existing = await db.query('select account_id from public.user_credentials where email_normalized = $1 limit 1', [norm]);
-   if (existing.rows.length) throw new AccountError('registration_failed', 400);
    const authUserId = randomUUID();
    const row = (await db.query(
     `insert into public.player_profiles(auth_user_id, display_name) values($1, $2) returning account_id`,
@@ -185,11 +189,13 @@ export class AccountStore {
    );
    await db.query(`insert into public.coin_accounts(account_id) values($1)`, [accountId]);
    await this.bookIn(db, accountId, 'start-bonus', 5000, 'Einmaliger Startbonus');
-   await db.query(
+   const credential = await db.query(
     `insert into public.user_credentials(account_id, email, email_normalized, password_hash, email_confirmed_at)
-     values($1, $2, $3, $4, now())`,
+     values($1, $2, $3, $4, now())
+     on conflict (email_normalized) do nothing returning account_id`,
     [accountId, email, norm, input.passwordHash]
    );
+   if (!credential.rows.length) throw new AccountError('registration_failed', 400);
    return accountId;
   });
   return this.profile(id);

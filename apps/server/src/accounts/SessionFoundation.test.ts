@@ -10,7 +10,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { AccountStore, type Database, type Db } from './AccountStore';
 import { createAccountRouter, hashToken } from './AccountHttp';
-import { ensureDatabaseSchema } from './InitialOwnerSeed';
+import { migrateAccounts } from './AccountMigrations';
 import { SessionStore } from './SessionStore';
 
 const legacyId = '00000000-0000-4000-8000-000000000101';
@@ -78,8 +78,8 @@ test('session foundation preserves legacy data, pins content and secures named s
           values('${itemId}','${characterId}','potion_red',2,0);
         insert into public.coin_entries(account_id,event_id,amount,reason) values('${legacyId}','old-event',173,'legacy');
       `);
-      await ensureDatabaseSchema(db);
-      await ensureDatabaseSchema(db);
+      await migrateAccounts(db);
+      await migrateAccounts(db);
       const legacy = await accounts.ensureAccount({ id: authId, displayName: 'Legacy' });
       assert.equal(legacy.coins, '173');
       assert.deepEqual(legacy.inventory, [{ id: itemId, itemId: 'potion_red', quantity: 2, slot: 0 }]);
@@ -136,7 +136,7 @@ test('session foundation preserves legacy data, pins content and secures named s
     await db.query("update public.player_profiles set role='admin' where account_id=$1", [admin.id]);
     async function tokenFor(id: string): Promise<string> {
       const token = randomBytes(32).toString('base64url');
-      const cipher = Buffer.from(JSON.stringify({ native: true })).toString('base64url');
+      const cipher = Buffer.from(JSON.stringify({ native: true, accountId: id })).toString('base64url');
       await accounts.createSession(hashToken(token), id, cipher, false);
       return token;
     }
@@ -261,7 +261,7 @@ test('missing manifest defers initial capture and a later boot repairs unavailab
   const accounts = new AccountStore(db);
   const initialProfileId = '00000000-0000-4000-8000-0000000000a1';
   try {
-    await ensureDatabaseSchema(db);
+    await migrateAccounts(db);
     const firstBoot = new SessionStore(db, manifestPath);
     await firstBoot.seedInitialProfile();
     assert.equal((await db.query('select id from public.session_profiles')).rows.length, 0);

@@ -109,9 +109,8 @@ describe('AppShell Login Modal & Universal Placeholders', () => {
 
     root.querySelector<HTMLButtonElement>('button[data-action="auth-tab-login"]')?.click();
     await new Promise((r) => setTimeout(r, 10));
-    root.querySelector<HTMLButtonElement>('button[data-action="auth-tab-forgot"]')?.click();
-    await new Promise((r) => setTimeout(r, 10));
-    expect(root.querySelector('#modal-forgot-email')).not.toBeNull();
+    expect(root.querySelector('[data-action="auth-tab-forgot"]')).toBeNull();
+    expect(root.querySelector('#modal-forgot-email')).toBeNull();
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await new Promise((r) => setTimeout(r, 10));

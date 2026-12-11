@@ -4,17 +4,18 @@ import { Pool } from 'pg';
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { AccountStore, type Database } from './AccountStore';
-import { createAccountRouter } from './AccountHttp';
+import { createAccountRouter, type RequireSession } from './AccountHttp';
 import { seedDevUsers } from './DevSeed';
-import { ensureDatabaseSchema } from './InitialOwnerSeed';
+import { seedInitialOwner } from './InitialOwnerSeed';
+import { migrateAccounts } from './AccountMigrations';
 import { SessionStore } from './SessionStore';
 
 export interface AccountRuntimeResult {
   store?: AccountStore;
   db?: Database;
   pool: Pool | null;
-  router: any;
-  requireSession: (req: any, allowRecovery?: boolean) => Promise<any>;
+  router: ReturnType<typeof createAccountRouter>;
+  requireSession: RequireSession;
   ready: Promise<void>;
   close?: () => Promise<void>;
 }
@@ -55,11 +56,11 @@ export function accountRuntime(options?: { devMode?: boolean; dataDir?: string }
   const origin = process.env.PUBLIC_ORIGIN ?? 'http://127.0.0.1:4180';
   const encryptionKey = Buffer.from(process.env.ACCOUNT_SESSION_KEY ?? '', 'base64');
 
-  const rawDbUrl = process.env.DATABASE_URL;
-  const dbUrl = rawDbUrl?.trim() ?? '';
-  const isDev = options?.devMode || process.env.NODE_ENV === 'development'
-    || process.argv.some(a => a.includes('tsx') || a.includes('src/index.ts'))
-    || process.env.npm_lifecycle_event === 'dev';
+  const dbUrl = process.env.DATABASE_URL?.trim() ?? '';
+  const production = process.env.NODE_ENV === 'production';
+  const isDev = !production && (options?.devMode || process.env.NODE_ENV === 'development'
+    || process.argv.some(arg => arg.includes('tsx') || arg.includes('src/index.ts'))
+    || process.env.npm_lifecycle_event === 'dev');
 
   let db: Database | undefined;
   let pool: Pool | null = null;
@@ -93,47 +94,36 @@ export function accountRuntime(options?: { devMode?: boolean; dataDir?: string }
         }
       }
     };
-  } else {
-    // If not connecting to postgres://, check if we should run embedded PGlite:
-    // PGlite is activated if:
-    // 1) devMode option is set
-    // 2) DATABASE_URL explicitly says 'pglite' or 'memory'
-    // 3) Or running in dev mode / tsx (unless DATABASE_URL is explicitly set to '' in a test of unconfigured server)
-    // An empty DATABASE_URL from a local .env file means "no external Postgres".
-    // In development we still need the embedded account store so login and
-    // profile screens work without external PostgreSQL credentials.
-    const isExplicitUnconfigured = rawDbUrl === '' && process.env.NODE_ENV !== 'development' && !options?.devMode;
-
-    if (!isExplicitUnconfigured && (isDev || dbUrl === 'pglite' || dbUrl === 'memory')) {
-      try {
-        if (dbUrl === 'memory' || options?.dataDir === 'memory') {
-          const pglite = new PGlite({ extensions: { pgcrypto } });
-          db = wrapPglite(pglite);
-        } else {
-          let dataDir = options?.dataDir ?? process.env.PGLITE_DATA_DIR;
-          const repoRoot = resolve(__dirname, '../../../..');
-          // Keep the embedded development account database separate from PostgreSQL data.
-          // Older checkouts may contain an incompatible PGlite directory at the legacy path.
-          if (!dataDir) dataDir = resolve(repoRoot, 'data/runtime/pglite-accounts');
-          else if (!isAbsolute(dataDir)) dataDir = resolve(repoRoot, dataDir);
-          mkdirSync(dataDir, { recursive: true });
-          const pglite = new PGlite(dataDir, { extensions: { pgcrypto } });
-          db = wrapPglite(pglite);
-        }
-      } catch (err) {
-        console.error('[RDO-RPG Server] Failed to initialize embedded PGlite database:', err);
-      }
+  } else if (dbUrl === 'pglite' || dbUrl === 'memory' || (!dbUrl && isDev)) {
+    if (dbUrl === 'memory' || options?.dataDir === 'memory') {
+      db = wrapPglite(new PGlite({ extensions: { pgcrypto } }));
+    } else {
+      const repoRoot = resolve(__dirname, '../../../..');
+      const configuredDir = options?.dataDir ?? process.env.PGLITE_DATA_DIR?.trim();
+      const dataDir = configuredDir
+        ? (isAbsolute(configuredDir) ? configuredDir : resolve(repoRoot, configuredDir))
+        : resolve(repoRoot, 'data/runtime/pglite-accounts');
+      mkdirSync(dataDir, { recursive: true });
+      db = wrapPglite(new PGlite(dataDir, { extensions: { pgcrypto } }));
     }
   }
 
-  let ready: Promise<void> = Promise.resolve();
-  if (db) {
-    const database = db;
-    ready = isDev ? seedDevUsers(database) : (async () => {
-      await ensureDatabaseSchema(database);
-      await new SessionStore(database).seedInitialProfile();
-    })();
-  }
+  const ready = (async () => {
+    if (!db && dbUrl) throw new Error('DATABASE_URL must select pglite, memory, or a PostgreSQL connection.');
+    if (process.env.ACCOUNT_SESSION_KEY && encryptionKey.length !== 32) {
+      throw new Error('ACCOUNT_SESSION_KEY must decode to 32 bytes.');
+    }
+    const ownerPassword = process.env.RDO_INITIAL_OWNER_PASSWORD || undefined;
+    if (ownerPassword && (ownerPassword.length < 12 || ownerPassword.length > 128)) {
+      throw new Error('RDO_INITIAL_OWNER_PASSWORD must have 12 to 128 characters.');
+    }
+    if (!db) return;
+    await migrateAccounts(db);
+    if (isDev && !pool) await seedDevUsers(db);
+    if (ownerPassword || (isDev && !pool)) await seedInitialOwner(db, ownerPassword);
+    await new SessionStore(db).seedInitialProfile();
+    console.log('[RDO-RPG Server] Account schema ready (' + (pool ? 'PostgreSQL' : 'PGlite') + ').');
+  })();
 
   const store = db ? new AccountStore(db) : undefined;
   const router = createAccountRouter({
@@ -149,7 +139,7 @@ export function accountRuntime(options?: { devMode?: boolean; dataDir?: string }
     db,
     pool,
     router,
-    requireSession: (router as any).requireSession,
+    requireSession: router.requireSession,
     ready,
     close: async () => {
       if (pool) await pool.end();

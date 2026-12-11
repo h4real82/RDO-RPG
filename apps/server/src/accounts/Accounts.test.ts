@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { AccountStore, type Database } from './AccountStore';
-import { ensureDatabaseSchema } from './InitialOwnerSeed';
+import { migrateAccounts } from './AccountMigrations';
 import express from 'express';
 import { createServer } from 'node:http';
 import { createAccountRouter, hashToken } from './AccountHttp';
@@ -40,7 +40,7 @@ function wrapDb(db: PGlite): Database {
 async function fixture(dataDir?: string) {
   const pglite = new PGlite({ dataDir, extensions: { pgcrypto } });
   const db = wrapDb(pglite);
-  await ensureDatabaseSchema(db);
+  await migrateAccounts(db);
   const store = new AccountStore(db);
   return { pglite, db, store };
 }
@@ -171,7 +171,7 @@ test('native register, email login, token verify/recovery, bank sell and logout 
     const recoveryCookie = recovery.headers.getSetCookie().find(v => v.startsWith('rdo_session='))!;
     assert.equal((await fetch(base + '/api/me', { headers: { cookie: recoveryCookie.split(';')[0] } })).status, 403);
 
-    assert.equal((await fetch(base + '/api/auth/password-reset', { method: 'POST', headers, body: JSON.stringify({ email: emailAddr }) })).status, 200);
+    assert.equal((await fetch(base + '/api/auth/password-reset', { method: 'POST', headers, body: JSON.stringify({ email: emailAddr }) })).status, 503);
     const updated = await fetch(base + '/api/auth/password-update', {
       method: 'POST',
       headers: { ...headers, cookie: recoveryCookie.split(';')[0] },

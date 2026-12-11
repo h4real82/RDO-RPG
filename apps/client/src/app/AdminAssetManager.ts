@@ -286,7 +286,7 @@ export class AdminAssetManager {
       const res = await fetch(this.apiBaseUrl, {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
         body: JSON.stringify(newRecord)
       });
       if (res.ok) {
@@ -331,7 +331,7 @@ export class AdminAssetManager {
       const res = await fetch(`${this.apiBaseUrl}/${encodeURIComponent(target.id)}`, {
         method: 'PATCH',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
         body: JSON.stringify(updates)
       });
       if (res.ok) {
@@ -385,7 +385,8 @@ export class AdminAssetManager {
     try {
       await fetch(`${this.apiBaseUrl}/${encodeURIComponent(asset.id)}?hard=true`, {
         method: 'DELETE',
-        credentials: 'same-origin'
+        credentials: 'same-origin',
+        headers: { 'X-RDO-Request': '1' }
       });
     } catch {
       // Offline fallback

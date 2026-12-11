@@ -1,62 +1,197 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
-const base=process.env.ACCOUNT_UI_URL??'http://127.0.0.1:4180';
-const out=resolve('data/runtime/valentine/account-evidence');await mkdir(out,{recursive:true});
-const report={scope:'Real production UI; deterministic mocked account HTTP only. Provider/email delivery and deployed DB are NOT certified by this test.',cases:[],pageErrors:[]};
-const browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1440,height:1050}});const page=await context.newPage();page.setDefaultTimeout(7000);page.on('pageerror',e=>report.pageErrors.push(e.message));
-let signedIn=false,available=true,verificationAttempts=0;
-const profile={id:'test-account',displayName:'Martha Test',characterId:'test-character',coins:'5000',inventory:[{id:'item-test',itemId:'potion_red',quantity:3,slot:0}],discord:null};
-await context.route('**/api/**',async route=>{
- const request=route.request(),path=new URL(request.url()).pathname;
- const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
- if(path==='/api/auth/capabilities')return json({accounts:available,discordLink:false});
- if(!available)return json({error:'accounts_unavailable'},503);
- if(path==='/api/auth/login'){signedIn=true;return json({profile});}
- if(path==='/api/auth/register')return json({state:'verification-required'},202);
- if(path==='/api/auth/password-reset')return json({state:'reset-requested'});
- if(path==='/api/auth/verify'){verificationAttempts++;return verificationAttempts===1?json({error:'accounts_unavailable'},503):json({state:'password-update',profile:null});}
- if(path.startsWith('/api/auth/logout')){signedIn=false;return json({state:'signed-out'});}
- if(path==='/api/me/wallet/entries')return signedIn?json({entries:[{reason:'Einmaliger Startbonus',amount:'5000'}]}):json({error:'sign_in_required'},401);
- if(path==='/api/me')return signedIn?json({profile,capabilities:{password:true,discordLink:false,persistentGameplay:false,discordSessions:false}}):json({error:'sign_in_required'},401);
- return json({error:'unavailable'},503);
-});
-async function check(name,run){try{await run();report.cases.push({name,passed:true});}catch(e){report.cases.push({name,passed:false,error:String(e)});console.error(String(e));await page.screenshot({path:resolve(out,'failure-'+report.cases.length+'.png'),fullPage:true});}console.log(name,report.cases.at(-1).passed?'PASS':'FAIL');}
-const action=id=>page.locator(`button[data-action="${id}"]`).last();
-const screen=id=>page.locator(`.app-concept[data-screen="${id}"]`).waitFor();
-async function noOverflow(){assert.ok(await page.locator('.app-overlay').evaluate(el=>el.scrollWidth<=el.clientWidth+1));}
-try{
- await check('menu, E-Mail login, reload and owned profile',async()=>{
-  await page.goto(base);await action('login').first().waitFor();await action('login').click();await screen('login');
-  await page.locator('input[name=email]').fill('martha@example.org');await page.locator('input[name=password]').fill('correct-password');
-  await page.screenshot({path:resolve(out,'login-desktop.png'),fullPage:true});
-  await page.locator('form[data-account-form=login] button[type=submit]').click();await screen('character');
-  await page.getByRole('heading',{name:'Martha Test',exact:true}).waitFor();assert.ok((await page.locator('.app-coin-balance').innerText()).includes('5000'));
-  await action('account-history').click();await page.locator('.app-wallet-history').waitFor();await noOverflow();
-  await page.screenshot({path:resolve(out,'profile-desktop.png'),fullPage:true});
-  await page.reload();await action('character').first().waitFor();await action('character').first().click();await screen('character');await page.getByRole('heading',{name:'Martha Test',exact:true}).waitFor();
- });
- await check('logout, registration confirmation, recovery and keyboard',async()=>{
-  await action('account-logout').click();await screen('login');await action('register').click();await screen('register');
-  const form=page.locator('form[data-account-form=register]');await form.locator('input[name=displayName]').fill('Outlaw');await form.locator('input[name=email]').fill('outlaw@example.org');await form.locator('input[name=password]').fill('correct-password');await form.locator('input[name=confirmPassword]').fill('correct-password');await form.locator('button[type=submit]').click();await page.getByRole('heading',{name:'Prüfe dein Postfach'}).waitFor();
-  await action('login').click();await action('password-reset').click();await screen('password-reset');await page.locator('input[name=email]').fill('outlaw@example.org');await page.locator('form button[type=submit]').click();await page.getByRole('heading',{name:'Prüfe dein Postfach'}).waitFor();await page.keyboard.press('Escape');await screen('directory');
- });
- await check('mobile form and profile fit viewport',async()=>{
-  await page.setViewportSize({width:390,height:844});await action('login').click();await screen('login');await noOverflow();await page.screenshot({path:resolve(out,'login-mobile.png'),fullPage:true});
-  await page.locator('input[name=email]').fill('martha@example.org');await page.locator('input[name=password]').fill('correct-password');await page.locator('form button[type=submit]').click();await screen('character');await noOverflow();await page.screenshot({path:resolve(out,'profile-mobile.png'),fullPage:true});
- });
- await check('verification can retry after transient failure without exposing token in address',async()=>{
-  await page.goto(base+'/?account=recovery&token_hash=test-recovery-token-hash&type=recovery');await screen('verify');
-  assert.ok(!page.url().includes('token_hash'));
-  await action('account-verify').click();await page.getByRole('alert').waitFor();
-  await action('account-verify').click();await screen('password-update');assert.equal(verificationAttempts,2);
-  await page.goto(base+'//?account=recovery&token_hash=test-recovery-token-hash&type=recovery');await screen('verify');
-  assert.ok(!page.url().includes('token_hash'),'also scrub verification tokens on a double-slash path');
- });
- await check('unavailable service shows retry, no fake zero balance or Google',async()=>{
-  available=false;await page.reload();await action('character').first().waitFor();await action('character').first().click();await screen('character');await action('account-retry').waitFor();assert.equal(await page.locator('.app-coin-balance').count(),0);assert.equal(await page.getByText('Mit Google anmelden',{exact:true}).count(),0);await noOverflow();
- });
- assert.deepEqual(report.pageErrors,[]);
-}finally{await browser.close();await writeFile(resolve(out,'ui-report.json'),JSON.stringify(report,null,2));}
-if(report.cases.some(c=>!c.passed)||report.pageErrors.length)process.exitCode=1;
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { randomBytes } from 'node:crypto';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { resolve, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { INITIAL_OWNER_CONFIG } = require('../apps/server/dist/accounts/InitialOwnerSeed.js');
+const serverEntry = resolve('apps/server/dist/index.js');
+const vite = resolve('apps/client/node_modules/vite/bin/vite.js');
+const output = resolve(process.env.RDO_ACCOUNT_EVIDENCE_DIR ?? 'data/runtime/valentine/account-evidence');
+const secret = () => randomBytes(24).toString('base64url');
+const ownerPassword = secret();
+const playerPassword = secret();
+const sessionKey = randomBytes(32).toString('base64');
+const dir = await mkdtemp(join(tmpdir(), 'rdo-account-browser-'));
+
+async function localPort() {
+  const listener = createServer().listen(0, '127.0.0.1');
+  await once(listener, 'listening');
+  const { port } = listener.address();
+  listener.close();
+  await once(listener, 'close');
+  return port;
+}
+
+function launch(args, env, ipc = false) {
+  const child = spawn(process.execPath, args, {
+    env: { ...process.env, ...env },
+    stdio: ['ignore', 'pipe', 'pipe', ...(ipc ? ['ipc'] : [])],
+  });
+  let log = '';
+  child.stdout.on('data', data => { log += data; });
+  child.stderr.on('data', data => { log += data; });
+  return { child, log: () => log };
+}
+
+async function ready(service, url) {
+  for (let attempt = 0; attempt < 120; attempt++) {
+    if (service.child.exitCode !== null) break;
+    const result = await fetch(url, { signal: AbortSignal.timeout(1000) }).catch(() => null);
+    if (result?.ok) return;
+    await delay(100);
+  }
+  throw new Error('Startup failed at ' + url + '\n' + service.log());
+}
+
+async function stop(service) {
+  const child = service?.child;
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  const exited = once(child, 'exit');
+  const timer = setTimeout(() => child.kill(), 5000);
+  try {
+    if (child.connected) child.send('shutdown');
+    else child.kill();
+    await exited;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const serverPort = await localPort();
+const clientPort = await localPort();
+const api = 'http://127.0.0.1:' + serverPort;
+const web = 'http://127.0.0.1:' + clientPort;
+const startServer = () => launch([
+  '-e', "process.on('message', () => process.emit('SIGTERM')); require(process.argv[1]);", serverEntry,
+], {
+  NODE_ENV: 'production',
+  RDO_SERVER_HOST: '127.0.0.1',
+  PORT: String(serverPort),
+  PUBLIC_ORIGIN: web,
+  RDO_TRUSTED_ORIGINS: '',
+  DATABASE_URL: 'pglite',
+  PGLITE_DATA_DIR: dir,
+  ACCOUNT_SESSION_KEY: sessionKey,
+  RDO_INITIAL_OWNER_PASSWORD: ownerPassword,
+}, true);
+
+async function expectStatus(response, status) {
+  assert.equal(response.status(), status, response.url());
+  return response.json();
+}
+
+let browser;
+let server;
+let preview;
+try {
+  await mkdir(output, { recursive: true });
+  server = startServer();
+  await ready(server, api + '/health');
+  preview = launch([vite, 'preview', 'apps/client', '--host', '127.0.0.1', '--port', String(clientPort), '--strictPort'], {
+    RDO_API_TARGET: api,
+    RDO_DISCORD_PREVIEW: '',
+  });
+  await ready(preview, web + '/api/auth/capabilities');
+  browser = await chromium.launch();
+  const playerContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const errors = [];
+  const page = await playerContext.newPage();
+  page.on('pageerror', error => errors.push(error.message));
+  const modal = page.getByRole('dialog', { name: 'Kontozugang' });
+  const openLogin = () => page.locator('[data-action="open-login-modal"]').click();
+  const adminButton = page.locator('nav [data-action="admin"]').first();
+  const signedIn = () => page.locator('[data-action="quick-logout"]').waitFor();
+  const id = randomBytes(5).toString('hex');
+  const playerEmail = 'alpha-player-' + id + '@example.test';
+  await page.goto(web);
+  await openLogin();
+  await modal.waitFor();
+  assert.equal(await modal.getByText('Passwort vergessen?').count(), 0);
+  assert.equal(await modal.getByRole('button', { name: /Mit (Google|Discord) anmelden/ }).count(), 0);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: join(output, 'alpha-login.png') });
+
+  await modal.locator('[data-action="auth-tab-register"]').click();
+  assert.equal(await modal.getByText(/E-Mail zur Bestätigung/).count(), 0);
+  await page.screenshot({ path: join(output, 'alpha-registration.png') });
+  await modal.locator('#modal-reg-name').fill('Alpha Spieler');
+  await modal.locator('#modal-reg-email').fill(playerEmail);
+  await modal.locator('#modal-reg-pw').fill(playerPassword);
+  await modal.locator('#modal-reg-pw2').fill(playerPassword);
+  const registered = page.waitForResponse(response => response.url().endsWith('/api/auth/register'));
+  await modal.locator('form button[type="submit"]').click();
+  const registration = await expectStatus(await registered, 201);
+  await signedIn();
+  assert.equal(registration.profile.role, 'user');
+  assert.equal(await adminButton.count(), 0);
+  await expectStatus(await page.request.get(web + '/api/admin/status'), 403);
+  await page.locator('[data-action="quick-logout"]').click();
+
+  async function login(identifier, password, expected) {
+    await modal.locator('#modal-login-identifier').fill(identifier);
+    await modal.locator('#modal-login-password').fill(password);
+    await modal.getByRole('checkbox', { name: 'Angemeldet bleiben' }).check();
+    const response = page.waitForResponse(r => r.url().endsWith('/api/auth/login'));
+    await modal.locator('form button[type="submit"]').click();
+    return expectStatus(await response, expected);
+  }
+
+  await openLogin();
+  await login(playerEmail, 'invalid-test-password', 401);
+  await modal.getByRole('alert').getByText(/Ungültige Anmeldedaten/).waitFor();
+  await login('Alpha Spieler', playerPassword, 200);
+  await signedIn();
+  const ownerContext = await browser.newContext();
+  const headers = { origin: web, 'x-rdo-request': '1' };
+  const owner = await expectStatus(await ownerContext.request.post(web + '/api/auth/login', {
+    headers, data: { identifier: INITIAL_OWNER_CONFIG.username, password: ownerPassword, remember: true }
+  }), 200);
+  assert.equal(owner.profile.isOwner, true);
+  await expectStatus(await ownerContext.request.get(web + '/api/admin/live-ops/metrics'), 200);
+
+  const moderation = web + '/api/admin/live-ops/users/' + registration.profile.id + '/action';
+  const setRole = role => ownerContext.request.post(moderation, { headers, data: { action: 'update_role', role } });
+  await expectStatus(await setRole('admin'), 200);
+  await page.reload();
+  await adminButton.waitFor();
+  await page.locator('[data-action="quick-logout"]').click();
+  await openLogin();
+  const admin = await login(playerEmail, playerPassword, 200);
+  assert.equal(admin.profile.role, 'admin');
+  assert.equal(admin.profile.isOwner, false);
+  await adminButton.click();
+  await page.getByRole('heading', { name: 'Admin Dashboard' }).waitFor();
+  await expectStatus(await page.request.get(web + '/api/admin/assets/character-variants'), 200);
+  await expectStatus(await page.request.get(web + '/api/admin/live-ops/metrics'), 403);
+  await page.screenshot({ path: join(output, 'alpha-admin.png') });
+
+  await stop(server);
+  server = startServer();
+  await ready(server, api + '/health');
+  await page.reload();
+  await signedIn();
+  const profile = await expectStatus(await page.request.get(web + '/api/me'), 200);
+  assert.equal(profile.profile.id, registration.profile.id);
+  assert.equal(profile.profile.role, 'admin');
+  assert.equal((await expectStatus(await ownerContext.request.get(web + '/api/me'), 200)).profile.isOwner, true);
+  await expectStatus(await setRole('user'), 200);
+  await expectStatus(await page.request.get(web + '/api/admin/status'), 403);
+  await page.reload();
+  await signedIn();
+  assert.equal(await adminButton.count(), 0);
+  assert.deepEqual(errors, []);
+  console.log('PASS browser registration, invalid and valid login, role boundaries, blocked reset, and profiles after restart');
+} finally {
+  await browser?.close();
+  await stop(preview);
+  await stop(server);
+  await rm(dir, { recursive: true, force: true });
+}

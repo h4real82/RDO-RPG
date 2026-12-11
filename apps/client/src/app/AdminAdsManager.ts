@@ -279,7 +279,7 @@ export class AdminAdsManager {
       const res = await fetch(this.resolveUrl('ads/campaigns'), {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
         body: JSON.stringify(data)
       });
 
@@ -356,7 +356,7 @@ export class AdminAdsManager {
       const res = await fetch(this.resolveUrl(`ads/campaigns/${encodeURIComponent(id)}`), {
         method: 'PATCH',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
         body: JSON.stringify(updates)
       });
 
@@ -401,7 +401,8 @@ export class AdminAdsManager {
     try {
       const res = await fetch(this.resolveUrl(`ads/campaigns/${encodeURIComponent(id)}`), {
         method: 'DELETE',
-        credentials: 'same-origin'
+        credentials: 'same-origin',
+        headers: { 'X-RDO-Request': '1' }
       });
       if (!res.ok) {
         const resData = await res.json().catch(() => ({}));

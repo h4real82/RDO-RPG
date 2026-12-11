@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { accountRuntime } from './AccountRuntime';
 import { createAccountRouter } from './AccountHttp';
-import { seedInitialOwner } from './InitialOwnerSeed';
 
 test('development runtime defaults to durable PGlite and seeds the configured owner', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'rdo-runtime-test-'));
@@ -18,7 +17,7 @@ test('development runtime defaults to durable PGlite and seeds the configured ow
   };
   delete process.env.DATABASE_URL;
   process.env.PGLITE_DATA_DIR = dir;
-  process.env.NODE_ENV = 'production';
+  process.env.NODE_ENV = 'development';
   process.env.RDO_TRUSTED_ORIGINS = 'https://1575991694216667146.discordsays.com';
   delete process.env.npm_lifecycle_event;
   process.argv.push('tsx', 'src/index.ts');
@@ -27,7 +26,6 @@ test('development runtime defaults to durable PGlite and seeds the configured ow
     assert.ok(runtime.store);
     assert.ok(runtime.db);
     await runtime.ready;
-    await seedInitialOwner(runtime.db!);
     const schema = await runtime.db.query(`
       select
         to_regclass('public.idx_admin_assets_tags') is not null as admin_index,
@@ -39,6 +37,7 @@ test('development runtime defaults to durable PGlite and seeds the configured ow
     const credentials = await runtime.store!.findCredentials('h4real82');
     assert.ok(credentials);
     assert.equal(credentials.email, 'h4real82@gmail.com');
+    process.env.NODE_ENV = 'production';
     const router = createAccountRouter({origin:'http://localhost:4180',store:runtime.store!,encryptionKey:Buffer.alloc(32,9)});
     const { createServer } = await import('node:http');
     const { default: express } = await import('express');

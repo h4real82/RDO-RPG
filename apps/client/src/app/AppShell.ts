@@ -345,12 +345,11 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if(controller.state==='paused' && controller.recoveryResult && !controller.recovering) nextFocusAction='recover';
     render();
   });
-  const accountScreens=['character','login','register','password-reset','password-update','verify'];
+  const accountScreens=['character','login','register','password-update','verify'];
   let verification:{tokenHash:string;type:'email'|'recovery'}|null=null;
   let isLoginModalOpen = false;
-  let authModalTab: 'login' | 'register' | 'forgot' = 'login';
+  let authModalTab: 'login' | 'register' = 'login';
   let loginModalError = '';
-  let loginModalNotice = '';
   let loginModalBusy = false;
 
   const button=(action: string,label: string,primary=false): string=>`<button type="button" data-action="${action}"${primary?' class="primary"':''}>${label}</button>`;
@@ -563,7 +562,6 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if(!isLoginModalOpen) return '';
     const isLogin = authModalTab === 'login';
     const isRegister = authModalTab === 'register';
-    const isForgot = authModalTab === 'forgot';
     const rightForm = isLogin ? `
       <form class="app-auth-modal-form" data-auth-modal-form="login">
         <div class="app-auth-ledger-field">
@@ -576,23 +574,10 @@ export function startAppShell(root: HTMLElement): ()=>void {
         </div>
         <div class="app-auth-ledger-row">
           <label class="app-check"><input type="checkbox" name="remember" ${loginModalBusy ? 'disabled' : ''}>Angemeldet bleiben</label>
-          <button type="button" class="app-auth-link-btn" data-action="auth-tab-forgot" ${loginModalBusy ? 'disabled' : ''}>Passwort vergessen?</button>
         </div>
-        ${loginModalNotice ? `<div class="app-auth-modal-notice" role="status">${escapeAccount(loginModalNotice)}</div>` : ''}
         ${loginModalError ? `<div class="app-auth-modal-error" role="alert">${escapeAccount(loginModalError)}</div>` : ''}
         <button type="submit" class="app-auth-submit-btn" ${loginModalBusy ? 'disabled' : ''}>${loginModalBusy ? 'WIRD ANGEMELDET …' : '★ ANMELDEN ★'}</button>
-        <div class="app-auth-divider"><span>◆ ODER SCHNELL-AUTHENTIFIZIERUNG ◆</span></div>
-        <div class="app-auth-oauth-row">
-          <button type="button" class="app-auth-oauth-btn app-auth-oauth-google" data-action="auth-oauth-google" ${loginModalBusy ? 'disabled' : ''}>
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
-            Mit Google anmelden
-          </button>
-          <button type="button" class="app-auth-oauth-btn app-auth-oauth-discord" data-action="auth-oauth-discord" ${loginModalBusy ? 'disabled' : ''}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>
-            Mit Discord anmelden
-          </button>
-        </div>
-      </form>` : isRegister ? `
+      </form>` : `
       <form class="app-auth-modal-form" data-auth-modal-form="register">
         <div class="app-auth-ledger-field">
           <label for="modal-reg-name">ANZEIGENAME</label>
@@ -610,22 +595,9 @@ export function startAppShell(root: HTMLElement): ()=>void {
           <label for="modal-reg-pw2">PASSWORT BESTÄTIGEN</label>
           <input id="modal-reg-pw2" name="confirmPassword" type="password" placeholder="Passwort wiederholen" required minlength="12" maxlength="128" autocomplete="new-password" ${loginModalBusy ? 'disabled' : ''}>
         </div>
-        <p class="app-auth-hint">Mindestens 12 Zeichen. Wir senden dir eine E-Mail zur Bestätigung.</p>
-        ${loginModalNotice ? `<div class="app-auth-modal-notice" role="status">${escapeAccount(loginModalNotice)}</div>` : ''}
+        <p class="app-auth-hint">Mindestens 12 Zeichen.</p>
         ${loginModalError ? `<div class="app-auth-modal-error" role="alert">${escapeAccount(loginModalError)}</div>` : ''}
         <button type="submit" class="app-auth-submit-btn" ${loginModalBusy ? 'disabled' : ''}>${loginModalBusy ? 'KONTO WIRD ERSTELLT …' : '◆ KONTO ERSTELLEN ◆'}</button>
-      </form>` : `
-      <form class="app-auth-modal-form" data-auth-modal-form="forgot">
-        <h2 id="auth-modal-title" class="app-auth-forgot-heading">PASSWORT WIEDERHERSTELLEN</h2>
-        <p class="app-auth-forgot-lead">Gib deine E-Mail-Adresse ein. Wenn dazu ein Konto existiert, senden wir dir einen Link zur Wiederherstellung.</p>
-        <div class="app-auth-ledger-field">
-          <label for="modal-forgot-email">E-MAIL-ADRESSE</label>
-          <input id="modal-forgot-email" name="email" type="email" placeholder="name@beispiel.de" required maxlength="254" autocomplete="email" ${loginModalBusy ? 'disabled' : ''}>
-        </div>
-        ${loginModalNotice ? `<div class="app-auth-modal-notice" role="status">${escapeAccount(loginModalNotice)}</div>` : ''}
-        ${loginModalError ? `<div class="app-auth-modal-error" role="alert">${escapeAccount(loginModalError)}</div>` : ''}
-        <button type="submit" class="app-auth-submit-btn" ${loginModalBusy ? 'disabled' : ''}>${loginModalBusy ? 'WIRD GESENDET …' : 'LINK ANFORDERN'}</button>
-        <div><button type="button" class="app-auth-link-btn" data-action="auth-tab-login" ${loginModalBusy ? 'disabled' : ''}>← Zurück zur Anmeldung</button></div>
       </form>`;
     return `<div class="app-auth-modal-backdrop" role="dialog" aria-modal="true" aria-label="Kontozugang">
       <div class="app-auth-ledger-modal">
@@ -677,7 +649,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     else {
       let content='';
       switch(screen) {
-        case 'character': case 'login': case 'register': case 'password-reset': case 'password-update': case 'verify': content=ledgerFrame(accountView(screen,accounts));break;
+        case 'character': case 'login': case 'register': case 'password-update': case 'verify': content=ledgerFrame(accountView(screen,accounts));break;
         case 'directory': content=frontierLedger();break;
         case 'modes': content=ledgerFrame(soloModeView());break;
         case 'private-lobby': content=ledgerFrame(`${title('', 'Private Session', 'Erstelle eine Einladung oder tritt mit einem Einladungscode bei.')}
@@ -933,16 +905,10 @@ export function startAppShell(root: HTMLElement): ()=>void {
       return;
     }    if(target.dataset.assetId) activeAssetId=target.dataset.assetId;
     if(target.dataset.nodeId) activeNodeId=target.dataset.nodeId;
-    if(action==='open-login-modal') {isLoginModalOpen=true;authModalTab='login';loginModalError='';loginModalNotice='';loginModalBusy=false;render();}
-    else if(action==='close-login-modal') {isLoginModalOpen=false;loginModalError='';loginModalNotice='';loginModalBusy=false;render();}
-    else if(action==='auth-tab-login') {authModalTab='login';loginModalError='';loginModalNotice='';render();}
-    else if(action==='auth-tab-register') {authModalTab='register';loginModalError='';loginModalNotice='';render();}
-    else if(action==='auth-tab-forgot') {authModalTab='forgot';loginModalError='';loginModalNotice='';render();}
-    else if(action==='auth-oauth-google') {loginModalError='';loginModalNotice='Google-Anmeldung ist noch nicht angebunden.';render();}
-    else if(action==='auth-oauth-discord') {
-      if(accounts.capabilities.discordLink && accounts.state==='authenticated') {void accountAction('/discord/link/start',{},true);}
-      else {loginModalError='';loginModalNotice='Discord-Schnell-Anmeldung benötigt zuerst eine konfigurierte Discord-App.';render();}
-    }
+    if(action==='open-login-modal') {isLoginModalOpen=true;authModalTab='login';loginModalError='';loginModalBusy=false;render();}
+    else if(action==='close-login-modal') {isLoginModalOpen=false;loginModalError='';loginModalBusy=false;render();}
+    else if(action==='auth-tab-login') {authModalTab='login';loginModalError='';render();}
+    else if(action==='auth-tab-register') {authModalTab='register';loginModalError='';render();}
     else if(action==='toggle-fullscreen') {
       try {
         if(!document.fullscreenElement) void document.documentElement.requestFullscreen?.();
@@ -953,7 +919,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
       controller.leave();activeSave=undefined;pendingCreateRequest=undefined;pendingUpdateRequest=undefined;activeSessionOwnerId=null;
       void accountAction('/auth/logout',{});
     }
-    else if(accountScreens.includes(action??'')){if(['verification-required','reset-requested'].includes(accounts.state))accounts.state='signed-out';returnFocusAction=action??'';open(action!);}
+    else if(accountScreens.includes(action??'')){if(accounts.state==='verification-required')accounts.state='signed-out';returnFocusAction=action??'';open(action!);}
     else if(action==='account-retry')void accounts.load();
     else if(action==='account-discord')void accountAction('/discord/link/start',{},true);
     else if(action==='account-logout'||action==='account-logout-all'){controller.leave();activeSave=undefined;pendingCreateRequest=undefined;pendingUpdateRequest=undefined;activeSessionOwnerId=null;void accountAction(action==='account-logout'?'/auth/logout':'/auth/logout-all',{});}
@@ -1116,7 +1082,6 @@ export function startAppShell(root: HTMLElement): ()=>void {
       const data = new FormData(form);
       loginModalBusy = true;
       loginModalError = '';
-      loginModalNotice = '';
 
       if (mode === 'login') {
         const identifier = String(data.get('identifier') ?? '').trim();
@@ -1125,9 +1090,9 @@ export function startAppShell(root: HTMLElement): ()=>void {
         if (!identifier || !password) { loginModalBusy = false; return; }
         render();
         try {
-          const resData = await accounts.action('/auth/login', { identifier, email: identifier, username: identifier, password, remember });
-          if (!resData?.profile) throw new Error(accounts.error || 'invalid_credentials');
-          if (accounts.state !== 'authenticated' || !accounts.profile) throw new Error(accounts.error || 'invalid_credentials');
+          const resData = await accounts.action('/auth/login', { identifier, password, remember });
+          if (!resData?.profile) throw new Error(accounts.error || 'accounts_unavailable');
+          if (accounts.state !== 'authenticated' || !accounts.profile) throw new Error(accounts.error || 'accounts_unavailable');
           isLoginModalOpen = false;
           loginModalBusy = false;
           loginModalError = '';
@@ -1138,6 +1103,8 @@ export function startAppShell(root: HTMLElement): ()=>void {
             loginModalError = 'Ungültige Anmeldedaten. Bitte überprüfe Benutzername/E-Mail und Passwort.';
           } else if (err.message === 'accounts_unavailable') {
             loginModalError = 'Der Authentifizierungsdienst ist derzeit nicht erreichbar.';
+          } else if (err.message === 'account_banned') {
+            loginModalError = 'Dieses Konto ist gesperrt.';
           } else {
             loginModalError = `Anmeldung fehlgeschlagen (${err.message || 'Fehler'}).`;
           }
@@ -1162,12 +1129,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
           const resData = await accounts.action('/auth/register', { displayName, email, password, confirmPassword });
           loginModalBusy = false;
           if (!resData) throw new Error(accounts.error || 'registration_failed');
-          if (resData.profile) {
-            isLoginModalOpen = false;
-            render();
-            return;
-          }
-          loginModalNotice = 'Konto angelegt. Bitte prüfe dein Postfach zur E-Mail-Bestätigung.';
+          isLoginModalOpen = false;
           render();
         } catch (err: any) {
           loginModalBusy = false;
@@ -1179,24 +1141,8 @@ export function startAppShell(root: HTMLElement): ()=>void {
         return;
       }
 
-      if (mode === 'forgot') {
-        const email = String(data.get('email') ?? '').trim();
-        render();
-        try {
-          const resData = await accounts.action('/auth/password-reset', { email });
-          loginModalBusy = false;
-          if (!resData) throw new Error(accounts.error || 'accounts_unavailable');
-          loginModalNotice = 'Wenn zu dieser Adresse ein Konto existiert, erhältst du eine Nachricht zur Wiederherstellung.';
-          render();
-        } catch (err: any) {
-          loginModalBusy = false;
-          loginModalError = err.message === 'accounts_unavailable'
-            ? 'Der Authentifizierungsdienst ist derzeit nicht erreichbar.'
-            : `Anfrage fehlgeschlagen (${err.message || 'Fehler'}).`;
-          render();
-        }
-        return;
-      }
+      loginModalBusy = false;
+      return;
     }
     if(!form.dataset.accountForm)return;
     event.preventDefault();if(accounts.busy)return;
@@ -1205,7 +1151,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if((mode==='register'||mode==='password-update')&&values.password!==values.confirmPassword){accounts.feedback('password_mismatch');return;}
     if(mode==='profile')void accountAction('/me',{displayName:values.displayName},false,'PATCH');
     else if(mode==='unlink')void accountAction('/discord/unlink',{password:values.password});
-    else if(['login','register','password-reset','password-update'].includes(mode??''))void accountAction('/auth/'+mode,{...values,remember:data.get('remember')==='on'});
+    else if(['login','register','password-update'].includes(mode??''))void accountAction('/auth/'+mode,{...values,remember:data.get('remember')==='on'});
   });
   listen(app,'contextmenu',event=>{if(event)event.preventDefault();},{capture:true});
   listen(app,'change',(event)=> {
