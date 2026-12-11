@@ -79,3 +79,4 @@ __pycache__/
 .linear_key
 .tripo_key
 
+/capture/
