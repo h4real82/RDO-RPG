@@ -8,6 +8,7 @@ import {
   VALENTINE_BOUNDARY, worldManifestSchema,
 } from '../packages/world-contracts/dist/index.js';
 import { loadNativeTerrainSurface } from './prepare-authored-landscape.mjs';
+import { resolveDressingAnchors } from './prepare-authored-dressing.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const live = resolve(root, 'data/runtime/valentine/verified-scene');
@@ -66,12 +67,15 @@ function meshBoundsLoader(io) {
   };
 }
 
-async function loadMeshBounds(io, placement) {
-  const { position, scale, rotation, asset } = placement;
+function placementTransform({ position, scale, rotation }) {
   const vector = ({ x, y, z }) => new Vector3(x, y, z);
-  const local = new Matrix4().compose(vector(position),
+  return new Matrix4().compose(vector(position),
     new Quaternion().setFromEuler(new Euler(rotation.x, rotation.y, rotation.z)), vector(scale));
-  const document = await io.read(resolve(live, asset));
+}
+
+async function loadMeshBounds(io, placement) {
+  const local = placementTransform(placement);
+  const document = await io.read(resolve(live, placement.asset));
   const bounds = new Box3(), vertex = new Vector3();
   for (const node of document.getRoot().listNodes()) {
     if (!node.getMesh() || /__lod_(?:med|low|vlow)__/.test(node.getName())) continue;
@@ -86,6 +90,59 @@ async function loadMeshBounds(io, placement) {
   }
   if (bounds.isEmpty()) throw new Error('No proxy bounds for ' + placement.id);
   return bounds;
+}
+
+async function bakeSilhouette(definition, placement, bounds) {
+  const { assetSha256, headingDegrees, parts } = definition;
+  const assetBytes = await readFile(resolve(live, placement.asset));
+  if (sha256(assetBytes) !== assetSha256) throw new Error('Silhouette source changed: ' + placement.id);
+  const transform = placementTransform(placement).multiply(new Matrix4().makeRotationY(headingDegrees * Math.PI / 180));
+  const vertices = [], triangles = [];
+  for (const part of Object.values(parts)) {
+    const offset = vertices.length;
+    for (const point of part.vertices) {
+      const world = new Vector3(...point).applyMatrix4(transform);
+      if (!bounds.containsPoint(world)) throw new Error('Silhouette exceeds source bounds: ' + placement.id);
+      vertices.push(world.toArray().map(round));
+    }
+    for (const face of part.faces) {
+      if (face.length < 3 || face.length > 4
+        || face.some(index => !Number.isInteger(index) || index < 0 || index >= part.vertices.length)) {
+        throw new Error('Invalid authored silhouette face: ' + placement.id);
+      }
+      const [a, b, c, d] = face.map(index => offset + index);
+      triangles.push([a, b, c]);
+      if (d !== undefined) triangles.push([a, c, d]);
+    }
+  }
+  return { vertices, triangles };
+}
+
+async function bakeShadeTrees(definition, placement, manifest) {
+  if (!placement || !isRenderablePlacement(placement) || !placement.tags?.includes('role:dressing')) {
+    throw new Error('Missing published shade-tree dressing placement');
+  }
+  const placementKey = tacticalPlacementKey(placement);
+  const [asset, configBytes] = await Promise.all([
+    readFile(resolve(live, placement.asset)), readFile(resolve(referenceDir, 'environment-dressing.json')),
+  ]);
+  if (sha256(asset) !== definition.assetSha256 || sha256(configBytes) !== definition.configSha256
+    || sha256(placementKey) !== definition.placementSha256) {
+    throw new Error('Shade-tree sources changed: recheck the published trunk and foliage measurements');
+  }
+  const config = JSON.parse(configBytes);
+  const anchors = resolveDressingAnchors(config, manifest);
+  const items = new Map(config.placements.map(item => [item.id, item]));
+  const trees = Object.entries(definition.measurements).map(([id, { trunkY, crownMin, crownMax }]) => {
+    const item = items.get(id);
+    const anchor = item && anchors.get(item.anchor);
+    if (!anchor || item.kind !== 'tree' || item.provenance !== 'authored-gameplay') {
+      throw new Error('Missing authored shade-tree source: ' + id);
+    }
+    const [dx, dz] = item.offset;
+    return { id, trunkBase: [anchor.x + dx, trunkY, anchor.z + dz].map(round), crownMin, crownMax };
+  });
+  return { placementId: placement.id, placementKey, trees };
 }
 
 async function bakeTerrain(io, placements) {
@@ -190,20 +247,38 @@ export async function buildAtlas() {
     if (error > 3) throw new Error('Tactical reference misses scene geometry: ' + ref.referenceId);
   }
   const proxies = [];
+  const silhouettes = new Map();
+  for (const [referenceId, entry] of Object.entries(definition.silhouettes ?? {})) {
+    const ref = refs.get(referenceId);
+    const sources = ref?.status === 'linked' ? linkedPlacements(ref) ?? [] : [];
+    for (const silhouette of Array.isArray(entry) ? entry : [entry]) {
+      const placementId = silhouette.placementId ?? sources[0];
+      const placement = placements.get(placementId);
+      if (!sources.includes(placementId) || placement?.layer !== 'buildings' || !isRenderablePlacement(placement)
+        || placement.tags?.includes('role:decal') || silhouettes.has(placementId)
+        || silhouette.provenance !== 'authored-gameplay' || !silhouette.evidence) {
+        throw new Error('Invalid authored building silhouette ' + referenceId + ': ' + placementId);
+      }
+      silhouettes.set(placementId, silhouette);
+    }
+  }
   for (const id of [...needed].sort()) {
     const placement = placements.get(id);
     if (placement.layer !== 'buildings' || placement.tags?.some(tag => tag === 'render:physics-only' || tag === 'role:decal')) continue;
-    const { min, max } = await meshBounds(placement);
+    const bounds = await meshBounds(placement);
+    const { min, max } = bounds;
+    const silhouette = silhouettes.has(id) ? await bakeSilhouette(silhouettes.get(id), placement, bounds) : undefined;
     proxies.push({ placementId: id, placementKey: tacticalPlacementKey(placement),
       footprint: [[min.x, min.z], [max.x, min.z], [max.x, max.z], [min.x, max.z]].map(point => point.map(round)),
-      minY: round(min.y), maxY: round(max.y) });
+      minY: round(min.y), maxY: round(max.y), silhouette });
   }
   const terrain = await bakeTerrain(io, manifest.placements.filter(p => p.layer === 'terrain' && isRenderablePlacement(p)
     && !p.tags?.some(tag => ['role:decal', 'role:emissive-detail', 'role:shadow-detail', 'role:dressing'].includes(tag))));
+  const dressing = await bakeShadeTrees(definition.shadeTrees, placements.get(definition.shadeTrees.placementId), manifest);
   const content = {
     schemaVersion: definition.schemaVersion, provenance: definition.provenance, coordinateSpace: 'three-xz-metres',
     manifestVersion: manifest.version, manifestSha256: sha256(manifestBytes),
-    registration, sectors, references: definition.references, terrain, proxies,
+    registration, sectors, references: definition.references, terrain, proxies, dressing,
   };
   // Validate without replacing the input property order used for the content hash.
   const atlas = { ...content, contentSha256: sha256(JSON.stringify(content)) };

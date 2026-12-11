@@ -7,6 +7,9 @@ export const terrainVertex = /* glsl */ `
 `;
 
 export const terrainFragment = /* glsl */ `
+  uniform float radarRadius;
+  uniform vec2 radarCentre;
+  uniform float radarExtent;
   varying vec3 vTerrain;
   float lineAt(float value, float width) {
     float distanceToLine = abs(fract(value + 0.5) - 0.5);
@@ -22,7 +25,35 @@ export const terrainFragment = /* glsl */ `
     float grid = max(lineAt(vTerrain.x / 25.0, 0.16), lineAt(vTerrain.z / 25.0, 0.16));
     vec3 base = mix(vec3(0.009, 0.037, 0.054), vec3(0.017, 0.073, 0.082), light);
     vec3 contours = vec3(0.22, 0.59, 0.57) * (max(minor * 0.19, major * 0.36) + grid * 0.075);
+    if (radarRadius >= 0.0) {
+      float behind = radarRadius * radarExtent - distance(vTerrain.xz, radarCentre);
+      float front = 1.0 - smoothstep(0.7, 3.2, abs(behind));
+      float trail = smoothstep(-1.0, 3.0, behind) * (1.0 - smoothstep(3.0, 22.0, behind));
+      base += vec3(0.025, 0.16, 0.13) * (front + 0.42 * trail) * smoothstep(0.0, 0.045, radarRadius);
+    }
     gl_FragColor = vec4(base + contours, 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
+export const particleVertex = /* glsl */ `
+  uniform float particleClock;
+  attribute float phase;
+  varying float vAlpha;
+  void main() {
+    float age = fract(phase + particleClock);
+    vec3 anchor = position + vec3(0.0, mix(1.0, 27.0, age), 0.0);
+    vAlpha = smoothstep(0.0, 0.22, age) * (1.0 - smoothstep(0.38, 1.0, age));
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(anchor, 1.0);
+    gl_PointSize = 3.2;
+  }
+`;
+
+export const particleFragment = /* glsl */ `
+  varying float vAlpha;
+  void main() {
+    float edge = 1.0 - smoothstep(0.14, 0.5, length(gl_PointCoord - 0.5));
+    gl_FragColor = vec4(0.19, 0.82, 0.75, vAlpha * edge * 0.8);
     #include <colorspace_fragment>
   }
 `;
@@ -37,10 +68,11 @@ export const proxyVertex = /* glsl */ `
 
 export const proxyFragment = /* glsl */ `
   uniform vec3 core;
+  uniform float surfaceOpacity;
   varying vec3 vNormal;
   void main() {
     float fresnel = pow(1.0 - abs(normalize(vNormal).z), 2.0);
-    gl_FragColor = vec4(core + fresnel * vec3(0.12, 0.22, 0.20), 1.0);
+    gl_FragColor = vec4(core + fresnel * vec3(0.12, 0.22, 0.20), surfaceOpacity);
     #include <colorspace_fragment>
   }
 `;

@@ -75,6 +75,8 @@ export function resolveTacticalAtlas(atlas: TacticalAtlas, scene: AtlasScene) {
   const terrainIds = scene.manifest.placements.filter(p => p.layer === 'terrain' && isRenderablePlacement(p) && placementRoles(p).support);
   const terrain = sourceMatches && terrainIds.length === Object.keys(atlas.terrain.placements).length
     && terrainIds.every(p => compatible(p.id, atlas.terrain.placements[p.id])) ? atlas.terrain : undefined;
+  const dressing = atlas.dressing;
+  const shadeTrees = terrain && dressing && compatible(dressing.placementId, dressing.placementKey) ? dressing.trees : [];
   const sectors = atlas.registration.checks.every(({ placementId }) => {
     const proxy = bakedProxies.get(placementId);
     return proxy && compatible(placementId, proxy.placementKey, source);
@@ -103,7 +105,7 @@ export function resolveTacticalAtlas(atlas: TacticalAtlas, scene: AtlasScene) {
       floorVolumes: building ? floorVolumes(building) : undefined };
   });
 
-  return { sectors, references, terrain, manifestSha256: atlas.manifestSha256, contentSha256: atlas.contentSha256 };
+  return { sectors, references, terrain, shadeTrees, manifestSha256: atlas.manifestSha256, contentSha256: atlas.contentSha256 };
 }
 
 /** Samples the same NW/NE/SW + NE/SE/SW triangles as the baked cell mask. */

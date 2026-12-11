@@ -11,9 +11,10 @@ const { values } = parseArgs({ options: {
   scenario: { type: 'string', default: 'rendering' },
   origin: { type: 'string', default: 'http://127.0.0.1:4318' },
   evidence: { type: 'string' },
+  angle: { type: 'string', default: 'swiftshader' },
 } });
 assert.ok(['rendering', 'activity'].includes(values.scenario), 'Choose rendering or activity');
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-background-timer-throttling'] });
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', `--use-angle=${values.angle}`, '--disable-background-timer-throttling'] });
 const results = [];
 
 async function serveSoloSession(page) {
@@ -59,15 +60,16 @@ async function capture(page, frame, name, clip) {
   }, screenshot.toString('base64'));
 }
 
-async function stationPixel(frame, surface) {
+async function buildingPixel(frame, surface, referenceId) {
   const box = await surface.boundingBox();
-  const offset = await frame.evaluate(async ({ width, height }) => {
+  const offset = await frame.evaluate(async ({ width, height, referenceId }) => {
     const atlas = await window.__rdoPreview.getTacticalAtlas();
     const { terrain } = atlas;
-    const station = atlas.references.find(ref => ref.referenceId === '1').proxies[0];
+    const proxy = atlas.references.find(ref => ref.referenceId === referenceId).proxies[0];
     const average = values => values.reduce((a, b) => a + b, 0) / values.length;
-    const x = average(station.footprint.map(point => point[0]));
-    const z = average(station.footprint.map(point => point[1]));
+    const x = average(proxy.footprint.map(point => point[0]));
+    const z = average(proxy.footprint.map(point => point[1]));
+    const roofY = referenceId === '8' ? 134.6269 : proxy.maxY;
     const heights = terrain.heights.filter(Number.isFinite);
     const datum = (Math.min(...heights) + Math.max(...heights)) / 2;
     const angle = Math.atan2(275, 650);
@@ -75,9 +77,9 @@ async function stationPixel(frame, surface) {
     return {
       x: width / 2 + (x - terrain.origin[0] - (terrain.columns - 1) * terrain.step / 2) * scale,
       y: height / 2 + ((z - terrain.origin[1] - (terrain.rows - 1) * terrain.step / 2)
-        * Math.cos(angle) - (station.maxY - datum) * Math.sin(angle)) * scale,
+        * Math.cos(angle) - (roofY - datum) * Math.sin(angle)) * scale,
     };
-  }, { width: box.width, height: box.height });
+  }, { width: box.width, height: box.height, referenceId });
   return { x: box.x + offset.x, y: box.y + offset.y };
 }
 
@@ -91,6 +93,7 @@ async function checkActivities() {
     pages.push(page);
     page.on('pageerror', error => console.error(error.message));
     await page.addInitScript(({ horse, skipDraws }) => {
+      localStorage.setItem('rdo-rpg:app-settings:v1', JSON.stringify({ version: 1, reducedMotion: false }));
       localStorage.setItem('rdo-rpg:model-preview:guest:characters', 'cowboy-01');
       localStorage.setItem('rdo-rpg:model-preview:guest:horses', horse);
       window.drawActivityFrames = !skipDraws;
@@ -198,7 +201,18 @@ async function checkActivities() {
     console.log('Activity: both clients see the same server round and event; foreign scope excluded.');
 
     await host.bringToFront();
-    await host.evaluate(() => { window.drawActivityFrames = true; });
+    await host.evaluate(async () => {
+      const { TacticalMapRenderer } = await import('/src/game/tactical/TacticalMapRenderer.ts');
+      const render = TacticalMapRenderer.prototype.render;
+      TacticalMapRenderer.prototype.render = function (...args) {
+        render.apply(this, args);
+        const rings = markers => [...markers].flatMap(([id, { ring }]) => ring?.visible ? [{
+          id, scale: ring.scale.x, opacity: ring.material.opacity, heightBelowPin: -ring.position.y,
+        }] : []);
+        window.tacticalActorRings = { players: rings(this.markers), npcs: rings(this.npcMarkers) };
+      };
+      window.drawActivityFrames = true;
+    });
     await host.locator('[data-tactical-open]').click();
     await renderedFrames(host, 3);
     const surface = host.locator('.tactical-map__surface');
@@ -217,17 +231,62 @@ async function checkActivities() {
     }, live[0].offer.position);
     const angle = Math.atan2(275, 650);
     const scale = box.height / (560 * Math.max(1, .83 * box.height / box.width));
-    await host.mouse.click(
-      box.x + box.width / 2 + (x - centreX) * scale,
-      box.y + box.height / 2 + ((z - centreZ) * Math.cos(angle) - (projectedY - datum) * Math.sin(angle)) * scale,
-    );
+    const pinX = box.x + box.width / 2 + (x - centreX) * scale;
+    const pinY = box.y + box.height / 2 + ((z - centreZ) * Math.cos(angle) - (projectedY - datum) * Math.sin(angle)) * scale;
+    const beamPixels = async () => {
+      const clip = { x: Math.round(pinX) - 3, y: Math.round(pinY) - 31, width: 7, height: 20 };
+      const png = await host.screenshot({ clip });
+      return host.evaluate(async encoded => {
+        const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + encoded)).blob());
+        const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+        bitmap.close();
+        let warm = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] > 170 && data[i] > data[i + 1] + 35 && data[i] > data[i + 2] + 60) warm++;
+        }
+        return warm;
+      }, png.toString('base64'));
+    };
+    await host.mouse.click(pinX, pinY);
     const selected = host.locator('[data-tactical-selection]');
     await selected.filter({ hasText: /Runde läuft im Raum.*Aktives Raumereignis/ }).waitFor();
-    if (values.evidence) await host.screenshot({ path: join(values.evidence, 'rdo-34-activity.png'), timeout: 45_000 });
+    const livePixels = await beamPixels();
+    assert.ok(livePixels >= 15, `Expected a visible activity beam with reduced motion, got ${livePixels} warm pixels`);
+    const readActorRings = () => window.tacticalActorRings;
+    const staticRings = await host.evaluate(readActorRings);
+    assert.ok(staticRings?.players.length >= 2 && staticRings.npcs.length >= 1, JSON.stringify(staticRings));
+    for (const ring of [...staticRings.players, ...staticRings.npcs]) {
+      assert.equal(ring.heightBelowPin, 4, 'The ring is anchored directly below its pin.');
+      assert.ok(ring.opacity >= .6);
+    }
+    await renderedFrames(host, 3);
+    assert.deepEqual(await host.evaluate(readActorRings), staticRings, 'Reduced motion keeps actor rings static.');
+    if (values.evidence) await host.screenshot({ path: join(values.evidence, 'rdo-33-activity-live.png'), timeout: 45_000 });
+
+    await host.emulateMedia({ reducedMotion: 'no-preference' });
+    await host.locator('.tactical-map[data-tactical-motion=full]').waitFor({ timeout: 5000 });
+    await host.waitForFunction(({ players, npcs }) => {
+      const current = window.tacticalActorRings;
+      const expanded = (before, after) => before.every(({ id, scale, opacity }) =>
+        after.some(ring => ring.id === id && ring.scale > scale + .045 && ring.opacity < opacity - .04));
+      return expanded(players, current.players) && expanded(npcs, current.npcs);
+    }, staticRings, { timeout: 15_000 });
+    if (values.evidence) await host.screenshot({ path: join(values.evidence, 'rdo-33-actor-rings-animated.png'), timeout: 45_000 });
+    await host.emulateMedia({ reducedMotion: 'reduce' });
+    await renderedFrames(host, 3);
+    assert.deepEqual(await host.evaluate(readActorRings), staticRings);
+    console.log(`Actor rings: ${staticRings.players.length} players, ${staticRings.npcs.length} NPCs, animated and static briefing verified.`);
 
     await request(race, 'retire', 'race_completed');
     await Promise.all([state(host, 'unavailable', 0), state(guest, 'unavailable', 0)]);
     await selected.filter({ hasText: /Raum nicht verfügbar/ }).waitFor();
+    await renderedFrames(host, 2);
+    const endedPixels = await beamPixels();
+    assert.ok(endedPixels < 5, `Activity beam persisted after completion (${endedPixels} warm pixels)`);
+    if (values.evidence) await host.screenshot({ path: join(values.evidence, 'rdo-33-activity-ended.png'), timeout: 45_000 });
+    console.log(`Activity beam pixels: ${livePixels} live, ${endedPixels} after completion.`);
     await race.leave();
     await state(host, 'unknown', 0);
     assert.deepEqual(leaked, []);
@@ -263,6 +322,46 @@ try {
       }));
       await page.goto(origin + '/blank-tactical-host');
     } else {
+      await page.addInitScript(() => {
+        localStorage.setItem('rdo-rpg:app-settings:v1', JSON.stringify({ version: 1, reducedMotion: false }));
+        const gl = WebGL2RenderingContext.prototype;
+        const getUniformLocation = gl.getUniformLocation;
+        const uniform1f = gl.uniform1f;
+        const drawArrays = gl.drawArrays;
+        const useProgram = gl.useProgram;
+        const particlePrograms = new WeakSet();
+        const currentPrograms = new WeakMap();
+        const effectLocations = new WeakMap();
+        window.tacticalEffects = {};
+        window.tacticalParticleDraws = 0;
+        window.tacticalShadeTreeDraws = 0;
+        gl.useProgram = function (program) {
+          currentPrograms.set(this, program);
+          useProgram.call(this, program);
+        };
+        gl.drawArrays = function (mode, first, count) {
+          if (mode === this.LINES && count === 6 * 62) window.tacticalShadeTreeDraws++;
+          if (mode === this.POINTS && count > 0 && particlePrograms.has(currentPrograms.get(this))) {
+            window.tacticalParticleDraws++;
+          }
+          drawArrays.call(this, mode, first, count);
+        };
+        const radarLocations = new WeakSet();
+        window.tacticalRadarRadii = [];
+        gl.getUniformLocation = function (program, name) {
+          const location = getUniformLocation.call(this, program, name);
+          if (location && name === 'radarRadius') radarLocations.add(location);
+          if (location && name === 'particleClock') particlePrograms.add(program);
+          if (location && ['particleClock', 'glow', 'scanWeight', 'scanOffset'].includes(name)) effectLocations.set(location, name);
+          return location;
+        };
+        gl.uniform1f = function (location, value) {
+          if (radarLocations.has(location)) window.tacticalRadarRadii.push(value);
+          const effect = effectLocations.get(location);
+          if (effect) window.tacticalEffects[effect] = value;
+          uniform1f.call(this, location, value);
+        };
+      });
       await serveSoloSession(page);
       await page.goto(origin + '/?view=app-concept');
       for (const action of ['modes', 'new-solo', 'launch-solo']) await page.locator(`[data-action=${action}]`).click();
@@ -274,11 +373,15 @@ try {
     const close = frame.locator('[data-tactical-close]');
     const map = frame.locator('.tactical-map');
     const surface = map.locator('.tactical-map__surface');
-    await open.waitFor({ timeout: 120_000 });
+    await open.waitFor({ timeout: 120_000 }).catch(async cause => {
+      const screen = await frame.locator('.app-concept').getAttribute('data-session-state', { timeout: 1000 }).catch(() => null);
+      throw new Error(`Tactical map unavailable in ${fixture.name} (session: ${screen}, errors: ${errors.join('; ')})`, { cause });
+    });
     await renderedFrames(frame, 10);
     assert.equal(await map.getAttribute('data-tactical-motion'), 'reduced');
     const compactImage = await capture(page, frame, fixture.name + '-compact', await surface.boundingBox());
     assert.ok(compactImage.terrain > 100 && compactImage.gold > 4, JSON.stringify(compactImage));
+    if (fixture.name === 'desktop') assert.equal(await frame.evaluate(() => window.tacticalShadeTreeDraws), 0);
     const baseline = await frame.evaluate(() => window.__rdoPreview.getTacticalRendererState());
 
     await open.focus();
@@ -288,7 +391,7 @@ try {
     await renderedFrames(frame, 3);
     const surfaceBox = await surface.boundingBox();
     if (fixture.name === 'embedded') assert.equal(surfaceBox.x, 34);
-    const station = await stationPixel(frame, surface);
+    const station = await buildingPixel(frame, surface, '1');
     if (fixture.name === 'embedded') {
       const touch = await page.context().newCDPSession(page);
       const start = { x: 268, y: 310 };
@@ -304,6 +407,75 @@ try {
     assert.equal(await selected.textContent(), '1 · Bahnhof');
     const briefingImage = await capture(page, frame, fixture.name + '-briefing', surfaceBox);
     assert.ok(briefingImage.terrain > 4000 && briefingImage.pale > 400 && briefingImage.dark > 1000, JSON.stringify(briefingImage));
+    if (fixture.name === 'desktop') assert.ok(await frame.evaluate(() => window.tacticalShadeTreeDraws > 0));
+    if (fixture.name === 'desktop') {
+      const church = await buildingPixel(frame, surface, '8');
+      await page.mouse.click(church.x, church.y);
+      assert.equal(await selected.textContent(), '8 · Kirche');
+      await renderedFrames(frame, 3);
+      await capture(page, frame, 'rdo-30-church-briefing', surfaceBox);
+      const saloon = await buildingPixel(frame, surface, '16');
+      await page.mouse.click(saloon.x, saloon.y);
+      assert.equal(await selected.textContent(), '16 · Smithfields Saloon');
+      await renderedFrames(frame, 3);
+      await capture(page, frame, 'rdo-30-smithfields-briefing', surfaceBox);
+      const freight = await buildingPixel(frame, surface, '5');
+      await page.mouse.click(freight.x, freight.y);
+      assert.equal(await selected.textContent(), '5 · Güterbahnhof');
+      await renderedFrames(frame, 3);
+      await capture(page, frame, 'rdo-30-freight-briefing', surfaceBox);
+      const bank = await buildingPixel(frame, surface, '11');
+      await page.mouse.click(bank.x, bank.y);
+      assert.equal(await selected.textContent(), '11 · Bank');
+      await renderedFrames(frame, 3);
+      await capture(page, frame, 'rdo-30-bank-briefing', surfaceBox);
+      const hotel = await buildingPixel(frame, surface, '12');
+      await page.mouse.click(hotel.x, hotel.y);
+      assert.equal(await selected.textContent(), '12 · Saints Hotel');
+      await renderedFrames(frame, 3);
+      await capture(page, frame, 'rdo-30-hotel-briefing', surfaceBox);
+      await page.mouse.click(station.x, station.y);
+      assert.equal(await selected.textContent(), '1 · Bahnhof');
+
+      const readRadar = () => window.tacticalRadarRadii.at(-1);
+      const readParticleDraws = () => window.tacticalParticleDraws;
+      const reducedDraws = await frame.evaluate(readParticleDraws);
+      await renderedFrames(frame, 3);
+      assert.equal(await frame.evaluate(readParticleDraws), reducedDraws, 'reduced-motion briefing omits particles');
+      assert.equal(await frame.evaluate(readRadar), -1, 'reduced-motion briefing omits the wave');
+      assert.equal(await frame.evaluate(() => window.tacticalEffects.scanOffset), 0, 'reduced motion keeps scanlines static');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      assert.equal(await frame.locator('.app-concept').getAttribute('data-reduced-motion'), 'false');
+      await frame.waitForFunction(count => window.tacticalParticleDraws > count, reducedDraws, { timeout: 10_000 });
+      const particleClock = await frame.evaluate(() => window.tacticalEffects.particleClock);
+      await frame.waitForFunction(clock => window.tacticalEffects.particleClock !== clock, particleClock);
+      const effects = await frame.evaluate(() => window.tacticalEffects);
+      assert.ok(effects.glow > 0 && effects.scanWeight > 0 && effects.scanOffset > 0);
+      await frame.waitForFunction(() => {
+        const [previous, current] = window.tacticalRadarRadii.slice(-2);
+        return previous >= 0 && current > previous && current >= .16 && current < .45;
+      }, undefined, { timeout: 15_000 });
+      const animatedImage = await capture(page, frame, 'rdo-31-desktop-briefing-particles', surfaceBox);
+      assert.ok(animatedImage.terrain > 4000 && animatedImage.pale > 400 && animatedImage.dark > 1000, JSON.stringify(animatedImage));
+      assert.equal(await selected.textContent(), '1 · Bahnhof');
+      await frame.waitForFunction(() => window.tacticalRadarRadii.some((radius, index, radii) =>
+        radius >= 0 && radius < .25 && radii[index - 1] > .75), undefined, { timeout: 15_000 });
+      await page.keyboard.press('Escape');
+      await open.waitFor();
+      await frame.waitForFunction(() => window.tacticalRadarRadii.at(-1) === -1);
+      const compactDraws = await frame.evaluate(readParticleDraws);
+      await renderedFrames(frame, 3);
+      assert.equal(await frame.evaluate(readRadar), -1, 'compact map omits the wave even with full motion');
+      assert.equal(await frame.evaluate(readParticleDraws), compactDraws, 'compact map omits particles');
+      assert.equal(await frame.evaluate(() => window.tacticalEffects.glow), 0, 'compact map omits bloom');
+      await open.click();
+      await frame.waitForFunction(() => window.tacticalRadarRadii.at(-1) >= 0);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await frame.waitForFunction(() => window.tacticalRadarRadii.at(-1) === -1);
+      const switchedDraws = await frame.evaluate(readParticleDraws);
+      await renderedFrames(frame, 3);
+      assert.equal(await frame.evaluate(readParticleDraws), switchedDraws, 'motion change stops particles in the open briefing');
+    }
     const state = await frame.evaluate(() => window.__rdoPreview.getState());
     await page.keyboard.down('w');
     await page.keyboard.press('f');
@@ -312,7 +484,12 @@ try {
     await page.keyboard.up('w');
     const during = await frame.evaluate(() => window.__rdoPreview.getState());
     assert.deepEqual(during.player, state.player);
-    assert.deepEqual(during.cameraPosition, state.cameraPosition);
+    const cameraDelta = Math.hypot(
+      during.cameraPosition.x - state.cameraPosition.x,
+      during.cameraPosition.y - state.cameraPosition.y,
+      during.cameraPosition.z - state.cameraPosition.z,
+    );
+    assert.ok(cameraDelta <= 1e-8, `Game camera moved ${cameraDelta} m while the briefing was open`);
     const active = await frame.evaluate(() => window.__rdoPreview.getTacticalRendererState());
     assert.deepEqual(active, baseline);
     await frame.getByRole('checkbox', { name: 'Sektoren' }).uncheck();
@@ -324,6 +501,26 @@ try {
     await open.click();
     assert.equal(await frame.getByRole('checkbox', { name: 'Sektoren' }).isChecked(), false);
     assert.equal(await selected.textContent(), '1 · Bahnhof');
+
+    if (fixture.name === 'desktop' && values.evidence) {
+      await page.keyboard.press('ArrowLeft');
+      const centre = { x: surfaceBox.x + surfaceBox.width / 2, y: surfaceBox.y + surfaceBox.height / 2 };
+      await page.mouse.move(station.x, station.y);
+      await page.mouse.down();
+      await page.mouse.move(centre.x, centre.y, { steps: 4 });
+      await page.mouse.up();
+      for (let step = 0; step < 5; step++) {
+        await page.mouse.wheel(0, -250);
+        await renderedFrames(frame, 2);
+      }
+      const detail = await capture(page, frame, 'rdo-30-station-briefing-detail', await surface.boundingBox());
+      assert.ok(detail.gold > briefingImage.gold, 'zoomed station exposes its selected silhouette');
+    }
+
+    const emptyPoint = { x: surfaceBox.x + surfaceBox.width * .15, y: surfaceBox.y + surfaceBox.height * .45 };
+    if (fixture.name === 'embedded') await page.touchscreen.tap(emptyPoint.x, emptyPoint.y);
+    else await page.mouse.click(emptyPoint.x, emptyPoint.y);
+    assert.equal(await selected.textContent(), '');
 
     if (fixture.name === 'desktop') {
       await frame.evaluate(() => {

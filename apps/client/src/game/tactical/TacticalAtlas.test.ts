@@ -5,6 +5,7 @@ import rawManifest from '../../../../../data/runtime/valentine/verified-scene/rd
 import { BUILDINGS, createBuildingRegistry } from '../buildings/BuildingRegistry';
 import { isBasePlacement } from '../world/BaseWorld';
 import { loadTacticalAtlas, resolveTacticalAtlas, tacticalTerrainHeight } from './TacticalAtlas';
+import { disposeTacticalScene, makeProxies, makeShadeTrees } from './TacticalMapGeometry';
 
 const atlas = tacticalAtlasSchema.parse(rawAtlas);
 const manifest = worldManifestSchema.parse(rawManifest);
@@ -12,6 +13,25 @@ const station = BUILDINGS.byId.get('station')!;
 const scene = { manifest, buildings: BUILDINGS, pois: [] };
 
 describe('Valentine tactical atlas', () => {
+  it('only resolves shade trees for compatible dressing in the effective profile', () => {
+    const result = resolveTacticalAtlas(atlas, scene);
+    expect(result.shadeTrees).toHaveLength(6);
+    const wireframe = makeShadeTrees(result.shadeTrees)!;
+    expect(wireframe.visible).toBe(false);
+    const positions = wireframe.geometry.getAttribute('position');
+    expect(positions.count).toBe(6 * 62);
+    expect(positions.getY(0)).toBeCloseTo(result.shadeTrees[0].trunkBase[1], 3);
+    wireframe.geometry.dispose();
+    wireframe.material.dispose();
+    const id = atlas.dressing!.placementId;
+    const withoutDressing = manifest.placements.filter(placement => placement.id !== id);
+    const movedDressing = manifest.placements.map(placement => placement.id === id
+      ? { ...placement, position: { ...placement.position, x: placement.position.x + 5 } } : placement);
+    for (const placements of [withoutDressing, movedDressing]) {
+      expect(resolveTacticalAtlas(atlas, { ...scene, manifest: { ...manifest, placements } }).shadeTrees).toEqual([]);
+    }
+    expect(resolveTacticalAtlas(atlas, { ...scene, manifestSha256: '0'.repeat(64) }).shadeTrees).toEqual([]);
+  });
   it('resolves negative XZ and joins the effective floor and actions through the registry', () => {
     const result = resolveTacticalAtlas(atlas, scene);
     const ref = result.references.find(ref => ref.referenceId === '1')!;
@@ -39,6 +59,41 @@ describe('Valentine tactical atlas', () => {
     const configured = resolveTacticalAtlas(atlas, { ...scene, buildings: createBuildingRegistry([revisedStation]) });
     expect(configured.references.find(ref => ref.referenceId === '1')?.building?.actions).toEqual(revisedStation.actions);
     expect(configured.references.find(ref => ref.referenceId === '12')?.availability).toBe('unavailable');
+  });
+
+  it('lights only the selected reference and removes a stale station silhouette on profile rebuild', () => {
+    const base = makeProxies(resolveTacticalAtlas(atlas, scene));
+    const stationMesh = base.meshes.find(mesh => mesh.userData.referenceId === '1')!;
+    const churchMesh = base.meshes.find(mesh => mesh.userData.referenceId === '8')!;
+    const highlights = () => base.meshes.filter(mesh => mesh.children[1].visible);
+    const marker = base.selectionMarkerLayer.children[0];
+    expect(marker.visible).toBe(false);
+    expect(base.selectionMarkerLayer.visible).toBe(false);
+    const expectMarkerAbove = (mesh: typeof stationMesh) => {
+      mesh.geometry.computeBoundingBox();
+      const { min, max } = mesh.geometry.boundingBox!;
+      expect(marker.visible).toBe(true);
+      expect(marker.position.toArray()).toEqual([(min.x + max.x) / 2, max.y, (min.z + max.z) / 2]);
+    };
+    expect(stationMesh.geometry.index!.count / 3).toBe(47);
+    base.select('1');
+    expect(highlights()).toEqual([stationMesh]);
+    expectMarkerAbove(stationMesh);
+    base.select('8');
+    expect(highlights()).toEqual([churchMesh]);
+    expectMarkerAbove(churchMesh);
+    base.select();
+    expect(highlights()).toEqual([]);
+    expect(marker.visible).toBe(false);
+    disposeTacticalScene(base.group);
+
+    const moved = { ...manifest, placements: manifest.placements.map(placement => placement.id === station.sourcePlacementIds[0]
+      ? { ...placement, position: { ...placement.position, x: placement.position.x + 5 } } : placement) };
+    const revised = makeProxies(resolveTacticalAtlas(atlas, { ...scene, manifest: moved, sourceManifest: manifest }));
+    revised.select('1');
+    expect(revised.meshes.some(mesh => mesh.userData.referenceId === '1' || mesh.children[1].visible)).toBe(false);
+    expect(revised.selectionMarkerLayer.children[0].visible).toBe(false);
+    disposeTacticalScene(revised.group);
   });
 
   it('resolves a POI against the effective active POI list', () => {

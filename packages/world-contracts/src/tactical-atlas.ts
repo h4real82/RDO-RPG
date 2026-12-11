@@ -21,6 +21,13 @@ export const tacticalReferenceSchema = z.discriminatedUnion('status', [
 ]);
 
 const imageSource = z.object({ path: id, sha256, size: z.tuple([z.number().int().positive(), z.number().int().positive()]) }).strict();
+const vertexIndex = z.number().int().nonnegative();
+const silhouette = z.object({
+  vertices: z.array(axis).min(3).max(256),
+  triangles: z.array(z.tuple([vertexIndex, vertexIndex, vertexIndex])).min(1).max(512),
+}).strict().refine(({ vertices, triangles }) => triangles.every(triangle =>
+  new Set(triangle).size === 3 && triangle.every(index => index < vertices.length)),
+  'Invalid silhouette triangle indices');
 export const tacticalAtlasSchema = z.object({
   schemaVersion: z.literal(1),
   provenance: z.literal('authored-gameplay'),
@@ -50,7 +57,13 @@ export const tacticalAtlasSchema = z.object({
   }).strict(),
   proxies: z.array(z.object({
     placementId: id, placementKey: id, footprint: z.array(xz).min(3), minY: finite, maxY: finite,
+    silhouette: silhouette.optional(),
   }).strict()),
+  dressing: z.object({
+    placementId: id,
+    placementKey: id,
+    trees: z.array(z.object({ id, trunkBase: axis, crownMin: axis, crownMax: axis }).strict()).min(1).max(64),
+  }).strict().optional(),
 }).strict().superRefine((atlas, context) => {
   const fail = (path: string, message: string) => context.addIssue({ code: 'custom', path: [path], message });
   if (new Set(atlas.sectors.map(sector => sector.id)).size !== 4) fail('sectors', 'Duplicate sector IDs');
@@ -86,6 +99,15 @@ export const tacticalAtlasSchema = z.object({
   }
   if (new Set(atlas.proxies.map(proxy => proxy.placementId)).size !== atlas.proxies.length
     || atlas.proxies.some(proxy => proxy.minY >= proxy.maxY)) fail('proxies', 'Duplicate or degenerate building proxy');
+  if (atlas.proxies.some(proxy => proxy.silhouette?.vertices.some(([, y]) => y < proxy.minY || y > proxy.maxY))) {
+    fail('proxies', 'Silhouette height lies outside the placement bounds');
+  }
+  const trees = atlas.dressing?.trees;
+  if (trees && (new Set(trees.map(tree => tree.id)).size !== trees.length || trees.some(({ trunkBase: [x, y, z], crownMin, crownMax }) =>
+    crownMin.some((min, index) => min >= crownMax[index]) || y >= crownMin[1]
+    || x <= crownMin[0] || x >= crownMax[0] || z <= crownMin[2] || z >= crownMax[2]))) {
+    fail('dressing', 'Invalid or duplicate shade-tree bounds');
+  }
 });
 
 export type TacticalAtlas = z.infer<typeof tacticalAtlasSchema>;

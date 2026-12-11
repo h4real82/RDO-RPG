@@ -1,12 +1,12 @@
 import {
-  BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial,
-  NoToneMapping, OrthographicCamera, PlaneGeometry, Raycaster, Scene,
+  BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial,
+  NoToneMapping, OrthographicCamera, PlaneGeometry, Raycaster, RingGeometry, Scene,
   ShaderMaterial, Shape, ShapeGeometry, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer,
 } from 'three';
 import type { TacticalPlayerPin } from '@rdo-rpg/shared';
 import type { RoadTarget } from '../player/RoadRecovery';
 import {
-  disposeTacticalScene, HIGHLIGHT_LAYER, makeLabel, makeProxies, makeRoads, makeSectors, makeTerrain, pinPosition,
+  disposeTacticalScene, HIGHLIGHT_LAYER, makeDataParticles, makeLabel, makeProxies, makeRoads, makeSectors, makeShadeTrees, makeTerrain, pinPosition,
   type ResolvedAtlas,
 } from './TacticalMapGeometry';
 import { compositeFragment, compositeVertex } from './shaders/TacticalShaders';
@@ -16,17 +16,50 @@ import type { TacticalActivityMarker } from './TacticalActivityLayer';
 const BACKGROUND = new Color(0x07141e);
 const BLACK = new Color(0);
 const COMPACT_INTERVAL_MS = 100;
+const RADAR_PERIOD_MS = 6400;
+const PARTICLE_PERIOD_MS = 5000;
+const MARKER_PULSE_PERIOD_MS = 2400;
+const ACTIVITY_BEAM_HEIGHT = 76;
+const LIVE_ACTIVITY_COLOR = 0xff9a62;
 const CAMERA_Z = 275;
 const CAMERA_Y = 650;
 
 interface MapFocus { x: number; z: number; size: number }
 interface Viewport { x: number; y: number; width: number; height: number }
 type AtlasWithTerrain = ResolvedAtlas & { terrain: NonNullable<ResolvedAtlas['terrain']> };
+type GroundRing = Mesh<RingGeometry, MeshBasicMaterial>;
+interface PlayerVisual {
+  group: Group;
+  shape: Mesh<ShapeGeometry, MeshBasicMaterial>;
+  ring: GroundRing;
+}
+interface ActivityVisual {
+  group: Group;
+  mesh: Mesh<CircleGeometry, MeshBasicMaterial>;
+  ring: GroundRing;
+  beam: Mesh<CylinderGeometry, MeshBasicMaterial>;
+  live: boolean;
+  label: string;
+}
 
 function playerShape(local: boolean): ShapeGeometry {
   return new ShapeGeometry(new Shape(local
     ? [new Vector2(0, 5), new Vector2(-4, -3), new Vector2(0, -1), new Vector2(4, -3)]
     : [new Vector2(0, 4), new Vector2(-3, 0), new Vector2(0, -4), new Vector2(3, 0)])).rotateX(-Math.PI / 2);
+}
+
+function makeGroundRing(color?: Color | string): GroundRing {
+  const ring = new Mesh(new RingGeometry(5, 6.4, 24).rotateX(-Math.PI / 2),
+    new MeshBasicMaterial({ color: color ?? 0xffffff, transparent: true, depthTest: false, depthWrite: false }));
+  ring.renderOrder = 5;
+  ring.visible = false;
+  return ring;
+}
+
+function updateGroundRing(ring: GroundRing, visible: boolean, scale: number, opacity: number): void {
+  ring.visible = visible;
+  ring.scale.setScalar(scale);
+  ring.material.opacity = opacity;
 }
 
 export class TacticalMapRenderer {
@@ -37,6 +70,8 @@ export class TacticalMapRenderer {
   private readonly compactMap = new WebGLRenderTarget(1, 1);
   private readonly briefingMap = new WebGLRenderTarget(1, 1);
   private readonly highlights = new WebGLRenderTarget(1, 1);
+  private readonly radarRadius = { value: -1 };
+  private readonly particleClock = { value: 0 };
   private readonly uniforms = {
     mapColor: { value: this.compactMap.texture },
     highlights: { value: this.highlights.texture },
@@ -47,14 +82,16 @@ export class TacticalMapRenderer {
   };
   private readonly sectors: Group;
   private readonly buildings: ReturnType<typeof makeProxies>;
+  private readonly shadeTrees: ReturnType<typeof makeShadeTrees>;
+  private readonly particles: ReturnType<typeof makeDataParticles>;
   private readonly markerLayer = new Group();
-  private readonly markers = new Map<string, Group>();
+  private readonly markers = new Map<string, PlayerVisual>();
   private readonly npcMarkers = new Map<string, {
     group: Group; patrol: ReturnType<typeof makeLabel>; idle: ReturnType<typeof makeLabel>;
-    pin: Mesh; segment: LineSegments;
+    pin: Mesh; ring: GroundRing; segment: LineSegments;
   }>();
   private renderedNpcs: readonly TacticalNpcMarker[] = [];
-  private readonly activityMarkers = new Map<string, { mesh: Mesh<CircleGeometry, MeshBasicMaterial>; label: string }>();
+  private readonly activityMarkers = new Map<string, ActivityVisual>();
   private readonly datum: number;
   private readonly viewport = new Vector4();
   private readonly scissor = new Vector4();
@@ -72,7 +109,13 @@ export class TacticalMapRenderer {
     this.scene.background = BACKGROUND;
     this.sectors = makeSectors(atlas.terrain, atlas.sectors);
     this.buildings = makeProxies(atlas);
-    this.scene.add(makeTerrain(atlas.terrain), makeRoads(atlas.terrain, roadTargets), this.sectors, this.buildings.group, this.markerLayer);
+    this.particles = makeDataParticles(atlas.terrain, this.particleClock);
+    this.scene.add(
+      makeTerrain(atlas.terrain, this.radarRadius), makeRoads(atlas.terrain, roadTargets),
+      this.sectors, this.buildings.group, this.markerLayer, this.particles,
+    );
+    this.shadeTrees = makeShadeTrees(atlas.shadeTrees);
+    if (this.shadeTrees) this.scene.add(this.shadeTrees);
     const quad = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
       vertexShader: compositeVertex, fragmentShader: compositeFragment, uniforms: this.uniforms,
       depthWrite: false, depthTest: false, toneMapped: false,
@@ -93,7 +136,7 @@ export class TacticalMapRenderer {
     for (const pin of players) {
       let marker = this.markers.get(pin.id);
       if (!marker) {
-        marker = new Group();
+        const group = new Group();
         const shape = new Mesh(playerShape(pin.local), new MeshBasicMaterial({ color: pin.local ? 0xffe6a3 : 0xefffff, depthTest: false }));
         shape.layers.enable(HIGHLIGHT_LAYER);
         shape.renderOrder = 3;
@@ -101,12 +144,15 @@ export class TacticalMapRenderer {
         label.position.set(0, 9, 0);
         label.material.depthTest = false;
         label.renderOrder = 4;
-        marker.add(shape, label);
-        this.markerLayer.add(marker);
+        const ring = makeGroundRing(shape.material.color);
+        ring.position.y = -4;
+        group.add(shape, label, ring);
+        this.markerLayer.add(group);
+        marker = { group, shape, ring };
         this.markers.set(pin.id, marker);
       }
-      marker.position.copy(pinPosition(pin.x, pin.y, pin.z, this.atlas.terrain));
-      marker.children[0].rotation.y = pin.heading;
+      marker.group.position.copy(pinPosition(pin.x, pin.y, pin.z, this.atlas.terrain));
+      marker.shape.rotation.y = pin.heading;
     }
   }
 
@@ -114,29 +160,41 @@ export class TacticalMapRenderer {
 
   updateActivities(activities: readonly TacticalActivityMarker[]): void {
     const ids = new Set(activities.map(({ offer }) => offer.id));
-    for (const [id, { mesh }] of this.activityMarkers) {
+    for (const [id, { group }] of this.activityMarkers) {
       if (ids.has(id)) continue;
-      mesh.removeFromParent();
-      disposeTacticalScene(mesh);
+      group.removeFromParent();
+      disposeTacticalScene(group);
       this.activityMarkers.delete(id);
     }
     for (const { offer, status, personal, events } of activities) {
       let marker = this.activityMarkers.get(offer.id);
       if (!marker) {
+        const group = new Group();
         const mesh = new Mesh(new CircleGeometry(2.5, 4).rotateX(-Math.PI / 2),
           new MeshBasicMaterial({ depthTest: false, depthWrite: false }));
         mesh.renderOrder = 6;
         mesh.userData.activityId = offer.id;
+        mesh.position.y = 7;
+        const ring = makeGroundRing();
+        const beam = new Mesh(new CylinderGeometry(1.3, 2.6, ACTIVITY_BEAM_HEIGHT, 8),
+          new MeshBasicMaterial({ color: LIVE_ACTIVITY_COLOR, transparent: true, opacity: .9, depthTest: false, depthWrite: false }));
+        beam.position.y = ACTIVITY_BEAM_HEIGHT / 2;
+        beam.renderOrder = 4;
+        beam.visible = false;
+        beam.layers.enable(HIGHLIGHT_LAYER);
         const { x, y, z } = offer.position;
-        mesh.position.copy(pinPosition(x, y, z, this.atlas.terrain));
-        mesh.position.y += 3;
-        this.markerLayer.add(mesh);
-        marker = { mesh, label: '' };
+        group.position.copy(pinPosition(x, y, z, this.atlas.terrain));
+        group.position.y -= 4;
+        group.add(mesh, ring, beam);
+        this.markerLayer.add(group);
+        marker = { group, mesh, ring, beam, live: false, label: '' };
         this.activityMarkers.set(offer.id, marker);
       }
       const live = events.length > 0 || status === 'inProgress';
+      marker.live = live;
       marker.mesh.scale.setScalar(live ? 1.65 : 1);
-      marker.mesh.material.color.set(live ? 0xff9a62 : personal ? 0xffedb5 : 0x9caaff);
+      marker.mesh.material.color.set(live ? LIVE_ACTIVITY_COLOR : personal ? 0xffedb5 : 0x9caaff);
+      marker.ring.material.color.copy(marker.mesh.material.color);
       const parts = [offer.label];
       if (offer.catalogAvailable) parts.push('Spielangebot');
       if (status === 'inProgress') parts.push('Runde läuft im Raum');
@@ -176,13 +234,15 @@ export class TacticalMapRenderer {
         const pin = new Mesh(new CircleGeometry(3, 10).rotateX(-Math.PI / 2),
           new MeshBasicMaterial({ color, depthTest: false, depthWrite: false }));
         pin.renderOrder = 4;
-        group.add(pin, patrol, idle);
+        const ring = makeGroundRing(color);
+        ring.position.y = -4;
+        group.add(pin, patrol, idle, ring);
         const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(6), 3));
         const segment = new LineSegments(geometry, new LineBasicMaterial({ color, depthTest: false, depthWrite: false }));
         segment.frustumCulled = false;
         segment.renderOrder = 2;
         this.markerLayer.add(group, segment);
-        marker = { group, patrol, idle, segment, pin };
+        marker = { group, patrol, idle, segment, pin, ring };
         this.npcMarkers.set(track.npcId, marker);
       }
       const { x, z } = track.pose;
@@ -259,6 +319,25 @@ export class TacticalMapRenderer {
       r.toneMapping = NoToneMapping;
       r.toneMappingExposure = 1;
       if (refresh) {
+        this.buildings.selectionMarkerLayer.visible = briefing;
+        if (this.shadeTrees) this.shadeTrees.visible = briefing;
+        const animate = briefing && !reducedMotion;
+        const phase = (now % MARKER_PULSE_PERIOD_MS) / MARKER_PULSE_PERIOD_MS;
+        const pulse = animate ? (1 - Math.cos(phase * Math.PI * 2)) / 2 : 0;
+        for (const { ring } of this.markers.values()) {
+          updateGroundRing(ring, briefing, 1 + pulse * .2, .78 - pulse * .25);
+        }
+        for (const { ring, patrol } of this.npcMarkers.values()) {
+          updateGroundRing(ring, briefing, patrol.visible ? 1 + pulse * .2 : .8 + pulse * .1,
+            patrol.visible ? .78 - pulse * .25 : .6 - pulse * .12);
+        }
+        for (const { ring, beam, live } of this.activityMarkers.values()) {
+          updateGroundRing(ring, briefing, 1 + pulse * (live ? .3 : .14), live ? .78 - pulse * .32 : .48 - pulse * .15);
+          beam.visible = briefing && live;
+        }
+        this.radarRadius.value = animate ? (now % RADAR_PERIOD_MS) / RADAR_PERIOD_MS : -1;
+        this.particles.visible = animate;
+        this.particleClock.value = (now % PARTICLE_PERIOD_MS) / PARTICLE_PERIOD_MS;
         this.setCamera(focus, width / height);
         target.setSize(width, height);
         r.setRenderTarget(target);
@@ -343,9 +422,9 @@ export class TacticalMapRenderer {
     };
   }
 
-  private removeMarker(id: string, marker: Group): void {
-    this.markerLayer.remove(marker);
-    disposeTacticalScene(marker);
+  private removeMarker(id: string, { group }: PlayerVisual): void {
+    this.markerLayer.remove(group);
+    disposeTacticalScene(group);
     this.markers.delete(id);
   }
 
