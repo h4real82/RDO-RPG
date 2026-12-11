@@ -162,7 +162,11 @@ export class EditorStore {
     const displayName = profileRes.rows[0]?.display_name ?? 'Outlaw';
 
     const assignmentsRes = await this.db.query(
-      'SELECT role, target_id FROM public.editor_assignments WHERE account_id = $1',
+      `select a.role, a.target_id from public.editor_assignments a
+       join public.player_profiles p using (account_id)
+       where a.account_id = $1 and not p.is_banned
+         and (a.role <> 'server_admin' or p.role = 'admin' or p.is_owner)
+         and (a.role <> 'owner' or a.target_id is not null or p.is_owner)`,
       [accountId]
     );
 

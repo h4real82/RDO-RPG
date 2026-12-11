@@ -11,7 +11,7 @@ export interface AccountCapabilities {
  accounts?:boolean;password?:boolean;discordLink?:boolean;
  persistentGameplay?:boolean;discordSessions?:boolean;
 }
-export type AccountState='checking'|'signed-out'|'authenticated'|'unavailable'|'verification-required'|'reset-requested'|'password-update';
+export type AccountState='checking'|'signed-out'|'authenticated'|'unavailable'|'verification-required'|'password-update';
 
 export const STARTING_COINS = 5000;
 export const BANK_CATALOG_VERSION = 'valentine-bank-v1';

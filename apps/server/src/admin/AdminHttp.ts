@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { createHash } from 'node:crypto';
+import type { RequireSession } from '../accounts/AccountHttp';
 import { AccountStore, AccountError } from '../accounts/AccountStore.js';
 import { AdminStore, AdminError, findCyclePath } from './AdminStore.js';
 import type { UserRole, AdminAuditLogRecord } from '@rdo-rpg/shared';
@@ -9,20 +9,9 @@ import { localVariantGenerationAvailable, startVariantGeneration, variantGenerat
 import { editorAssetCatalog } from './EditorAssetCatalog.js';
 import { variantRepositoryRoot } from '../rooms/ValentineAppearanceRuntime';
 
-const hashToken = (value: string) => createHash('sha256').update(value).digest('hex');
-
-function extractToken(req: Request): string {
-  const cookieMatch = (req.headers.cookie ?? '').match(/(?:^|;\s*)rdo_session=([A-Za-z0-9_-]{43})(?:;|$)/);
-  if (cookieMatch?.[1]) return cookieMatch[1];
-  const authHeader = req.headers.authorization ?? '';
-  if (authHeader.startsWith('Bearer ')) {
-    return authHeader.slice(7).trim();
-  }
-  return '';
-}
-
 export interface AdminHttpConfig {
   accountStore: AccountStore;
+  requireSession: RequireSession;
   adminStore?: AdminStore;
 }
 
@@ -46,13 +35,7 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
   // RBAC Middleware: Requires active session with role 'admin', 'gamemaster', or isOwner === true
   const requireAdmin = async (req: Request, _res: Response, next: NextFunction) => {
     try {
-      const token = extractToken(req);
-      if (!token) throw new AdminError('sign_in_required', 401);
-      const session = await accountStore.session(hashToken(token));
-      if (!session) throw new AdminError('sign_in_required', 401);
-
-      const profile = await accountStore.profile(session.account_id);
-      if (!profile) throw new AdminError('profile_unavailable', 401);
+      const { profile } = await config.requireSession(req);
 
       const isPrivileged = profile.role === 'admin' || profile.role === 'gamemaster' || profile.isOwner === true;
       if (!isPrivileged) {
@@ -420,19 +403,26 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
     const { id } = req.params;
     const { action, role, isOwner, isBanned, isMuted } = req.body ?? {};
 
-    let resultPayload: Record<string, unknown> = {};
-
+    if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(id)) {
+      throw new AdminError('invalid_account_id', 400);
+    }
     if (action === 'update_role') {
+      if ((role !== undefined && role !== 'user' && role !== 'admin' && role !== 'gamemaster') ||
+          (isOwner !== undefined && typeof isOwner !== 'boolean') ||
+          (role === undefined && isOwner === undefined)) {
+        throw new AdminError('invalid_role_update', 400);
+      }
       await adminStore.updateUserRoleAndStatus(id, { role, isOwner });
     } else if (action === 'set_ban') {
-      await adminStore.updateUserRoleAndStatus(id, { isBanned: Boolean(isBanned) });
+      if (typeof isBanned !== 'boolean') throw new AdminError('invalid_ban_status', 400);
+      await adminStore.updateUserRoleAndStatus(id, { isBanned });
     } else if (action === 'set_mute') {
-      await adminStore.updateUserRoleAndStatus(id, { isMuted: Boolean(isMuted) });
+      if (typeof isMuted !== 'boolean') throw new AdminError('invalid_mute_status', 400);
+      await adminStore.updateUserRoleAndStatus(id, { isMuted });
     } else if (action === 'force_logout') {
       await adminStore.forceLogoutUser(id);
     } else if (action === 'reset_password') {
-      const resetResult = await adminStore.triggerPasswordReset(id);
-      resultPayload = resetResult;
+      throw new AdminError('password_reset_unavailable', 503);
     } else {
       throw new AdminError('invalid_action', 400);
     }
@@ -442,10 +432,10 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
       toolSource: 'live_ops',
       action: `user_moderation:${action}`,
       targetId: id,
-      afterState: { ...req.body, ...resultPayload }
+      afterState: { action, role, isOwner, isBanned, isMuted }
     });
 
-    res.json({ ok: true, action, targetId: id, ...resultPayload });
+    res.json({ ok: true, action, targetId: id });
   }));
 
   // ==========================================

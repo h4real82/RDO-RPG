@@ -31,7 +31,7 @@ services:
       - PGLITE_DATA_DIR=/var/lib/rdo-accounts
       - ACCOUNT_SESSION_KEY=${ACCOUNT_SESSION_KEY:-}
       - RDO_INITIAL_OWNER_PASSWORD=${RDO_INITIAL_OWNER_PASSWORD:-}
-      - PUBLIC_ORIGIN=${PUBLIC_ORIGIN:-http://127.0.0.1:4180}
+      - PUBLIC_ORIGIN=${PUBLIC_ORIGIN:-http://127.0.0.1}
       - RDO_TRUSTED_ORIGINS=${RDO_TRUSTED_ORIGINS:-}
     volumes:
       - account_data:/var/lib/rdo-accounts

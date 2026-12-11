@@ -761,65 +761,18 @@ export class AdminStore {
     accountId: string,
     updates: { role?: UserRole; isOwner?: boolean; isBanned?: boolean; isMuted?: boolean }
   ): Promise<void> {
-    const memUser = this.inMemoryUsers.get(accountId);
-    if (memUser) {
-      if (updates.role !== undefined) memUser.role = updates.role;
-      if (updates.isOwner !== undefined) memUser.isOwner = updates.isOwner;
-      if (updates.isBanned !== undefined) memUser.isBanned = updates.isBanned;
-      if (updates.isMuted !== undefined) memUser.isMuted = updates.isMuted;
-    }
-
-    try {
-      const sets: string[] = [];
-      const params: unknown[] = [accountId];
-      if (updates.role !== undefined) {
-        params.push(updates.role);
-        sets.push(`role = $${params.length}`);
-      }
-      if (updates.isOwner !== undefined) {
-        params.push(updates.isOwner);
-        sets.push(`is_owner = $${params.length}`);
-      }
-      if (updates.isBanned !== undefined) {
-        params.push(updates.isBanned);
-        sets.push(`is_banned = $${params.length}`);
-      }
-      if (updates.isMuted !== undefined) {
-        params.push(updates.isMuted);
-        sets.push(`is_muted = $${params.length}`);
-      }
-      if (sets.length === 0) return;
-      sets.push(`updated_at = now()`);
-      await this.db.query(`update public.player_profiles set ${sets.join(', ')} where account_id = $1`, params);
-    } catch {
-      // In-memory update was performed
-    }
+    const account = await this.db.query(
+      `update public.player_profiles
+       set role = coalesce($2, role), is_owner = coalesce($3, is_owner),
+           is_banned = coalesce($4, is_banned), is_muted = coalesce($5, is_muted), updated_at = now()
+       where account_id = $1 returning account_id`,
+      [accountId, updates.role ?? null, updates.isOwner ?? null, updates.isBanned ?? null, updates.isMuted ?? null]
+    );
+    if (!account.rows.length) throw new AdminError('account_not_found', 404);
   }
 
   async forceLogoutUser(accountId: string): Promise<void> {
-    const memUser = this.inMemoryUsers.get(accountId);
-    if (memUser) {
-      memUser.activeSession = undefined;
-    }
-    try {
-      await this.db.query(`delete from public.app_sessions where account_id = $1`, [accountId]);
-    } catch {
-      // In-memory fallback
-    }
-  }
-
-  async triggerPasswordReset(accountId: string): Promise<{ resetToken: string }> {
-    const token = `rst-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-    const memUser = this.inMemoryUsers.get(accountId);
-    if (memUser) {
-      memUser.activeSession = undefined;
-    }
-    try {
-      await this.db.query(`delete from public.app_sessions where account_id = $1`, [accountId]);
-    } catch {
-      // In-memory fallback
-    }
-    return { resetToken: token };
+    await this.db.query('delete from public.app_sessions where account_id = $1', [accountId]);
   }
 
   getServerMetrics(): LiveOpsServerMetrics {

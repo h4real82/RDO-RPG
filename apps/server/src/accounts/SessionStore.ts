@@ -8,7 +8,7 @@ import type {
   SessionProfileDefaults, SessionProfileListResponse, SessionProfileRevision, SessionPublication, UpdateGameSaveRequest,
 } from '@rdo-rpg/shared';
 import { AccountError, type Database, type Db } from './AccountStore';
-import { ensureMountWasteSchema, MountWasteStore } from './MountWasteStore';
+import { MountWasteStore } from './MountWasteStore';
 
 const INITIAL_PROFILE_ID = '00000000-0000-4000-8000-0000000000a1';
 const MANIFEST_URL = '/runtime/valentine/verified-scene/rdo_world_manifest.json';
@@ -40,12 +40,6 @@ async function readManifest(path: string): Promise<string | null> {
 function archivedManifest(row: { manifest: unknown; sha256: unknown } | undefined): string | null {
   if (!usableManifest(row?.manifest) || hash(row.manifest) !== row.sha256) return null;
   return row.manifest;
-}
-
-export async function ensureSessionSchema(db: Db): Promise<void> {
-  const migration = await readFile(resolve(__dirname, '../../migrations/20261125223000_session_foundation.sql'), 'utf8');
-  await db.query(migration);
-  await ensureMountWasteSchema(db);
 }
 
 function revisionFrom(row: any): SessionProfileRevision {

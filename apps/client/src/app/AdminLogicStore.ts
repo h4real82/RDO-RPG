@@ -507,19 +507,19 @@ export class AdminLogicStore {
         fetch(`${this.apiBaseUrl}/nodes`, {
           method: 'POST',
           credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
           body: JSON.stringify({ graphId: 'main_game_loop', nodes: this.nodes }),
         }).catch(() => null),
         fetch(`${this.apiBaseUrl}/objects`, {
           method: 'POST',
           credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
           body: JSON.stringify({ objects: this.objects }),
         }).catch(() => null),
         fetch(`${this.apiBaseUrl}/npc-spawns`, {
           method: 'POST',
           credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
           body: JSON.stringify({ spawns: this.npcSpawns }),
         }).catch(() => null),
       ]);

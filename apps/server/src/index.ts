@@ -1,5 +1,5 @@
 import http from 'http';
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import { Server } from 'colyseus';
 import { WebSocketTransport } from '@colyseus/ws-transport';
@@ -11,7 +11,6 @@ import { QuakeValentineRoom } from './rooms/QuakeValentineRoom';
 import { config } from './config';
 import { accountRuntime } from './accounts/AccountRuntime';
 import { createAdminRouter } from './admin/AdminHttp';
-import { seedInitialOwner, INITIAL_OWNER_CONFIG } from './accounts/InitialOwnerSeed';
 import { EditorStore } from './editor/EditorStore';
 import { createEditorRouter } from './editor/EditorHttp';
 import { discordActivityAdmission, isDiscordActivityId } from './accounts/DiscordActivityAdmission';
@@ -100,7 +99,7 @@ app.get('/api/character-variants', (_req, res) => {
 });
 app.use('/api', accounts.router);
 if (accounts.store) {
-  app.use('/api/admin', createAdminRouter({ accountStore: accounts.store }));
+  app.use('/api/admin', createAdminRouter({ accountStore: accounts.store, requireSession: accounts.requireSession }));
 }
 if (accounts.db) {
   const editorStore = new EditorStore(accounts.db);
@@ -111,6 +110,16 @@ if (accounts.db) {
     config,
   }));
 }
+
+app.use((error: { type?: string }, _req: Request, res: Response, next: NextFunction) => {
+  if (error.type === 'entity.parse.failed') {
+    res.status(400).json({ error: 'invalid_json' });
+  } else if (error.type === 'entity.too.large') {
+    res.status(413).json({ error: 'request_too_large' });
+  } else {
+    next(error);
+  }
+});
 
 const server = http.createServer(app);
 
@@ -129,6 +138,8 @@ const gameServer = new Server({
   })
 });
 
+gameServer.onShutdown(async () => { await accounts.close?.(); });
+
 // Define Rooms
 PrivateSessionRoom.wasteStore = accounts.db ? new MountWasteStore(accounts.db) : undefined;
 const sessionProfiles = accounts.db ? new SessionStore(accounts.db) : undefined;
@@ -146,27 +157,19 @@ gameServer.define('quake_valentine', QuakeValentineRoom);
 // Start server
 void accounts.ready
   .then(async () => {
-    const ownerPassword = process.env.RDO_INITIAL_OWNER_PASSWORD;
-    if (ownerPassword && ownerPassword.length < 12) throw new Error('RDO_INITIAL_OWNER_PASSWORD must have at least 12 characters.');
-    if (accounts.store && (config.nodeEnv !== 'production' || ownerPassword)) {
-      const res = await seedInitialOwner(accounts.store.db, ownerPassword);
-      if (res.seeded) {
-        console.log(`[RDO-RPG Server] Initial owner account seeded: ${INITIAL_OWNER_CONFIG.email} (${res.accountId})`);
-      } else {
-        console.log(`[RDO-RPG Server] Initial owner verified: ${INITIAL_OWNER_CONFIG.email}`);
-      }
-    }
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(config.port, process.env.RDO_SERVER_HOST || '0.0.0.0', () => {
         server.off('error', reject);
-        console.log(`[RDO-RPG Server] Listening on http://localhost:${config.port}`);
+        const address = server.address();
+        const port = typeof address === 'object' && address ? address.port : config.port;
+        console.log(`[RDO-RPG Server] Listening on http://localhost:${port}`);
         console.log(`[Colyseus] Room 'world_room' registered and ready.`);
         resolve();
       });
     });
   })
-  .catch((err) => {
-    console.error('[RDO-RPG Server] Failed to initialize account database:', err);
-    process.exitCode = 1;
+  .catch(async (err) => {
+    console.error('[RDO-RPG Server] Startup failed:', err);
+    await gameServer.gracefullyShutdown(true, err);
   });

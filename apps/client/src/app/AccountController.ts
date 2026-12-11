@@ -28,9 +28,10 @@ export class AccountController {
       signal: this.abort?.signal,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.error ?? 'accounts_unavailable'), { status: res.status });
+    }).catch(() => { throw new Error('accounts_unavailable'); });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw Object.assign(new Error(data?.error ?? 'accounts_unavailable'), { status: res.status });
+    if (!data || typeof data !== 'object') throw new Error('accounts_unavailable');
     return data;
   }
 
@@ -54,27 +55,17 @@ export class AccountController {
       if (!caps.accounts) throw new Error('accounts_unavailable');
       const data = await this.call('/me');
       if (this.disposed || generation !== this.generation) return;
-      this.profile = data.profile;
+      if (!data.profile?.id) throw new Error('accounts_unavailable');
       this.capabilities = { ...caps, ...data.capabilities };
-      this.state = 'authenticated';
-      this.isLocal = false;
-      WalletService.setActiveProfile(data.profile, true);
-      UserSessionStore.setUser({
-        id: data.profile.id,
-        username: data.profile.displayName,
-        role: (data.profile.role ?? 'user').toUpperCase(),
-        isOwner: Boolean(data.profile.isOwner)
-      });
+      this.setProfile(data.profile);
     } catch (e) {
       if (this.disposed || generation !== this.generation) return;
       const err = e as Error & { status?: number };
-      if (err.status === 401) {
-        this.profile = null;
-        this.state = 'signed-out';
-        this.isLocal = false;
-        WalletService.setActiveProfile(null, false);
-        UserSessionStore.setUser(null);
+      if (err.status === 401 || err.message === 'account_banned') {
+        this.setProfile(null);
+        if (err.message === 'account_banned') this.error = err.message;
       } else if (err.message === 'password_update_required') {
+        this.setProfile(null);
         this.state = 'password-update';
       } else {
         this.state = 'unavailable';
@@ -92,6 +83,19 @@ export class AccountController {
     }
   }
 
+  private setProfile(profile: PlayerAccount | null) {
+    this.profile = profile;
+    this.state = profile ? 'authenticated' : 'signed-out';
+    this.isLocal = false;
+    WalletService.setActiveProfile(profile, Boolean(profile));
+    UserSessionStore.setUser(profile ? {
+      id: profile.id,
+      username: profile.displayName,
+      role: (profile.role ?? 'user').toUpperCase(),
+      isOwner: Boolean(profile.isOwner),
+    } : null);
+  }
+
   useGuestProfile() {
     const local = LocalAccountStore.getProfile();
     this.profile = local;
@@ -99,6 +103,7 @@ export class AccountController {
     this.state = 'authenticated';
     this.isLocal = true;
     WalletService.setActiveProfile(local, false);
+    UserSessionStore.setUser(null);
     this.changed();
   }
 
@@ -119,10 +124,7 @@ export class AccountController {
         return { profile: updated };
       }
       if (path === '/auth/logout' || path === '/auth/logout-all') {
-        this.profile = null;
-        this.state = 'signed-out';
-        this.isLocal = false;
-        WalletService.setActiveProfile(null, false);
+        this.setProfile(null);
         this.busy = false;
         this.changed();
         return { state: 'signed-out' };
@@ -132,64 +134,23 @@ export class AccountController {
     try {
       const data = await this.call(path, body, method);
       if (this.disposed || generation !== this.generation) return null;
-      if (data.user) {
-        UserSessionStore.setUser({
-          id: data.user.id,
-          username: data.user.username,
-          role: (data.user.role ?? 'user').toUpperCase(),
-          isOwner: Boolean(data.user.isOwner)
-        });
-      } else if (data.profile) {
-        this.profile = data.profile;
-        this.state = 'authenticated';
-        this.isLocal = false;
-        WalletService.setActiveProfile(data.profile, true);
-        UserSessionStore.setUser({
-          id: data.profile.id,
-          username: data.profile.displayName,
-          role: (data.profile.role ?? 'user').toUpperCase(),
-          isOwner: Boolean(data.profile.isOwner)
-        });
+      if ((path === '/auth/login' || path === '/auth/register') && !data.profile?.id) {
+        throw new Error('accounts_unavailable');
       }
-      if (data.profile && data.user) {
-        this.profile = data.profile;
-        this.state = 'authenticated';
-        this.isLocal = false;
-        WalletService.setActiveProfile(data.profile, true);
-      }
-      if (data.state === 'verification-required' || data.state === 'reset-requested' || data.state === 'password-update') {
+      if (data.profile?.id) this.setProfile(data.profile);
+      if (data.state === 'verification-required' || data.state === 'password-update') {
+        this.setProfile(null);
         this.state = data.state;
       }
-      if (data.state === 'signed-out') {
-        this.profile = null;
-        this.state = 'signed-out';
-        this.isLocal = false;
-        WalletService.setActiveProfile(null, false);
-        UserSessionStore.setUser(null);
-      }
-      if (path === '/auth/login') {
-        if (!data.profile) throw new Error('invalid_credentials');
-        this.profile = data.profile;
-        this.state = 'authenticated';
-        this.isLocal = false;
-        WalletService.setActiveProfile(data.profile, true);
-        UserSessionStore.setUser({id:data.profile.id,username:data.profile.displayName,role:(data.profile.role??'user').toUpperCase(),isOwner:Boolean(data.profile.isOwner)});
-      }
-      if (path === '/auth/logout' || path === '/auth/logout-all') {
-        this.profile = null;this.state='signed-out';this.isLocal=false;
-        WalletService.setActiveProfile(null,false);UserSessionStore.setUser(null);
+      if (data.state === 'signed-out' || path === '/auth/logout' || path === '/auth/logout-all') {
+        this.setProfile(null);
       }
       return data;
     } catch (e) {
       if (!this.disposed && generation === this.generation) {
         const err = e as Error;
         this.error = err.message;
-        if ((e as any).status === 401 && path !== '/auth/login') {
-          this.profile = null;
-          this.state = 'signed-out';
-          this.isLocal = false;
-          WalletService.setActiveProfile(null, false);
-        }
+        if (err.message === 'sign_in_required' || err.message === 'account_banned') this.setProfile(null);
       }
       return null;
     } finally {

@@ -9,6 +9,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { AccountStore, type Database } from './AccountStore';
 import { createAccountRouter } from './AccountHttp';
+import { migrateAccounts } from './AccountMigrations';
 import { seedInitialOwner, INITIAL_OWNER_CONFIG } from './InitialOwnerSeed';
 import { verifyPassword } from './ScryptAuth';
 
@@ -67,6 +68,7 @@ test('initial owner seeds h4real82 and allows login with username and email', as
 
   try {
     // 1. Initial seed
+    await migrateAccounts(db);
     const seedRes = await seedInitialOwner(db);
     assert.equal(seedRes.seeded, true);
     assert.equal(INITIAL_OWNER_CONFIG.username, 'h4real82');
@@ -151,7 +153,7 @@ test('password update persists across server restart and initial owner seed neve
   };
 
   try {
-    // Seed owner
+    await migrateAccounts(db);
     await seedInitialOwner(db);
 
     // Login to get session cookie

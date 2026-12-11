@@ -614,15 +614,6 @@
   gap: .5rem;
   color: #b2a58e;
 }
-.app-concept .app-auth-link-btn {
-  min-height: 0 !important;
-  padding: .2rem 0 !important;
-  background: transparent !important;
-  border: 0 !important;
-  color: var(--brass) !important;
-  text-decoration: underline;
-  font-size: .82rem;
-}
 .app-concept .app-auth-submit-btn {
   width: 100%;
   min-height: 48px;
@@ -650,32 +641,10 @@
   font-size: .86rem;
 }
 
-.app-concept .app-auth-forgot-heading {
-  margin: 0;
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: .82rem;
-  font-weight: 700;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--brass);
-}
-.app-concept .app-auth-forgot-lead {
-  margin: 0;
-  color: var(--muted);
-  font-size: .92rem;
-  line-height: 1.45;
-}
 .app-concept .app-auth-hint {
   margin: 0;
   color: #9c9281;
   font-size: .82rem;
-}
-.app-concept .app-auth-modal-notice {
-  padding: .65rem .85rem;
-  border-left: 3px solid var(--brass);
-  background: #1d1711e6;
-  color: #e8dfc7;
-  font-size: .86rem;
 }
 
 /* Settings Card matching FigCraft Desktop (680px randlos #14121099) */
@@ -737,67 +706,6 @@
 }
 
 /* OAuth Quick-Auth Divider & Buttons (1:1 FigCraft Page 1 Login Modal) */
-.app-concept .app-auth-divider {
-  display: flex;
-  align-items: center;
-  gap: .85rem;
-  margin-top: .35rem;
-  color: #b2a58e;
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: .68rem;
-  font-weight: 700;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-.app-concept .app-auth-divider::before,
-.app-concept .app-auth-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: #342a21;
-}
-.app-concept .app-auth-divider span {
-  float: none;
-  margin: 0;
-  color: #b2a58e;
-}
-.app-concept .app-auth-oauth-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .75rem;
-}
-.app-concept .app-auth-oauth-btn {
-  min-height: 44px;
-  padding: .6rem .9rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .65rem;
-  border-radius: 2px;
-  font-size: .86rem;
-  font-weight: 600;
-  text-align: center;
-}
-.app-concept .app-auth-oauth-google {
-  background: #ffffff;
-  border-color: #d6d0c4;
-  color: #1f1f1f;
-}
-.app-concept .app-auth-oauth-google:hover:not(:disabled) {
-  background: #f3f1ed;
-  border-color: var(--brass);
-  color: #1f1f1f;
-}
-.app-concept .app-auth-oauth-discord {
-  background: #5865f2;
-  border-color: #4752c4;
-  color: #ffffff;
-}
-.app-concept .app-auth-oauth-discord:hover:not(:disabled) {
-  background: #4752c4;
-  border-color: #7983f5;
-  color: #ffffff;
-}
 
 /* Custom Gold Range Sliders (1:1 FigCraft Einstellungen) */
 .app-concept .app-settings input[type="range"] {

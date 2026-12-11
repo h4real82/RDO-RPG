@@ -1,7 +1,7 @@
 import { BANK_CATALOG, BANK_CATALOG_VERSION } from './BankCatalog';
 import { Router, Request, Response, NextFunction } from 'express';
 import { createHash, randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
-import { AccountStore, AccountError } from './AccountStore';
+import { AccountStore, AccountError, type AccountProfile } from './AccountStore';
 import { verifyPassword, hashPassword } from './ScryptAuth';
 import { economyMode, registerSessionRoutes } from './SessionHttp';
 
@@ -28,6 +28,15 @@ export interface AccountConfig {
   fetch?: typeof fetch;
   sessionManifestPath?: string;
 }
+
+interface AccountSession {
+  account_id: string;
+  hash: string;
+  recovery: boolean;
+  profile: AccountProfile;
+}
+
+export type RequireSession = (req: Request, allowRecovery?: boolean) => Promise<AccountSession>;
 
 const cookieName = 'rdo_session';
 
@@ -86,10 +95,14 @@ function email(value: unknown): string {
   return v;
 }
 
-export function createAccountRouter(config: AccountConfig): Router {
+export function createAccountRouter(config: AccountConfig): Router & { requireSession: RequireSession } {
   const router = Router(), store = config.store, key = config.encryptionKey;
   const accountsAvailable = Boolean(store);
-  const cookieSecure = (req: Request) => new URL(req.get('origin') ?? config.origin).protocol === 'https:';
+  const publicOriginSecure = new URL(config.origin).protocol === 'https:';
+  const cookieSecure = (req: Request) => {
+    const origin = req.get('origin');
+    return origin && isTrustedOrigin(req, config.origin) ? origin.startsWith('https://') : publicOriginSecure;
+  };
   const discordActivityOrigin = (req: Request): boolean => {
     const requestOrigin = req.get('origin');
     if (!requestOrigin || !isTrustedOrigin(req, config.origin)) return false;
@@ -149,53 +162,44 @@ export function createAccountRouter(config: AccountConfig): Router {
     res: Response,
     accountId: string,
     emailAddr: string,
-    role: string,
-    isOwner: boolean,
     persistent: boolean,
     recovery = false
   ): Promise<string> {
     const tokenVal = randomBytes(32).toString('base64url');
     const tokenH = hashToken(tokenVal);
     const oldTok = token(req);
-    if (oldTok) await store!.revoke(hashToken(oldTok));
-
-    const sessionObj = { native: true, accountId, email: emailAddr, role, isOwner };
+    const sessionObj = { native: true, accountId, email: emailAddr };
     const cipher = key?.length === 32
       ? seal(sessionObj, key)
       : Buffer.from(JSON.stringify(sessionObj)).toString('base64url');
 
-    await store!.createSession(tokenH, accountId, cipher, persistent, recovery);
+    await store!.createSession(tokenH, accountId, cipher, persistent, recovery, oldTok ? hashToken(oldTok) : undefined);
     cookie(req, res, tokenVal, persistent);
     return tokenVal;
   }
 
-  async function requireSession(req: Request, allowRecovery = false): Promise<any> {
+  async function requireSession(req: Request, allowRecovery = false): Promise<AccountSession> {
     const value = token(req);
     if (!value) throw new AccountError('sign_in_required', 401);
     const hash = hashToken(value), row = await store!.session(hash);
     if (!row) throw new AccountError('sign_in_required', 401);
     if (row.recovery && !allowRecovery) throw new AccountError('password_update_required', 403);
 
-    let sessionPayload: any = null;
+    let sessionPayload: { native?: boolean; accountId?: string } | null = null;
     try {
-      if (key?.length === 32) sessionPayload = unseal(row.provider_cipher, key);
-      else sessionPayload = JSON.parse(Buffer.from(row.provider_cipher, 'base64url').toString('utf8'));
+      sessionPayload = key?.length === 32
+        ? unseal(row.provider_cipher, key)
+        : JSON.parse(Buffer.from(row.provider_cipher, 'base64url').toString('utf8'));
     } catch {
-      sessionPayload = null;
+      throw new AccountError('sign_in_required', 401);
+    }
+    if (!sessionPayload?.native || sessionPayload.accountId !== row.account_id) {
+      throw new AccountError('sign_in_required', 401);
     }
 
-    if (!sessionPayload || (!sessionPayload.native && !sessionPayload.accountId)) throw new AccountError('sign_in_required', 401);
     const profile = await store!.profile(row.account_id);
-    return {
-      ...row,
-      hash,
-      native: true,
-      user: {
-        id: profile.id,
-        email: sessionPayload.email,
-        user_metadata: { display_name: profile.displayName }
-      }
-    };
+    if (profile.isBanned) throw new AccountError('account_banned', 403);
+    return { account_id: row.account_id, hash, recovery: row.recovery, profile };
   }
 
   router.post('/auth/register', route(async (req, res) => {
@@ -204,16 +208,7 @@ export function createAccountRouter(config: AccountConfig): Router {
     const pass = password(req.body?.password);
     const passHash = await hashPassword(pass);
     const profile = await store!.registerNative({ email: address, displayName: name, passwordHash: passHash });
-    const tokenVal = await issueNativeSession(
-      req,
-      res,
-      profile.id,
-      address,
-      profile.role ?? 'user',
-      Boolean(profile.isOwner),
-      true,
-      false
-    );
+    const tokenVal = await issueNativeSession(req, res, profile.id, address, true);
     res.status(201).json({
       profile,
       user: {
@@ -229,8 +224,7 @@ export function createAccountRouter(config: AccountConfig): Router {
   router.post('/auth/login', route(async (req, res) => {
     const rawInput = req.body?.email ?? req.body?.username ?? req.body?.identifier;
     const pass = existingPassword(req.body?.password);
-    if (typeof rawInput !== 'string' || !rawInput.trim()) throw new AccountError('invalid_input', 400);
-    const input = rawInput.trim();
+    const input = text(rawInput, 1, 254);
 
     const credRow = await store!.findCredentials(input);
     if (!credRow) throw new AccountError('invalid_credentials', 401);
@@ -240,16 +234,8 @@ export function createAccountRouter(config: AccountConfig): Router {
 
     const persistent = req.body?.remember === true;
     const profile = await store!.profile(credRow.account_id);
-    const tokenVal = await issueNativeSession(
-      req,
-      res,
-      credRow.account_id,
-      credRow.email,
-      credRow.role,
-      Boolean(credRow.is_owner),
-      persistent,
-      false
-    );
+    if (profile.isBanned) throw new AccountError('account_banned', 403);
+    const tokenVal = await issueNativeSession(req, res, profile.id, credRow.email, persistent);
 
     return res.json({
       profile,
@@ -272,25 +258,14 @@ export function createAccountRouter(config: AccountConfig): Router {
 
     const profile = await store!.profile(consumed.accountId);
     const recovery = type === 'recovery';
-    await issueNativeSession(
-      req,
-      res,
-      profile.id,
-      consumed.email,
-      profile.role ?? 'user',
-      Boolean(profile.isOwner),
-      true,
-      recovery
-    );
+    if (profile.isBanned) throw new AccountError('account_banned', 403);
+    await issueNativeSession(req, res, profile.id, consumed.email, true, recovery);
     res.json({ profile: recovery ? null : profile, state: recovery ? 'password-update' : 'authenticated' });
   }));
 
-  router.post('/auth/password-reset', route(async (req, res) => {
-    const address = email(req.body?.email);
-    const rawToken = randomBytes(32).toString('base64url');
-    await store!.createAuthToken(address, 'reset', hashToken(rawToken));
-    res.json({ state: 'reset-requested' });
-  }));
+  router.post('/auth/password-reset', (_req, res) => {
+    res.status(503).json({ error: 'password_reset_unavailable' });
+  });
 
   const updatePasswordHandler = route(async (req, res) => {
     const row = await requireSession(req, true);
@@ -309,7 +284,6 @@ export function createAccountRouter(config: AccountConfig): Router {
 
     const newHash = await hashPassword(pass);
     await store!.updatePassword(row.account_id, newHash);
-    await store!.revoke(row.hash, true);
     clear(req, res);
     return res.json({ state: 'signed-out' });
   });
@@ -328,8 +302,9 @@ export function createAccountRouter(config: AccountConfig): Router {
 
   router.get('/me', route(async (req, res) => {
     const s = await requireSession(req);
+    const mode = economyMode(req);
     res.json({
-      profile: await store!.profile(s.account_id, economyMode(req)),
+      profile: mode === 'singleplayer' ? s.profile : await store!.profile(s.account_id, mode),
       capabilities: {
         password: true,
         discordLink: Boolean(config.discordClientId && config.discordSecret),
@@ -440,11 +415,10 @@ export function createAccountRouter(config: AccountConfig): Router {
 
   router.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
     const known = error instanceof AccountError;
-    if (known && error.status === 401) clear(req, res);
+    if (known && (error.code === 'sign_in_required' || error.code === 'account_banned')) clear(req, res);
     if (!known) console.error('[AccountHttp Error]', error);
     res.status(known ? error.status : 503).json({ error: known ? error.code : 'accounts_unavailable' });
   });
 
-  (router as any).requireSession = requireSession;
-  return router;
+  return Object.assign(router, { requireSession });
 }

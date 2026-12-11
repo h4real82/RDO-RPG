@@ -253,7 +253,7 @@ export class AdminLiveOpsDashboard {
 
   public async performUserAction(
     accountId: string,
-    action: 'update_role' | 'set_ban' | 'set_mute' | 'force_logout' | 'reset_password',
+    action: 'update_role' | 'set_ban' | 'set_mute' | 'force_logout',
     payload: { role?: UserRole; isOwner?: boolean; isBanned?: boolean; isMuted?: boolean } = {}
   ): Promise<boolean> {
     if (!this.isOwner || this.disposed) return false;
@@ -270,7 +270,7 @@ export class AdminLiveOpsDashboard {
       const res = await fetch(`${base}/live-ops/users/${encodeURIComponent(accountId)}/action`, {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
         body: JSON.stringify({ action, ...payload })
       });
 
@@ -290,8 +290,6 @@ export class AdminLiveOpsDashboard {
           if (payload.isMuted !== undefined) target.isMuted = payload.isMuted;
         } else if (action === 'force_logout') {
           target.activeSession = undefined;
-        } else if (action === 'reset_password') {
-          target.activeSession = undefined;
         }
       }
 
@@ -302,9 +300,7 @@ export class AdminLiveOpsDashboard {
         actor: UserSessionStore.getUser()?.username ?? 'Owner Admin',
         action,
         targetUser: targetName,
-        details: action === 'reset_password' && resData.resetToken
-          ? `Passwort-Reset erzwungen (Token: ${resData.resetToken})`
-          : JSON.stringify(payload)
+        details: JSON.stringify(payload)
       });
 
       this.statusMessage = {
@@ -313,40 +309,13 @@ export class AdminLiveOpsDashboard {
       };
       this.render();
       return true;
-    } catch (err: any) {
-      // Offline / Network fallback
-      if (target) {
-        if (action === 'update_role') {
-          if (payload.role !== undefined) target.role = payload.role;
-          if (payload.isOwner !== undefined) target.isOwner = payload.isOwner;
-        } else if (action === 'set_ban') {
-          if (payload.isBanned !== undefined) target.isBanned = payload.isBanned;
-        } else if (action === 'set_mute') {
-          if (payload.isMuted !== undefined) target.isMuted = payload.isMuted;
-        } else if (action === 'force_logout') {
-          target.activeSession = undefined;
-        } else if (action === 'reset_password') {
-          target.activeSession = undefined;
-        }
-      }
-
-      this.auditLogs.unshift({
-        id: `aud-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-        timestamp: new Date().toLocaleTimeString(),
-        actor: UserSessionStore.getUser()?.username ?? 'Owner Admin',
-        action,
-        targetUser: targetName,
-        details: action === 'reset_password'
-          ? 'Passwort-Reset (Offline-Modus)'
-          : JSON.stringify(payload)
-      });
-
+    } catch {
       this.statusMessage = {
-        text: `Aktion "${action}" für ${targetName} ausgeführt (Offline-Modus).`,
-        type: 'info'
+        text: `Aktion für ${targetName} fehlgeschlagen.`,
+        type: 'error'
       };
       this.render();
-      return true;
+      return false;
     } finally {
       this.pendingUserActions.delete(actionKey);
     }
@@ -638,17 +607,6 @@ export class AdminLiveOpsDashboard {
                         >
                           Kick
                         </button>
-
-                        <!-- Password Reset -->
-                        <button
-                          type="button"
-                          class="app-btn-action"
-                          data-action="reset-pw"
-                          data-user-id="${escapeHtml(u.accountId)}"
-                          title="Erzwungenen Passwort-Reset auslösen"
-                        >
-                          PW-Reset
-                        </button>
                       </div>
                     </td>
                   </tr>
@@ -757,12 +715,6 @@ export class AdminLiveOpsDashboard {
           const userId = target.dataset.userId;
           if (userId) {
             void this.performUserAction(userId, 'force_logout');
-          }
-        } else if (action === 'reset-pw') {
-          e.preventDefault();
-          const userId = target.dataset.userId;
-          if (userId) {
-            void this.performUserAction(userId, 'reset_password');
           }
         }
       } catch (err) {
