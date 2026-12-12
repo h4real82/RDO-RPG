@@ -10,6 +10,10 @@ Diese Anleitung gilt für den Compose-Stack mit Caddy, Client und einem RDO-Serv
 - [ ] Den Compose-Smoke im Staging mit dem unten definierten Aufruf durchführen. `config --quiet`, `build`, `up -d --wait --wait-timeout 120` und `ps` müssen erfolgreich sein. Am Staging-Container Neustart und Neuerstellung testen, anschließend dieselben Konten und Sitzungen prüfen. Den endgültigen getesteten Image-Satz inklusive Caddy sowie Image-IDs oder Registry-Digests und das passende Runtime-Paket festhalten und für den Rücklauf aufbewahren. Der CI-Smoke lädt sein Testimage nur auf dem GitHub-Runner.
 - [ ] Der TLS-Proxy leitet die öffentliche Origin an Caddy auf `127.0.0.1:8080` weiter. Bei eigenem Port `RDO_ALPHA_PROXY_PORT` beide Konfigurationen abgleichen. Frontend, `/api/*`, `/health`, Colyseus-Matchmaking und tatsächlichen WebSocket-Upgrade über HTTPS am Staging-Ziel prüfen. Nur der Caddy-Port ist im Alpha-Compose-Modell an den Host gebunden.
 
+Für die Header-Abnahme setzt der TLS-Proxy `X-Forwarded-Proto` und `X-Forwarded-For` aus der tatsächlichen Verbindung neu. Im Staging die von Caddy empfangene Peer-Adresse prüfen. Sie kann wegen des Docker-Netzes von der Host-Bindung `127.0.0.1` abweichen. Soll Caddy die Werte des TLS-Proxys übernehmen, nur diesen identifizierten Proxy als vertrauenswürdig konfigurieren. Am Backend `X-Forwarded-Proto: https` und die erwartete Client-IP-Kette über den vollständigen HTTPS-Pfad belegen. Express verwendet beim Auth-Limit `req.ip`. Falls die Client-IP dafür verwendet werden soll, die Express-Vertrauensgrenze separat anhand derselben gemessenen Kette abnehmen. Die Cookie-Abnahme bleibt separat und hängt von der HTTPS-Origin ab.
+
+Der CI-Workflow prüft die gerenderten Compose-Portbindungen und erstellt ein separates externes Testvolume. Er vergleicht darauf die numerische UID/GID des laufenden `node`-Benutzers und Modus `0700` und legt als `node` eine Testdatei an. Auf dem Alpha-Host die Prüfung mit dem dort eingesetzten Image und Volume wiederholen.
+
 Mit Bash vom Repo-Root aus arbeiten. Für Staging eigene Werte für Projekt, Env-Datei, Proxy-Port und Volume einsetzen.
 
 ```bash

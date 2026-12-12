@@ -35,6 +35,45 @@ jobs:
           cache-from: type=gha,scope=docker-alpha-smoke
           cache-to: type=gha,scope=docker-alpha-smoke,mode=max
 
+      - name: Verify Alpha Compose ports and named-volume ownership
+        shell: bash
+        run: |
+          set -euo pipefail
+          volume="rdo-alpha-volume-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          export RDO_ALPHA_ACCOUNT_VOLUME="$volume"
+          export RDO_ALPHA_PROXY_PORT=8080
+          export PUBLIC_ORIGIN=https://alpha.example.test
+          export ACCOUNT_SESSION_KEY
+          ACCOUNT_SESSION_KEY="$(openssl rand -base64 32)"
+          printf '::add-mask::%s\n' "$ACCOUNT_SESSION_KEY"
+
+          docker compose -f infra/docker-compose.yml -f infra/docker-compose.alpha.yml config --format json |
+            jq -e --arg volume "$volume" '
+              (.services.caddy.ports | length) == 1
+              and (.services.caddy.ports[0] | .host_ip == "127.0.0.1" and (.published | tostring) == "8080" and .target == 80)
+              and ((.services.server.ports // []) | length) == 0
+              and ((.services.client.ports // []) | length) == 0
+              and (.volumes.account_data | .external == true and .name == $volume)
+              and any(.services.server.volumes[]; .type == "volume" and .source == "account_data" and .target == "/var/lib/rdo-accounts")
+            ' >/dev/null
+          echo 'Verified Caddy loopback mapping, private server and client ports, and the external PGlite volume'
+
+          docker volume create "$volume" >/dev/null
+          trap 'docker volume rm "$volume"' EXIT
+          docker run --rm \
+            --mount "type=volume,source=$volume,target=/var/lib/rdo-accounts" \
+            --entrypoint sh "$SMOKE_IMAGE" -ec '
+              dir=/var/lib/rdo-accounts
+              node_uid=$(id -u node)
+              node_gid=$(id -g node)
+              test "$(id -u)" != 0
+              test "$(id -u):$(id -g)" = "$node_uid:$node_gid"
+              test "$(stat -c "%u:%g %a" "$dir")" = "$node_uid:$node_gid 700"
+              probe=$(mktemp "$dir/.ownership.XXXXXX")
+              rm "$probe"
+              printf "Verified named volume ownership %s:%s, mode 0700, and write access\n" "$node_uid" "$node_gid"
+            '
+
       - name: Verify PGlite persistence and account roles across a restart
         shell: bash
         run: |
@@ -156,7 +195,9 @@ jobs:
           assert.equal(demoted.data.profile.role, 'user', 'The demotion must survive the restart');
           const denied = await request('/api/admin/status', 403, { cookie: roleTestAccount.cookie });
           assert.equal(denied.data.error, 'admin_required');
-          console.log('Verified PGlite files, HTTP 200 after restart, invalid login HTTP 401, and revoked admin HTTP 403');
+          console.log('Verified PG_VERSION and global/pg_control, then HTTP 200 on /health after docker restart');
+          console.log('Verified HTTP 200 on /api/me with both existing and reissued rdo_session and identical profile ID');
+          console.log('Verified HTTP 401 on /api/auth/login with invalid credentials and HTTP 403 on /api/admin/status after role removal');
           JS
 
       - name: Print server logs
