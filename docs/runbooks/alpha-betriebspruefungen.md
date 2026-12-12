@@ -44,20 +44,22 @@ Basis ist Release `6f32213f`. Die Befehle laufen mit Bash auf dem jeweiligen Lin
    ```
 
 4. **Alpha · RDO-57.** Im Wartungsfenster den [Volume-Block](#rdo-57--volume-ownership-vor-dem-serverstart) mit der lokal bereitgestellten Server-Image-ID oder dem Digest ausführen. Sobald der freigegebene Alpha-Stack läuft, die [HTTPS-Prüfungen](#rdo-57--https-proxy-header-und-sitzungscookie) ausführen. Den öffentlichen HTTPS-Aufruf und den Login vom Testclient aus durchführen.
-5. **Staging · RDO-56 und RDO-57.** Für den [Restore-Block](#rdo-56--restore-in-einen-frischen-staging-bind-mount) das Staging-Projekt und den Env-Pfad aus Schritt 3 übernehmen. Staging-Origin, Backup-Pfad und Archivname, Restore-Elternverzeichnis, passendes Server-Image sowie Testkonto und erwartete Profil-ID im Block einsetzen. Den Host-Proxy auf den Staging-Loopback-Port routen. Die HTTPS-Prüfung mit der Staging-Origin am laufenden Staging-Stack ausführen. Für einen separaten PostgreSQL-Restore zuerst Dienst, Zieldatenbank, Dump-Format und Pfad klären.
+5. **Staging · RDO-56 und RDO-57.** Für den [Restore-Block](#rdo-56--restore-in-einen-frischen-staging-bind-mount) das Staging-Projekt und den Env-Pfad aus Schritt 3 übernehmen. Staging-Origin, Backup-Pfad und Archivname, Restore-Elternverzeichnis, passendes Server-Image sowie Testkonto und erwartete Profil-ID im Block einsetzen. Den Host-Proxy auf den Staging-Loopback-Port routen. Die HTTPS-Prüfung mit der Staging-Origin am laufenden Staging-Stack ausführen.
 
 ## Prüfprotokoll vom 12. Dezember 2026
 
 Im Windows-Worktree auf `6f32213f` ausgeführt. Git Bash meldet für das lokale Caddyfile mit CRLF die SHA-256 `41099804663ab349ce64f594a3d338858f2fb0e067e5044d819ff195a89fc798`. Die eingecheckte LF-Fassung hat die SHA-256 `372deef1b2389cce70bf147cbce0502ac0868fbd5498b5a4bd148a0b6694ab32`. Der Vergleich mit der im Alpha-/Staging-Container gemounteten Datei steht aus.
 
-| Prüfung | Status | Fehlende Eingaben für die Ausführung |
-| --- | --- | --- |
-| RDO-57 · Alpha-Volume | Offen, keine Live-Messung | Alpha-Linux-Host und freigegebener Shell-Zugang mit Docker-Rechten, tatsächliches Compose-Projekt und Host-Env-Datei, aufgelöster Volume-Name sowie ID oder Digest des bereitgestellten Server-Images |
-| RDO-57 · TLS, Header und Cookies | Offen, keine Live-Messung | Alpha-/Staging-Hostzugang, reale öffentliche HTTPS-Origins und Loopback-Ports, Zugriff auf effektive TLS-Proxy-Konfiguration und Logs, Client-IP-Quelle und Hop-Reihenfolge, dem TLS-Proxy zugeordnete Container-Peer-IP sowie Alpha-Testkonto über den vorgesehenen Zugang |
-| RDO-56 · PGlite-Restore | Offen, kein Restore gestartet | Staging-Linux-Host und Docker-Zugang, Projekt und Env-Datei mit Referenz auf die passende Session-Key-Version, Staging-Origin und Proxy-Port, kompatible Images, absolutes Archivverzeichnis und Dateiname samt Prüfsumme, freigegebenes Bind-Mount-Elternverzeichnis sowie restauriertes Testkonto mit erwarteter Profil-ID |
-| RDO-56 · Separater PostgreSQL-Restore | Offen, Ziel und Artefakt ausstehend | Staging-Compose-Dienst, Zieldatenbank, Dump-Format und absoluter Dump-Pfad |
+Die Live-Prüfungen sind offen. Alpha und Staging wurden noch nicht bereitgestellt, daher liegen keine Messwerte von einem Zielhost oder Testclient vor. Die Bereitstellung folgt [RDO-58](https://linear.app/h4real82/issue/RDO-58).
 
-Auf dem Windows-Arbeitsplatz ist kein Docker-CLI verfügbar. Die lokalen Env-Dateien und ein verwendbarer Alpha-/Staging-Zugang fehlen. `127.0.0.1:8080` stammt aus Compose. Die in Linear verlinkte [CI-Evidenz](https://github.com/h4real82/RDO-RPG/actions/runs/48925228540) gilt für das Testvolume und den CI-Stack.
+| Prüfung | Status | Benötigter Live-Nachweis |
+| --- | --- | --- |
+| RDO-57 · Alpha-Volume | Offen | Volume und Server-Image, Runtime-UID:GID, Volume-UID:GID und Modus vor Serverstart |
+| RDO-57 · HTTPS, Proxy-Header und Cookie | Offen | Zusammengehörige Messzeilen für `dst=80` und `dst=2567`, Zuordnung des TLS-Proxy-Peers an Port 80, erwartete Client-IP-Kette aus dem Proxy-Log, HTTPS-Status, Login-Status, Cookie-Attribute und `GET /api/me` |
+| RDO-56 · PGlite-Restore | Offen | Verifizierte Archiv-Prüfsumme, frischer Staging-Bind-Mount, Snapshot-Dateien und Rechte, bestätigtes Profil sowie HTTP-Status vor und nach Server-Neustart mit derselben Sitzung |
+| Separater PostgreSQL-Restore | Außerhalb des ersten Browser-Pilots | Bei späterer Freigabe Staging-Compose-Dienst, Zieldatenbank, Dump-Format und absoluten Dump-Pfad festlegen |
+
+Die in Linear verlinkte [CI-Evidenz](https://github.com/h4real82/RDO-RPG/actions/runs/48925228540) gilt für das Testvolume und den CI-Stack.
 
 ## RDO-57 · Volume-Ownership vor dem Serverstart
 
@@ -138,7 +140,7 @@ Der vorgeschaltete Host-Proxy terminiert TLS. Das Alpha-Override veröffentlicht
 
 Der Alpha-Stack erzwingt `DATABASE_URL=pglite`. Für diesen Test den physischen PGlite-Snapshot samt `.sha256` aus der [Deployment-Checkliste](../alpha-deployment-checklist.md#3-persistenz-backup-und-restore) verwenden. Ein logischer `pg_dump` braucht einen SQL-Restore in eine laufende Datenbank. [PostgreSQL pg_restore](https://www.postgresql.org/docs/18/app-pgrestore.html)
 
-**Ausstehende Live-Eingaben für den separaten PostgreSQL-Restore** sind `<staging-compose-dienst>`, `<zieldatenbank>`, `<dump-format>` und `<absoluter-dump-pfad>`. Die [Kontendokumentation](player-accounts.md) belegt die Unterstützung eines separaten PostgreSQL-Servers über `DATABASE_URL`. Der Alpha-Stack liefert den PGlite-Restorepfad unten.
+Für einen später separat freigegebenen PostgreSQL-Restore sind folgende Eingaben erforderlich: `<staging-compose-dienst>`, `<zieldatenbank>`, `<dump-format>` und `<absoluter-dump-pfad>`. Die [Kontendokumentation](player-accounts.md) belegt die Unterstützung eines separaten PostgreSQL-Servers über `DATABASE_URL`. Der Alpha-Stack liefert den PGlite-Restorepfad unten.
 
 Ein frisches Staging-Compose-Projekt, eine geschützte Env-Datei mit passender Session-Key-Version, einen eigenen TLS-Endpunkt und einen eigenen freien `RDO_ALPHA_PROXY_PORT` bereitstellen. `RDO_ALPHA_ACCOUNT_VOLUME` in der Staging-Env auf einen Staging-Platzhalter setzen. Compose braucht ihn zur Interpolation der Alpha-Datei. Der Override ersetzt den Konten-Mount und die Deklaration des externen Volumes. Die passenden Server-, Client- und Caddy-Images müssen lokal vorliegen. Das Testkonto und seine erwartete Profil-ID müssen bereits im gesicherten Stand vorhanden sein. [Compose-Merge-Regeln](https://docs.docker.com/reference/compose-file/merge/)
 
@@ -254,7 +256,7 @@ Staging-Container und Restore-Verzeichnis bleiben zur Nachprüfung verfügbar. D
 
 ## Kopiervorlagen für Linear
 
-Nur gemessene Werte eintragen. Projekt, Release-SHA, UTC-Zeit und Status je Prüfung festhalten. Passwörter, Session-Keys und Cookie-Werte aus dem Ticket heraushalten.
+Nur gemessene Werte eintragen. Projekt, Release-SHA, UTC-Zeit und Status je Prüfung festhalten. Im Cookie-Header den Wert als `rdo_session=<redacted>` wiedergeben. Passwörter, Schlüssel und `Authorization`-Header aus dem Ticket heraushalten.
 
 ```text
 RDO-57 · Alpha-Volume · <PASS/FAIL/OFFEN>
@@ -266,8 +268,8 @@ UTC <…> | Release <SHA> | Proxy-Konfigurationsreferenz <…> | Caddyfile-SHA25
 HTTPS-Origin <…> | Zertifikatsprüfung <…> | GET /health <Status> | Probe-ID <…>
 An Caddy (80) | Peer <…> | Host <…> | X-Forwarded-Proto <…> | X-Forwarded-For <…>
 Am Backend (2567) | Host <…> | X-Forwarded-Proto <…> | X-Forwarded-For <…>
-Erwartete Client-IP/Kette <…> | Testwert am Backend verworfen <ja/nein>
-Alpha-Login <Status> | rdo_session Secure <…> | HttpOnly <…> | SameSite <…> | Path <…> | GET /api/me <Status>
+Erwartete Client-IP/Kette <…> | Testwert an Port 80 / 2567 verworfen <ja/nein je Hop>
+Alpha-Login <Status> | rdo_session=<redacted> | Secure <…> | HttpOnly <…> | SameSite <…> | Path <…> | GET /api/me <Status>
 
 RDO-56 · Staging-Restore · <PASS/FAIL/OFFEN>
 UTC <…> | Release <SHA> | Projekt <…> | Server-Image <ID/Digest>
