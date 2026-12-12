@@ -1,0 +1,23 @@
+# Load after infra/docker-compose.yml with Docker Compose 2.24.4 or newer.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:${RDO_ALPHA_PROXY_PORT:-8080}:80"
+
+  server:
+    ports: !reset []
+    stop_grace_period: 30s
+    environment:
+      DATABASE_URL: pglite
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:?Set the public HTTPS origin}"
+      ACCOUNT_SESSION_KEY: "${ACCOUNT_SESSION_KEY:?Set the account session key}"
+    logging:
+      driver: local
+
+  client:
+    ports: !reset []
+
+volumes:
+  account_data:
+    external: true
+    name: "${RDO_ALPHA_ACCOUNT_VOLUME:?Set the verified account volume name}"

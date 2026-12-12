@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   caddy:
     image: caddy:2.7-alpine
@@ -24,8 +22,8 @@ services:
       - PORT=2567
       - NODE_ENV=production
       - DISCORD_CLIENT_ID=${DISCORD_CLIENT_ID:-}
-      - VITE_DISCORD_CLIENT_ID=${VITE_DISCORD_CLIENT_ID}
-      - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET}
+      - VITE_DISCORD_CLIENT_ID=${VITE_DISCORD_CLIENT_ID:-}
+      - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET:-}
       - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN:-}
       - DATABASE_URL=${DATABASE_URL:-pglite}
       - PGLITE_DATA_DIR=/var/lib/rdo-accounts

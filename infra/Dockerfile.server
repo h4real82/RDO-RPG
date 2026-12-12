@@ -25,6 +25,10 @@ RUN pnpm --filter @rdo-rpg/shared build
 RUN pnpm --filter @rdo-rpg/content build
 RUN pnpm --filter @rdo-rpg/server build
 
+# A fresh Docker volume inherits this mount directory's owner and mode.
+RUN mkdir -p /var/lib/rdo-accounts && chown node:node /var/lib/rdo-accounts && chmod 0700 /var/lib/rdo-accounts
+USER node
+
 EXPOSE 2567
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 2567) + '/health').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
 CMD ["node", "apps/server/dist/index.js"]
