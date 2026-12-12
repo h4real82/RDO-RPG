@@ -2,6 +2,8 @@
 
 Diese Anleitung gilt für den Compose-Stack mit Caddy, Client und einem RDO-Server mit PGlite. Sie setzt einen TLS-Reverse-Proxy auf demselben Linux-Host voraus. Die Schritte für den Alpha-Host erst im freigegebenen Wartungsfenster ausführen. Die Erstabnahme und alle Schreibtests zunächst in einem isolierten Staging-Projekt mit eigenen Ports und eigenem Volume durchführen.
 
+Die Befehle und Nachweisvorlagen für die offenen Betriebsprüfungen stehen im [Prüfprotokoll für RDO-56 und RDO-57](runbooks/alpha-betriebspruefungen.md).
+
 ## 1. Preflight und CI
 
 - [ ] Release-SHA, Run-URL, Operator, Wartungsfenster und Rücklaufziel im Deployment-Protokoll festhalten. In GitHub Actions den Push-Lauf von `.github/workflows/docker-alpha-smoke.yml` auf genau diesem `main`-SHA prüfen.
