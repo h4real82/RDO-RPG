@@ -1,0 +1,862 @@
+[
+  {
+    "command": "page.select",
+    "params": {
+      "id": 143
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 60,
+      "props": {
+        "fill": "#181c23",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Asset Management Studio",
+      "x": 22,
+      "y": 18,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 21,
+        "fill": "#eef0f7",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 505,
+      "y": 13,
+      "width": 418,
+      "height": 34,
+      "props": {
+        "fill": "#13171d",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Assets suchen …",
+      "x": 520,
+      "y": 20,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 15,
+        "fill": "#9eabba",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 1223,
+      "y": 13,
+      "width": 197,
+      "height": 34,
+      "props": {
+        "fill": "#181c23",
+        "stroke": "#e7b840",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Katalog abgleichen",
+      "x": 1243,
+      "y": 20,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 15,
+        "fill": "#eef0f7",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 0,
+      "y": 60,
+      "width": 243,
+      "height": 1020,
+      "props": {
+        "fill": "#181c23",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Kategorien",
+      "x": 20,
+      "y": 82,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 16,
+        "fill": "#eef0f7",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Alle Assets",
+      "x": 20,
+      "y": 121,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 15,
+        "fill": "#e7b840",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Props & Inventar",
+      "x": 20,
+      "y": 157,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 15,
+        "fill": "#9eabba",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 244,
+      "y": 60,
+      "width": 855,
+      "height": 1020,
+      "props": {
+        "fill": "#13171d",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Bibliothek",
+      "x": 264,
+      "y": 82,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 28,
+        "fill": "#eef0f7",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Alle    ·    Entwurf    ·    Freigegeben",
+      "x": 264,
+      "y": 129,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 16,
+        "fill": "#9eabba",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 264,
+      "y": 174,
+      "width": 257,
+      "height": 260,
+      "props": {
+        "fill": "#181c23",
+        "stroke": "#e7b840",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 535,
+      "y": 174,
+      "width": 257,
+      "height": 260,
+      "props": {
+        "fill": "#181c23",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 806,
+      "y": 174,
+      "width": 257,
+      "height": 260,
+      "props": {
+        "fill": "#181c23",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 274,
+      "y": 184,
+      "width": 237,
+      "height": 157,
+      "props": {
+        "fill": "#0e1218",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 545,
+      "y": 184,
+      "width": 237,
+      "height": 157,
+      "props": {
+        "fill": "#0e1218",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 816,
+      "y": 184,
+      "width": 237,
+      "height": 157,
+      "props": {
+        "fill": "#0e1218",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "GLB",
+      "x": 374,
+      "y": 248,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 20,
+        "fill": "#e7b840",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "GLB",
+      "x": 645,
+      "y": 248,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 20,
+        "fill": "#9eabba",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "GLB",
+      "x": 916,
+      "y": 248,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 20,
+        "fill": "#9eabba",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Arzt Arzneiflasche",
+      "x": 278,
+      "y": 355,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 19,
+        "fill": "#eef0f7",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Arzt Instrumententablett",
+      "x": 549,
+      "y": 355,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 18,
+        "fill": "#eef0f7",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Gaslampe Straße",
+      "x": 820,
+      "y": 355,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 19,
+        "fill": "#eef0f7",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "4 LOD-Stufen · Entwurf",
+      "x": 278,
+      "y": 387,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 15,
+        "fill": "#e7b840",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "4 LOD-Stufen · Entwurf",
+      "x": 549,
+      "y": 387,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 15,
+        "fill": "#9eabba",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "4 LOD-Stufen · Freigegeben",
+      "x": 820,
+      "y": 387,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 14,
+        "fill": "#79dfa3",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 1100,
+      "y": 60,
+      "width": 340,
+      "height": 1020,
+      "props": {
+        "fill": "#181c23",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Arzt Arzneiflasche",
+      "x": 1118,
+      "y": 82,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 20,
+        "fill": "#eef0f7",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 1118,
+      "y": 113,
+      "width": 304,
+      "height": 218,
+      "props": {
+        "fill": "#0e1218",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "3D-Vorschau · LOD 0",
+      "x": 1180,
+      "y": 210,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 17,
+        "fill": "#9eabba",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Detailstufe",
+      "x": 1118,
+      "y": 352,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 15,
+        "fill": "#9eabba",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 1118,
+      "y": 379,
+      "width": 68,
+      "height": 33,
+      "props": {
+        "fill": "#181c23",
+        "stroke": "#e7b840",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "LOD 0",
+      "x": 1128,
+      "y": 386,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 14,
+        "fill": "#e7b840",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 1194,
+      "y": 379,
+      "width": 68,
+      "height": 33,
+      "props": {
+        "fill": "#181c23",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "LOD 1",
+      "x": 1204,
+      "y": 386,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 14,
+        "fill": "#eef0f7",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 1270,
+      "y": 379,
+      "width": 68,
+      "height": 33,
+      "props": {
+        "fill": "#181c23",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "LOD 2",
+      "x": 1280,
+      "y": 386,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 14,
+        "fill": "#eef0f7",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 1346,
+      "y": 379,
+      "width": 68,
+      "height": 33,
+      "props": {
+        "fill": "#181c23",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "LOD 3",
+      "x": 1356,
+      "y": 386,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 14,
+        "fill": "#eef0f7",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Datei geprüft",
+      "x": 1118,
+      "y": 440,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 17,
+        "fill": "#79dfa3",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Freigabe: Entwurf",
+      "x": 1118,
+      "y": 474,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 17,
+        "fill": "#e7b840",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Umgebung noch nicht bestätigt",
+      "x": 1118,
+      "y": 508,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 15,
+        "fill": "#9eabba",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 1118,
+      "y": 542,
+      "width": 304,
+      "height": 34,
+      "props": {
+        "fill": "#181c23",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Umgebung bestätigen",
+      "x": 1131,
+      "y": 549,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 15,
+        "fill": "#eef0f7",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "x": 1118,
+      "y": 590,
+      "width": 304,
+      "height": 38,
+      "props": {
+        "fill": "#161a20",
+        "stroke": "#303641",
+        "strokeWeight": 1,
+        "cornerRadius": 8,
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "text": "Freigeben",
+      "x": 1131,
+      "y": 599,
+      "props": {
+        "fontFamily": "Inter",
+        "fontSize": 15,
+        "fill": "#777e8a",
+        "absolute": true
+      },
+      "parent": 144,
+      "select": false
+    }
+  }
+]
