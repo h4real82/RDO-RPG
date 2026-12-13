@@ -17,6 +17,7 @@ import { discordActivityAdmission, isDiscordActivityId } from './accounts/Discor
 import { MountWasteStore } from './accounts/MountWasteStore';
 import { SessionStore } from './accounts/SessionStore';
 import { readValentineVariants } from './rooms/ValentineAppearanceRuntime';
+import { createStagingGate } from './staging/StagingGateHttp';
 
 // Defensive process event handlers to prevent unhandled errors from terminating dev server
 process.on('unhandledRejection', (reason) => {
@@ -27,10 +28,11 @@ process.on('uncaughtException', (err) => {
 });
 
 const app = express();
+const accounts = accountRuntime();
+app.use(createStagingGate(accounts.db));
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: '16kb' }));
 
-const accounts = accountRuntime();
 const validDiscordApp = /^\d{15,22}$/.test(config.discordClientId) && Boolean(config.discordClientSecret);
 
 // Health check endpoint

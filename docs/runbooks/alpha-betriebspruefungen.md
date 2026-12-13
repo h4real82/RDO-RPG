@@ -433,6 +433,51 @@ Der VPS-Checkout meldete `7bd53fb1`. Das abgelegte Runtime-Archiv hatte SHA-256 
 
 Der zugelassene Auth-API-Request lieferte `Cache-Control: no-store`. Die App spiegelte dabei den Test-Origin mit Credentials. CSP und Referrer-Policy waren in der entsprechenden Antwortkette teilweise doppelt vorhanden. Die App-seitige CORS- und Header-Härtung gehört zu [RDO-61](https://linear.app/h4real82/issue/RDO-61). Der vorgeschaltete Hostschutz sperrte die nicht zugelassene Route mit 403. [RDO-59](https://linear.app/h4real82/issue/RDO-59)
 
+## RDO-65 · Geschütztes Staging mit Magic-Invite
+
+### Ausrollen
+
+1. Im Staging-Checkout das unten gezeigte Compose-Overlay ergänzen. Die bestehende geschützte Staging-Env-Datei (Modus `0600`) um `RDO_STAGING_INVITE_KEY` und `RDO_STAGING_COOKIE_KEY` ergänzen. Für jeden Schlüssel separat 32 zufällige Bytes in Standard-Base64 erzeugen, etwa mit `openssl rand -base64 32`. Die Schlüssel direkt in die geschützte Datei übernehmen. Das Konto-Secret `ACCOUNT_SESSION_KEY` gehört zur Spielanmeldung. Die Staging-Origin ist `https://staging.rdo-rpg.de`, der HTTP-Hop zum inneren Caddy bleibt auf `127.0.0.1:8081`.
+2. Der Rücklauf ist auf dem VPS unter `/home/rdoops/rdo-staging-rollback/Caddyfile.before-magic-invite` gesichert. SHA-256 `c41e8034b2bb491627c0e3ea42f5a2d957499acdb618973c516754562eb8efa2`. Vor dem Umschalten die Live-Datei damit vergleichen. Falls seit der Sicherung Änderungen erfolgt sind, die aktuelle Konfiguration separat sichern und die Staging-Regel abgleichen.
+3. Das Staging-Backend mit dem neuen Release ausrollen und im Loopback prüfen. `GET /api/staging-gate/invite` muss ohne Cookie 200 liefern, `GET /api/staging-gate/verify` 403. Die Migration speichert nur Kennung und Ablaufzeit eingelöster Invites. Ein atomarer Insert verhindert eine doppelte Einlösung und räumt abgelaufene Einträge auf.
+4. Nur den Staging-VHost der vollständigen Host-Konfiguration durch [Caddyfile.staging-host](../../infra/Caddyfile.staging-host) ersetzen. Den vollständigen Kandidaten mit `sudo caddy validate --config <Kandidat> --adapter caddyfile` prüfen, installieren und mit `sudo systemctl reload caddy` laden. Die Staging-VHost-Konfiguration nutzt Caddy 2.11.9 auf dem Host. Sie lässt GET/POST am Einlösepfad passieren und verweigert direkten Zugriff auf die interne Prüfung. Alles andere durchläuft `forward_auth`, auch der WSS-Handshake. Token stehen im URL-Fragment und werden erst bei Bestätigung im POST-Body übertragen. Die Einlöseroute ist vom Access-Log ausgenommen. Debug- und Credential-Logging für diesen VHost deaktiviert lassen.
+
+```bash
+STAGE_ENV='/<pfad>/staging.env'
+stage_gate() {
+  sudo docker compose --env-file "$STAGE_ENV" --project-name rdo-staging \
+    -f infra/docker-compose.yml -f infra/docker-compose.alpha.yml \
+    -f infra/docker-compose.staging-gate.yml "$@"
+}
+stage_gate up -d --build --no-deps server
+```
+
+### Einladung und Widerruf
+
+Im Staging-Checkout per SSH als berechtigter Operator ausführen. Der Befehl gibt einen 30 Minuten gültigen Einmal-Link aus. Ausgabe nur dem vorgesehenen Tester geben. Das Öffnen des Links allein verbraucht ihn nicht. Nach Bestätigung gilt die hostgebundene Freigabe sieben Tage, auch nach einem IP-Wechsel. Der Spiel-Login folgt separat.
+
+```bash
+stage_gate exec -T server node apps/server/dist/staging/IssueStagingInvite.js
+```
+
+Zum globalen Widerruf unbenutzter Links `RDO_STAGING_INVITE_KEY` ersetzen, für ausgegebene Cookies `RDO_STAGING_COOKIE_KEY`. Bei einem vollständigen Widerruf beide Schlüssel ersetzen und das Backend mit `stage_gate up -d --no-deps --force-recreate server` neu erstellen. Die Neuerstellung beendet auch offene Colyseus-Verbindungen. Bei Wiederherstellung eines älteren PGlite-Backups die Invite-Schlüssel vor Wiederöffnung ersetzen, da im Backup jüngere Einlösungen fehlen können.
+
+### Abnahme und Rücklauf
+
+Link- und Cookie-Dateien im geschützten Arbeitsverzeichnis des Testers ablegen und nach der Abnahme entfernen. `invite` prüft Vorschau, 303, Cookie-Attribute, Einmal-Nutzung und 200/101. Der Cookie-Export erzeugt eine neue Datei. Für `expired` einen unbenutzten Link mehr als 30 Minuten ab Ausstellung liegen lassen. Mit `expired --cookie-file <Datei>` ist auch ein seit mehr als sieben Tagen ausgestelltes Cookie prüfbar. Für `revoked` vor der Rotation ein gültiges Cookie und einen frischen unbenutzten Link sichern. Nach der Rotation die alten Werte sowie eine neue Einladung prüfen.
+
+```bash
+umask 077
+python3 scripts/verify-staging-gate.py denied
+python3 scripts/verify-staging-gate.py invite --invite-file invite.txt --cookie-out cookie.txt
+python3 scripts/verify-staging-gate.py expired --invite-file expired.txt
+python3 scripts/verify-staging-gate.py revoked --invite-file previous-key.txt --cookie-file cookie.txt
+```
+
+Für den IP-Wechsel vor der Rotation denselben Cookie in zwei Anschlüssen mit nachweislich unterschiedlichen öffentlichen Quelladressen mit `allowed --cookie-file cookie.txt` prüfen. Bei zwei lokal bindbaren Adressen kann `ip-change --cookie-file cookie.txt --source-address <A> --source-address <B>` beide Läufe ausführen. Unterschiedliche öffentliche Quelladressen im Host-Caddy belegen. Zusätzlich eine Einladung im echten Browser einlösen und einen Gast-Raum betreten. Im Protokoll nur Status, Zeit, Release und redigierte Attribute ablegen.
+
+Für den Rücklauf den Staging-Block aus der Sicherung in die aktuelle vollständige Host-Datei übernehmen. Wenn der Rest der Konfiguration weiterhin identisch ist, kann der Operator die komplette Sicherung mit `sudo install -m 0644 /home/rdoops/rdo-staging-rollback/Caddyfile.before-magic-invite /etc/caddy/Caddyfile` zurückspielen. Vor dem Reload wie oben validieren. Anschließend den Staging-Server ohne `docker-compose.staging-gate.yml` per Compose neu erstellen, damit auch am zugelassenen Anschluss kein Invite mehr eingelöst werden kann. Die Legacy-Proben `allowed` am zugelassenen Anschluss und `denied` am gesperrten Anschluss ausführen. Der Einlösepfad soll am zugelassenen Anschluss 404 und am gesperrten Anschluss 403 liefern.
+
 ## Kopiervorlagen für Linear
 
 Nur gemessene Werte eintragen. Projekt, Release-SHA, UTC-Zeit und Status je Prüfung festhalten. Im Cookie-Header den Wert als `rdo_session=<redacted>` wiedergeben. Passwörter, Schlüssel und `Authorization`-Header aus dem Ticket heraushalten.

@@ -1,0 +1,6 @@
+# Load after docker-compose.yml and docker-compose.alpha.yml for staging only.
+services:
+  server:
+    environment:
+      RDO_STAGING_INVITE_KEY: "${RDO_STAGING_INVITE_KEY:?Set the staging invite signing key}"
+      RDO_STAGING_COOKIE_KEY: "${RDO_STAGING_COOKIE_KEY:?Set the staging cookie signing key}"
