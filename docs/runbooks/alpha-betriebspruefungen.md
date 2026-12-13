@@ -61,6 +61,160 @@ Die Live-Prüfungen sind offen. Alpha und Staging wurden noch nicht bereitgestel
 
 Die in Linear verlinkte [CI-Evidenz](https://github.com/h4real82/RDO-RPG/actions/runs/48925228540) gilt für das Testvolume und den CI-Stack.
 
+## RDO-58 · Laufende Alpha-Images und Hosting-Freigabe
+
+Den folgenden Block in Bash auf dem Zielhost ausführen. Für Staging `CHECK_PROJECT` auf `rdo-staging` setzen. `EXPECTED_RELEASE_SHA` aus dem freigegebenen Deployment-Protokoll übernehmen. Als Referenz dienen die dort für diese SHA belegten vollständigen Image-IDs oder die vollständigen `repo@sha256:…`-Digests. Bei lokalen Builds kann `RepoDigests` leer sein. Die aktuellen Dockerfiles setzen kein OCI-Revision-Label. In diesem Fall ist die Build-/Deployment-Aufzeichnung mit den vollständigen IDs für die Zuordnung erforderlich. Die aktuelle Checkout-SHA allein belegt die Herkunft laufender Images nicht.
+
+```bash
+(
+  set -eu
+  id
+  docker_cmd=(docker)
+  if ! docker info >/dev/null; then
+    printf '%s\n' 'Docker-Zugriff fehlgeschlagen. Betreiber: sudo docker ps ausführen.' \
+      'Bei ausdrücklich genehmigter Gruppenfreigabe: sudo usermod -aG docker rdoops' \
+      'Danach SSH vollständig abmelden, neu anmelden und id sowie docker info wiederholen.'
+    if [[ ${USE_SUDO_DOCKER:-0} != 1 ]]; then
+      exit 1
+    fi
+    docker_cmd=(sudo docker)
+    "${docker_cmd[@]}" info >/dev/null
+  fi
+
+  CHECK_PROJECT=rdo-alpha
+  EXPECTED_RELEASE_SHA='<freigegebene-vollständige-Release-SHA>'
+  [[ $EXPECTED_RELEASE_SHA =~ ^[0-9a-f]{40}$ ]] || {
+    printf '%s\n' 'Die freigegebene 40-stellige Release-SHA einsetzen.' >&2
+    exit 1
+  }
+
+  printf 'UTC=%s Host=%s Projekt=%s Soll-Release=%s\n' \
+    "$(date -u +%FT%TZ)" "$(hostname)" "$CHECK_PROJECT" "$EXPECTED_RELEASE_SHA"
+  project_filter="label=com.docker.compose.project=$CHECK_PROJECT"
+  "${docker_cmd[@]}" ps --filter "$project_filter" \
+    --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+
+  result=0
+  for service in server client caddy; do
+    ids=$("${docker_cmd[@]}" ps -q --filter "$project_filter" \
+      --filter "label=com.docker.compose.service=$service")
+    if [[ -z $ids ]]; then
+      printf '%s: kein laufender Container\n' "$service"
+      result=1
+      continue
+    fi
+    while IFS= read -r container; do
+      image_id=$("${docker_cmd[@]}" container inspect --format '{{.Image}}' "$container")
+      "${docker_cmd[@]}" container inspect --format '{{.Name}} {{.Image}} {{.State.Running}}' "$container"
+      "${docker_cmd[@]}" image inspect --format 'RepoDigests={{json .RepoDigests}}' "$image_id"
+      if [[ $service == caddy ]]; then
+        continue
+      fi
+      revision=$("${docker_cmd[@]}" image inspect --format \
+        '{{with .Config.Labels}}{{with index . "org.opencontainers.image.revision"}}{{.}}{{end}}{{end}}' "$image_id")
+      case "$revision" in
+        "$EXPECTED_RELEASE_SHA") printf 'OCI-Revision stimmt überein: %s\n' "$revision" ;;
+        '') printf 'OCI-Revision fehlt: %s mit Build-Nachweis abgleichen\n' "$image_id" ;;
+        *) printf 'OCI-Revision weicht ab: %s\n' "$revision"; result=1 ;;
+      esac
+    done <<< "$ids"
+  done
+  exit "$result"
+)
+```
+
+Der Betreiber kann den Block mit `export USE_SUDO_DOCKER=1` in seiner autorisierten SSH-Sitzung ausführen. Bei Gruppenfreigabe hat die Docker-Gruppe Root-äquivalente Rechte. [Docker-Dokumentation](https://docs.docker.com/engine/install/linux-postinstall/)
+
+Für den Linear-Nachweis die Ausgabe oben übernehmen und diesen Block ergänzen. Für jeden laufenden Dienst die gemessene ID oder den Digest mit dem freigegebenen Image-Satz vergleichen. Bei Abweichung oder fehlendem Beleg bleibt die Zuordnung offen. Die Archivprüfsumme identifiziert das abgelegte TAR. Die Deployment-Aufzeichnung muss zusätzlich belegen, welches Paket in die tatsächlich genutzten Runtime-Pfade entpackt wurde. Lokale Änderungen am ausgelieferten Runtime-Bestand samt Auswirkung dokumentieren.
+
+```text
+Release-Zuordnung (PASS/OFFEN/FAIL):
+Server / Client: Soll-Release, Soll-ID oder Soll-Digest, Ist-Wert, Beleglink
+Caddy: freigegebene ID oder freigegebener Digest, Ist-Wert, Beleglink
+Runtime: Archivname, SHA-256, Beleg der Bereitstellung im aktiven Runtime-Pfad
+Hosting-Freigabe (ERTEILT/OFFEN): freigebende Stelle, Datum, Beleglink,
+  Archivname + SHA-256, freigegebene Umgebung und geschlossener Pilotumfang
+```
+
+### RDO-58 · Anbieter- und Deployment-Nachweise vom 13. Dezember 2026
+
+| Prüfpunkt | Beobachtung und Quelle |
+| --- | --- |
+| VPS | IntraceX zeigt `rdo-alpha` als laufend, mit Debian 13, 2 vCPU, 8 GB RAM, 60 GB Datenträger und IPv4 `94.249.229.43`. [Serverübersicht](https://www.intracex.de/servers/175) |
+| Netzfilter | Die IntraceX-Provider-Firewall steht auf „Aus“. Der Status der Firewall im Debian-Gast konnte im Anbieterpanel nicht geprüft werden. [Provider-Firewall](https://www.intracex.de/servers/175/firewall) |
+| Domain und DNS | `rdo-rpg.de` ist im netcup-Konto registriert. Die Anzeige nennt 5,00 € bei 12 Monaten Mindestlaufzeit. Eine separate DNS-Abfrage lieferte für `alpha.rdo-rpg.de` und `staging.rdo-rpg.de` jeweils den A-Record `94.249.229.43`. [netcup-Domainübersicht](https://www.customercontrolpanel.de/domains.php) |
+| Externes Backup | Hetzner zeigt `rdo-alpha-backup` als BX11 in Falkenstein. SSH-Support auf Port 23 und externe Erreichbarkeit sind aktiviert. Den erfolgreichen verschlüsselten BX11-Rundlauf und Restore dokumentiert der Betreiber in Linear. [Storage Box](https://console.hetzner.com/projects/17110038/storage-boxes/730399/overview) · [Betreiberbericht in RDO-58](https://linear.app/h4real82/issue/RDO-58) |
+| Runtime-Archiv | Laut SSH-Nachweis entspricht die SHA-256 von `/home/rdoops/deploy/runtime.tar` dem Pilotarchiv `rdo45-valentine-pilot-runtime-v1.tar`: `6c5e253a458f25c8a8ad16093747badae3a5e40d51d384da6c9b5e8b1f207ba9`. Der Alpha-Checkout wurde separat als `7bd53fb14854dfd550152490e7c280687b172f5c` protokolliert. [Archivnachweis](https://linear.app/h4real82/issue/RDO-58#comment-71a15a29-a4b4-4c2d-b4f5-9a63e4222ceb) · [Betreiberbericht in RDO-58](https://linear.app/h4real82/issue/RDO-58) |
+
+### RDO-58 · Laufende Alpha-Images
+
+Betreiber-Ausgabe von `rdoops@rdo-alpha` für das Compose-Projekt `rdo-alpha`. Der Server war `healthy`, Client und Caddy waren `Up`. Docker-Abfrage über `sudo docker` erfolgreich.
+
+| Dienst | Image-ID | Gemeldete RepoDigests |
+| --- | --- | --- |
+| Server | `sha256:2d835afe39311b974f32d3626323c71f3a9a2c10aee857bf453eb187dc75d08b` | `rdo-alpha-server@sha256:2d835afe39311b974f32d3626323c71f3a9a2c10aee857bf453eb187dc75d08b` |
+| Client | `sha256:0f416ee315309517e3ab732c8332374f14a8571fc641716c1c2f4968c4e6d3e4` | `rdo-alpha-client@sha256:0f416ee315309517e3ab732c8332374f14a8571fc641716c1c2f4968c4e6d3e4`, `rdo-staging-client@sha256:0f416ee315309517e3ab732c8332374f14a8571fc641716c1c2f4968c4e6d3e4` |
+| Caddy | `sha256:2e1d4592f1718bb47645da5a83a846fe19094f18e6c921fdf56d174f05c63213` | `caddy@sha256:2e1d4592f1718bb47645da5a83a846fe19094f18e6c921fdf56d174f05c63213` |
+
+Server und Client haben dieselben IDs wie die in RDO-58 dem Staging-Preflight für `6dfd0443d31e18aa8531cf45b710f91fe3b12ef8` zugeordneten Images. Beim Alpha-Volume-Preflight wurde dieselbe Server-ID zusammen mit Checkout `36d2af6c08f92e23de876cdef27fac756b396794` protokolliert. Der später beobachtete Alpha-Checkout `7bd53fb14854dfd550152490e7c280687b172f5c` bleibt ein separater Befund.
+
+Der aktive Runtime-Pfad, der vollständige Datei-Abgleich und die Betreiberfreigabe für den nach Image-IDs identifizierten Alpha-Stand sind unten dokumentiert. Die ursprüngliche Build-SHA der laufenden Server- und Client-Images bleibt unbelegt.
+
+[Betreiber-Nachweis in RDO-58](https://linear.app/h4real82/issue/RDO-58#comment-941b8d80-79ec-41b7-bd28-2d41459ca9d6) · [Abnahmekriterien in F0DS-146](https://linear.app/h4real82/issue/F0DS-146)
+
+### RDO-58 · Aktiver Runtime-Mount und HTTPS-Artefakte
+
+Am 13. Dezember 2026 gegen 20:10 MEZ bestätigte die lesende SSH-Prüfung erneut VPS-Checkout `7bd53fb14854dfd550152490e7c280687b172f5c`. Das abgelegte `/home/rdoops/deploy/runtime.tar` wurde zuvor mit SHA-256 `6c5e253a458f25c8a8ad16093747badae3a5e40d51d384da6c9b5e8b1f207ba9` verifiziert. Die drei Image-IDs stehen im [Betreiberprotokoll oben](#rdo-58--laufende-alpha-images) und wurden dort dem laufenden Alpha-Stack zugeordnet.
+
+Die Compose-Datei konfiguriert für den Client `../data/runtime:/app/data/runtime:ro`. Die Mount-Tabelle des laufenden Alpha-Clients (PID `42733`, Docker-Cgroup `b6da9c415463e660f19dd7405fdf97e2c5c2308c5ed2102cdd9bb7d30c29e73d`) enthält diese Zeile aus `/proc/42733/mountinfo`:
+
+```text
+759 747 8:1 /home/rdoops/deploy/rdo-rpg/data/runtime /app/data/runtime ro,relatime - ext4 /dev/sda1 rw,discard,errors=remount-ro
+```
+
+Der Client hatte die Container-IP `172.20.0.2`. Der Docker-Portproxy führte `127.0.0.1:8080` auf Alpha-Caddy `172.20.0.4:80` im selben Netz. Der Loopback-Healthcheck lieferte 200. Die Mount-Tabelle war ohne Root lesbar. Ein Zugriff auf den Container-Dateibaum über `/proc/42733/root` und auf den Docker-Socket wurde verweigert. `sudo -n` verlangte ein Passwort.
+
+Alpha und Staging lieferten über HTTPS für `/health` und jedes der folgenden Artefakte HTTP 200. Die Antwortbytes jedes Artefakts waren zwischen den Umgebungen identisch.
+
+| HTTP-Pfad | SHA-256 |
+| --- | --- |
+| `/runtime/valentine/verified-scene/rdo_world_manifest.json` | `5731516b137ab216742b61194eb0857f661b5d597056aff6bbe619b26e607ba7` |
+| `/runtime/valentine/tactical/atlas.json` | `c791bd6f321037b12feae7000a8ba99de883ce4c32669211f9c70b1c9e6cc4b5` |
+| `/runtime/valentine/tactical/routes.json` | `d4d377da803726e200ca7cab395e7a0a6ffa2ff5595bdfd8768c5168476b839c` |
+| `/runtime/player-models/horses/horse-04/provenance.json` | `365aebe666fc687b073a77becf6dd77a12ca7f3773bf0a4e0866a44c6c4924f2` |
+
+Manifest, Atlas und Wegegraph stimmen mit dem RDO-45-Releasekandidaten `a6070bf8` überein. Die Shire-Provenienz stimmt mit dem Bind-Mount-Quellpfad auf dem Host, dem zuvor im TAR gemessenen Eintrag und der [Pilot-Prüfsummenliste](https://github.com/h4real82/RDO-RPG/blob/6f32213f/infra/valentine-pilot-assets.sha256) überein. Damit sind der Mount und die geprüften Dateien belegt. Die Git-SHA der Images und die Hosting-Freigabe bleiben offen. [Messprotokoll in RDO-58](https://linear.app/h4real82/issue/RDO-58#comment-600357c6-0d52-4b2d-bd4b-326940f680c1)
+
+### RDO-58 · Docker-Inspect und vollständiger Runtime-Abgleich
+
+Der Betreiber-Inspect bestätigt für `rdo-alpha` alle drei zuvor protokollierten Image-IDs und RepoDigests. Bei Server, Client und Caddy meldet Docker für `org.opencontainers.image.revision` jeweils `<no value>`. [Docker-Inspect und Abgleich in Linear](https://linear.app/h4real82/issue/RDO-58#comment-8276df31-0e3e-47b0-ba72-a9e08347cf10)
+
+| Container | Aktive Mounts laut Docker-Inspect |
+| --- | --- |
+| `rdo-alpha-server-1` | Volume `rdo-alpha-accounts` → `/var/lib/rdo-accounts` (rw), Bind-Mount `/home/rdoops/deploy/rdo-rpg/data/runtime/catalog` → `/app/data/runtime/catalog` (ro) |
+| `rdo-alpha-client-1` | Bind-Mount `/home/rdoops/deploy/rdo-rpg/data/runtime` → `/app/data/runtime` (ro) |
+| `rdo-alpha-caddy-1` | Bind-Mount `/home/rdoops/deploy/rdo-rpg/infra/Caddyfile` → `/etc/caddy/Caddyfile` (ro), eigene Volumes `rdo-alpha_caddy_config` und `rdo-alpha_caddy_data` unter `/config` und `/data` (rw) |
+
+**Release-Zuordnung offen.** CI baute für `6f32213f` ausschließlich `rdo-alpha-smoke:local` und lud das Server-Image im Runner. Sein Konfigurationsdigest `sha256:a22cc34e4e7e078600c24b749e5b5030ddf84cb9e0daa3ab2000ae5a3a55bf72` und sein Manifestdigest `sha256:4e48ec4992c9a31393e1ea150d19b33bc5743e1053aa543bb300b5f047b86a9a` weichen von der dokumentierten Alpha-Server-ID und dem gemeldeten RepoDigest ab. Die Alpha-IDs für Server und Client stimmen mit dem Staging-Preflight auf `6dfd0443` überein. Für dieses Paar fehlt die Build-Aufzeichnung mit Eingabe-SHA und Ausgabe-ID. Der VPS-Checkout `7bd53fb1` belegt den Arbeitsbaum. [CI-Buildprotokoll](https://github.com/h4real82/RDO-RPG/actions/runs/48925228540/job/150473981721)
+
+**Dateiabgleich vollständig.** Am 13. Dezember 2026 um 20:22 MEZ bestätigte die lesende SSH-Prüfung erneut `runtime.tar` mit SHA-256 `6c5e253a458f25c8a8ad16093747badae3a5e40d51d384da6c9b5e8b1f207ba9`. Alle 1.529 regulären Archivdateien mit insgesamt 3.821.379.080 Nutzbytes stimmen bei Größe und SHA-256 mit `/home/rdoops/deploy/rdo-rpg/data/runtime` überein. Der Mount-Quellpfad enthält insgesamt 1.532 Dateien. Die drei zusätzlichen Dateien `valentine/.gitkeep`, `valentine/pois.json` und `valentine/verified-scene/rdo_world_manifest.json` sind bytegleich mit den Git-Blobs aus `7bd53fb1`. Der Abgleich erfolgte ohne Entpacken auf den Host.
+
+### RDO-58 · Freigabe und Alpha-Erstdeployment-Baseline
+
+Der Betreiber hat am 13. Dezember 2026 im Chat ausdrücklich die Hosting- und Browser-Freigabe für den aktuell laufenden Stand des geschlossenen Alpha-Pilots erteilt. Die Freigabe bezieht sich auf folgende gemessene Baseline. [Freigabe-Gate F0DS-146](https://linear.app/h4real82/issue/F0DS-146)
+
+| Bestandteil | Freigegebener Alpha-Stand |
+| --- | --- |
+| VPS-Checkout | `7bd53fb14854dfd550152490e7c280687b172f5c` |
+| Runtime | `runtime.tar`, SHA-256 `6c5e253a458f25c8a8ad16093747badae3a5e40d51d384da6c9b5e8b1f207ba9`, alle 1.529 Archivdateien sowie die drei abgeglichenen Git-Blobs `valentine/.gitkeep`, `valentine/pois.json` und `valentine/verified-scene/rdo_world_manifest.json` |
+| Server | `sha256:2d835afe39311b974f32d3626323c71f3a9a2c10aee857bf453eb187dc75d08b` |
+| Client | `sha256:0f416ee315309517e3ab732c8332374f14a8571fc641716c1c2f4968c4e6d3e4` |
+| Caddy | `sha256:2e1d4592f1718bb47645da5a83a846fe19094f18e6c921fdf56d174f05c63213` laut Betreiber-Inspect. In der Freigabenachricht fehlten zwei Hexzeichen. Maßgeblich ist der darin ausdrücklich bezeichnete laufende Alpha-Container. |
+
+Der Betreiber akzeptiert die gemessenen Image-IDs als Erstdeployment-Baseline. Die ursprüngliche Build-SHA von Server und Client bleibt unbelegt. Der VPS-Checkout identifiziert die Quellen auf dem Host. [Abschluss und Betreiberfreigabe in RDO-58](https://linear.app/h4real82/issue/RDO-58#comment-93be4f50-cd2a-410e-be52-5850a59f8978) · [Docker-Inspect und vollständiger Datei-Abgleich](https://linear.app/h4real82/issue/RDO-58#comment-8276df31-0e3e-47b0-ba72-a9e08347cf10)
+
+Für künftige Alpha-Builds setzt die [Compose-Alpha-Konfiguration](../../infra/docker-compose.alpha.yml) das OCI-Image-Label `org.opencontainers.image.revision` für Server und Client aus `RDO_IMAGE_REVISION`. Beim Release-Build die Variable mit `git rev-parse HEAD` aus dem sauberen Release-Checkout befüllen und die erzeugten Image-IDs zusammen mit der Revision protokollieren. Ohne gesetzte Variable bleibt das Label leer. Die laufende Baseline wurde für diese Ergänzung weder neu gebaut noch neu gestartet. [Docker Compose Build-Labels](https://docs.docker.com/reference/compose-file/build/#labels)
+
 ## RDO-57 · Volume-Ownership vor dem Serverstart
 
 Gemessen wird das im [Alpha-Compose-Override](../../infra/docker-compose.alpha.yml) tatsächlich konfigurierte externe Volume. `volume-nocopy` unterbindet die Initialisierung aus dem Image bei der Messung. Bei einem neuen Volume kann die Verzeichniseigentümerschaft erst beim ersten gewöhnlichen Docker-Mount aus dem Image übernommen werden. Bei einem Fehlschlag die Vorbereitung vor dem Start klären.
