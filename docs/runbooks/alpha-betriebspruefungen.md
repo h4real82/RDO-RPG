@@ -408,6 +408,31 @@ YAML
 
 Staging-Container und Restore-Verzeichnis bleiben zur Nachprüfung verfügbar. Das temporäre Override und die lokale Cookie-Datei werden beim Verlassen des Prüfblocks entfernt.
 
+## RDO-59 · Geschütztes Staging prüfen
+
+Der Host-Caddy für `staging.rdo-rpg.de` terminiert HTTPS und lässt nur die ausdrücklich zugelassenen Quelladressen zu. Die Regel gilt für den gesamten Hostnamen und greift vor dem Proxy zum Staging-Loopback-Port 8081. Der Alpha-Host verwendet einen separaten virtuellen Host und Loopback-Port. Die Hostregel wird vom Betreiber außerhalb des Compose-Repositories gepflegt.
+
+### Prüfen nach Änderungen und Rücklauf
+
+1. Einen zugelassenen Anschluss und einen separaten, nicht zugelassenen Testclient bestimmen. Auf beiden denselben Prüfstand der [Staging-Abnahme](../../scripts/verify-staging-gate.py) verwenden. Der Check benötigt Python 3 und prüft das öffentliche HTTPS-Ziel ohne Zugangsdaten.
+2. Auf dem zugelassenen Anschluss `python3 scripts/verify-staging-gate.py allowed` ausführen. Auf dem nicht zugelassenen Testclient denselben Aufruf mit `denied` ausführen. Auf Windows kann `py -3` verwendet werden. Der positive Matchmaking-Check reserviert einen temporären Sitz in einem Gast-Raum. Der Upgrade-Check prüft HTTP 101 unabhängig vom Raumbeitritt. Einen echten Gast-Beitritt mit dem Spielclient zusätzlich belegen.
+3. Für die geplante Öffnung Release-SHA, laufende Image-IDs oder Digests und freigegebenes Runtime-Paket anhand derselben Staging-Instanz belegen. Getrennte Compose-Projekte, Volumes und geschützte Env-Dateien prüfen. Zugangsdaten und Cookie-Werte aus dem Protokoll heraushalten. Die Betriebsbelege aus [RDO-56](https://linear.app/h4real82/issue/RDO-56) und die Proxy-, Header-, Cookie- und WSS-Belege aus [RDO-57](https://linear.app/h4real82/issue/RDO-57) zuordnen.
+4. Vor einer später separat freigegebenen Öffnung die funktionierende geschlossene Host-Konfiguration und den Release-Stand sichern. Beim Rücklauf den geschlossenen Staging-VHost wiederherstellen, die vollständige Host-Caddy-Konfiguration validieren und neu laden. Danach beide Proben wiederholen. Die Abnahme zur Öffnung setzt zusätzlich die Ergebnisse für RDO-60 bis RDO-64 am selben Release voraus.
+
+### Befund vom 13. Dezember 2026 um 20:49 MEZ
+
+| Prüfung | Zugelassener Anschluss | Nicht zugelassener Client auf dem VPS |
+| --- | --- | --- |
+| Frontend, Health und Auth-Capabilities | 200 | 403 |
+| Matchmaking-POST | 200 | 403 |
+| WebSocket-Upgrade über HTTPS | 101 | 403 |
+
+Ein separater Gast-Beitritt per Colyseus-SDK in `world_room` war erfolgreich. Der aktive Host-Caddy entsprach der von der Datei adaptierten Konfiguration. Die Datei hatte SHA-256 `c41e8034b2bb491627c0e3ea42f5a2d957499acdb618973c516754562eb8efa2`. Der bestehende Hostschutz deckt alle geprüften Wege ab. Eine Änderung am aktiven Proxy war daher nicht erforderlich.
+
+Der VPS-Checkout meldete `7bd53fb1`. Das abgelegte Runtime-Archiv hatte SHA-256 `6c5e253a458f25c8a8ad16093747badae3a5e40d51d384da6c9b5e8b1f207ba9`. Diese beiden Messungen belegen weder die ursprüngliche Build-SHA der laufenden Staging-Images noch deren tatsächlich aktiven Runtime-Mount. Der SSH-Benutzer hat keinen Docker-Socket-Zugriff und kein passwortloses sudo. Die laufende Image-/Mount-Zuordnung, die komplette Host-/Cookie-/Secret-Abnahme und ein ausgeführter Rücklauf bleiben offen.
+
+Der zugelassene Auth-API-Request lieferte `Cache-Control: no-store`. Die App spiegelte dabei den Test-Origin mit Credentials. CSP und Referrer-Policy waren in der entsprechenden Antwortkette teilweise doppelt vorhanden. Die App-seitige CORS- und Header-Härtung gehört zu [RDO-61](https://linear.app/h4real82/issue/RDO-61). Der vorgeschaltete Hostschutz sperrte die nicht zugelassene Route mit 403. [RDO-59](https://linear.app/h4real82/issue/RDO-59)
+
 ## Kopiervorlagen für Linear
 
 Nur gemessene Werte eintragen. Projekt, Release-SHA, UTC-Zeit und Status je Prüfung festhalten. Im Cookie-Header den Wert als `rdo_session=<redacted>` wiedergeben. Passwörter, Schlüssel und `Authorization`-Header aus dem Ticket heraushalten.
