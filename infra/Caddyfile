@@ -23,8 +23,8 @@
   # Security headers for Discord Activity iframe embedding
   header {
     # Allow embedding within Discord iframe
-    Content-Security-Policy "frame-ancestors 'self' https://discord.com https://*.discord.com https://discordapp.com https://*.discordapp.com;"
+    ?Content-Security-Policy "frame-ancestors 'self' https://discord.com https://*.discord.com https://discordapp.com https://*.discordapp.com;"
     X-Content-Type-Options "nosniff"
-    Referrer-Policy "strict-origin-when-cross-origin"
+    ?Referrer-Policy "strict-origin-when-cross-origin"
   }
 }

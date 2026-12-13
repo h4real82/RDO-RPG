@@ -18,6 +18,7 @@ import { MountWasteStore } from './accounts/MountWasteStore';
 import { SessionStore } from './accounts/SessionStore';
 import { readValentineVariants } from './rooms/ValentineAppearanceRuntime';
 import { createStagingGate } from './staging/StagingGateHttp';
+import { allowedOrigin, createAuthBudget, createRequestBudget, exactProxyPeers, forwardedAddress } from './accounts/AuthPolicy';
 
 // Defensive process event handlers to prevent unhandled errors from terminating dev server
 process.on('unhandledRejection', (reason) => {
@@ -29,8 +30,12 @@ process.on('uncaughtException', (err) => {
 
 const app = express();
 const accounts = accountRuntime();
+const publicOrigin = process.env.PUBLIC_ORIGIN ?? 'http://127.0.0.1:4180';
+const externalBudget = createAuthBudget();
+const trustProxy = exactProxyPeers(process.env.RDO_APP_TRUSTED_PROXIES);
+app.set('trust proxy', trustProxy);
 app.use(createStagingGate(accounts.db));
-app.use(cors({ origin: true, credentials: true }));
+app.use(cors({ origin: (origin, done) => done(null, allowedOrigin(origin, publicOrigin)), credentials: true }));
 app.use(express.json({ limit: '16kb' }));
 
 const validDiscordApp = /^\d{15,22}$/.test(config.discordClientId) && Boolean(config.discordClientSecret);
@@ -49,7 +54,10 @@ app.get('/api/discord/activity-config', (_req, res) => {
   return res.json({ applicationId: config.discordClientId });
 });
 
-app.post('/api/token', async (req: Request, res: Response) => {
+app.post('/api/token', (req, res, next) => {
+  if (!allowedOrigin(req.get('origin'), publicOrigin)) return res.status(403).json({ error: 'untrusted_request' });
+  return externalBudget(req, res, next, 'discord');
+}, async (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   try {
@@ -133,10 +141,37 @@ server.on('error', (err: any) => {
   }
 });
 
-// Colyseus Game Server Setup
-const gameServer = new Server({
+const matchmakeBudget = createRequestBudget();
+
+class GameServer extends Server {
+  // Colyseus handles matchmaking before the Express listener.
+  protected override async handleMatchMakeRequest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+    const reject = (status: number, error: string) => {
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ error }));
+    };
+    if (!/^\/matchmake(?:[/?]|$)/.test(req.url ?? '') || !allowedOrigin(req.headers.origin, publicOrigin)) {
+      return reject(403, 'untrusted_request');
+    }
+    const address = forwardedAddress(req.socket.remoteAddress, req.headers['x-forwarded-for'], trustProxy);
+    const retry = matchmakeBudget('matchmaking', address);
+    if (retry) {
+      res.setHeader('Retry-After', retry);
+      return reject(429, 'rate_limited');
+    }
+    if (req.method === 'POST' && (!req.headers['content-length'] || Number(req.headers['content-length']) > 16 * 1024)) {
+      return reject(413, 'request_too_large');
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Vary', 'Origin');
+    return super.handleMatchMakeRequest(req, res);
+  }
+}
+
+const gameServer = new GameServer({
   transport: new WebSocketTransport({
-    server
+    server,
+    verifyClient: ({ origin }: { origin?: string }) => allowedOrigin(origin, publicOrigin),
   })
 });
 

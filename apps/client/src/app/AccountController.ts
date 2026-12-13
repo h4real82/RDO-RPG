@@ -134,7 +134,7 @@ export class AccountController {
     try {
       const data = await this.call(path, body, method);
       if (this.disposed || generation !== this.generation) return null;
-      if ((path === '/auth/login' || path === '/auth/register') && !data.profile?.id) {
+      if ((path === '/auth/login' || (path === '/auth/register' && data.state !== 'verification-required')) && !data.profile?.id) {
         throw new Error('accounts_unavailable');
       }
       if (data.profile?.id) this.setProfile(data.profile);
@@ -145,6 +145,9 @@ export class AccountController {
       if (data.state === 'signed-out' || path === '/auth/logout' || path === '/auth/logout-all') {
         this.setProfile(null);
       }
+      if (data.verified) this.message = 'E-Mail bestätigt. Du kannst dich jetzt anmelden.';
+      if (data.reset) this.message = 'Passwort geändert. Du kannst dich jetzt erneut anmelden.';
+      if (data.accepted && path === '/auth/password-reset') this.message = 'Wenn zu dieser Adresse ein Konto gehört und der Versand verfügbar ist, erhältst du eine E-Mail.';
       return data;
     } catch (e) {
       if (!this.disposed && generation === this.generation) {

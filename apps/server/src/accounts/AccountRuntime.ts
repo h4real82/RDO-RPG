@@ -9,6 +9,8 @@ import { seedDevUsers } from './DevSeed';
 import { seedInitialOwner } from './InitialOwnerSeed';
 import { migrateAccounts } from './AccountMigrations';
 import { SessionStore } from './SessionStore';
+import { createAccountMail } from './AccountMail';
+import { createRegistrationChallenge } from './AuthPolicy';
 
 export interface AccountRuntimeResult {
   store?: AccountStore;
@@ -146,11 +148,23 @@ export function accountRuntime(options?: {
   })();
 
   const store = db ? new AccountStore(db) : undefined;
+  const emailVerification = process.env.RDO_EMAIL_AUTH_REQUIRED === '1';
+  const challengeRequired = process.env.RDO_TURNSTILE_REQUIRED === '1';
+  const discordClientId = process.env.DISCORD_CLIENT_ID?.trim() || process.env.VITE_DISCORD_CLIENT_ID?.trim();
+  const cleanup = emailVerification && store ? setInterval(() => {
+    void store.cleanExpiredAuth().catch(() => console.warn('[AccountMail] Expired token cleanup failed.'));
+  }, 15 * 60_000).unref() : undefined;
   const router = createAccountRouter({
     origin,
     encryptionKey,
     store,
-    discordClientId: process.env.DISCORD_CLIENT_ID?.trim() || process.env.VITE_DISCORD_CLIENT_ID?.trim(),
+    emailVerification,
+    sendMail: emailVerification ? createAccountMail(origin) : undefined,
+    challengeRequired,
+    registrationChallenge: challengeRequired ? createRegistrationChallenge(origin) : undefined,
+    discordClientId,
+    discordSessions: Boolean(discordClientId && /^\d{15,22}$/.test(discordClientId)
+      && process.env.DISCORD_CLIENT_SECRET && process.env.DISCORD_BOT_TOKEN),
     discordSecret: process.env.DISCORD_CLIENT_SECRET
   });
 
@@ -162,6 +176,7 @@ export function accountRuntime(options?: {
     requireSession: router.requireSession,
     ready,
     close: async () => {
+      if (cleanup) clearInterval(cleanup);
       if (pool) await pool.end();
       if (db && 'close' in db && typeof (db as any).close === 'function') {
         await (db as any).close();

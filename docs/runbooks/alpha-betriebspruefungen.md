@@ -435,6 +435,25 @@ Der zugelassene Auth-API-Request lieferte `Cache-Control: no-store`. Die App spi
 
 ## RDO-65 · Geschütztes Staging mit Magic-Invite
 
+### Kontofunktionen im geschlossenen Staging
+
+Das Staging-Overlay aktiviert die E-Mail-Bestätigung und die Bot-Prüfung. In der geschützten Staging-Env-Datei `RDO_MAIL_API_KEY` und `RDO_MAIL_FROM` für einen verifizierten Absender sowie `RDO_TURNSTILE_SITE_KEY` und `RDO_TURNSTILE_SECRET` für den Staging-Host konfigurieren. Die App verweigert Registrierungen bei fehlender Bot-Prüfung oder Mailkonfiguration. Secrets, Bestätigungslinks und Cookies bleiben außerhalb des Protokolls. [Resend](https://resend.com/docs/api-reference/emails/send-email) · [Turnstile-Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
+
+Bestandskonten und Owner behalten ihre bisherigen Zugangsdaten und Kontorechte. Neue Pending-Registrierungen haben keine Zugangsdaten, Sitzung oder Startbonus. Die Bestätigung setzt das Passwort und provisioniert das Konto einmalig. Registrierungslinks gelten eine Stunde, Pending-Daten 24 Stunden, Reset-Links 30 Minuten. Erneuter Mailversand ist frühestens nach zwei Minuten möglich. Der Cleanup läuft alle 15 Minuten und löscht abgelaufene Pending-Daten und Tokens. Reset widerruft bestehende Kontositzungen.
+
+`RDO_APP_TRUSTED_PROXIES` mit der gemessenen exakten IP des unmittelbaren App-Proxys belegen. Falls die verifizierte Forwarded-Kette weitere Proxys enthält, jede tatsächlich vertrauenswürdige IP einzeln aufführen. Ohne verifizierten Peer ignoriert die Anwendung die Weiterleitungsheader für die IP-Budgets. `RDO_TRUSTED_ORIGINS` enthält nur die bestätigten Browser- und Discord-Origins. Discord-OAuth-Exchange und WSS akzeptieren den ausdrücklich erlaubten Activity-Origin. Der Exchange prüft weiterhin OAuth-Code und Activity-Mitgliedschaft. Browser-Login nutzt das HTTP-only-Cookie. Der JSON-Bearer bleibt für bestehende Clients ohne Browser-Fetch-Metadaten verfügbar.
+
+| Gruppe | Pro Minute je IP | Pro Minute je Identität | Pro Minute je Serverprozess |
+| --- | ---: | ---: | ---: |
+| Registrierung, Resend, Reset (je Route) | 12 | 3 | 60 |
+| Login | 40 | 8 | 200 |
+| Bestätigung und Reset-Abschluss gemeinsam | 20 | 6 | 100 |
+| Discord-Exchange | 40 | 8 | 200 |
+| Matchmaking | 80 | – | 400 |
+| Sonstige schreibende Konto-API | 30 | – | 400 |
+
+Erschöpfte Budgets liefern 429 mit `Retry-After`. Registrierungsversuche scheitern bei Provider-Ausfall geschlossen. Für die Abnahme zwei Browser mit derselben Quell-IP, ein unabhängiges Postfach, einen bestehenden Owner und ein neues Testkonto verwenden. Geschlossene Zugangspolicy, HTTP und WSS, Session-Widerruf, abgelaufene und wiederverwendete Links sowie die Desktop- und Mobilansicht am selben Release prüfen.
+
 ### Ausrollen
 
 1. Im Staging-Checkout das unten gezeigte Compose-Overlay ergänzen. Die bestehende geschützte Staging-Env-Datei (Modus `0600`) um `RDO_STAGING_INVITE_KEY` und `RDO_STAGING_COOKIE_KEY` ergänzen. Für jeden Schlüssel separat 32 zufällige Bytes in Standard-Base64 erzeugen, etwa mit `openssl rand -base64 32`. Die Schlüssel direkt in die geschützte Datei übernehmen. Das Konto-Secret `ACCOUNT_SESSION_KEY` gehört zur Spielanmeldung. Die Staging-Origin ist `https://staging.rdo-rpg.de`, der HTTP-Hop zum inneren Caddy bleibt auf `127.0.0.1:8081`.

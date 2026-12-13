@@ -2,8 +2,10 @@ import { BANK_CATALOG, BANK_CATALOG_VERSION } from './BankCatalog';
 import { Router, Request, Response, NextFunction } from 'express';
 import { createHash, randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import { AccountStore, AccountError, type AccountProfile } from './AccountStore';
-import { verifyPassword, hashPassword } from './ScryptAuth';
+import { verifyPassword, hashPassword, ABSENT_ACCOUNT_HASH } from './ScryptAuth';
 import { economyMode, registerSessionRoutes } from './SessionHttp';
+import type { AccountMail } from './AccountMail';
+import { accountBudgetGroup, allowedOrigin, createAuthBudget, type createRegistrationChallenge } from './AuthPolicy';
 
 export const hashToken = (value: string) => createHash('sha256').update(value).digest('hex');
 
@@ -27,6 +29,11 @@ export interface AccountConfig {
   discordSecret?: string;
   fetch?: typeof fetch;
   sessionManifestPath?: string;
+  emailVerification?: boolean;
+  sendMail?: AccountMail;
+  challengeRequired?: boolean;
+  registrationChallenge?: ReturnType<typeof createRegistrationChallenge>;
+  discordSessions?: boolean;
 }
 
 interface AccountSession {
@@ -51,21 +58,7 @@ function token(req: Request): string {
 }
 
 function isTrustedOrigin(req: Request, origin: string): boolean {
-  const reqOrigin = req.get('origin');
-  if (!reqOrigin) return true;
-  if (reqOrigin === origin) return true;
-  const configuredOrigins = (process.env.RDO_TRUSTED_ORIGINS ?? '')
-    .split(',').map(value => value.trim()).filter(Boolean);
-  if (configuredOrigins.includes(reqOrigin)) return true;
-  if (process.env.NODE_ENV !== 'production') {
-    try {
-      const url = new URL(reqOrigin);
-      if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return true;
-    } catch {
-      return false;
-    }
-  }
-  return false;
+  return allowedOrigin(req.get('origin'), origin);
 }
 
 function text(value: unknown, min: number, max: number): string {
@@ -101,7 +94,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
   const publicOriginSecure = new URL(config.origin).protocol === 'https:';
   const cookieSecure = (req: Request) => {
     const origin = req.get('origin');
-    return origin && isTrustedOrigin(req, config.origin) ? origin.startsWith('https://') : publicOriginSecure;
+    return publicOriginSecure || Boolean(origin?.startsWith('https://') && isTrustedOrigin(req, config.origin));
   };
   const discordActivityOrigin = (req: Request): boolean => {
     const requestOrigin = req.get('origin');
@@ -126,7 +119,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
   const cookie = (req: Request, res: Response, value: string, persistent = false) =>
     res.cookie(cookieName, value, { ...sessionCookieOptions(req), ...(persistent ? { maxAge: 90 * 86400000 } : {}) });
   const clear = (req: Request, res: Response) => res.clearCookie(cookieName, sessionCookieOptions(req));
-  const counts = new Map<string, { count: number; until: number }>();
+  const budget = createAuthBudget();
 
   router.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -139,18 +132,14 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
       return res.json({
         accounts: accountsAvailable,
         password: accountsAvailable,
+        ...(config.emailVerification ? { emailVerification: true, mailReady: Boolean(config.sendMail) } : {}),
+        ...(config.challengeRequired ? { challengeRequired: true, challengeSiteKey: config.registrationChallenge?.siteKey } : {}),
+        discordSessions: Boolean(config.discordSessions),
         discordLink: accountsAvailable && Boolean(config.discordClientId && config.discordSecret)
       });
     }
     if (!accountsAvailable) return res.status(503).json({ error: 'accounts_unavailable' });
-    if (req.method === 'POST') {
-      const now = Date.now();
-      for (const [id, v] of counts) if (v.until < now) counts.delete(id);
-      const id = req.ip ?? 'unknown', v = counts.get(id) ?? { count: 0, until: now + 60000 };
-      if (counts.size >= 10000 && !counts.has(id)) return res.status(429).json({ error: 'rate_limited' });
-      if (++v.count > 30) return res.status(429).json({ error: 'rate_limited' });
-      counts.set(id, v);
-    }
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return budget(req, res, next, accountBudgetGroup(req.path));
     next();
   });
 
@@ -163,7 +152,8 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
     accountId: string,
     emailAddr: string,
     persistent: boolean,
-    recovery = false
+    recovery = false,
+    expectedPasswordHash?: string
   ): Promise<string> {
     const tokenVal = randomBytes(32).toString('base64url');
     const tokenH = hashToken(tokenVal);
@@ -173,7 +163,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
       ? seal(sessionObj, key)
       : Buffer.from(JSON.stringify(sessionObj)).toString('base64url');
 
-    await store!.createSession(tokenH, accountId, cipher, persistent, recovery, oldTok ? hashToken(oldTok) : undefined);
+    await store!.createSession(tokenH, accountId, cipher, persistent, recovery, oldTok ? hashToken(oldTok) : undefined, expectedPasswordHash);
     cookie(req, res, tokenVal, persistent);
     return tokenVal;
   }
@@ -202,9 +192,34 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
     return { account_id: row.account_id, hash, recovery: row.recovery, profile };
   }
 
+  function sendAccountLink(address: string | null, purpose: 'email' | 'recovery', raw: string) {
+    if (!address || !config.sendMail) return;
+    void config.sendMail(address, purpose, raw).catch(() => console.warn('[AccountMail] Delivery failed.'));
+  }
+
+  async function requestRegistration(address: string, name: string | null, res: Response) {
+    if (!config.emailVerification || !config.sendMail) throw new AccountError('mail_unavailable', 503);
+    const raw = randomBytes(32).toString('base64url');
+    const recipient = await store!.queueRegistration(address, name, hashToken(raw));
+    res.status(202).json({ state: 'verification-required' });
+    sendAccountLink(recipient, 'email', raw);
+  }
+
   router.post('/auth/register', route(async (req, res) => {
     const name = text(req.body?.displayName, 1, 80);
     const address = email(req.body?.email);
+    if (config.challengeRequired) {
+      if (!config.registrationChallenge) throw new AccountError('challenge_unavailable', 503);
+      const challengeToken = req.body?.challengeToken;
+      if (typeof challengeToken !== 'string' || !challengeToken || challengeToken.length > 2048) {
+        throw new AccountError('challenge_required', 400);
+      }
+      const passed = await config.registrationChallenge.verify(challengeToken).catch(() => {
+        throw new AccountError('challenge_unavailable', 503);
+      });
+      if (!passed) throw new AccountError('challenge_failed', 400);
+    }
+    if (config.emailVerification) return requestRegistration(address, name, res);
     const pass = password(req.body?.password);
     const passHash = await hashPassword(pass);
     const profile = await store!.registerNative({ email: address, displayName: name, passwordHash: passHash });
@@ -217,9 +232,11 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
         role: (profile.role ?? 'user').toUpperCase(),
         isOwner: Boolean(profile.isOwner)
       },
-      token: tokenVal
+      ...(!req.get('sec-fetch-site') ? { token: tokenVal } : {})
     });
   }));
+
+  router.post('/auth/resend', route(async (req, res) => requestRegistration(email(req.body?.email), null, res)));
 
   router.post('/auth/login', route(async (req, res) => {
     const rawInput = req.body?.email ?? req.body?.username ?? req.body?.identifier;
@@ -227,15 +244,13 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
     const input = text(rawInput, 1, 254);
 
     const credRow = await store!.findCredentials(input);
-    if (!credRow) throw new AccountError('invalid_credentials', 401);
-
-    const match = await verifyPassword(pass, credRow.password_hash);
-    if (!match) throw new AccountError('invalid_credentials', 401);
+    const match = await verifyPassword(pass, credRow?.password_hash ?? ABSENT_ACCOUNT_HASH);
+    if (!credRow || !match) throw new AccountError('invalid_credentials', 401);
 
     const persistent = req.body?.remember === true;
     const profile = await store!.profile(credRow.account_id);
     if (profile.isBanned) throw new AccountError('account_banned', 403);
-    const tokenVal = await issueNativeSession(req, res, profile.id, credRow.email, persistent);
+    const tokenVal = await issueNativeSession(req, res, profile.id, credRow.email, persistent, false, credRow.password_hash);
 
     return res.json({
       profile,
@@ -245,7 +260,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
         role: (profile.role ?? 'user').toUpperCase(),
         isOwner: Boolean(profile.isOwner)
       },
-      token: tokenVal
+      ...(!req.get('sec-fetch-site') ? { token: tokenVal } : {})
     });
   }));
 
@@ -253,6 +268,15 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
     const type = req.body?.type;
     if (type !== 'email' && type !== 'recovery') throw new AccountError('invalid_input', 400);
     const rawToken = text(req.body?.tokenHash, 16, 512);
+    if (config.emailVerification && type === 'email') {
+      if (!/^[A-Za-z0-9_-]{43}$/.test(rawToken)) throw new AccountError('verification_failed', 400);
+      const newPassword = await hashPassword(password(req.body?.password));
+      if (!await store!.confirmRegistration(hashToken(rawToken), newPassword)) {
+        throw new AccountError('verification_failed', 400);
+      }
+      return res.json({ state: 'signed-out', verified: true });
+    }
+    if (config.emailVerification) throw new AccountError('verification_failed', 400);
     const consumed = await store!.consumeAuthToken(hashToken(rawToken), type === 'email' ? 'verify' : 'reset');
     if (!consumed) throw new AccountError('verification_failed', 400);
 
@@ -263,9 +287,22 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
     res.json({ profile: recovery ? null : profile, state: recovery ? 'password-update' : 'authenticated' });
   }));
 
-  router.post('/auth/password-reset', (_req, res) => {
-    res.status(503).json({ error: 'password_reset_unavailable' });
-  });
+  router.post('/auth/password-reset', route(async (req, res) => {
+    if (!config.emailVerification || !config.sendMail) throw new AccountError('password_reset_unavailable', 503);
+    const address = email(req.body?.email);
+    const raw = randomBytes(32).toString('base64url');
+    const recipient = await store!.queuePasswordReset(address, hashToken(raw));
+    res.status(202).json({ accepted: true });
+    sendAccountLink(recipient, 'recovery', raw);
+  }));
+  router.post('/auth/password-reset/confirm', route(async (req, res) => {
+    if (!config.emailVerification) throw new AccountError('password_reset_unavailable', 503);
+    const raw = text(req.body?.tokenHash, 43, 43);
+    const newHash = await hashPassword(password(req.body?.password));
+    if (!await store!.confirmPasswordReset(hashToken(raw), newHash)) throw new AccountError('verification_failed', 400);
+    clear(req, res);
+    return res.json({ state: 'signed-out', reset: true });
+  }));
 
   const updatePasswordHandler = route(async (req, res) => {
     const row = await requireSession(req, true);
@@ -309,7 +346,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
         password: true,
         discordLink: Boolean(config.discordClientId && config.discordSecret),
         persistentGameplay: true,
-        discordSessions: false
+        discordSessions: Boolean(config.discordSessions)
       }
     });
   }));
