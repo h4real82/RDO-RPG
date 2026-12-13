@@ -150,7 +150,7 @@ class GameServer extends Server {
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ error }));
     };
-    if (!/^\/matchmake(?:[/?]|$)/.test(req.url ?? '') || !allowedOrigin(req.headers.origin, publicOrigin)) {
+    if (!/^(?:\/colyseus)?\/matchmake(?:[/?]|$)/.test(req.url ?? '') || !allowedOrigin(req.headers.origin, publicOrigin)) {
       return reject(403, 'untrusted_request');
     }
     const address = forwardedAddress(req.socket.remoteAddress, req.headers['x-forwarded-for'], trustProxy);

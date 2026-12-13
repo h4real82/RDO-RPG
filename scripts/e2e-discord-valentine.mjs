@@ -272,6 +272,8 @@ async function run() {
     throw new Error(`Endpoint failed to become ready: ${url}`);
   };
   try {
+    tls = await createTlsFixture(previewOrigin, directory);
+    const { origin, probe } = tls;
     const output = renderEvidence ? ['--outDir', joinPath(directory, 'fixture-build')] : [];
     if (renderEvidence) {
       execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', ...output], {
@@ -282,6 +284,7 @@ async function run() {
       env: {
         ...process.env, NODE_ENV: 'production', DATABASE_URL: 'pglite', PGLITE_DATA_DIR: joinPath(directory, 'accounts'),
         PORT: '4270', RDO_SERVER_HOST: '127.0.0.1', RDO_INITIAL_OWNER_PASSWORD: '',
+        PUBLIC_ORIGIN: origin,
         DISCORD_CLIENT_ID: applicationId, DISCORD_CLIENT_SECRET: 'activity-test-secret',
         DISCORD_BOT_TOKEN: 'activity-test-token', RDO_ACTIVITY_FIXTURE: '1',
       },
@@ -296,8 +299,6 @@ async function run() {
     });
     await eventually(serverOrigin + '/health', response => response.ok);
     await eventually(previewOrigin + '/', response => response.ok);
-    tls = await createTlsFixture(previewOrigin, directory);
-    const { origin, probe } = tls;
     const html = await probe('/');
     assert.equal(html.status, 200, 'Vite preview must accept the configured public Host through TLS');
     assert.match(html.headers['content-type'], /^text\/html/);

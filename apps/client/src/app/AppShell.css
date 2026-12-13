@@ -804,6 +804,15 @@
   }
 }
 
+@media (max-width: 700px) {
+  .app-concept .app-page { padding: 0 1rem 1rem; }
+  .app-concept .app-ledger-body { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .app-concept .app-ledger-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-concept .app-ledger-nav > .app-eyebrow { grid-column: 1 / -1; }
+  .app-concept .app-ledger-nav button { min-width: 0; min-height: 44px; white-space: normal; }
+  .app-concept .app-ledger-main > h1 { overflow-wrap: anywhere; }
+}
+
 /* System menu header and fullscreen control */
 .app-concept .app-system-nav-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
 .app-concept .app-system-nav-top > div { display: flex; flex-direction: column; gap: .4rem; }
