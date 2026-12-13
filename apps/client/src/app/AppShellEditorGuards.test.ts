@@ -46,19 +46,36 @@ describe('AppShell Editor Navigation Guards', () => {
     expect(root.querySelector('.app-admin-fullscreen')).toBeNull();
   });
 
-  it('renders the World-Editor in the authenticated admin dashboard', async () => {
+  it.each([true, false])('opens the World-Editor asset list (eligible asset present: %s)', async (eligible) => {
     const profile = { id: 'editor', displayName: 'Editor', role: 'admin', isOwner: false, coins: '5000', inventory: [], discord: null };
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _options?: RequestInit) => {
       const url = String(input);
       if (url.endsWith('/auth/capabilities')) return Response.json({ accounts: true });
       if (url.endsWith('/api/me')) return Response.json({ profile });
+      if (url.endsWith('/api/admin/editor-assets')) return Response.json({ assets: [
+        { name: 'Entwurf', status: 'draft', environment: 'outdoor', productionUrl: null },
+        { name: 'Innenobjekt', status: 'approved', environment: 'indoor', productionUrl: '/runtime/indoor.glb' },
+        { name: 'Fehlende Datei', status: 'approved', environment: 'outdoor', productionUrl: null },
+        ...(eligible ? [{ name: 'Laterne', status: 'approved', environment: 'outdoor', productionUrl: '/runtime/lamp.glb' }] : []),
+      ] });
       return new Response(null, { status: 404 });
-    }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
     cleanup = startAppShell(root);
     const admin = () => root.querySelector<HTMLButtonElement>('[data-action="admin"]');
     await vi.waitFor(() => expect(admin()).not.toBeNull());
     admin()?.click();
-    expect(root.querySelector('[data-action="admin-tool-worldeditor"]')?.textContent).toContain('World-Editor');
+    root.querySelector<HTMLButtonElement>('[data-action="admin-tool-worldeditor"]')?.click();
+    const panel = root.querySelector<HTMLDetailsElement>('[data-world-editor] details');
+    expect(panel?.querySelector('summary')?.textContent).toBe('Assets');
+    expect(panel?.open).toBe(true);
+    await vi.waitFor(() => expect(root.querySelector('[data-world-assets]')?.textContent)
+      .toBe(eligible ? 'Laterne' : 'Keine freigegebenen Außenbereich-Assets.'));
+    const catalogCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/editor-assets'));
+    expect(catalogCalls.length).toBeGreaterThan(0);
+    for (const [url, options] of catalogCalls) {
+      expect([url, options?.method ?? 'GET']).toEqual(['/api/admin/editor-assets', 'GET']);
+    }
   });
 
   it('opens the editor asset studio and preserves the static logic preview', async () => {

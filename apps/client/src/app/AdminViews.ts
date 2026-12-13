@@ -161,7 +161,17 @@ export function adminLogicPreviewView(): string {
 }
 
 export function adminWorldEditorView(): string {
-  return `<div class="app-admin-workspace app-admin-world-editor"><section class="app-admin-world-viewport" aria-label="3D-Viewport"><div data-world-canvas class="app-admin-world-canvas" tabindex="0" aria-label="Leere 3D-Szene. WASD bewegt die Kamera, Q und E ändern die Höhe, rechte Maustaste plus Ziehen dreht die Ansicht."></div><p class="app-admin-world-controls">WASD bewegen · Q/E Höhe · Rechte Maustaste + Ziehen umsehen</p></section><aside class="app-admin-empty-panel app-admin-world-inspector"><h2>Eigenschaften</h2><div class="app-admin-empty-state" role="status">Kein Element ausgewählt</div><p data-world-status class="app-admin-world-status" role="status"></p></aside></div>`;
+  return `<div class="app-admin-workspace app-admin-world-editor" data-world-editor>
+    <section class="app-admin-world-viewport" aria-label="3D-Viewport">
+      <div data-world-canvas class="app-admin-world-canvas" tabindex="0" aria-label="Valentine-Grundkarte"></div>
+      <p class="app-admin-world-controls">WASD bewegen · Q/E Höhe · Rechte Maustaste + Ziehen umsehen</p>
+      <output data-world-coordinates class="app-admin-world-controls" aria-live="off"></output>
+      <p data-world-status class="app-admin-world-status" role="status"></p>
+    </section>
+    <aside class="app-admin-empty-panel app-admin-world-inspector">
+      <details open><summary>Assets</summary><div data-world-assets aria-live="polite">Assetliste wird geladen …</div></details>
+    </aside>
+  </div>`;
 }
 
 export function adminLiveOpsView(isOwner: boolean): string {

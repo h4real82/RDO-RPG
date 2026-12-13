@@ -754,7 +754,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
       const mountGeneration = generation;
       void import('./AdminWorldEditorViewport').then(module => {
         if(disposed || mountGeneration!==renderGeneration || screen!=='admin-worldeditor' || !overlay.isConnected) return;
-        const mountEl=overlay.querySelector<HTMLElement>('[data-world-canvas]')?.parentElement;
+        const mountEl=overlay.querySelector<HTMLElement>('[data-world-editor]');
         if(mountEl) {
           const viewport=module.mountAdminWorldEditorViewport(mountEl);
           stopWorldEditorViewport=()=>viewport.dispose();
