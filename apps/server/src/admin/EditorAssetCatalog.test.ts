@@ -122,6 +122,20 @@ test('projects provenance LODs as one family and registers discovered models as 
     assert.equal(refreshed?.status, 'approved');
     assert.equal(refreshed?.lods[1].status, 'draft');
     assert.equal(refreshed?.lods[1].sha256, createHash('sha256').update(replacement).digest('hex'));
+    await writeFile(join(root, base), replacement);
+    assert.equal((await editorAssetCatalog(root)).find(row => row.id === lamp.id)?.productionUrl, null);
+    const replaced = (await editorAssetCatalog(root, 'refresh')).find(row => row.id === lamp.id);
+    assert.ok(replaced);
+    assert.equal(replaced.status, 'draft');
+    assert.equal(replaced.productionUrl, null);
+    assert.equal(replaced.lods[0].id, 'existing-lamp');
+    assert.equal(replaced.lods[0].status, 'draft');
+    assert.equal(replaced.lods[0].sha256, createHash('sha256').update(replacement).digest('hex'));
+    const afterReplacement = await readFile(catalog, 'utf8');
+    await editorAssetCatalog(root, 'refresh');
+    assert.equal(await readFile(catalog, 'utf8'), afterReplacement);
+    const [reapproved] = await editorAssetCatalog(root, { id: lamp.id, revision: replaced.revision, status: 'approved' });
+    assert.equal(reapproved.productionUrl, released.productionUrl);
     await unlink(join(root, base));
     assert.equal((await editorAssetCatalog(root, 'refresh')).find(row => row.id === lamp.id)?.productionUrl, null);
   } finally {

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { readdir, realpath, stat, readFile, mkdir, rename, writeFile } from 'node:fs/promises';
+import { readdir, realpath, stat, readFile, mkdir, open, rename, unlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -175,19 +175,30 @@ export function reconcileCatalog(files, previous = { version: 1, assets: [] }, c
   const existing = new Map(previous.assets.map(entry => [entry.path, entry]));
   const assets = files.map(file => {
     const entry = existing.get(file.path);
+    existing.delete(file.path);
     const classification = inferClassification(file.path);
     const hint = classifications.get(file.path);
     const refine = !entry || entry.category === 'unclassified';
+    const unchanged = entry?.sha256 === file.sha256 && !reviewReasons(file).length;
     return {
       id: entry?.id ?? `glb-${createHash('sha256').update(file.path).digest('hex').slice(0, 24)}`,
       path: file.path,
       category: refine ? hint?.category ?? entry?.category ?? classification.category : entry.category,
       environment: refine ? hint?.environment ?? entry?.environment ?? classification.environment : entry.environment,
-      status: entry?.sha256 === file.sha256 && !reviewReasons(file).length ? entry?.status ?? 'draft' : 'draft',
+      status: unchanged ? entry?.status ?? 'draft' : 'draft',
       ...(file.sha256 && { sha256: file.sha256 }),
       ...(entry?.parentModelId && { parentModelId: entry.parentModelId, variantId: entry.variantId, thumbnail: entry.thumbnail }),
+      ...(entry?.editorEnvironment && { editorEnvironment: entry.editorEnvironment }),
+      ...(entry?.editorProduction && { editorProduction: true }),
+      ...(unchanged && entry?.editorDependencyRevision && { editorDependencyRevision: entry.editorDependencyRevision }),
     };
   });
+  // Keep the selected production LOD's identity so the editor cannot fall back to another approved LOD.
+  for (const entry of existing.values()) {
+    if (!entry.editorProduction) continue;
+    const { sha256, editorDependencyRevision, ...asset } = entry;
+    assets.push({ ...asset, status: 'draft' });
+  }
   const catalog = { version: 1, assets };
   validateCatalog(catalog);
   return catalog;
@@ -351,7 +362,6 @@ export async function checkCatalog(root, { update = false, report = false } = {}
   }
   const after = JSON.stringify(catalog);
   const catalogChanged = JSON.stringify(before) !== after;
-  const indexed = new Set(catalog.assets.map(asset => asset.path));
   const registeredVariants = new Set(catalog.assets.filter(asset => asset.parentModelId && asset.status === 'approved').map(asset => asset.path));
   const confirmedRefs = new Set(audit.references.resolved.map(item => item.path));
   const possibleRefs = new Set(audit.references.unresolved.flatMap(item => item.candidates));
@@ -414,8 +424,19 @@ export async function checkCatalog(root, { update = false, report = false } = {}
     const destination = path.join(root, catalogPath);
     const temporary = `${destination}.${randomUUID()}.tmp`;
     await mkdir(path.dirname(destination), { recursive: true });
-    await writeFile(temporary, `{\n  "version": 1,\n  "assets": [\n${catalog.assets.map(asset => `    ${JSON.stringify(asset)}`).join(',\n')}\n  ]\n}\n`, { flag: 'wx' });
-    await rename(temporary, destination);
+    const lockPath = destination + '.variants.lock';
+    const lock = await open(lockPath, 'wx');
+    try {
+      if (await optionalRead(() => readFile(destination, 'utf8')) !== current) {
+        throw new Error('GLB inventory changed during the audit. Run the audit again.');
+      }
+      await writeFile(temporary, `{\n  "version": 1,\n  "assets": [\n${catalog.assets.map(asset => `    ${JSON.stringify(asset)}`).join(',\n')}\n  ]\n}\n`, { flag: 'wx' });
+      await rename(temporary, destination);
+    } finally {
+      await unlink(temporary).catch(() => undefined);
+      await lock.close();
+      await unlink(lockPath);
+    }
   }
   if (report) {
     const destination = path.join(root, reportPath);
@@ -428,7 +449,7 @@ export async function checkCatalog(root, { update = false, report = false } = {}
   return {
     summary,
     catalogChanged: catalogChanged && (!update || scanIncomplete),
-    missing: before?.assets.filter(asset => !indexed.has(asset.path)).map(asset => asset.path) ?? [],
+    missing: before?.assets.filter(asset => !fileByPath.has(asset.path)).map(asset => asset.path) ?? [],
     scanIncomplete,
   };
 }

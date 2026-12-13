@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { auditInventory, reconcileCatalog, validateCatalog } from './asset-catalog-audit.mjs';
+import { auditInventory, checkCatalog, reconcileCatalog, validateCatalog } from './asset-catalog-audit.mjs';
 
 function glb(document) {
   const json = Buffer.from(JSON.stringify({ asset: { version: '2.0' }, ...document }));
@@ -34,6 +34,47 @@ test('character variants require a base and a same-path hashed thumbnail', () =>
   assert.doesNotThrow(() => validateCatalog({ version: 1, assets: [base, child] }));
   assert.throws(() => validateCatalog({ version: 1, assets: [child] }), /variant registration/);
   assert.throws(() => validateCatalog({ version: 1, assets: [base, { ...child, thumbnail: { ...child.thumbnail, path: 'data/runtime/other.webp' } }] }), /variant registration/);
+});
+
+test('audit preserves editor approval metadata and pins a missing production LOD as draft', () => {
+  const sha256 = 'a'.repeat(64);
+  const entry = { id: 'lamp', path: 'apps/client/public/runtime/valentine/ag/lamp.glb', category: 'prop',
+    environment: 'outdoor', status: 'approved', sha256, editorEnvironment: 'outdoor', editorProduction: true,
+    editorDependencyRevision: 'b'.repeat(64) };
+  const previous = { version: 1, assets: [entry] };
+  const file = { path: entry.path, sha256, lifecycle: 'runtime' };
+  assert.deepEqual(reconcileCatalog([file], previous), previous);
+
+  const { editorDependencyRevision, ...pinned } = entry;
+  const replacementHash = 'c'.repeat(64);
+  assert.deepEqual(reconcileCatalog([{ ...file, sha256: replacementHash }], previous).assets,
+    [{ ...pinned, sha256: replacementHash, status: 'draft' }]);
+  const { sha256: _oldHash, ...missing } = pinned;
+  const absent = reconcileCatalog([], previous);
+  assert.deepEqual(absent.assets, [{ ...missing, status: 'draft' }]);
+  assert.deepEqual(reconcileCatalog([], absent), absent);
+  assert.deepEqual(reconcileCatalog([file], absent).assets, [{ ...pinned, status: 'draft' }]);
+});
+
+test('audit update respects the editor and variant writer lock', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'rdo-catalog-lock-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const inventory = path.join(root, 'data/runtime/catalog/glb-inventory.json');
+  await mkdir(path.dirname(inventory), { recursive: true });
+  await writeFile(path.join(root, 'data/runtime/model.glb'), glb({}));
+  const before = '{"version":1,"assets":[]}';
+  await writeFile(inventory, before);
+  await writeFile(inventory + '.variants.lock', 'active writer');
+  await assert.rejects(checkCatalog(root, { update: true }), { code: 'EEXIST' });
+  assert.equal(await readFile(inventory, 'utf8'), before);
+  assert.equal(await readFile(inventory + '.variants.lock', 'utf8'), 'active writer');
+
+  await unlink(inventory + '.variants.lock');
+  assert.equal((await checkCatalog(root, { update: true })).catalogChanged, false);
+  const saved = await readFile(inventory, 'utf8');
+  assert.equal(JSON.parse(saved).assets[0].path, 'data/runtime/model.glb');
+  await assert.rejects(readFile(inventory + '.variants.lock'), { code: 'ENOENT' });
+  assert.equal((await checkCatalog(root)).catalogChanged, false);
 });
 
 test('audit follows junctions, separates dist copies and detects defects and duplicates', async t => {
