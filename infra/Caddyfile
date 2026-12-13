@@ -5,20 +5,12 @@
 }
 
 :80, :443 {
-  # Discord OAuth API and Backend Endpoints
-  @backend path /api/* /health
+  # API, health and Colyseus share the same upstream and proxy boundary.
+  @backend path /api/* /health /colyseus/* /matchmake/*
   handle @backend {
-    reverse_proxy server:2567
-  }
-
-  # Colyseus WebSocket Transport
-  handle /colyseus/* {
-    reverse_proxy server:2567
-  }
-
-  # Colyseus matchmake / raw connection
-  handle /matchmake/* {
-    reverse_proxy server:2567
+    reverse_proxy server:2567 {
+      trusted_proxies {$RDO_CADDY_TRUSTED_PROXY:127.0.0.1/32}
+    }
   }
 
   # Client Static Frontend & Vite HMR in dev

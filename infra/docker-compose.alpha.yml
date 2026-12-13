@@ -3,6 +3,8 @@ services:
   caddy:
     ports: !override
       - "127.0.0.1:${RDO_ALPHA_PROXY_PORT:-8080}:80"
+    environment:
+      RDO_CADDY_TRUSTED_PROXY: "${RDO_CADDY_TRUSTED_PROXY:-127.0.0.1/32}"
 
   server:
     ports: !reset []
