@@ -1,4 +1,4 @@
-import { hashPassword } from './ScryptAuth';
+import { hashPassword, verifyPassword } from './ScryptAuth';
 import type { Database } from './AccountStore';
 
 export const INITIAL_OWNER_CONFIG = {
@@ -12,14 +12,22 @@ const ownerAuthId = '00000000-0000-4000-8000-000000000001';
 export interface SeedResult {
   seeded: boolean;
   accountId: string;
+  passwordMatches?: boolean;
 }
 
-export async function seedInitialOwner(db: Database, password: string = INITIAL_OWNER_CONFIG.password): Promise<SeedResult> {
+export async function seedInitialOwner(
+  db: Database,
+  password: string = INITIAL_OWNER_CONFIG.password,
+  mode: 'seed' | 'check-existing-password' | 'reset-existing-password' = 'seed'
+): Promise<SeedResult> {
+  if (mode === 'reset-existing-password' && (password.length < 12 || password.length > 128)) {
+    throw new Error('Initial owner recovery password must have 12 to 128 characters.');
+  }
   const { email, username } = INITIAL_OWNER_CONFIG;
   return db.transaction(async tx => {
     await tx.query('select pg_advisory_xact_lock(295423632)');
     const credential = (await tx.query(
-      `select c.account_id, p.auth_user_id, p.is_owner
+      `select c.account_id, c.password_hash, p.auth_user_id, p.is_owner
        from public.user_credentials c join public.player_profiles p using (account_id)
        where c.email_normalized = $1`, [email]
     )).rows[0];
@@ -27,7 +35,27 @@ export async function seedInitialOwner(db: Database, password: string = INITIAL_
       if (!credential.is_owner && credential.auth_user_id !== ownerAuthId) {
         throw new Error('Initial owner email belongs to an existing account. Resolve ownership before bootstrap.');
       }
+      if (mode === 'reset-existing-password') {
+        if (!credential.is_owner || credential.auth_user_id !== ownerAuthId) {
+          throw new Error('Password recovery requires the original seeded owner identity.');
+        }
+        await tx.query(
+          'update public.user_credentials set password_hash = $1, updated_at = now() where account_id = $2',
+          [await hashPassword(password), credential.account_id]
+        );
+        await tx.query('delete from public.app_sessions where account_id = $1', [credential.account_id]);
+      }
+      if (mode === 'check-existing-password') {
+        return {
+          seeded: false,
+          accountId: credential.account_id,
+          passwordMatches: await verifyPassword(password, credential.password_hash),
+        };
+      }
       return { seeded: false, accountId: credential.account_id };
+    }
+    if (mode === 'reset-existing-password') {
+      throw new Error('No matching initial owner credentials exist for password recovery.');
     }
 
     const profile = (await tx.query(

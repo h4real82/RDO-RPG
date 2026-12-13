@@ -52,15 +52,27 @@ function wrapPglite(pglite: PGlite): Database & { close: () => Promise<void> } {
   };
 }
 
-export function accountRuntime(options?: { devMode?: boolean; dataDir?: string }): AccountRuntimeResult {
+export function accountRuntime(options?: {
+  devMode?: boolean;
+  dataDir?: string;
+  resetInitialOwnerPassword?: boolean;
+}): AccountRuntimeResult {
   const origin = process.env.PUBLIC_ORIGIN ?? 'http://127.0.0.1:4180';
   const encryptionKey = Buffer.from(process.env.ACCOUNT_SESSION_KEY ?? '', 'base64');
 
   const dbUrl = process.env.DATABASE_URL?.trim() ?? '';
   const production = process.env.NODE_ENV === 'production';
+  const ownerPassword = process.env.RDO_INITIAL_OWNER_PASSWORD || undefined;
   const isDev = !production && (options?.devMode || process.env.NODE_ENV === 'development'
     || process.argv.some(arg => arg.includes('tsx') || arg.includes('src/index.ts'))
     || process.env.npm_lifecycle_event === 'dev');
+
+  if (options?.resetInitialOwnerPassword) {
+    const dataDir = options.dataDir ?? process.env.PGLITE_DATA_DIR?.trim();
+    if (!production || dbUrl !== 'pglite' || !ownerPassword || !dataDir || !isAbsolute(dataDir)) {
+      throw new Error('Initial owner password recovery requires production PGlite, an absolute data directory and RDO_INITIAL_OWNER_PASSWORD.');
+    }
+  }
 
   let db: Database | undefined;
   let pool: Pool | null = null;
@@ -113,14 +125,22 @@ export function accountRuntime(options?: { devMode?: boolean; dataDir?: string }
     if (process.env.ACCOUNT_SESSION_KEY && encryptionKey.length !== 32) {
       throw new Error('ACCOUNT_SESSION_KEY must decode to 32 bytes.');
     }
-    const ownerPassword = process.env.RDO_INITIAL_OWNER_PASSWORD || undefined;
     if (ownerPassword && (ownerPassword.length < 12 || ownerPassword.length > 128)) {
       throw new Error('RDO_INITIAL_OWNER_PASSWORD must have 12 to 128 characters.');
     }
     if (!db) return;
     await migrateAccounts(db);
+    if (options?.resetInitialOwnerPassword) {
+      await seedInitialOwner(db, ownerPassword, 'reset-existing-password');
+      return;
+    }
     if (isDev && !pool) await seedDevUsers(db);
-    if (ownerPassword || (isDev && !pool)) await seedInitialOwner(db, ownerPassword);
+    if (ownerPassword || (isDev && !pool)) {
+      const owner = await seedInitialOwner(db, ownerPassword, ownerPassword ? 'check-existing-password' : 'seed');
+      if (owner.passwordMatches === false) {
+        console.warn('[RDO-RPG Server] Initial owner already exists. RDO_INITIAL_OWNER_PASSWORD differs from the stored password and was not applied.');
+      }
+    }
     await new SessionStore(db).seedInitialProfile();
     console.log('[RDO-RPG Server] Account schema ready (' + (pool ? 'PostgreSQL' : 'PGlite') + ').');
   })();
