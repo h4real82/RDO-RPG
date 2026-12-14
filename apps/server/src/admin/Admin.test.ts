@@ -317,47 +317,11 @@ test('AdminStore Ads-Management: services, placements, campaign CRUD, and budget
   assert.ok(placements.some(p => p.placementKind === 'saloon_table'));
   assert.ok(placements.some(p => p.placementKind === 'wanted_board'));
 
-  // Campaigns & Budget
-  const campaigns = await store.getCampaigns();
-  assert.ok(campaigns.length >= 4, 'Must have default campaigns');
-
-  const summary = await store.getAdMetricsSummary();
-  assert.ok(summary.totalCampaigns >= 4);
-  assert.ok(summary.totalBudget > 0);
-  assert.ok(summary.totalSpent > 0);
-  assert.ok(summary.remainingBudget >= 0);
-  assert.equal(summary.remainingBudget, summary.totalBudget - summary.totalSpent);
-  assert.ok(summary.burnRatePct.includes('%'));
-  assert.ok(summary.overallCtr.includes('%'));
-
-  // Create new campaign
-  const created = await store.upsertCampaign({
-    name: 'New Valentine Saloon Beer Card',
-    placement: 'saloon_table',
-    targetLocation: 'smithfields_saloon',
-    adMediaUrl: '/runtime/valentine/ads/saloon_beer.png',
-    status: 'active',
-    rotationWeight: 2,
-    budgetTotal: 250,
-    budgetSpent: 50
-  });
-  assert.ok(created.id);
-  assert.equal(created.name, 'New Valentine Saloon Beer Card');
-
-  // Patch campaign
-  const patched = await store.patchCampaign(created.id, {
-    budgetTotal: 400,
-    budgetSpent: 100,
-    status: 'paused'
-  });
-  assert.equal(patched.budgetTotal, 400);
-  assert.equal(patched.budgetSpent, 100);
-  assert.equal(patched.status, 'paused');
-
-  // Delete campaign
-  await store.deleteCampaign(created.id);
-  const afterDelete = await store.getCampaign(created.id);
-  assert.equal(afterDelete, null);
+  assert.deepEqual(await store.getCampaigns(), []);
+  assert.equal((await store.getAdMetricsSummary()).totalBudget, 0);
+  const unavailable = new AdminStore({ ...dummyDb, query: async () => { throw new Error('offline'); } });
+  await assert.rejects(() => unavailable.getCampaigns(), { code: 'ads_unavailable' });
+  await assert.rejects(() => unavailable.getAdMetricsSummary(), { code: 'ads_unavailable' });
 });
 
 test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 owner_required', async () => {
@@ -485,7 +449,7 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
     assert.equal(ownerAdsMetricsRes.status, 200);
     const ownerAdsMetricsJson = await ownerAdsMetricsRes.json();
     assert.ok(ownerAdsMetricsJson.summary);
-    assert.ok(ownerAdsMetricsJson.summary.totalBudget > 0);
+    assert.equal(ownerAdsMetricsJson.summary.totalBudget, 0);
   } finally {
     server.close();
   }

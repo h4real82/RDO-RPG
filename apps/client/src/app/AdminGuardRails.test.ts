@@ -128,7 +128,7 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
 
       const activeHtml = adminAdsView(true);
       expect(activeHtml).toContain('Ads-Management');
-      expect(activeHtml).toContain('Planung und Umsetzung folgen später');
+      expect(activeHtml).toContain('admin-ads-data');
       expect(activeHtml).not.toContain('[Zugriff verweigert]');
     });
   });

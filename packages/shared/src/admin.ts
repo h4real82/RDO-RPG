@@ -1660,69 +1660,6 @@ export const DEFAULT_AD_PLACEMENTS: AdPlacementLocation[] = [
   }
 ];
 
-export const DEFAULT_AD_CAMPAIGNS: AdCampaignRecord[] = [
-  {
-    id: 'camp-001',
-    name: 'Valentine Gunsmith Winchester Special',
-    placement: 'billboard_wood',
-    targetLocation: 'valentine_all',
-    adMediaUrl: '/runtime/valentine/ads/billboard_winchester.png',
-    status: 'active',
-    rotationWeight: 3,
-    impressionsCount: 2420,
-    clicksCount: 128,
-    budgetTotal: 500.0,
-    budgetSpent: 182.5,
-    createdAt: '2026-11-15T10:00:00.000Z',
-    updatedAt: '2026-11-18T18:00:00.000Z'
-  },
-  {
-    id: 'camp-002',
-    name: 'Magic Lantern: The Great Train Robbery Reel',
-    placement: 'cinema_lantern',
-    targetLocation: 'valentine_cinema',
-    adMediaUrl: '/runtime/valentine/ads/cinema_train_robbery.png',
-    status: 'active',
-    rotationWeight: 2,
-    impressionsCount: 1850,
-    clicksCount: 96,
-    budgetTotal: 750.0,
-    budgetSpent: 320.0,
-    createdAt: '2026-11-16T12:00:00.000Z',
-    updatedAt: '2026-11-18T18:00:00.000Z'
-  },
-  {
-    id: 'camp-003',
-    name: 'Smithfields Tennessee Bourbon Reserve',
-    placement: 'saloon_table',
-    targetLocation: 'smithfields_saloon',
-    adMediaUrl: '/runtime/valentine/ads/saloon_whiskey_card.png',
-    status: 'active',
-    rotationWeight: 1,
-    impressionsCount: 1240,
-    clicksCount: 84,
-    budgetTotal: 300.0,
-    budgetSpent: 140.0,
-    createdAt: '2026-11-16T14:00:00.000Z',
-    updatedAt: '2026-11-18T18:00:00.000Z'
-  },
-  {
-    id: 'camp-004',
-    name: 'Dead or Alive: Dutch van der Linde Gang Bounty',
-    placement: 'wanted_board',
-    targetLocation: 'sheriff_office_exterior',
-    adMediaUrl: '/runtime/valentine/ads/wanted_dutch.png',
-    status: 'active',
-    rotationWeight: 2,
-    impressionsCount: 3820,
-    clicksCount: 312,
-    budgetTotal: 1000.0,
-    budgetSpent: 450.0,
-    createdAt: '2026-11-17T09:00:00.000Z',
-    updatedAt: '2026-11-18T18:00:00.000Z'
-  }
-];
-
 export const DEFAULT_GLOBAL_USERS: GlobalUserRecord[] = [
   {
     accountId: 'usr-owner-001',

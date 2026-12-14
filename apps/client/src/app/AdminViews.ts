@@ -26,7 +26,7 @@ export function adminFullscreenFrame(toolTitle: string, profileName: string, con
   `;
 }
 
-export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles = '', activeProfileName = 'Standard', minigameCount = 15, liveOpsOrigin = ''): string {
+export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles = '', activeProfileName = 'Standard', minigameCount = 15, liveOpsOrigin = '', adsAllowed = false): string {
   const user = UserSessionStore.getUser();
   const isOwner = Boolean(user?.isOwner ?? profile?.isOwner);
   const role = user?.role ?? profile?.role ?? 'user';
@@ -41,6 +41,7 @@ export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles 
       </p>
 
       ${isOwner && liveOpsOrigin ? `<p><a class="app-liveops-link" href="${escapeAdmin(liveOpsOrigin)}" target="_blank" rel="noopener noreferrer">Live-Dashboard ↗</a></p>` : ''}
+      ${isOwner && adsAllowed ? '<p><button type="button" class="app-liveops-link" data-action="admin-tool-ads">Ads-Management</button></p>' : ''}
       ${sessionProfiles}
 
       <div class="app-admin-kpis" aria-label="Profil-Kennzahlen">
@@ -180,5 +181,5 @@ export function adminAdsView(isOwner: boolean): string {
     `;
   }
 
-  return `<div class="app-admin-subview"><div class="app-admin-subview-nav"><button type="button" data-action="admin">← Zurück zur Administration</button><span class="app-admin-badge owner">OWNER</span></div><h2>Ads-Management</h2><p class="app-lead">Platzhalter. Planung und Umsetzung folgen später.</p></div>`;
+  return `<div class="app-admin-subview"><div class="app-admin-subview-nav"><button type="button" data-action="admin">← Zurück zur Administration</button><span class="app-admin-badge owner">OWNER</span></div><h2>Ads-Management</h2><section id="admin-ads-data" aria-live="polite">Kampagnen werden geladen …</section></div>`;
 }

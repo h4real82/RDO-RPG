@@ -207,6 +207,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
   let soloLoadKey = '';
   let adminLoadKey = '';
   let liveOpsOrigin = '';
+  let adsAllowed = false;
   let launchName = '';
   let launchRevision: SessionProfile['revision'] | undefined;
   let launchState: PlayerSaveState | undefined;
@@ -388,13 +389,14 @@ export function startAppShell(root: HTMLElement): ()=>void {
       if (!response.ok) return;
       const data = await response.json();
       if (disposed || screen !== 'admin' || accounts.profile?.id !== accountId || !canAccessAdmin()) return;
+      adsAllowed = data.user?.accountId === accountId && data.user?.isOwner === true && data.capabilities?.adsManager === true;
       const origin = data.capabilities?.liveOpsOrigin;
       if (data.user?.accountId === accountId && data.user?.isOwner === true && data.capabilities?.liveOps === true &&
           (origin === 'https://liveops-alpha.rdo-rpg.de' || origin === 'https://liveops-staging.rdo-rpg.de')) {
         liveOpsOrigin = origin;
-        render();
       }
-    } catch { /* Leave the dashboard link hidden. */ }
+      if (adsAllowed || liveOpsOrigin) render();
+    } catch { /* Leave the protected entries hidden. */ }
   }
   async function refreshAdminProfiles(): Promise<void> {
     adminBusy = true; adminError = ''; render();
@@ -665,6 +667,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if (screen === 'admin' && canAccessAdmin() && adminLoadKey !== accountKey) {
       adminLoadKey = accountKey;
       liveOpsOrigin = '';
+      adsAllowed = false;
       void confirmLiveOpsAccess(accountKey);
       void refreshAdminProfiles();
     }
@@ -701,7 +704,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
         case 'roadmap': content=ledgerFrame(roadmapView());break;
         case 'admin': {
           const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
-          content=ledgerFrame(adminGatewayView(accounts.profile,adminProfilePanel(),activeProf?.name ?? 'Standard', MINIGAMES.all.length, liveOpsOrigin));
+          content=ledgerFrame(adminGatewayView(accounts.profile,adminProfilePanel(),activeProf?.name ?? 'Standard', MINIGAMES.all.length, liveOpsOrigin, adsAllowed));
           break;
         }
         case 'admin-worldeditor': {
@@ -773,6 +776,28 @@ export function startAppShell(root: HTMLElement): ()=>void {
       if(disposed||generation!==renderGeneration||!overlay.isConnected)return;
       stopModelSelectors=module.mountModelSelectors(overlay,()=>settings.reducedMotion||Boolean(motionPreference?.matches));
     }).catch(()=>{/* Missing WebGL/module leaves unavailable tiles without breaking account forms. */});
+    const adsHost = overlay.querySelector<HTMLElement>('#admin-ads-data');
+    if (screen === 'admin-ads' && adsHost) {
+      void fetch('/api/admin/ads/campaigns', {cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(6000)})
+        .then(async response => {
+          if (!response.ok) throw new Error(String(response.status));
+          const { campaigns } = await response.json() as { campaigns: import('@rdo-rpg/shared').AdCampaignRecord[] };
+          if (disposed || generation !== renderGeneration || !adsHost.isConnected) return;
+          if (!Array.isArray(campaigns)) throw new Error('invalid_data');
+          if (!campaigns.length) { adsHost.textContent = 'Keine Kampagnen vorhanden.'; return; }
+          const list = document.createElement('ul');
+          for (const campaign of campaigns) {
+            const item = document.createElement('li');
+            item.textContent = [campaign.name, campaign.placement, campaign.status, 'Budget ' + campaign.budgetTotal, 'Ausgaben ' + campaign.budgetSpent].join(' · ');
+            list.append(item);
+          }
+          adsHost.replaceChildren(list);
+        }).catch(error => {
+          if (disposed || generation !== renderGeneration || !adsHost.isConnected) return;
+          adsHost.textContent = error.message === '403' || error.message === '401'
+            ? 'Owner-Anmeldung erforderlich.' : 'Kampagnen konnten nicht geladen werden.';
+        });
+    }
     if(screen==='admin-assets-preview')void import('./EditorAssetCatalog').then(module=>{
       if(disposed||generation!==renderGeneration||!overlay.isConnected)return;
       const host=overlay.querySelector<HTMLElement>('[data-editor-asset-catalog]');
@@ -992,7 +1017,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     else if(action==='admin-tool-logic') {returnFocusAction=action;open('admin-logic-preview');}
     else if(action==='admin-tool-ads') {
       const u=UserSessionStore.getUser();
-      if(!Boolean(u?.isOwner??accounts.profile?.isOwner))return;
+      if(!adsAllowed || !Boolean(u?.isOwner??accounts.profile?.isOwner))return;
       returnFocusAction=action;open('admin-ads');
     }
     else if(action==='home') {open('directory');}
@@ -1309,7 +1334,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if(disposed)return;
     const identity=accounts.state==='authenticated'?accounts.profile?.id??null:null;
     if(identity!==lastAccountIdentity){
-      lastAccountIdentity=identity;soloSaves=[];soloProfile=undefined;soloLoadKey='';adminProfiles=[];adminDefaults=undefined;adminLoadKey='';liveOpsOrigin='';
+      lastAccountIdentity=identity;soloSaves=[];soloProfile=undefined;soloLoadKey='';adminProfiles=[];adminDefaults=undefined;adminLoadKey='';liveOpsOrigin='';adsAllowed=false;
     }
     if(controller.hasSession&&identity!==activeSessionOwnerId){
       controller.leave();activeSave=undefined;pendingCreateRequest=undefined;pendingUpdateRequest=undefined;activeSessionOwnerId=null;
