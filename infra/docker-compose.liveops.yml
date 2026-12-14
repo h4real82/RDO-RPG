@@ -1,0 +1,29 @@
+# Apply to the existing environment's Compose files.
+services:
+  server:
+    environment:
+      RDO_LIVEOPS_ORIGIN: "${RDO_LIVEOPS_ORIGIN:?Set the dashboard HTTPS origin}"
+      RDO_LIVEOPS_INTERNAL_KEY: "${RDO_LIVEOPS_INTERNAL_KEY:?Set an independent 32-byte hex key}"
+      RDO_LIVEOPS_WRITES: "${RDO_LIVEOPS_WRITES:-0}"
+    networks:
+      default:
+      liveops_internal:
+  liveops:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.liveops
+      labels:
+        org.opencontainers.image.revision: "${RDO_IMAGE_REVISION:-}"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${RDO_LIVEOPS_PORT:?Set the private dashboard port}:3001"
+    environment:
+      RDO_LIVEOPS_ORIGIN: "${RDO_LIVEOPS_ORIGIN:?Set the dashboard HTTPS origin}"
+      RDO_LIVEOPS_INTERNAL_KEY: "${RDO_LIVEOPS_INTERNAL_KEY:?Set an independent 32-byte hex key}"
+    networks:
+      - liveops_internal
+      - liveops_edge
+networks:
+  liveops_edge:
+  liveops_internal:
+    internal: true

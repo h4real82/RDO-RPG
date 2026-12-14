@@ -1,0 +1,29 @@
+liveops-staging.rdo-rpg.de {
+	@invite {
+		path /api/staging-gate/invite
+		method GET POST
+	}
+
+	# Same gate upstream and invite policy as the existing Staging host.
+	log_skip @invite
+	handle @invite {
+		reverse_proxy 127.0.0.1:8081 {
+			header_up -Connection
+			header_up -Upgrade
+		}
+	}
+	handle /api/staging-gate/verify {
+		respond 403
+	}
+	handle {
+		forward_auth 127.0.0.1:8081 {
+			uri /api/staging-gate/verify
+			header_up -Connection
+			header_up -Upgrade
+		}
+		reverse_proxy 127.0.0.1:{$RDO_LIVEOPS_STAGING_PORT} {
+			header_up -Connection
+			header_up -Upgrade
+		}
+	}
+}

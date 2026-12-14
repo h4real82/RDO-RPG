@@ -5,6 +5,10 @@
 }
 
 :80, :443 {
+  handle /api/admin/live-ops/* {
+    respond 404
+  }
+
   # API, health and Colyseus share the same upstream and proxy boundary.
   @backend path /api/* /health /colyseus/* /matchmake/*
   handle @backend {

@@ -11,6 +11,7 @@ import { QuakeValentineRoom } from './rooms/QuakeValentineRoom';
 import { config } from './config';
 import { accountRuntime } from './accounts/AccountRuntime';
 import { createAdminRouter } from './admin/AdminHttp';
+import { startLiveOpsListener } from './admin/LiveOpsHttp';
 import { EditorStore } from './editor/EditorStore';
 import { createEditorRouter } from './editor/EditorHttp';
 import { discordActivityAdmission, isDiscordActivityId } from './accounts/DiscordActivityAdmission';
@@ -30,6 +31,7 @@ process.on('uncaughtException', (err) => {
 
 const app = express();
 const accounts = accountRuntime();
+let stopLiveOps: ReturnType<typeof startLiveOpsListener>;
 const publicOrigin = process.env.PUBLIC_ORIGIN ?? 'http://127.0.0.1:4180';
 const externalBudget = createAuthBudget();
 const trustProxy = exactProxyPeers(process.env.RDO_APP_TRUSTED_PROXIES);
@@ -175,7 +177,10 @@ const gameServer = new GameServer({
   })
 });
 
-gameServer.onShutdown(async () => { await accounts.close?.(); });
+gameServer.onShutdown(async () => {
+  await stopLiveOps?.();
+  await accounts.close?.();
+});
 
 // Define Rooms
 PrivateSessionRoom.wasteStore = accounts.db ? new MountWasteStore(accounts.db) : undefined;
@@ -194,6 +199,7 @@ gameServer.define('quake_valentine', QuakeValentineRoom);
 // Start server
 void accounts.ready
   .then(async () => {
+    stopLiveOps = startLiveOpsListener(accounts);
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(config.port, process.env.RDO_SERVER_HOST || '0.0.0.0', () => {

@@ -20,7 +20,7 @@ import { accountView, accountHeader, escapeAccount } from './AccountViews';
 import { modelRoster } from './ModelRoster';
 import { readPlayerModelSelection, storePlayerModelSelection } from './PlayerModelSelection';
 import './AccountViews.css';
-import { adminGatewayView, adminAssetsView, adminLogicView, adminAssetsPreviewView, adminLogicPreviewView, adminWorldEditorView, adminLiveOpsView, adminAdsView, adminFullscreenFrame } from './AdminViews';
+import { adminGatewayView, adminAssetsView, adminLogicView, adminAssetsPreviewView, adminLogicPreviewView, adminWorldEditorView, adminAdsView, adminFullscreenFrame } from './AdminViews';
 import projectStatus from './project-status.json';
 import { UserSessionStore } from './UserSessionStore';
 import { SessionProfileClient } from './SessionProfileClient';
@@ -30,7 +30,7 @@ import type { CreateGameSaveRequest, GameMode, GameSave, PlayerPairJoinResult, P
 import type { PlayerSaveState } from '../game/ValentineRuntime';
 import type { PairConnectionOptions, PlayerPairConnection } from '../game/sessions/PlayerPairConnection';
 
-type Screen='directory'|'modes'|'game'|'system'|'settings'|'activities'|'status'|'about'|'roadmap'|'error'|'admin'|'admin-worldeditor'|'admin-assets'|'admin-logic'|'admin-liveops'|'admin-ads'|string;
+type Screen='directory'|'modes'|'game'|'system'|'settings'|'activities'|'status'|'about'|'roadmap'|'error'|'admin'|'admin-worldeditor'|'admin-assets'|'admin-logic'|'admin-ads'|string;
 const ROADMAP_ITEMS = [
   { group: 'Welt erleben', title: 'Valentine erkunden', status: 'Spielbar', tone: 'ready', detail: 'Die lokale 2,5D-Welt begehen, Orte entdecken und den Startpunkt wählen.', next: 'Wege, Gebäude und Kollisionen abschnittsweise abnehmen.' },
   { group: 'Welt erleben', title: 'Bewegen und orientieren', status: 'Grundlage vorhanden', tone: 'partial', detail: 'Tastaturbewegung, Kamera, Interaktionen und Minikarte helfen bei der Orientierung.', next: 'Touch-Steuerung und vollständige Geländeabdeckung ergänzen.' },
@@ -206,6 +206,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
   let adminBusy = false;
   let soloLoadKey = '';
   let adminLoadKey = '';
+  let liveOpsOrigin = '';
   let launchName = '';
   let launchRevision: SessionProfile['revision'] | undefined;
   let launchState: PlayerSaveState | undefined;
@@ -380,6 +381,20 @@ export function startAppShell(root: HTMLElement): ()=>void {
     } catch (error) {
       if (!disposed) soloError = explainServiceError(error);
     } finally { soloLoading = false; if (!disposed) render(); }
+  }
+  async function confirmLiveOpsAccess(accountId: string): Promise<void> {
+    try {
+      const response = await fetch('/api/admin/status', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(6000) });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (disposed || screen !== 'admin' || accounts.profile?.id !== accountId || !canAccessAdmin()) return;
+      const origin = data.capabilities?.liveOpsOrigin;
+      if (data.user?.accountId === accountId && data.user?.isOwner === true && data.capabilities?.liveOps === true &&
+          (origin === 'https://liveops-alpha.rdo-rpg.de' || origin === 'https://liveops-staging.rdo-rpg.de')) {
+        liveOpsOrigin = origin;
+        render();
+      }
+    } catch { /* Leave the dashboard link hidden. */ }
   }
   async function refreshAdminProfiles(): Promise<void> {
     adminBusy = true; adminError = ''; render();
@@ -647,10 +662,15 @@ export function startAppShell(root: HTMLElement): ()=>void {
     }
     const accountKey = accounts.state === 'authenticated' ? accounts.profile?.id ?? 'unknown' : 'guest';
     if (screen === 'modes' && soloLoadKey !== accountKey) { soloLoadKey = accountKey; void refreshSoloData(); }
-    if (screen === 'admin' && canAccessAdmin() && adminLoadKey !== accountKey) { adminLoadKey = accountKey; void refreshAdminProfiles(); }
+    if (screen === 'admin' && canAccessAdmin() && adminLoadKey !== accountKey) {
+      adminLoadKey = accountKey;
+      liveOpsOrigin = '';
+      void confirmLiveOpsAccess(accountKey);
+      void refreshAdminProfiles();
+    }
     if (screen.startsWith('admin') && !canAccessAdmin()) screen = 'directory';
     const isOwner = Boolean(UserSessionStore.getUser()?.isOwner ?? accounts.profile?.isOwner);
-    if ((screen === 'admin-liveops' || screen === 'admin-ads') && !isOwner) screen = 'admin';
+    if (screen === 'admin-ads' && !isOwner) screen = 'admin';
     stopModelSelectors?.();stopModelSelectors=undefined;
     stopEditorAssetCatalog?.();stopEditorAssetCatalog=undefined;
     const generation=++renderGeneration;
@@ -681,7 +701,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
         case 'roadmap': content=ledgerFrame(roadmapView());break;
         case 'admin': {
           const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
-          content=ledgerFrame(adminGatewayView(accounts.profile,adminProfilePanel(),activeProf?.name ?? 'Standard', MINIGAMES.all.length));
+          content=ledgerFrame(adminGatewayView(accounts.profile,adminProfilePanel(),activeProf?.name ?? 'Standard', MINIGAMES.all.length, liveOpsOrigin));
           break;
         }
         case 'admin-worldeditor': {
@@ -707,12 +727,6 @@ export function startAppShell(root: HTMLElement): ()=>void {
         case 'admin-logic': {
           const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
           content=adminFullscreenFrame('Logikwerkzeuge', activeProf?.name ?? 'Standard', adminLogicView(activeAssetId, activeNodeId));
-          break;
-        }
-        case 'admin-liveops': {
-          const u = UserSessionStore.getUser();
-          const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
-          content=adminFullscreenFrame('Live-Ops & Telemetrie', activeProf?.name ?? 'Standard', adminLiveOpsView(Boolean(u?.isOwner ?? accounts.profile?.isOwner)));
           break;
         }
         case 'admin-ads': {
@@ -857,7 +871,8 @@ export function startAppShell(root: HTMLElement): ()=>void {
       render();
       return;
     }
-    if (next === 'admin-liveops' || next === 'admin-ads') {
+    if (next === 'admin') adminLoadKey = '';
+    if (next === 'admin-ads') {
       if (!accounts.profile?.isOwner) {
         screen = 'admin';
         render();
@@ -975,11 +990,6 @@ export function startAppShell(root: HTMLElement): ()=>void {
     else if(action==='admin-tool-worldeditor') {returnFocusAction=action;open('admin-worldeditor');}
     else if(action==='admin-tool-assets') {returnFocusAction=action;open('admin-assets-preview');}
     else if(action==='admin-tool-logic') {returnFocusAction=action;open('admin-logic-preview');}
-    else if(action==='admin-tool-liveops') {
-      const u=UserSessionStore.getUser();
-      if(!Boolean(u?.isOwner??accounts.profile?.isOwner))return;
-      returnFocusAction=action;open('admin-liveops');
-    }
     else if(action==='admin-tool-ads') {
       const u=UserSessionStore.getUser();
       if(!Boolean(u?.isOwner??accounts.profile?.isOwner))return;
@@ -1299,7 +1309,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if(disposed)return;
     const identity=accounts.state==='authenticated'?accounts.profile?.id??null:null;
     if(identity!==lastAccountIdentity){
-      lastAccountIdentity=identity;soloSaves=[];soloProfile=undefined;soloLoadKey='';adminProfiles=[];adminDefaults=undefined;adminLoadKey='';
+      lastAccountIdentity=identity;soloSaves=[];soloProfile=undefined;soloLoadKey='';adminProfiles=[];adminDefaults=undefined;adminLoadKey='';liveOpsOrigin='';
     }
     if(controller.hasSession&&identity!==activeSessionOwnerId){
       controller.leave();activeSave=undefined;pendingCreateRequest=undefined;pendingUpdateRequest=undefined;activeSessionOwnerId=null;

@@ -34,6 +34,7 @@ export interface AccountConfig {
   challengeRequired?: boolean;
   registrationChallenge?: ReturnType<typeof createRegistrationChallenge>;
   discordSessions?: boolean;
+  ownerOnly?: boolean;
 }
 
 interface AccountSession {
@@ -45,11 +46,13 @@ interface AccountSession {
 
 export type RequireSession = (req: Request, allowRecovery?: boolean) => Promise<AccountSession>;
 
-const cookieName = 'rdo_session';
-
-function token(req: Request): string {
-  const m = (req.headers.cookie ?? '').match(/(?:^|;\s*)rdo_session=([A-Za-z0-9_-]{43})(?:;|$)/);
+function accountToken(req: Request, ownerOnly: boolean): string {
+  const pattern = ownerOnly
+    ? /(?:^|;\s*)__Host-rdo_liveops=([A-Za-z0-9_-]{43})(?:;|$)/
+    : /(?:^|;\s*)rdo_session=([A-Za-z0-9_-]{43})(?:;|$)/;
+  const m = (req.headers.cookie ?? '').match(pattern);
   if (m?.[1]) return m[1];
+  if (ownerOnly) return '';
   const authHeader = req.headers.authorization ?? '';
   if (authHeader.startsWith('Bearer ')) {
     return authHeader.slice(7).trim();
@@ -91,6 +94,10 @@ function email(value: unknown): string {
 export function createAccountRouter(config: AccountConfig): Router & { requireSession: RequireSession } {
   const router = Router(), store = config.store, key = config.encryptionKey;
   const accountsAvailable = Boolean(store);
+  const ownerOnly = config.ownerOnly === true;
+  const cookieName = ownerOnly ? '__Host-rdo_liveops' : 'rdo_session';
+  const token = (req: Request) => accountToken(req, ownerOnly);
+  const sessionHash = (value: string) => hashToken(ownerOnly ? `liveops:${value}` : value);
   const publicOriginSecure = new URL(config.origin).protocol === 'https:';
   const cookieSecure = (req: Request) => {
     const origin = req.get('origin');
@@ -107,6 +114,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
     }
   };
   const sessionCookieOptions = (req: Request) => {
+    if (ownerOnly) return { httpOnly: true, secure: true, sameSite: 'strict' as const, path: '/' };
     const embeddedActivity = discordActivityOrigin(req);
     return {
       httpOnly: true,
@@ -125,7 +133,8 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Referrer-Policy', 'no-referrer');
     const hasHeader = req.get('x-rdo-request') === '1' || process.env.NODE_ENV !== 'production';
-    if (!['GET', 'HEAD'].includes(req.method) && (!isTrustedOrigin(req, config.origin) || !hasHeader)) {
+    const validOrigin = ownerOnly ? req.get('origin') === config.origin : isTrustedOrigin(req, config.origin);
+    if (!['GET', 'HEAD'].includes(req.method) && (!validOrigin || !hasHeader)) {
       return res.status(403).json({ error: 'untrusted_request' });
     }
     if (req.path === '/auth/capabilities' && req.method === 'GET') {
@@ -156,14 +165,14 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
     expectedPasswordHash?: string
   ): Promise<string> {
     const tokenVal = randomBytes(32).toString('base64url');
-    const tokenH = hashToken(tokenVal);
+    const tokenH = sessionHash(tokenVal);
     const oldTok = token(req);
     const sessionObj = { native: true, accountId, email: emailAddr };
     const cipher = key?.length === 32
       ? seal(sessionObj, key)
       : Buffer.from(JSON.stringify(sessionObj)).toString('base64url');
 
-    await store!.createSession(tokenH, accountId, cipher, persistent, recovery, oldTok ? hashToken(oldTok) : undefined, expectedPasswordHash);
+    await store!.createSession(tokenH, accountId, cipher, persistent, recovery, oldTok ? sessionHash(oldTok) : undefined, expectedPasswordHash);
     cookie(req, res, tokenVal, persistent);
     return tokenVal;
   }
@@ -171,7 +180,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
   async function requireSession(req: Request, allowRecovery = false): Promise<AccountSession> {
     const value = token(req);
     if (!value) throw new AccountError('sign_in_required', 401);
-    const hash = hashToken(value), row = await store!.session(hash);
+    const hash = sessionHash(value), row = await store!.session(hash);
     if (!row) throw new AccountError('sign_in_required', 401);
     if (row.recovery && !allowRecovery) throw new AccountError('password_update_required', 403);
 
@@ -189,6 +198,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
 
     const profile = await store!.profile(row.account_id);
     if (profile.isBanned) throw new AccountError('account_banned', 403);
+    if (ownerOnly && profile.isOwner !== true) throw new AccountError('owner_required', 403);
     return { account_id: row.account_id, hash, recovery: row.recovery, profile };
   }
 
@@ -247,10 +257,12 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
     const match = await verifyPassword(pass, credRow?.password_hash ?? ABSENT_ACCOUNT_HASH);
     if (!credRow || !match) throw new AccountError('invalid_credentials', 401);
 
-    const persistent = req.body?.remember === true;
+    const persistent = !ownerOnly && req.body?.remember === true;
     const profile = await store!.profile(credRow.account_id);
     if (profile.isBanned) throw new AccountError('account_banned', 403);
+    if (ownerOnly && profile.isOwner !== true) throw new AccountError('owner_required', 403);
     const tokenVal = await issueNativeSession(req, res, profile.id, credRow.email, persistent, false, credRow.password_hash);
+    if (ownerOnly) return res.json({ ok: true });
 
     return res.json({
       profile,
@@ -331,7 +343,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
   for (const all of [false, true]) {
     router.post(all ? '/auth/logout-all' : '/auth/logout', route(async (req, res) => {
       if (all) await requireSession(req, true);
-      if (token(req)) await store!.revoke(hashToken(token(req)), all);
+      if (token(req)) await store!.revoke(sessionHash(token(req)), !ownerOnly && all);
       clear(req, res);
       res.json({ state: 'signed-out' });
     }));

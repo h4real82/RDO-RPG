@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live-Dashboard · RDO-RPG</title><link rel="stylesheet" href="/dashboard.css"><script defer src="/dashboard.js"></script></head>
+<body><main>
+<header><strong>RDO-RPG / Betrieb</strong><button id="logout" type="button">Abmelden</button></header>
+<h1>Live-Dashboard</h1><p class="subtitle">Spielserver und Konten</p>
+<p id="notice" role="status"></p>
+<section class="metrics" aria-label="Spielserver">
+<div><h2>Laufzeit</h2><p id="uptime">Wird abgerufen …</p></div>
+<div><h2>Prozessspeicher</h2><p id="memory">Wird abgerufen …</p></div>
+<div><h2>CPU-Auslastung</h2><p id="cpu">Wird abgerufen …</p></div>
+</section>
+<section class="accounts"><h2>Spielerkonten</h2>
+<form id="search"><label for="query">Anzeigename oder Konto-ID</label>
+<div class="field-row"><input id="query" name="search" type="search" maxlength="100"><button>Suchen</button></div></form>
+<p id="users-state" role="status"></p>
+<div class="table-wrap"><table><thead><tr><th>Anzeigename</th><th>Rolle</th><th>Status</th><th id="action-heading" hidden>Aktionen</th></tr></thead><tbody id="users"></tbody></table></div>
+<div class="pagination"><button id="previous" type="button" disabled>Zurück</button><button id="next" type="button" disabled>Weiter</button></div>
+</section></main></body></html>

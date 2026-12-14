@@ -1,0 +1,30 @@
+:root{color-scheme:dark;--base:#121211;--surface:#1b1a18;--line:#52483d;--ink:#f3eee6;--muted:#c0b5a7;--gold:#e8c084}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--ink);font:1rem/1.5 "Segoe UI",system-ui,sans-serif}
+main{width:min(1120px,calc(100% - 2rem));margin:1.75rem auto 3rem}
+header,.metrics>div,.accounts{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1.25rem}
+header,.field-row,.pagination{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+header strong,.metrics h2{color:var(--gold)}
+h1{font-size:clamp(2rem,4vw,2.65rem);line-height:1.15;margin:1.75rem 0 .35rem}
+h2,p{margin:0}
+.subtitle,label,#users-state{color:var(--muted)}
+#notice:not(:empty){margin:.85rem 0;color:var(--gold)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.9rem;margin:1.9rem 0}
+.metrics h2{font-size:.95rem}
+.metrics p{font-size:1.55rem;font-weight:650;margin-top:.4rem;font-variant-numeric:tabular-nums}
+.accounts h2{font-size:1.5rem;margin-bottom:.75rem}
+form,label,.pagination{margin-top:.75rem}
+label{display:block;margin-bottom:.25rem}
+button,input,select{font:inherit;border:1px solid var(--line);border-radius:7px;padding:.55rem .75rem;color:var(--ink);background:var(--base)}
+input{width:100%;min-width:0}
+button{color:var(--gold);cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#users-state{margin-top:.85rem}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:.75rem .35rem;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:.85rem}
+.login{max-width:31rem}
+.login .accounts{margin-top:1.3rem}
+.login form button{margin-top:1rem}

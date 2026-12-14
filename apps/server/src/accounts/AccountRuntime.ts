@@ -18,6 +18,7 @@ export interface AccountRuntimeResult {
   pool: Pool | null;
   router: ReturnType<typeof createAccountRouter>;
   requireSession: RequireSession;
+  createOwnerRouter: (origin: string) => ReturnType<typeof createAccountRouter>;
   ready: Promise<void>;
   close?: () => Promise<void>;
 }
@@ -174,6 +175,9 @@ export function accountRuntime(options?: {
     pool,
     router,
     requireSession: router.requireSession,
+    createOwnerRouter: (ownerOrigin: string) => createAccountRouter({
+      origin: ownerOrigin, encryptionKey, store, ownerOnly: true,
+    }),
     ready,
     close: async () => {
       if (cleanup) clearInterval(cleanup);

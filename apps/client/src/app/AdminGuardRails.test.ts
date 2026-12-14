@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { adminGatewayView, adminLiveOpsView, adminAdsView } from './AdminViews';
+import { adminGatewayView, adminAdsView } from './AdminViews';
 import { accountHeader } from './AccountViews';
 import { UserSessionStore } from './UserSessionStore';
 import { AccountController } from './AccountController';
@@ -113,15 +113,12 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
       expect(html).not.toContain('data-action="admin-tool-ads"');
     });
 
-    it('adminLiveOpsView blocks non-owner with access denied banner', () => {
-      const lockedHtml = adminLiveOpsView(false);
-      expect(lockedHtml).toContain('[Zugriff verweigert] Owner-Tag erforderlich');
-      expect(lockedHtml).toContain('ausschließlich für Administratoren mit verifiziertem Owner-Tag freigegeben');
-
-      const activeHtml = adminLiveOpsView(true);
-      expect(activeHtml).toContain('Live-Ops &amp; Telemetrie');
-      expect(activeHtml).toContain('Die Live-Daten und Datenbankbearbeitung sind noch nicht angeschlossen');
-      expect(activeHtml).not.toContain('[Zugriff verweigert]');
+    it('links to LiveOps after server confirmation for an Owner', () => {
+      const origin = 'https://liveops-staging.rdo-rpg.de';
+      expect(adminGatewayView(null, '', 'Standard', 15, origin)).not.toContain('app-liveops-link');
+      UserSessionStore.setUser({ id: 'owner', username: 'Owner', role: 'ADMIN', isOwner: true });
+      expect(adminGatewayView(null)).not.toContain('app-liveops-link');
+      expect(adminGatewayView(null, '', 'Standard', 15, origin)).toContain('target="_blank" rel="noopener noreferrer"');
     });
 
     it('adminAdsView blocks non-owner with access denied banner', () => {

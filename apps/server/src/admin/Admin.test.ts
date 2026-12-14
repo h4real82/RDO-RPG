@@ -448,16 +448,6 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
     assert.equal(statusJson.capabilities.liveOps, false);
     assert.equal(statusJson.capabilities.adsManager, false);
 
-    // Standard Admin is BLOCKED on Live Ops metrics
-    const adminLiveOpsRes = await fetch(`${baseUrl}/live-ops/metrics`, { headers: adminHeaders });
-    assert.equal(adminLiveOpsRes.status, 403);
-    const adminLiveOpsJson = await adminLiveOpsRes.json();
-    assert.equal(adminLiveOpsJson.error, 'owner_required');
-
-    // Standard Admin is BLOCKED on Live Ops users
-    const adminUsersRes = await fetch(`${baseUrl}/live-ops/users`, { headers: adminHeaders });
-    assert.equal(adminUsersRes.status, 403);
-
     // Standard Admin is BLOCKED on Ads services
     const adminAdsSrvRes = await fetch(`${baseUrl}/ads/services`, { headers: adminHeaders });
     assert.equal(adminAdsSrvRes.status, 403);
@@ -476,16 +466,10 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
       'Content-Type': 'application/json'
     };
 
-    const ownerLiveOpsRes = await fetch(`${baseUrl}/live-ops/metrics`, { headers: ownerHeaders });
-    assert.equal(ownerLiveOpsRes.status, 200);
-    const ownerLiveOpsJson = await ownerLiveOpsRes.json();
-    assert.ok(ownerLiveOpsJson.metrics);
-    assert.equal(ownerLiveOpsJson.metrics.targetTickRateHz, 20);
-
-    const ownerUsersRes = await fetch(`${baseUrl}/live-ops/users`, { headers: ownerHeaders });
-    assert.equal(ownerUsersRes.status, 200);
-    const ownerUsersJson = await ownerUsersRes.json();
-    assert.ok(Array.isArray(ownerUsersJson.users));
+    for (const [path, method] of [['metrics', 'GET'], ['users', 'GET'], ['users/example/action', 'POST']]) {
+      const retired = await fetch(baseUrl + '/live-ops/' + path, { method, headers: ownerHeaders });
+      assert.equal(retired.status, 404);
+    }
 
     // Owner checks ads services & campaigns
     const ownerAdsSrvRes = await fetch(`${baseUrl}/ads/services`, { headers: ownerHeaders });
