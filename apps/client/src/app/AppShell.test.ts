@@ -112,9 +112,18 @@ describe('AppShell Login Modal & Universal Placeholders', () => {
     expect(root.querySelector('[data-action="auth-tab-forgot"]')).toBeNull();
     expect(root.querySelector('#modal-forgot-email')).toBeNull();
 
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await new Promise((r) => setTimeout(r, 10));
+    const currentTrigger = () => root.querySelector<HTMLButtonElement>('[data-action="open-login-modal"]');
+    const loginInput = root.querySelector<HTMLInputElement>('#modal-login-identifier');
+    loginInput?.focus();
+    loginInput?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     expect(root.querySelector('.app-auth-ledger-modal')).toBeNull();
+    expect(document.activeElement).toBe(currentTrigger());
+
+    currentTrigger()?.click();
+    root.querySelector<HTMLButtonElement>('button[data-action="close-login-modal"]')?.click();
+    await new Promise((r) => setTimeout(r, 25));
+    expect(root.querySelector('.app-auth-ledger-modal')).toBeNull();
+    expect(document.activeElement).toBe(currentTrigger());
 
     // Verify Einstellungen FigCraft card wrapper
     root.querySelector<HTMLButtonElement>('button[data-action="settings"]')?.click();

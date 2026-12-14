@@ -835,6 +835,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     }
     requestAnimationFrame(()=> {
       if(disposed || generation!==renderGeneration || !app.isConnected) return;
+      if(!playing && overlay.contains(document.activeElement)) return;
       if(playing) {const canvas=world.querySelector('canvas');if(canvas){canvas.tabIndex=0;canvas.focus();}}
       else {
         const dialog=overlay.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');
@@ -883,6 +884,13 @@ export function startAppShell(root: HTMLElement): ()=>void {
     nextFocusAction=returnFocusAction;screen=controller.hasSession?'system':'directory';render();
   };
   const cleanup: (()=>void)[]=[];
+  const closeLoginModal=(): void=> {
+    if(loginModalBusy) return;
+    isLoginModalOpen=false;
+    loginModalError='';
+    render();
+    overlay.querySelector<HTMLElement>('[data-action="open-login-modal"]')?.focus();
+  };
   const listen=(node: EventTarget | null,type: string,callback: (event: Event)=>void,options?: AddEventListenerOptions | boolean): void=> {
     if(!node) return;
     const guarded=(event: Event): void=> {try {if(!event || disposed || !app.isConnected || event.defaultPrevented || isDetachedTarget(event)) return; callback(event);}catch(error){console.error(`App ${type} failed.`,error);}};
@@ -931,7 +939,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     }    if(target.dataset.assetId) activeAssetId=target.dataset.assetId;
     if(target.dataset.nodeId) activeNodeId=target.dataset.nodeId;
     if(action==='open-login-modal') {isLoginModalOpen=true;authModalTab='login';loginModalError='';loginModalBusy=false;render();}
-    else if(action==='close-login-modal') {isLoginModalOpen=false;loginModalError='';loginModalBusy=false;nextFocusAction='open-login-modal';render();}
+    else if(action==='close-login-modal') closeLoginModal();
     else if(action==='auth-modal-reset') {isLoginModalOpen=false;returnFocusAction='open-login-modal';open('password-reset');}
     else if(action==='auth-tab-login') {authModalTab='login';loginModalError='';render();}
     else if(action==='auth-tab-register') {authModalTab='register';loginModalError='';render();}
@@ -1230,16 +1238,15 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if(event.target instanceof HTMLImageElement) event.target.hidden=true;
   },true);
   listen(window,'keydown',(event)=> {
+    if(!(event instanceof KeyboardEvent) || event.key!=='Escape' || !isLoginModalOpen
+      || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeLoginModal();
+  },true);
+  listen(window,'keydown',(event)=> {
     const key=event as KeyboardEvent;
     if(key.isComposing || key.ctrlKey || key.metaKey || key.altKey || key.key==='Process') return;
-    if(key.key==='Escape' && isLoginModalOpen) {
-      key.preventDefault();
-      isLoginModalOpen=false;
-      loginModalError='';
-      nextFocusAction='open-login-modal';
-      render();
-      return;
-    }
     if(key.key===FOOT_KEYS.menu && !key.repeat) {
       key.preventDefault();
       if(controller.state==='loading') controller.leave();
