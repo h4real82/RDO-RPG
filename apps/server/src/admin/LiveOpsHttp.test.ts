@@ -6,6 +6,7 @@ import { accountRuntime } from '../accounts/AccountRuntime';
 import { hashPassword } from '../accounts/ScryptAuth';
 import { hashToken } from '../accounts/AccountHttp';
 import { createLiveOpsApp } from './LiveOpsHttp';
+import { ServerTelemetry } from './ServerTelemetry';
 
 test('private LiveOps uses current owner access and separate revocable sessions', async () => {
   const priorDatabase = process.env.DATABASE_URL;
@@ -25,7 +26,15 @@ test('private LiveOps uses current owner access and separate revocable sessions'
   });
   const priorWrites = process.env.RDO_LIVEOPS_WRITES;
   delete process.env.RDO_LIVEOPS_WRITES;
-  const listener = createLiveOpsApp(accounts, origin, key).listen(0, '127.0.0.1');
+  const telemetry = new ServerTelemetry();
+  telemetry.recordSingleplayerHeartbeat({ sessionId: 'sp-test-1', displayName: 'SoloTest', saveId: null });
+  const listener = createLiveOpsApp(
+    accounts,
+    origin,
+    key,
+    async () => ({ rooms: 1, players: 2 }),
+    telemetry
+  ).listen(0, '127.0.0.1');
   await once(listener, 'listening');
   const address = listener.address();
   assert.ok(address && typeof address !== 'string');
@@ -150,17 +159,55 @@ test('private LiveOps uses current owner access and separate revocable sessions'
     assert.ok(actJson.temporaryPassword);
 
     const priorInviteKey = process.env.RDO_STAGING_INVITE_KEY;
+    const priorMailKey = process.env.RDO_MAIL_API_KEY;
+    const priorMailFrom = process.env.RDO_MAIL_FROM;
     process.env.RDO_STAGING_INVITE_KEY = Buffer.alloc(32, 7).toString('base64');
+    delete process.env.RDO_MAIL_API_KEY;
+    delete process.env.RDO_MAIL_FROM;
     try {
+      const ovJson = await (await get('/data/overview', cookie)).json();
+      assert.equal(ovJson.rooms, 2);
+      assert.equal(ovJson.players, 3);
+      assert.equal(ovJson.multiplayerRooms, 1);
+      assert.equal(ovJson.multiplayerPlayers, 2);
+      assert.equal(ovJson.singleplayer, 1);
+
       const invResp = await postLive('/data/staging-invites', { note: 'iPhone Safari' });
       assert.equal(invResp.status, 201);
       const invJson = await invResp.json();
       assert.ok(invJson.url.includes('#token='));
+
+      await accounts.db!.query(
+        `update public.staging_invites
+         set redeemed_at = now(), redeemed_ip = '203.0.113.42', user_agent = 'iPhone/Safari', last_seen_at = now()
+         where invite_id = $1`,
+        [invJson.inviteId]
+      );
       const invList = await (await get('/data/staging-invites', cookie)).json();
       assert.equal(invList.invites[0].note, 'iPhone Safari');
+      assert.equal(invList.invites[0].redeemed_ip, '203.0.113.42');
+      assert.equal(invList.invites[0].online, true);
+
+      const badMail = await postLive('/data/staging-invites/send-mail', { email: 'not-an-email' });
+      assert.equal(badMail.status, 400);
+      const unconfMail = await postLive('/data/staging-invites/send-mail', { email: 'tester@example.com' });
+      assert.equal(unconfMail.status, 503);
+
+      const noConfirmRevoke = await postLive('/data/staging-invites/revoke', { inviteId: invJson.inviteId });
+      assert.equal(noConfirmRevoke.status, 400);
+      const okRevoke = await postLive('/data/staging-invites/revoke', { inviteId: invJson.inviteId, confirm: true });
+      assert.equal(okRevoke.status, 200);
+
+      const afterRevokeList = await (await get('/data/staging-invites', cookie)).json();
+      assert.ok(afterRevokeList.invites[0].revoked_at);
+      assert.equal(afterRevokeList.invites[0].online, false);
     } finally {
       if (priorInviteKey === undefined) delete process.env.RDO_STAGING_INVITE_KEY;
       else process.env.RDO_STAGING_INVITE_KEY = priorInviteKey;
+      if (priorMailKey === undefined) delete process.env.RDO_MAIL_API_KEY;
+      else process.env.RDO_MAIL_API_KEY = priorMailKey;
+      if (priorMailFrom === undefined) delete process.env.RDO_MAIL_FROM;
+      else process.env.RDO_MAIL_FROM = priorMailFrom;
     }
 
     await accounts.store!.revoke(hashToken('liveops:' + raw));

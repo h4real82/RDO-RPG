@@ -75,6 +75,7 @@ export function createStagingGate(db: Database | undefined, env: NodeJS.ProcessE
   if (env.RDO_LIVEOPS_ORIGIN === liveOpsOrigin) allowedOrigins.push(liveOpsOrigin);
   const trustProxy = exactProxyPeers(env.RDO_APP_TRUSTED_PROXIES);
   const parseForm = urlencoded({ extended: false, limit: '1kb', parameterLimit: 2 });
+  const lastSeenTouchMs = new Map<string, number>();
 
   router.get(INVITE_PATH, (_req, res) => {
     privateResponse(res).set('Content-Security-Policy',
@@ -115,6 +116,10 @@ export function createStagingGate(db: Database | undefined, env: NodeJS.ProcessE
            insert into public.staging_invite_redemptions (invite_id, expires_at)
            select $1, to_timestamp($2::double precision)
            where to_timestamp($2::double precision) > now()
+             and not exists (
+               select 1 from public.staging_invites si
+               where si.invite_id = $1 and si.revoked_at is not null
+             )
            on conflict (invite_id) do nothing
            returning invite_id`,
           [invite.id, invite.expiresAt]
@@ -125,14 +130,17 @@ export function createStagingGate(db: Database | undefined, env: NodeJS.ProcessE
         }
         const joinIp = forwardedAddress(req.socket.remoteAddress, req.headers['x-forwarded-for'], trustProxy);
         const ua = (req.get('user-agent') ?? '').slice(0, 200) || null;
+        const cookieToken = issueStagingToken('cookie', cookieKey);
+        const cookieId = verifyStagingToken(cookieToken, 'cookie', cookieKey)?.id ?? null;
         await db.query(
-          `insert into public.staging_invites (invite_id, expires_at, redeemed_at, redeemed_ip, user_agent)
-           values ($1, to_timestamp($2::double precision), now(), $3, $4)
+          `insert into public.staging_invites (invite_id, expires_at, redeemed_at, redeemed_ip, user_agent, cookie_id, last_seen_at)
+           values ($1, to_timestamp($2::double precision), now(), $3, $4, $5, now())
            on conflict (invite_id) do update
-             set redeemed_at = now(), redeemed_ip = excluded.redeemed_ip, user_agent = excluded.user_agent`,
-          [invite.id, invite.expiresAt, joinIp, ua]
+             set redeemed_at = now(), redeemed_ip = excluded.redeemed_ip, user_agent = excluded.user_agent,
+                 cookie_id = excluded.cookie_id, last_seen_at = now()`,
+          [invite.id, invite.expiresAt, joinIp, ua, cookieId]
         );
-        res.cookie(STAGING_COOKIE, issueStagingToken('cookie', cookieKey), {
+        res.cookie(STAGING_COOKIE, cookieToken, {
           httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: COOKIE_AGE_SECONDS * 1000,
         }).status(303).location('/').end();
       } catch {
@@ -142,8 +150,39 @@ export function createStagingGate(db: Database | undefined, env: NodeJS.ProcessE
     });
   });
 
-  router.get(VERIFY_PATH, (req, res) => {
-    privateResponse(res).status(verifyStagingToken(readStagingCookie(req), 'cookie', cookieKey) ? 204 : 403).end();
+  router.get(VERIFY_PATH, async (req, res) => {
+    privateResponse(res);
+    const verified = verifyStagingToken(readStagingCookie(req), 'cookie', cookieKey);
+    if (!verified) {
+      res.status(403).end();
+      return;
+    }
+    try {
+      const { rows } = await db.query(
+        `select revoked_at::text as revoked_at from public.staging_invites where cookie_id = $1 limit 1`,
+        [verified.id]
+      );
+      if (rows[0]?.revoked_at) {
+        res.status(403).end();
+        return;
+      }
+      const now = Date.now();
+      const prevTouch = lastSeenTouchMs.get(verified.id) ?? 0;
+      if (now - prevTouch > 15_000) {
+        lastSeenTouchMs.set(verified.id, now);
+        if (lastSeenTouchMs.size > 500) {
+          const oldest = lastSeenTouchMs.keys().next().value;
+          if (oldest) lastSeenTouchMs.delete(oldest);
+        }
+        await db.query(
+          `update public.staging_invites set last_seen_at = now() where cookie_id = $1 and revoked_at is null`,
+          [verified.id]
+        );
+      }
+      res.status(204).end();
+    } catch {
+      res.status(503).end();
+    }
   });
   return router;
 }

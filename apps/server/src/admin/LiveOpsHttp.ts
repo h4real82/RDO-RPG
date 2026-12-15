@@ -158,6 +158,82 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
     })().catch(next);
   });
 
+  app.post('/data/staging-invites/send-mail', (req, res, next) => {
+    void (async () => {
+      const actor = await requireWritableOwner(req);
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim().slice(0, 254) : '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new AccountError('invalid_email', 400);
+      }
+      const mailKey = process.env.RDO_MAIL_API_KEY;
+      const mailFrom = process.env.RDO_MAIL_FROM;
+      if (!mailKey || !mailFrom) throw new AccountError('mail_unconfigured', 503);
+      if (!process.env.RDO_STAGING_INVITE_KEY) throw new AccountError('staging_invites_unconfigured', 503);
+
+      const inviteKey = stagingKey(process.env.RDO_STAGING_INVITE_KEY, 'RDO_STAGING_INVITE_KEY');
+      const token = issueStagingToken('invite', inviteKey);
+      const verified = verifyStagingToken(token, 'invite', inviteKey);
+      if (!verified) throw new AccountError('invite_generation_failed', 500);
+      const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 120) || null : null;
+
+      const url = new URL(INVITE_PATH, STAGING_ORIGIN);
+      url.hash = `token=${token}`;
+      const subject = 'RDO-RPG · Staging-Zugang (Magic-Link)';
+      const noteLine = note ? `\nHinweis: ${note}` : '';
+      const text = `${subject}${noteLine}\n\nDieser Link ist 30 Minuten gültig (einmalig einlösbar):\n${url.href}`;
+
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + mailKey, 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({ from: mailFrom, to: [email], subject, text }),
+      });
+      if (!response.ok) throw new AccountError('mail_delivery_failed', 502);
+
+      await database.query(
+        `insert into public.staging_invites (invite_id, created_by, note, expires_at, email_sent_to)
+         values ($1, $2, $3, to_timestamp($4::double precision), $5)`,
+        [verified.id, actor.account_id, note, verified.expiresAt, email]
+      );
+      await database.query(
+        `insert into public.admin_audit_logs (actor_id, tool_source, action, after_state)
+         values ($1, 'live_ops', 'staging_invite:send_mail', $2::jsonb)`,
+        [actor.account_id, JSON.stringify({ inviteId: verified.id, note, emailSentTo: email })]
+      );
+      return res.status(201).json({
+        ok: true,
+        inviteId: verified.id,
+        url: url.href,
+        emailSentTo: email,
+        expiresAt: new Date(verified.expiresAt * 1000).toISOString(),
+        note,
+      });
+    })().catch(next);
+  });
+
+  app.post('/data/staging-invites/revoke', (req, res, next) => {
+    void (async () => {
+      const actor = await requireWritableOwner(req);
+      const inviteId = typeof req.body?.inviteId === 'string' ? req.body.inviteId.trim() : '';
+      if (!inviteId) throw new AccountError('invalid_invite_id', 400);
+      if (req.body?.confirm !== true) throw new AccountError('confirmation_required', 400);
+      const { rows } = await database.query(
+        `update public.staging_invites
+         set revoked_at = now(), revoked_by = $2
+         where invite_id = $1 and revoked_at is null
+         returning invite_id, redeemed_ip, note`,
+        [inviteId, actor.account_id]
+      );
+      if (rows.length !== 1) throw new AccountError('invite_not_found', 404);
+      await database.query(
+        `insert into public.admin_audit_logs (actor_id, tool_source, action, after_state)
+         values ($1, 'live_ops', 'staging_invite:revoke', $2::jsonb)`,
+        [actor.account_id, JSON.stringify({ inviteId, redeemedIp: rows[0].redeemed_ip, note: rows[0].note })]
+      );
+      return res.json({ ok: true, inviteId, redeemedIp: rows[0].redeemed_ip });
+    })().catch(next);
+  });
+
   app.get('/data/:view', (req, res, next) => {
     void (async () => {
       const { profile } = await auth.requireSession(req);
@@ -170,21 +246,39 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
             environment: origin.startsWith('https://liveops-alpha.') ? 'Alpha' : 'Staging',
             revision: process.env.RDO_IMAGE_REVISION ?? null });
         case 'overview': {
-          let rooms: number | null = null;
-          let players: number | null = null;
+          let multiplayerRooms: number | null = null;
+          let multiplayerPlayers: number | null = null;
           let roomProbeFailed = false;
           if (roomTotals) {
-            try { ({ rooms, players } = await roomTotals()); }
+            try { ({ rooms: multiplayerRooms, players: multiplayerPlayers } = await roomTotals()); }
             catch { roomProbeFailed = true; }
           }
           const singleplayer = telemetry.singleplayerSessions().length;
-          if (!canViewOperations) return res.json({ rooms, players, singleplayer, roomProbeFailed });
+          const rooms = multiplayerRooms === null
+            ? (singleplayer > 0 ? singleplayer : null)
+            : multiplayerRooms + singleplayer;
+          const players = multiplayerPlayers === null
+            ? (singleplayer > 0 ? singleplayer : null)
+            : multiplayerPlayers + singleplayer;
+          if (!canViewOperations) {
+            return res.json({ rooms, players, multiplayerRooms, multiplayerPlayers, singleplayer, roomProbeFailed });
+          }
           let databaseAvailable: boolean | null = null;
           if (role === 'owner') {
             try { await database.query('select 1'); databaseAvailable = true; }
             catch { databaseAvailable = false; }
           }
-          return res.json({ serverAvailable: true, databaseAvailable, rooms, players, singleplayer, roomProbeFailed, alerts: null });
+          return res.json({
+            serverAvailable: true,
+            databaseAvailable,
+            rooms,
+            players,
+            multiplayerRooms,
+            multiplayerPlayers,
+            singleplayer,
+            roomProbeFailed,
+            alerts: null,
+          });
         }
         case 'metrics': {
           if (!canViewOperations) throw new AccountError('liveops_forbidden', 403);
@@ -225,14 +319,24 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
         case 'staging-invites': {
           if (role !== 'owner') throw new AccountError('owner_required', 403);
           const { rows } = await database.query(
-            `select invite_id, note, created_at, expires_at, redeemed_at, redeemed_ip, user_agent
+            `select invite_id, note, created_at, expires_at, redeemed_at, redeemed_ip, user_agent, last_seen_at, revoked_at, email_sent_to
              from public.staging_invites
              order by created_at desc limit 100`
           );
+          const nowMs = Date.now();
           return res.json({
             writable,
             configured: Boolean(process.env.RDO_STAGING_INVITE_KEY),
-            invites: rows,
+            mailConfigured: Boolean(process.env.RDO_MAIL_API_KEY && process.env.RDO_MAIL_FROM),
+            invites: rows.map(row => ({
+              ...row,
+              online: Boolean(
+                row.redeemed_at &&
+                !row.revoked_at &&
+                row.last_seen_at &&
+                nowMs - Date.parse(row.last_seen_at) <= 90_000
+              ),
+            })),
           });
         }
         default:

@@ -57,6 +57,12 @@ if (login && notice) {
   const inviteUrl = el('invite-url');
   const inviteCopy = el('invite-copy');
   const inviteStatus = el('invite-status');
+  const inviteMailForm = el('invite-mail-form');
+  const inviteMailEmail = el('invite-mail-email');
+  const inviteMailNote = el('invite-mail-note');
+  const inviteMailSend = el('invite-mail-send');
+  const inviteMailBadge = el('invite-mail-badge');
+  const invitesOnlineBadge = el('invites-online-badge');
   const inspectorEmpty = el('inspector-empty');
   const inspectorBody = el('inspector-body');
   const inspectorClose = el('inspector-close');
@@ -81,6 +87,7 @@ if (login && notice) {
     overview: 'COMMAND CENTER · ÜBERSICHT',
     'server-health': 'SERVER-HEALTH MODUL (SRV1–SRV4)',
     accounts: 'USER-MANAGEMENT (UM1–UM5)',
+    'staging-access': 'STAGING-ZUGANG · MAGIC-LINKS & FREIGEGEBENE IPs',
   };
   let activeView = 'overview';
   let canOperate = false;
@@ -111,7 +118,9 @@ if (login && notice) {
   };
 
   function setView(viewName) {
-    const allowed = viewName === 'overview' || (canOperate && (viewName === 'server-health' || viewName === 'accounts'));
+    const allowed = viewName === 'overview'
+      || (canOperate && (viewName === 'server-health' || viewName === 'accounts'))
+      || (currentRole === 'owner' && viewName === 'staging-access');
     activeView = allowed ? viewName : 'overview';
     setText('view-title', viewTitles[activeView] || viewTitles.overview);
     document.querySelectorAll('.view-pane').forEach((pane) => {
@@ -121,6 +130,9 @@ if (login && notice) {
     document.querySelectorAll('.sidebar nav a[data-view]').forEach((link) => {
       link.classList.toggle('active', link.getAttribute('data-view') === activeView);
     });
+    if (activeView === 'staging-access' && currentRole === 'owner') {
+      void updateStagingInvites();
+    }
   }
 
   async function get(path) {
@@ -443,26 +455,106 @@ if (login && notice) {
 
   async function updateStagingInvites() {
     if (!invitesPanel || !invitesList) return;
-    if (currentRole !== 'owner') {
-      invitesPanel.hidden = true;
-      return;
-    }
-    invitesPanel.hidden = false;
+    if (currentRole !== 'owner') return;
     try {
       const data = await get('/data/staging-invites');
       if (!data || stopped) return;
+      if (inviteMailBadge) {
+        inviteMailBadge.textContent = data.mailConfigured ? 'RESEND AKTIV' : 'RESEND N/E';
+      }
+      if (inviteMailSend) {
+        inviteMailSend.disabled = !data.mailConfigured || !data.writable;
+      }
       const items = data.invites ?? [];
+      const onlineCount = items.filter((inv) => inv.online).length;
+      if (invitesOnlineBadge) invitesOnlineBadge.textContent = `${onlineCount} ONLINE`;
       invitesList.replaceChildren();
       if (invitesEmpty) invitesEmpty.hidden = items.length > 0;
       for (const inv of items) {
         const row = invitesList.insertRow();
+        row.insertCell().textContent = inv.redeemed_ip ?? 'Noch offen';
+
+        const stateCell = row.insertCell();
+        const badge = document.createElement('span');
+        if (inv.revoked_at) {
+          badge.className = 'pill pill-magenta';
+          badge.textContent = 'WIDERRUFEN';
+        } else if (inv.online) {
+          badge.className = 'pill pill-cyan';
+          badge.textContent = 'ONLINE';
+        } else if (inv.redeemed_at) {
+          badge.className = 'pill pill-cobalt';
+          badge.textContent = 'OFFLINE';
+        } else if (new Date(inv.expires_at).getTime() <= Date.now()) {
+          badge.className = 'pill pill-cobalt';
+          badge.textContent = 'ABGELAUFEN';
+        } else {
+          badge.className = 'pill pill-cyan';
+          badge.textContent = 'OFFEN';
+        }
+        stateCell.append(badge);
+
         row.insertCell().textContent = inv.note ? `${inv.note} (${inv.invite_id.slice(0, 8)})` : inv.invite_id.slice(0, 12);
-        row.insertCell().textContent = new Date(inv.created_at).toLocaleString('de-DE');
-        row.insertCell().textContent = inv.redeemed_at
-          ? `Eingelöst (${new Date(inv.redeemed_at).toLocaleTimeString('de-DE')})`
-          : new Date(inv.expires_at).getTime() <= Date.now() ? 'Abgelaufen' : 'Offen';
-        row.insertCell().textContent = inv.redeemed_ip ?? '—';
-        row.insertCell().textContent = inv.user_agent ? inv.user_agent.slice(0, 48) : '—';
+
+        const insightsParts = [];
+        if (inv.last_seen_at) insightsParts.push(`Aktiv: ${new Date(inv.last_seen_at).toLocaleString('de-DE')}`);
+        else if (inv.redeemed_at) insightsParts.push(`Beitritt: ${new Date(inv.redeemed_at).toLocaleString('de-DE')}`);
+        else insightsParts.push(`Erstellt: ${new Date(inv.created_at).toLocaleString('de-DE')}`);
+        if (inv.user_agent) insightsParts.push(inv.user_agent.slice(0, 48));
+        if (inv.email_sent_to) insightsParts.push(`Mail: ${inv.email_sent_to}`);
+        row.insertCell().textContent = insightsParts.join(' · ');
+
+        const actionCell = row.insertCell();
+        actionCell.className = 'row-actions';
+        if (inv.revoked_at) {
+          actionCell.textContent = `Gesperrt (${new Date(inv.revoked_at).toLocaleTimeString('de-DE')})`;
+        } else if (!data.writable) {
+          actionCell.textContent = 'Read-Only';
+        } else {
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'btn-danger';
+          removeBtn.textContent = 'Entfernen';
+
+          const confirmWrap = document.createElement('span');
+          confirmWrap.className = 'row-actions';
+          confirmWrap.hidden = true;
+
+          const yesBtn = document.createElement('button');
+          yesBtn.type = 'button';
+          yesBtn.className = 'btn-danger';
+          yesBtn.textContent = 'Ja, entfernen';
+
+          const cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.textContent = 'Abbrechen';
+
+          removeBtn.addEventListener('click', () => {
+            removeBtn.hidden = true;
+            confirmWrap.hidden = false;
+          });
+          cancelBtn.addEventListener('click', () => {
+            confirmWrap.hidden = true;
+            removeBtn.hidden = false;
+          });
+          yesBtn.addEventListener('click', async () => {
+            yesBtn.disabled = true;
+            try {
+              const resp = await post('/data/staging-invites/revoke', { inviteId: inv.invite_id, confirm: true });
+              const resJson = await resp.json();
+              if (!resp.ok) throw new Error(resJson.error || 'revoke_failed');
+              if (inviteStatus) {
+                inviteStatus.textContent = `Freigabe ${inv.redeemed_ip ?? inv.invite_id.slice(0, 8)} entfernt und blockiert.`;
+              }
+              await updateStagingInvites();
+            } catch {
+              yesBtn.disabled = false;
+              if (inviteStatus) inviteStatus.textContent = 'Entfernen fehlgeschlagen.';
+            }
+          });
+          confirmWrap.append(yesBtn, cancelBtn);
+          actionCell.append(removeBtn, confirmWrap);
+        }
       }
     } catch { /* keep non-blocking */ }
   }
@@ -561,6 +653,7 @@ if (login && notice) {
       setText('access-mode', session.role + ' · ' + (session.writable ? 'Write-Mode' : 'Read-Only'));
       setText('role-pill', session.role.toUpperCase() + (session.role === 'owner' ? ' · is_owner=true' : ''));
       document.querySelectorAll('[data-operations]').forEach(node => { node.hidden = !canOperate; });
+      document.querySelectorAll('[data-owner]').forEach(node => { node.hidden = session.role !== 'owner'; });
       el('database-panel').hidden = session.role !== 'owner';
       el('workspace').hidden = false;
       if (initial) {
@@ -589,7 +682,10 @@ if (login && notice) {
       const count = value => data.roomProbeFailed ? 'Nicht erreichbar' : value ?? 'Nicht erhoben';
       setText('rooms', String(count(data.rooms)));
       setText('players', String(count(data.players)));
-      setText('overview-singleplayer', typeof data.singleplayer === 'number' ? `${data.singleplayer} aktiv` : 'Nicht erhoben');
+      setText('overview-mp-rooms', typeof data.multiplayerRooms === 'number'
+        ? String(data.multiplayerRooms)
+        : (data.roomProbeFailed ? 'Nicht erreichbar' : 'Nicht erhoben'));
+      setText('overview-singleplayer', typeof data.singleplayer === 'number' ? String(data.singleplayer) : 'Nicht erhoben');
       setRing('ring-rooms', typeof data.rooms === 'number' ? Math.min(1, 0.25 + data.rooms * 0.15) : 0.2);
       setRing('ring-players', typeof data.players === 'number' ? Math.min(1, 0.25 + data.players * 0.05) : 0.2);
       setText('server-status', data.serverAvailable ? 'Erreichbar' : 'Nicht erhoben');
@@ -609,7 +705,11 @@ if (login && notice) {
     try {
       const session = await checkSession();
       if (session) {
-        await Promise.all([updateOverview(), session.canViewOperations && updateMetrics()]);
+        await Promise.all([
+          updateOverview(),
+          session.canViewOperations && updateMetrics(),
+          session.role === 'owner' && activeView === 'staging-access' && updateStagingInvites(),
+        ]);
       }
     } finally {
       revisionPending = false;
@@ -686,6 +786,29 @@ if (login && notice) {
       if (inviteStatus) inviteStatus.textContent = 'Magic-Link in Zwischenablage kopiert.';
     } catch {
       inviteUrl.select();
+    }
+  });
+  inviteMailForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const email = inviteMailEmail?.value.trim() ?? '';
+    if (!email) return;
+    try {
+      const resp = await post('/data/staging-invites/send-mail', {
+        email,
+        note: inviteMailNote?.value ?? '',
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'mail_failed');
+      if (inviteOutput) inviteOutput.hidden = false;
+      if (inviteUrl) inviteUrl.value = data.url;
+      if (inviteStatus) {
+        inviteStatus.textContent = `Magic-Link per Resend an ${data.emailSentTo} gesendet (gültig bis ${new Date(data.expiresAt).toLocaleTimeString('de-DE')}).`;
+      }
+      if (inviteMailEmail) inviteMailEmail.value = '';
+      if (inviteMailNote) inviteMailNote.value = '';
+      await updateStagingInvites();
+    } catch {
+      if (inviteStatus) inviteStatus.textContent = 'E-Mail-Versand fehlgeschlagen (Resend-Konfiguration prüfen).';
     }
   });
 

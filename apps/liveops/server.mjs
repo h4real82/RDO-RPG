@@ -21,6 +21,7 @@ const allowed = new Set([
   'GET /data/users', 'GET /data/registrations',
   'POST /data/registrations/activate', 'POST /data/registrations/delete',
   'GET /data/staging-invites', 'POST /data/staging-invites',
+  'POST /data/staging-invites/send-mail', 'POST /data/staging-invites/revoke',
 ]);
 
 function reply(res, status, message) {

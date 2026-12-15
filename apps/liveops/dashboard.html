@@ -79,6 +79,7 @@
       <a href="#overview" data-view="overview" class="active" aria-label="Übersicht"><span aria-hidden="true">01</span><span>OVERVIEW</span></a>
       <a href="#server-health" data-view="server-health" data-operations hidden aria-label="Server-Health"><span aria-hidden="true">02</span><span>SERVER HEALTH</span></a>
       <a href="#accounts" data-view="accounts" data-operations hidden aria-label="Spielerkonten"><span aria-hidden="true">03</span><span>USER MGMT</span></a>
+      <a href="#staging-access" data-view="staging-access" data-owner hidden aria-label="Staging-Zugang"><span aria-hidden="true">04</span><span>STAGING ZUGANG</span></a>
     </nav>
     <div class="sidebar-footer">
       <div class="pcb-rule" aria-hidden="true"><span></span></div>
@@ -149,7 +150,7 @@
 
         <article class="hud-cluster gauge-card">
           <div class="sat-dial" aria-hidden="true"><span></span></div>
-          <div class="card-head"><span>COLYSEUS · RÄUME</span><span class="card-tag">X.03</span></div>
+          <div class="card-head"><span>COLYSEUS &amp; SOLO</span><span class="card-tag">X.03</span></div>
           <div class="gauge-wrap">
             <svg viewBox="0 0 136 136" class="radial-gauge" aria-hidden="true">
               <circle cx="68" cy="68" r="60" class="ring-orbit"/>
@@ -161,7 +162,7 @@
             <div class="gauge-center"><strong id="rooms">Nicht erhoben</strong></div>
           </div>
           <h2>AKTIVE RÄUME</h2>
-          <p class="card-sub">Multiplayer · Singleplayer: <strong id="overview-singleplayer">Nicht erhoben</strong></p>
+          <p class="card-sub">MP: <strong id="overview-mp-rooms">—</strong> · SP: <strong id="overview-singleplayer">Nicht erhoben</strong></p>
         </article>
 
         <article class="hud-cluster gauge-card">
@@ -392,31 +393,6 @@
             </div>
             <div class="wireframe-empty" id="registrations-empty">0 OFFENE REGISTRIERUNGEN</div>
           </article>
-
-          <article class="hud-cluster um-subpanel" id="staging-invites-panel" hidden>
-            <div class="card-title-row">
-              <div><h2>UM5 · STAGING MAGIC-LINKS &amp; BEITRITTS-IPs</h2><p class="card-sub">EINMAL-ZUGANGSLINKS FÜR MOBILE / IPHONE / TESTER (30 MIN TTL)</p></div>
-              <span class="pill pill-magenta">OWNER-ONLY</span>
-            </div>
-            <form id="invite-form" class="invite-form">
-              <div class="field-row">
-                <input id="invite-note" name="note" type="text" maxlength="120" placeholder="Notiz (z. B. iPhone Safari)">
-                <button id="invite-create" type="submit">MAGIC-LINK ERSTELLEN</button>
-              </div>
-            </form>
-            <div id="invite-output" class="invite-output" hidden>
-              <input id="invite-url" type="text" readonly aria-label="Generierter Magic-Link">
-              <button id="invite-copy" type="button">KOPIEREN</button>
-            </div>
-            <p id="invite-status" role="status"></p>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Notiz / ID</th><th>Erstellt</th><th>Status</th><th>Beitritts-IP</th><th>Gerät</th></tr></thead>
-                <tbody id="invites-list"></tbody>
-              </table>
-            </div>
-            <div class="wireframe-empty" id="invites-empty">0 MAGIC-LINKS ERSTELLT</div>
-          </article>
         </div>
 
         <aside class="glass-card span-5 account-inspector" id="account-inspector">
@@ -455,6 +431,60 @@
             <pre id="inspector-json" class="inspector-json"></pre>
           </div>
         </aside>
+      </div>
+    </section>
+
+    <!-- VIEW: STAGING ZUGANG (MAGIC-LINKS & FREIGEGEBENE IPs) -->
+    <section class="view-pane" id="view-staging-access" aria-label="Staging-Zugang" data-owner hidden hidden-view>
+      <div class="hud-grid">
+        <article class="glass-card span-5" id="staging-invites-panel">
+          <div class="card-title-row">
+            <div><h2>UM5 · MAGIC-LINK GENERATOR</h2><p class="card-sub">EINMAL-ZUGANGSLINKS FÜR MOBILE / TESTER (30 MIN TTL)</p></div>
+            <span class="pill pill-magenta">OWNER-ONLY</span>
+          </div>
+          <form id="invite-form" class="invite-form">
+            <label for="invite-note">Notiz / Gerät</label>
+            <div class="field-row">
+              <input id="invite-note" name="note" type="text" maxlength="120" placeholder="z. B. iPhone Safari / Tester">
+              <button id="invite-create" type="submit">MAGIC-LINK ERSTELLEN</button>
+            </div>
+          </form>
+          <div id="invite-output" class="invite-output" hidden>
+            <input id="invite-url" type="text" readonly aria-label="Generierter Magic-Link">
+            <button id="invite-copy" type="button">KOPIEREN</button>
+          </div>
+
+          <div class="pcb-rule" aria-hidden="true"><span></span></div>
+
+          <form id="invite-mail-form" class="invite-form">
+            <div class="card-title-row">
+              <div><h3>SEND TO MAIL (RESEND)</h3><p class="card-sub" id="invite-mail-hint">VERSAND EINES FRISCHEN MAGIC-LINKS PER E-MAIL</p></div>
+              <span class="pill pill-cyan" id="invite-mail-badge">RESEND</span>
+            </div>
+            <label for="invite-mail-email">Empfänger E-Mail</label>
+            <input id="invite-mail-email" name="email" type="email" maxlength="254" required placeholder="tester@example.com">
+            <label for="invite-mail-note">Optionale Notiz</label>
+            <div class="field-row">
+              <input id="invite-mail-note" name="note" type="text" maxlength="120" placeholder="z. B. Staging-Zugang">
+              <button id="invite-mail-send" type="submit">SEND TO MAIL</button>
+            </div>
+          </form>
+          <p id="invite-status" role="status"></p>
+        </article>
+
+        <article class="hud-cluster span-7">
+          <div class="card-title-row">
+            <div><h2>FREIGEGEBENE IPs &amp; INSIGHTS</h2><p class="card-sub">LIVE ONLINE/OFFLINE STATUS · USER-AGENT · WIDERRUF MIT ZWEITBESTÄTIGUNG</p></div>
+            <span class="pill pill-cyan" id="invites-online-badge">0 ONLINE</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Beitritts-IP</th><th>Zustand</th><th>Notiz / ID</th><th>Insights (Gerät · Aktivität · Mail)</th><th>Aktion</th></tr></thead>
+              <tbody id="invites-list"></tbody>
+            </table>
+          </div>
+          <div class="wireframe-empty" id="invites-empty">0 MAGIC-LINKS ODER FREIGEGEBENE IPs</div>
+        </article>
       </div>
     </section>
   </div>
