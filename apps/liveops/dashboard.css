@@ -173,6 +173,20 @@ th{color:var(--cyan);font-size:.74rem;letter-spacing:.12em;text-transform:upperc
 .command-center .kv-list li span{color:var(--muted);display:flex;align-items:center;gap:.55rem}
 .command-center .kv-list li span::before{content:"";width:5px;height:5px;border-radius:50%;border:1px solid var(--cyan);flex-shrink:0}
 .command-center .kv-list li strong{color:var(--gold);text-align:right;font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.command-center .sp-title-row{margin-top:1.15rem}
+.command-center .um-main{display:grid;gap:1.1rem;align-content:start}
+.command-center .um-subpanel{padding-top:.5rem;border-top:1px solid var(--line-soft)}
+.command-center .invite-form,.command-center .invite-output,.command-center .inspector-form{margin-top:.65rem;display:grid;gap:.55rem}
+.command-center .invite-output{grid-template-columns:1fr auto}
+.command-center .reg-result:not(:empty),.command-center #invite-status:not(:empty),.command-center #inspector-status:not(:empty){margin-top:.5rem;color:var(--gold);font-size:.8rem;font-family:ui-monospace,Consolas,monospace}
+.command-center .account-inspector h3{margin-top:1rem;font-size:.74rem;letter-spacing:.12em;color:var(--cyan);text-transform:uppercase}
+.command-center .check-row{display:flex;align-items:center;gap:.5rem;margin-top:.35rem;font-size:.78rem;text-transform:none;letter-spacing:0}
+.command-center .check-row input{width:auto}
+.command-center .delete-box{margin-top:1rem;padding-top:.85rem;border-top:1px solid rgba(233,65,180,.3)}
+.command-center .btn-danger{border-color:var(--magenta);color:#f48cc0;background:rgba(233,65,180,.14)}
+.command-center .btn-danger:hover:not(:disabled){border-color:#ff66c4;background:rgba(233,65,180,.26);box-shadow:0 0 12px rgba(233,65,180,.3)}
+.command-center .inspector-json{margin:.5rem 0 0;padding:.75rem;border:1px solid var(--line-soft);border-radius:6px;background:rgba(2,3,8,.7);color:var(--muted);font-size:.72rem;font-family:ui-monospace,Consolas,monospace;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.command-center .row-actions{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
 .command-center a:focus-visible,.command-center summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 
 @keyframes decodeFlow{to{stroke-dashoffset:-128}}

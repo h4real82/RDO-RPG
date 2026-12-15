@@ -114,6 +114,23 @@ app.post('/api/token', (req, res, next) => {
 app.get('/api/character-variants', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store').json(readValentineVariants());
 });
+const uuidRe = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
+app.post('/api/singleplayer/heartbeat', express.json({ limit: '2kb' }), (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const sid = typeof req.body?.sessionId === 'string' ? req.body.sessionId.trim() : '';
+  if (!uuidRe.test(sid)) return res.status(400).json({ error: 'invalid_session_id' });
+  const displayName = typeof req.body?.displayName === 'string' ? req.body.displayName : undefined;
+  const saveId = typeof req.body?.saveId === 'string' && uuidRe.test(req.body.saveId) ? req.body.saveId : null;
+  const state = req.body?.state === 'loading' || req.body?.state === 'paused' ? req.body.state : 'playing';
+  serverTelemetry.recordSingleplayerHeartbeat({ sessionId: sid, displayName, saveId, state });
+  return res.status(204).end();
+});
+app.post('/api/singleplayer/leave', express.json({ limit: '2kb' }), (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const sid = typeof req.body?.sessionId === 'string' ? req.body.sessionId.trim() : '';
+  if (uuidRe.test(sid)) serverTelemetry.removeSingleplayerSession(sid);
+  return res.status(204).end();
+});
 app.use('/api', accounts.router);
 if (accounts.store) {
   app.use('/api/admin', createAdminRouter({ accountStore: accounts.store, requireSession: accounts.requireSession }));

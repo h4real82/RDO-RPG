@@ -38,6 +38,45 @@ if (login && notice) {
   const roomsTickState = el('rooms-tick-state');
   const overviewRooms = el('overview-rooms');
   const overviewRoomsEmpty = el('overview-rooms-empty');
+  const overviewSpList = el('overview-singleplayer-list');
+  const overviewSpEmpty = el('overview-sp-empty');
+  const overviewSpBadge = el('overview-sp-badge');
+  const srvSpList = el('srv-singleplayer-list');
+  const srvSpEmpty = el('srv-sp-empty');
+  const srvSpState = el('srv-sp-state');
+  const registrationsList = el('registrations-list');
+  const registrationsEmpty = el('registrations-empty');
+  const regCount = el('reg-count');
+  const regResult = el('reg-result');
+  const invitesPanel = el('staging-invites-panel');
+  const invitesList = el('invites-list');
+  const invitesEmpty = el('invites-empty');
+  const inviteForm = el('invite-form');
+  const inviteNote = el('invite-note');
+  const inviteOutput = el('invite-output');
+  const inviteUrl = el('invite-url');
+  const inviteCopy = el('invite-copy');
+  const inviteStatus = el('invite-status');
+  const inspectorEmpty = el('inspector-empty');
+  const inspectorBody = el('inspector-body');
+  const inspectorClose = el('inspector-close');
+  const inspectorSubtitle = el('inspector-subtitle');
+  const inspectorKv = el('inspector-kv');
+  const inspectorEditForm = el('inspector-edit-form');
+  const editDisplayName = el('edit-display-name');
+  const editEmail = el('edit-email');
+  const editCoins = el('edit-coins');
+  const editConfirmEmail = el('edit-confirm-email');
+  const inspectorDeleteBox = el('inspector-delete-box');
+  const deleteArmBtn = el('delete-arm-btn');
+  const deleteConfirmWrap = el('delete-confirm-wrap');
+  const deleteConfirmInput = el('delete-confirm-input');
+  const deleteConfirmBtn = el('delete-confirm-btn');
+  const deleteCancelBtn = el('delete-cancel-btn');
+  const inspectorStatus = el('inspector-status');
+  const inspectorJson = el('inspector-json');
+  let selectedAccountId = null;
+  let selectedAccountName = '';
   const viewTitles = {
     overview: 'COMMAND CENTER · ÜBERSICHT',
     'server-health': 'SERVER-HEALTH MODUL (SRV1–SRV4)',
@@ -198,9 +237,36 @@ if (login && notice) {
           : '0 Anfragen · 429: 0');
 
       renderRoomsTables(rooms, targetHz);
+      renderSingleplayerTables(Array.isArray(data.singleplayer) ? data.singleplayer : []);
     } catch {
       for (const id of metricIds) setText(id, 'Nicht erreichbar');
       if (roomsTickState) roomsTickState.textContent = 'Nicht erreichbar';
+    }
+  }
+
+  function renderSingleplayerTables(sessions) {
+    overviewSpList?.replaceChildren();
+    srvSpList?.replaceChildren();
+    const label = `${sessions.length} AKTIV`;
+    if (overviewSpBadge) overviewSpBadge.textContent = label;
+    if (srvSpState) srvSpState.textContent = label;
+    if (overviewSpEmpty) overviewSpEmpty.hidden = sessions.length > 0;
+    if (srvSpEmpty) srvSpEmpty.hidden = sessions.length > 0;
+    for (const s of sessions) {
+      const started = new Date(s.startedAt).toLocaleTimeString('de-DE');
+      const seen = new Date(s.lastSeenAt).toLocaleTimeString('de-DE');
+      if (overviewSpList) {
+        const row = overviewSpList.insertRow();
+        for (const val of [s.displayName, s.sessionId.slice(0, 8), s.saveId ? s.saveId.slice(0, 8) : '—', s.state, started, seen]) {
+          row.insertCell().textContent = val;
+        }
+      }
+      if (srvSpList) {
+        const row = srvSpList.insertRow();
+        for (const val of [s.displayName, s.state, s.saveId ? s.saveId.slice(0, 8) : '—', seen]) {
+          row.insertCell().textContent = val;
+        }
+      }
     }
   }
 
@@ -236,7 +302,169 @@ if (login && notice) {
         await updateUsers();
       }
     });
-    row.insertCell().append(control);
+    const actionsCell = row.insertCell();
+    actionsCell.className = 'row-actions';
+    const inspectBtn = document.createElement('button');
+    inspectBtn.type = 'button';
+    inspectBtn.textContent = 'Inspektor';
+    inspectBtn.addEventListener('click', () => { void loadAccountDetail(user.id); });
+    actionsCell.append(inspectBtn, control);
+  }
+
+  function closeInspector() {
+    selectedAccountId = null;
+    selectedAccountName = '';
+    if (inspectorEmpty) inspectorEmpty.hidden = false;
+    if (inspectorBody) inspectorBody.hidden = true;
+    if (inspectorClose) inspectorClose.hidden = true;
+    if (inspectorSubtitle) inspectorSubtitle.textContent = 'KONTO AUSWÄHLEN FÜR VOLLDATEN & EDIT';
+    if (deleteConfirmWrap) deleteConfirmWrap.hidden = true;
+    if (deleteConfirmInput) deleteConfirmInput.value = '';
+    if (inspectorStatus) inspectorStatus.textContent = '';
+  }
+
+  async function loadAccountDetail(accountId) {
+    try {
+      const data = await get('/data/users/' + encodeURIComponent(accountId));
+      if (!data || stopped) return;
+      const p = data.profile;
+      selectedAccountId = p.account_id;
+      selectedAccountName = p.display_name;
+      if (inspectorEmpty) inspectorEmpty.hidden = true;
+      if (inspectorBody) inspectorBody.hidden = false;
+      if (inspectorClose) inspectorClose.hidden = false;
+      if (inspectorSubtitle) inspectorSubtitle.textContent = `${p.display_name} · ${p.account_id}`;
+      if (deleteConfirmWrap) deleteConfirmWrap.hidden = true;
+      if (deleteConfirmInput) deleteConfirmInput.value = '';
+      if (inspectorStatus) inspectorStatus.textContent = '';
+
+      if (inspectorKv) {
+        inspectorKv.replaceChildren();
+        const rows = [
+          ['Account ID', p.account_id],
+          ['Anzeigename', p.display_name],
+          ['E-Mail', data.credentials?.email ?? '—'],
+          ['E-Mail bestätigt', data.credentials?.email_confirmed_at ? new Date(data.credentials.email_confirmed_at).toLocaleString('de-DE') : 'Offen'],
+          ['Rolle / Owner', `${p.role} / is_owner=${Boolean(p.is_owner)}`],
+          ['Status', p.is_banned ? 'Gesperrt' : p.is_muted ? 'Stummgeschaltet' : 'Freigegeben'],
+          ['Discord', p.discord_id ? `${p.discord_name ?? ''} (${p.discord_id})` : 'Unverknüpft'],
+          ['SP Wallet', `${data.wallets?.singleplayer ?? '0'} Coins`],
+          ['MP Wallets', (data.wallets?.modes ?? []).map(m => `${m.mode}: ${m.balance}`).join(' · ') || 'Keine'],
+          ['Character', data.character ? `${data.character.username} (${data.character.id.slice(0, 8)})` : 'Keiner'],
+          ['Aktive Sessions', String((data.sessions ?? []).length)],
+          ['Gameplay-Lease', data.lease ? `${data.lease.session_id} (bis ${new Date(data.lease.expires_at).toLocaleTimeString('de-DE')})` : 'Keiner'],
+          ['Erstellt', new Date(p.created_at).toLocaleString('de-DE')],
+        ];
+        for (const [k, v] of rows) {
+          const li = document.createElement('li');
+          const span = document.createElement('span');
+          span.textContent = k;
+          const strong = document.createElement('strong');
+          strong.textContent = String(v);
+          li.append(span, strong);
+          inspectorKv.append(li);
+        }
+      }
+      const canEdit = Boolean(data.writable);
+      if (inspectorEditForm) inspectorEditForm.hidden = !canEdit;
+      if (inspectorDeleteBox) inspectorDeleteBox.hidden = !canEdit;
+      if (editDisplayName) editDisplayName.value = p.display_name ?? '';
+      if (editEmail) editEmail.value = data.credentials?.email ?? '';
+      if (editCoins) editCoins.value = String(data.wallets?.singleplayer ?? '0');
+      if (editConfirmEmail) editConfirmEmail.checked = false;
+      if (inspectorJson) {
+        inspectorJson.textContent = JSON.stringify({
+          saves: data.saves ?? [],
+          sessions: data.sessions ?? [],
+          lease: data.lease ?? null,
+          auditLogs: data.auditLogs ?? [],
+        }, null, 2);
+      }
+    } catch {
+      if (inspectorStatus) inspectorStatus.textContent = 'Kontodetails konnten nicht geladen werden.';
+    }
+  }
+
+  async function updateRegistrations() {
+    if (!registrationsList) return;
+    try {
+      const data = await get('/data/registrations');
+      if (!data || stopped) return;
+      const regs = data.registrations ?? [];
+      registrationsList.replaceChildren();
+      if (regCount) regCount.textContent = `${regs.length} OFFEN`;
+      if (registrationsEmpty) registrationsEmpty.hidden = regs.length > 0;
+      for (const r of regs) {
+        const row = registrationsList.insertRow();
+        row.insertCell().textContent = r.display_name;
+        row.insertCell().textContent = r.email;
+        row.insertCell().textContent = new Date(r.sent_at).toLocaleString('de-DE');
+        row.insertCell().textContent = new Date(r.expires_at).toLocaleString('de-DE');
+        const cell = row.insertCell();
+        cell.className = 'row-actions';
+        if (data.writable) {
+          const actBtn = document.createElement('button');
+          actBtn.type = 'button';
+          actBtn.textContent = 'Aktivieren';
+          actBtn.addEventListener('click', async () => {
+            if (!confirm(`Registrierung ${r.email} direkt aktivieren?`)) return;
+            try {
+              const resp = await post('/data/registrations/activate', { emailNormalized: r.email_normalized });
+              const resJson = await resp.json();
+              if (!resp.ok) throw new Error(resJson.error || 'failed');
+              if (regResult) regResult.textContent = `Aktiviert: ${resJson.email} · Temp-Passwort: ${resJson.temporaryPassword}`;
+              await Promise.all([updateRegistrations(), updateUsers()]);
+            } catch {
+              if (regResult) regResult.textContent = 'Aktivierung fehlgeschlagen.';
+            }
+          });
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn-danger';
+          delBtn.textContent = 'Verwerfen';
+          delBtn.addEventListener('click', async () => {
+            if (!confirm(`Offene Registrierung ${r.email} verwerfen?`)) return;
+            try {
+              const resp = await post('/data/registrations/delete', { emailNormalized: r.email_normalized });
+              if (!resp.ok) throw new Error('failed');
+              if (regResult) regResult.textContent = `Registrierung ${r.email} verworfen.`;
+              await updateRegistrations();
+            } catch {
+              if (regResult) regResult.textContent = 'Verwerfen fehlgeschlagen.';
+            }
+          });
+          cell.append(actBtn, delBtn);
+        } else {
+          cell.textContent = 'Read-Only';
+        }
+      }
+    } catch { /* keep non-blocking */ }
+  }
+
+  async function updateStagingInvites() {
+    if (!invitesPanel || !invitesList) return;
+    if (currentRole !== 'owner') {
+      invitesPanel.hidden = true;
+      return;
+    }
+    invitesPanel.hidden = false;
+    try {
+      const data = await get('/data/staging-invites');
+      if (!data || stopped) return;
+      const items = data.invites ?? [];
+      invitesList.replaceChildren();
+      if (invitesEmpty) invitesEmpty.hidden = items.length > 0;
+      for (const inv of items) {
+        const row = invitesList.insertRow();
+        row.insertCell().textContent = inv.note ? `${inv.note} (${inv.invite_id.slice(0, 8)})` : inv.invite_id.slice(0, 12);
+        row.insertCell().textContent = new Date(inv.created_at).toLocaleString('de-DE');
+        row.insertCell().textContent = inv.redeemed_at
+          ? `Eingelöst (${new Date(inv.redeemed_at).toLocaleTimeString('de-DE')})`
+          : new Date(inv.expires_at).getTime() <= Date.now() ? 'Abgelaufen' : 'Offen';
+        row.insertCell().textContent = inv.redeemed_ip ?? '—';
+        row.insertCell().textContent = inv.user_agent ? inv.user_agent.slice(0, 48) : '—';
+      }
+    } catch { /* keep non-blocking */ }
   }
 
   async function updateUsers() {
@@ -248,14 +476,23 @@ if (login && notice) {
     try {
       const data = await get('/data/users?' + new URLSearchParams({ search: query, page: String(page) }));
       if (!data || stopped || sequence !== searchSequence) return;
-      if (actionHeading) actionHeading.hidden = !data.writable;
+      if (actionHeading) actionHeading.hidden = false;
       for (const user of data.users) {
         const row = users.insertRow();
-        for (const value of [user.name, user.owner ? 'Owner' : user.role,
+        const emailText = user.email ? `${user.email}${user.emailConfirmed ? '' : ' (offen)'}` : '—';
+        for (const value of [user.name, emailText, user.owner ? 'Owner' : user.role,
           user.banned ? 'Gesperrt' : user.muted ? 'Stummgeschaltet' : 'Freigegeben']) {
           row.insertCell().textContent = value;
         }
         if (data.writable) addActions(row, user);
+        else {
+          const cell = row.insertCell();
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Inspektor';
+          btn.addEventListener('click', () => { void loadAccountDetail(user.id); });
+          cell.append(btn);
+        }
       }
       usersState.textContent = data.users.length ? 'Seite ' + (page + 1) : 'Keine Konten gefunden.';
       previous.disabled = page === 0;
@@ -329,7 +566,11 @@ if (login && notice) {
       if (initial) {
         const hashView = location.hash.replace('#', '');
         setView(hashView || 'overview');
-        if (canOperate) void updateUsers();
+        if (canOperate) {
+          void updateUsers();
+          void updateRegistrations();
+          if (currentRole === 'owner') void updateStagingInvites();
+        }
       } else {
         setView(activeView);
       }
@@ -348,6 +589,7 @@ if (login && notice) {
       const count = value => data.roomProbeFailed ? 'Nicht erreichbar' : value ?? 'Nicht erhoben';
       setText('rooms', String(count(data.rooms)));
       setText('players', String(count(data.players)));
+      setText('overview-singleplayer', typeof data.singleplayer === 'number' ? `${data.singleplayer} aktiv` : 'Nicht erhoben');
       setRing('ring-rooms', typeof data.rooms === 'number' ? Math.min(1, 0.25 + data.rooms * 0.15) : 0.2);
       setRing('ring-players', typeof data.players === 'number' ? Math.min(1, 0.25 + data.players * 0.05) : 0.2);
       setText('server-status', data.serverAvailable ? 'Erreichbar' : 'Nicht erhoben');
@@ -374,6 +616,79 @@ if (login && notice) {
       if (!stopped && Number(interval.value)) timer = setTimeout(refreshNow, Number(interval.value));
     }
   }
+  inspectorClose?.addEventListener('click', closeInspector);
+  inspectorEditForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!selectedAccountId) return;
+    try {
+      const payload = {
+        action: 'update_profile',
+        displayName: editDisplayName?.value ?? '',
+        email: editEmail?.value ?? '',
+        confirmEmail: Boolean(editConfirmEmail?.checked),
+        coins: Number(editCoins?.value ?? 0),
+      };
+      const resp = await post('/data/users/' + encodeURIComponent(selectedAccountId) + '/action', payload);
+      if (!resp.ok) throw new Error('save_failed');
+      if (inspectorStatus) inspectorStatus.textContent = 'Änderungen gespeichert.';
+      await Promise.all([loadAccountDetail(selectedAccountId), updateUsers()]);
+    } catch {
+      if (inspectorStatus) inspectorStatus.textContent = 'Speichern fehlgeschlagen.';
+    }
+  });
+  deleteArmBtn?.addEventListener('click', () => {
+    if (deleteConfirmWrap) deleteConfirmWrap.hidden = false;
+    if (deleteConfirmInput) { deleteConfirmInput.value = ''; deleteConfirmInput.focus(); }
+  });
+  deleteCancelBtn?.addEventListener('click', () => {
+    if (deleteConfirmWrap) deleteConfirmWrap.hidden = true;
+    if (deleteConfirmInput) deleteConfirmInput.value = '';
+  });
+  deleteConfirmBtn?.addEventListener('click', async () => {
+    if (!selectedAccountId) return;
+    const confirmName = deleteConfirmInput?.value.trim() ?? '';
+    if (!confirmName || confirmName !== selectedAccountName) {
+      if (inspectorStatus) inspectorStatus.textContent = 'Zweitbestätigung stimmt nicht mit Anzeigenamen überein.';
+      return;
+    }
+    try {
+      const resp = await post('/data/users/' + encodeURIComponent(selectedAccountId) + '/action', {
+        action: 'delete_account',
+        confirmName,
+      });
+      if (!resp.ok) throw new Error('delete_failed');
+      closeInspector();
+      if (notice) notice.textContent = `Konto ${confirmName} gelöscht.`;
+      await updateUsers();
+    } catch {
+      if (inspectorStatus) inspectorStatus.textContent = 'Konto konnte nicht gelöscht werden.';
+    }
+  });
+  inviteForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      const resp = await post('/data/staging-invites', { note: inviteNote?.value ?? '' });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'invite_failed');
+      if (inviteOutput) inviteOutput.hidden = false;
+      if (inviteUrl) inviteUrl.value = data.url;
+      if (inviteStatus) inviteStatus.textContent = `Magic-Link erstellt (gültig bis ${new Date(data.expiresAt).toLocaleTimeString('de-DE')}).`;
+      if (inviteNote) inviteNote.value = '';
+      await updateStagingInvites();
+    } catch {
+      if (inviteStatus) inviteStatus.textContent = 'Magic-Link konnte nicht erstellt werden.';
+    }
+  });
+  inviteCopy?.addEventListener('click', async () => {
+    if (!inviteUrl?.value) return;
+    try {
+      await navigator.clipboard.writeText(inviteUrl.value);
+      if (inviteStatus) inviteStatus.textContent = 'Magic-Link in Zwischenablage kopiert.';
+    } catch {
+      inviteUrl.select();
+    }
+  });
+
   refresh.addEventListener('click', () => { void refreshNow(); });
   interval.addEventListener('change', () => {
     clearTimeout(timer);

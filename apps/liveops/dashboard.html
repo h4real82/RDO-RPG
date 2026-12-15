@@ -161,7 +161,7 @@
             <div class="gauge-center"><strong id="rooms">Nicht erhoben</strong></div>
           </div>
           <h2>AKTIVE RÄUME</h2>
-          <p class="card-sub">World · Private · Race · Quake</p>
+          <p class="card-sub">Multiplayer · Singleplayer: <strong id="overview-singleplayer">Nicht erhoben</strong></p>
         </article>
 
         <article class="hud-cluster gauge-card">
@@ -278,6 +278,18 @@
           </table>
         </div>
         <div class="wireframe-empty" id="overview-rooms-empty">0 AKTIVE RÄUME · ADAPTER :2568 BEREIT · KEIN DUMMY-FALLBACK</div>
+
+        <div class="card-title-row sp-title-row">
+          <div><h2>SINGLEPLAYER-INSTANZEN (LIVE)</h2><p class="card-sub">Gleichzeitig laufende Solo-Spiele (15s Heartbeat · 45s TTL)</p></div>
+          <span class="pill pill-cyan" id="overview-sp-badge">0 AKTIV</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>SPIELER</th><th>SESSION-ID</th><th>SAVE-ID</th><th>STATUS</th><th>GESTARTET</th><th>ZULETZT</th></tr></thead>
+            <tbody id="overview-singleplayer-list"></tbody>
+          </table>
+        </div>
+        <div class="wireframe-empty" id="overview-sp-empty">0 AKTIVE SINGLEPLAYER-SPIELE</div>
       </article>
     </section>
 
@@ -317,6 +329,18 @@
             </table>
           </div>
           <div class="wireframe-empty" id="room-ticks-empty" hidden>0 AKTIVE RÄUME</div>
+
+          <div class="card-title-row sp-title-row">
+            <div><h2>SINGLEPLAYER-SESSIONS</h2><p class="card-sub">GLEICHZEITIGE SOLO-INSTANZEN</p></div>
+            <span class="pill pill-cyan" id="srv-sp-state">0 AKTIV</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Spieler</th><th>Status</th><th>Save</th><th>Zuletzt</th></tr></thead>
+              <tbody id="srv-singleplayer-list"></tbody>
+            </table>
+          </div>
+          <div class="wireframe-empty" id="srv-sp-empty">0 AKTIVE SINGLEPLAYER-SPIELE</div>
         </article>
       </div>
       <div class="hud-cluster decode-panel">
@@ -332,23 +356,106 @@
     </section>
 
     <!-- VIEW: USER-MANAGEMENT (UM1-UM5) -->
-    <section class="view-pane glass-card accounts" id="view-accounts" aria-label="Spielerkonten" data-operations hidden hidden-view>
-      <div class="card-title-row">
-        <div><h2>UM1–UM5 · USER-MANAGEMENT</h2><p class="card-sub">KONTOREGISTER · ROLLEN · MODERATIONSAKTIONEN</p></div>
-        <span class="pill pill-cyan">LIVE-ABFRAGE</span>
+    <section class="view-pane accounts-layout" id="view-accounts" aria-label="Spielerkonten" data-operations hidden hidden-view>
+      <div class="hud-grid">
+        <div class="span-7 um-main">
+          <article class="glass-card accounts">
+            <div class="card-title-row">
+              <div><h2>UM1 · KONTO-REGISTER</h2><p class="card-sub">SUCHE · ROLLEN · DETAIL-INSPEKTOR · LÖSCHEN</p></div>
+              <span class="pill pill-cyan">LIVE-ABFRAGE</span>
+            </div>
+            <form id="search">
+              <label for="query">Anzeigename, E-Mail oder Konto-ID</label>
+              <div class="field-row"><input id="query" name="search" type="search" maxlength="100"><button>SUCHEN</button></div>
+            </form>
+            <p id="users-state" role="status"></p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Anzeigename</th><th>E-Mail</th><th>Rolle</th><th>Status</th><th id="action-heading" hidden>Aktionen</th></tr></thead>
+                <tbody id="users"></tbody>
+              </table>
+            </div>
+            <div class="pagination"><button id="previous" type="button" disabled>ZURÜCK</button><button id="next" type="button" disabled>WEITER</button></div>
+          </article>
+
+          <article class="hud-cluster um-subpanel" id="registrations-panel">
+            <div class="card-title-row">
+              <div><h2>OFFENE REGISTRIERUNGEN (PENDING_REGISTRATIONS)</h2><p class="card-sub">DIREKT AKTIVIEREN ODER VERWERFEN</p></div>
+              <span class="pill pill-cobalt" id="reg-count">0 OFFEN</span>
+            </div>
+            <p id="reg-result" role="status" class="reg-result"></p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Anzeigename</th><th>E-Mail</th><th>Gesendet</th><th>Ablauf</th><th>Aktion</th></tr></thead>
+                <tbody id="registrations-list"></tbody>
+              </table>
+            </div>
+            <div class="wireframe-empty" id="registrations-empty">0 OFFENE REGISTRIERUNGEN</div>
+          </article>
+
+          <article class="hud-cluster um-subpanel" id="staging-invites-panel" hidden>
+            <div class="card-title-row">
+              <div><h2>UM5 · STAGING MAGIC-LINKS &amp; BEITRITTS-IPs</h2><p class="card-sub">EINMAL-ZUGANGSLINKS FÜR MOBILE / IPHONE / TESTER (30 MIN TTL)</p></div>
+              <span class="pill pill-magenta">OWNER-ONLY</span>
+            </div>
+            <form id="invite-form" class="invite-form">
+              <div class="field-row">
+                <input id="invite-note" name="note" type="text" maxlength="120" placeholder="Notiz (z. B. iPhone Safari)">
+                <button id="invite-create" type="submit">MAGIC-LINK ERSTELLEN</button>
+              </div>
+            </form>
+            <div id="invite-output" class="invite-output" hidden>
+              <input id="invite-url" type="text" readonly aria-label="Generierter Magic-Link">
+              <button id="invite-copy" type="button">KOPIEREN</button>
+            </div>
+            <p id="invite-status" role="status"></p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Notiz / ID</th><th>Erstellt</th><th>Status</th><th>Beitritts-IP</th><th>Gerät</th></tr></thead>
+                <tbody id="invites-list"></tbody>
+              </table>
+            </div>
+            <div class="wireframe-empty" id="invites-empty">0 MAGIC-LINKS ERSTELLT</div>
+          </article>
+        </div>
+
+        <aside class="glass-card span-5 account-inspector" id="account-inspector">
+          <div class="card-title-row">
+            <div><h2>UM2 · KONTO-INSPEKTOR</h2><p class="card-sub" id="inspector-subtitle">KONTO AUSWÄHLEN FÜR VOLLDATEN &amp; EDIT</p></div>
+            <button id="inspector-close" type="button" hidden>SCHLIESSEN</button>
+          </div>
+          <div id="inspector-empty" class="wireframe-empty">KEIN KONTO AUSGEWÄHLT · KLICKE AUF „INSPEKTOR“ IN DER TABELLE</div>
+          <div id="inspector-body" hidden>
+            <ul class="kv-list" id="inspector-kv"></ul>
+            <form id="inspector-edit-form" class="inspector-form" hidden>
+              <h3>KONTO EDITIEREN (WRITE-MODE)</h3>
+              <label for="edit-display-name">Anzeigename</label>
+              <input id="edit-display-name" name="displayName" type="text" maxlength="64" required>
+              <label for="edit-email">E-Mail</label>
+              <input id="edit-email" name="email" type="email" maxlength="254">
+              <label for="edit-coins">Singleplayer Coins</label>
+              <input id="edit-coins" name="coins" type="number" min="0" step="1">
+              <label class="check-row"><input id="edit-confirm-email" type="checkbox"> E-Mail direkt bestätigen</label>
+              <button type="submit">ÄNDERUNGEN SPEICHERN</button>
+            </form>
+            <div id="inspector-delete-box" class="delete-box" hidden>
+              <h3>KONTO LÖSCHEN (ZWEITBESTÄTIGUNG)</h3>
+              <button id="delete-arm-btn" type="button" class="btn-danger">ACCOUNT LÖSCHEN …</button>
+              <div id="delete-confirm-wrap" hidden>
+                <label for="delete-confirm-input">Zur Zweitbestätigung Anzeigenamen exakt eingeben:</label>
+                <input id="delete-confirm-input" type="text" maxlength="64" autocomplete="off">
+                <div class="field-row">
+                  <button id="delete-confirm-btn" type="button" class="btn-danger">ENDGÜLTIG LÖSCHEN</button>
+                  <button id="delete-cancel-btn" type="button">ABBRECHEN</button>
+                </div>
+              </div>
+            </div>
+            <p id="inspector-status" role="status"></p>
+            <h3>SAVES &amp; AUDIT-LOGS</h3>
+            <pre id="inspector-json" class="inspector-json"></pre>
+          </div>
+        </aside>
       </div>
-      <form id="search">
-        <label for="query">Anzeigename oder Konto-ID</label>
-        <div class="field-row"><input id="query" name="search" type="search" maxlength="100"><button>SUCHEN</button></div>
-      </form>
-      <p id="users-state" role="status"></p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Anzeigename</th><th>Rolle</th><th>Status</th><th id="action-heading" hidden>Aktionen</th></tr></thead>
-          <tbody id="users"></tbody>
-        </table>
-      </div>
-      <div class="pagination"><button id="previous" type="button" disabled>ZURÜCK</button><button id="next" type="button" disabled>WEITER</button></div>
     </section>
   </div>
 </main>

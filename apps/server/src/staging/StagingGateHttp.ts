@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Router, urlencoded, type Request, type Response } from 'express';
 import type { Database } from '../accounts/AccountStore';
+import { exactProxyPeers, forwardedAddress } from '../accounts/AuthPolicy';
 import {
   COOKIE_AGE_SECONDS, INVITE_PATH, issueStagingToken, STAGING_COOKIE, STAGING_ORIGIN,
   stagingKey, VERIFY_PATH, verifyStagingToken,
@@ -72,6 +73,7 @@ export function createStagingGate(db: Database | undefined, env: NodeJS.ProcessE
   const liveOpsOrigin = 'https://liveops-staging.rdo-rpg.de';
   const allowedOrigins = [STAGING_ORIGIN];
   if (env.RDO_LIVEOPS_ORIGIN === liveOpsOrigin) allowedOrigins.push(liveOpsOrigin);
+  const trustProxy = exactProxyPeers(env.RDO_APP_TRUSTED_PROXIES);
   const parseForm = urlencoded({ extended: false, limit: '1kb', parameterLimit: 2 });
 
   router.get(INVITE_PATH, (_req, res) => {
@@ -121,6 +123,15 @@ export function createStagingGate(db: Database | undefined, env: NodeJS.ProcessE
           res.sendStatus(403);
           return;
         }
+        const joinIp = forwardedAddress(req.socket.remoteAddress, req.headers['x-forwarded-for'], trustProxy);
+        const ua = (req.get('user-agent') ?? '').slice(0, 200) || null;
+        await db.query(
+          `insert into public.staging_invites (invite_id, expires_at, redeemed_at, redeemed_ip, user_agent)
+           values ($1, to_timestamp($2::double precision), now(), $3, $4)
+           on conflict (invite_id) do update
+             set redeemed_at = now(), redeemed_ip = excluded.redeemed_ip, user_agent = excluded.user_agent`,
+          [invite.id, invite.expiresAt, joinIp, ua]
+        );
         res.cookie(STAGING_COOKIE, issueStagingToken('cookie', cookieKey), {
           httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: COOKIE_AGE_SECONDS * 1000,
         }).status(303).location('/').end();

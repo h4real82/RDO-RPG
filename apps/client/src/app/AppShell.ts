@@ -268,7 +268,35 @@ export function startAppShell(root: HTMLElement): ()=>void {
     };
     if (!pairLaunch) {
       activeWastePort = new SaveMountWastePort(sessionClient, activeSave?.id);
-      return bootstrapGame(world, { ...bootstrapOptions, runtimeOptions: { ...bootstrapOptions.runtimeOptions, mountWaste: activeWastePort } });
+      const soloSessionId = typeof globalThis.crypto?.randomUUID === 'function' ? globalThis.crypto.randomUUID() : undefined;
+      const soloName = prof?.displayName ?? LocalAccountStore.getProfile().displayName ?? 'Gast';
+      const soloSaveId = activeSave?.id ?? null;
+      const sendSoloBeat = () => {
+        if (!soloSessionId || typeof fetch !== 'function') return;
+        const st = controller.state === 'loading' || controller.state === 'paused' ? controller.state : 'playing';
+        void fetch('/api/singleplayer/heartbeat', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: soloSessionId, displayName: soloName, saveId: soloSaveId, state: st }),
+        }).catch(() => {});
+      };
+      const sendSoloLeave = () => {
+        if (!soloSessionId || typeof fetch !== 'function') return;
+        void fetch('/api/singleplayer/leave', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+          body: JSON.stringify({ sessionId: soloSessionId }),
+        }).catch(() => {});
+      };
+      sendSoloBeat();
+      const beatTimer = soloSessionId ? window.setInterval(sendSoloBeat, 15000) : undefined;
+      const inner = bootstrapGame(world, { ...bootstrapOptions, runtimeOptions: { ...bootstrapOptions.runtimeOptions, mountWaste: activeWastePort } });
+      return {
+        ...inner,
+        dispose() {
+          if (beatTimer !== undefined) window.clearInterval(beatTimer);
+          sendSoloLeave();
+          inner.dispose();
+        },
+      };
     }
     const launch = pairLaunch;
     const abort = new AbortController();

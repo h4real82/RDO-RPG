@@ -15,7 +15,13 @@ const assets = new Map(await Promise.all([
 ].map(async ([path, mime]) => [path, { mime, body: await readFile(new URL('.' + path, import.meta.url)) }])));
 const shell = await readFile(new URL('./dashboard.html', import.meta.url));
 const login = await readFile(new URL('./login.html', import.meta.url));
-const allowed = new Set(['POST /auth/login', 'POST /auth/logout', 'GET /data/session', 'GET /data/overview', 'GET /data/metrics', 'GET /data/users']);
+const allowed = new Set([
+  'POST /auth/login', 'POST /auth/logout',
+  'GET /data/session', 'GET /data/overview', 'GET /data/metrics',
+  'GET /data/users', 'GET /data/registrations',
+  'POST /data/registrations/activate', 'POST /data/registrations/delete',
+  'GET /data/staging-invites', 'POST /data/staging-invites',
+]);
 
 function reply(res, status, message) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -68,7 +74,8 @@ createServer(async (req, res) => {
       return res.end(asset.body);
     }
     const accountAction = req.method === 'POST' && /^\/data\/users\/[a-f\d-]{36}\/action$/i.test(path);
-    if (!accountAction && !allowed.has(req.method + ' ' + path)) return reply(res, 404, 'not_found');
+    const accountDetail = req.method === 'GET' && /^\/data\/users\/[a-f\d-]{36}$/i.test(path);
+    if (!accountAction && !accountDetail && !allowed.has(req.method + ' ' + path)) return reply(res, 404, 'not_found');
     let body;
     if (req.method === 'POST') {
       if (req.headers.origin !== origin || req.headers['x-rdo-request'] !== '1' ||

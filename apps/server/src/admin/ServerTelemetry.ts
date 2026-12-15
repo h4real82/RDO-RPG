@@ -21,6 +21,15 @@ export interface RoomTelemetrySnapshot {
   driftMs: RoomTickDrift | null;
 }
 
+export interface SingleplayerSessionSnapshot {
+  sessionId: string;
+  displayName: string;
+  saveId: string | null;
+  state: 'loading' | 'playing' | 'paused';
+  startedAt: string;
+  lastSeenAt: string;
+}
+
 export interface DiskTelemetrySnapshot {
   status: 'ok' | 'unreachable';
   path: string;
@@ -50,6 +59,7 @@ export interface ServerMetricsSnapshot {
     eventLoopLagMs: { mean: number; p95: number; max: number } | null;
   };
   rooms: RoomTelemetrySnapshot[];
+  singleplayer: SingleplayerSessionSnapshot[];
   host: {
     disk: DiskTelemetrySnapshot | null;
     ramBytes: null;
@@ -88,6 +98,7 @@ interface TrackedRoom {
 
 export class ServerTelemetry {
   private readonly rooms = new Map<string, TrackedRoom>();
+  private readonly singleplayer = new Map<string, { sessionId: string; displayName: string; saveId: string | null; state: 'loading' | 'playing' | 'paused'; startedAtMs: number; lastSeenAtMs: number }>();
   private readonly loopDelay: IntervalHistogram;
   private previousCpu = process.cpuUsage();
   private previousTime = process.hrtime.bigint();
@@ -152,6 +163,45 @@ export class ServerTelemetry {
     if (statusCode >= 400 && statusCode < 500) this.http4xx += 1;
     else if (statusCode >= 500 && statusCode < 600) this.http5xx += 1;
     if (statusCode === 429) this.http429 += 1;
+  }
+
+  recordSingleplayerHeartbeat(input: { sessionId: string; displayName?: string; saveId?: string | null; state?: 'loading' | 'playing' | 'paused' }): void {
+    const now = Date.now();
+    this.pruneSingleplayer(now);
+    const existing = this.singleplayer.get(input.sessionId);
+    const cleanName = (input.displayName ?? '').trim().slice(0, 64) || 'Gast';
+    const state = input.state === 'loading' || input.state === 'paused' ? input.state : 'playing';
+    this.singleplayer.set(input.sessionId, {
+      sessionId: input.sessionId,
+      displayName: existing?.displayName && cleanName === 'Gast' ? existing.displayName : cleanName,
+      saveId: input.saveId ?? existing?.saveId ?? null,
+      state,
+      startedAtMs: existing?.startedAtMs ?? now,
+      lastSeenAtMs: now,
+    });
+  }
+
+  removeSingleplayerSession(sessionId: string): void {
+    this.singleplayer.delete(sessionId);
+  }
+
+  singleplayerSessions(): SingleplayerSessionSnapshot[] {
+    const now = Date.now();
+    this.pruneSingleplayer(now);
+    return Array.from(this.singleplayer.values()).map(s => ({
+      sessionId: s.sessionId,
+      displayName: s.displayName,
+      saveId: s.saveId,
+      state: s.state,
+      startedAt: new Date(s.startedAtMs).toISOString(),
+      lastSeenAt: new Date(s.lastSeenAtMs).toISOString(),
+    }));
+  }
+
+  private pruneSingleplayer(nowMs: number): void {
+    for (const [id, entry] of this.singleplayer.entries()) {
+      if (nowMs - entry.lastSeenAtMs > 45_000) this.singleplayer.delete(id);
+    }
   }
 
   async snapshot(pgliteDataDir?: string): Promise<ServerMetricsSnapshot> {
@@ -237,6 +287,7 @@ export class ServerTelemetry {
         eventLoopLagMs,
       },
       rooms,
+      singleplayer: this.singleplayerSessions(),
       host: {
         disk,
         ramBytes: null,

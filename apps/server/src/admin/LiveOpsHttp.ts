@@ -3,10 +3,22 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { AccountRuntimeResult } from '../accounts/AccountRuntime';
 import { liveOpsRole } from '../accounts/AccountHttp';
 import { AccountError } from '../accounts/AccountStore';
-import { applyAccountAction } from './LiveOpsActions';
+import {
+  activatePendingRegistration,
+  applyAccountAction,
+  deletePendingRegistration,
+} from './LiveOpsActions';
 import { serverTelemetry, type ServerTelemetry } from './ServerTelemetry';
+import {
+  INVITE_PATH,
+  issueStagingToken,
+  STAGING_ORIGIN,
+  stagingKey,
+  verifyStagingToken,
+} from '../staging/StagingTokens';
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
+const uuidRe = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 
 type RoomTotals = () => Promise<{ rooms: number; players: number }>;
 
@@ -36,16 +48,113 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
     next();
   });
 
+  const requireWritableOwner = async (req: express.Request) => {
+    if (process.env.RDO_LIVEOPS_WRITES !== '1') throw new AccountError('not_found', 404);
+    if (req.get('origin') !== origin || req.get('x-rdo-request') !== '1' || !req.is('application/json')) {
+      throw new AccountError('untrusted_request', 403);
+    }
+    const actor = await auth.requireSession(req);
+    if (liveOpsRole(actor.profile) !== 'owner') throw new AccountError('owner_required', 403);
+    return actor;
+  };
+
   app.post('/data/users/:id/action', (req, res, next) => {
     void (async () => {
-      if (process.env.RDO_LIVEOPS_WRITES !== '1') return res.status(404).json({ error: 'not_found' });
-      if (req.get('origin') !== origin || req.get('x-rdo-request') !== '1' || !req.is('application/json')) {
-        return res.status(403).json({ error: 'untrusted_request' });
-      }
-      const actor = await auth.requireSession(req);
-      if (liveOpsRole(actor.profile) !== 'owner') throw new AccountError('owner_required', 403);
+      const actor = await requireWritableOwner(req);
       await applyAccountAction(database, actor, req.params.id, req.body);
       return res.json({ ok: true });
+    })().catch(next);
+  });
+
+  app.get('/data/users/:id', (req, res, next) => {
+    void (async () => {
+      const { profile } = await auth.requireSession(req);
+      const role = liveOpsRole(profile);
+      if (role !== 'owner' && role !== 'admin') throw new AccountError('liveops_forbidden', 403);
+      if (!uuidRe.test(req.params.id)) throw new AccountError('invalid_account_id', 400);
+      const targetId = req.params.id.toLowerCase();
+
+      const { rows: profRows } = await database.query(
+        `select account_id, auth_user_id, display_name, role, is_owner, is_banned, is_muted,
+                discord_id, discord_name, created_at, updated_at
+         from public.player_profiles where account_id=$1`,
+        [targetId]
+      );
+      if (!profRows.length) throw new AccountError('account_not_found', 404);
+
+      const [credRes, sessRes, leaseRes, spCoinRes, mpCoinRes, charRes, savesRes, auditRes] = await Promise.all([
+        database.query('select email, email_confirmed_at, created_at, updated_at from public.user_credentials where account_id=$1', [targetId]),
+        database.query('select persistent, recovery, last_seen_at, expires_at, created_at from public.app_sessions where account_id=$1 and expires_at>now() order by last_seen_at desc', [targetId]),
+        database.query('select session_id, fence, checkpoint, expires_at from public.gameplay_leases where account_id=$1', [targetId]),
+        database.query('select balance::text as balance from public.coin_accounts where account_id=$1', [targetId]),
+        database.query('select mode, balance::text as balance from public.mode_coin_accounts where account_id=$1 order by mode', [targetId]),
+        database.query('select id, username, created_at from public.characters where account_id=$1', [targetId]),
+        database.query('select id, mode, name, saved_at from public.game_saves where account_id=$1 order by saved_at desc limit 20', [targetId]),
+        database.query('select actor_id, tool_source, action, before_state, after_state, created_at from public.admin_audit_logs where target_id=$1 order by created_at desc limit 10', [targetId]),
+      ]);
+
+      return res.json({
+        writable: role === 'owner' && process.env.RDO_LIVEOPS_WRITES === '1',
+        profile: profRows[0],
+        credentials: credRes.rows[0] ?? null,
+        sessions: sessRes.rows,
+        lease: leaseRes.rows[0] ?? null,
+        wallets: {
+          singleplayer: spCoinRes.rows[0]?.balance ?? '0',
+          modes: mpCoinRes.rows,
+        },
+        character: charRes.rows[0] ?? null,
+        saves: savesRes.rows,
+        auditLogs: auditRes.rows,
+      });
+    })().catch(next);
+  });
+
+  app.post('/data/registrations/activate', (req, res, next) => {
+    void (async () => {
+      const actor = await requireWritableOwner(req);
+      const email = typeof req.body?.emailNormalized === 'string' ? req.body.emailNormalized : '';
+      const created = await activatePendingRegistration(database, actor, email);
+      return res.json({ ok: true, ...created });
+    })().catch(next);
+  });
+
+  app.post('/data/registrations/delete', (req, res, next) => {
+    void (async () => {
+      const actor = await requireWritableOwner(req);
+      const email = typeof req.body?.emailNormalized === 'string' ? req.body.emailNormalized : '';
+      await deletePendingRegistration(database, actor, email);
+      return res.json({ ok: true });
+    })().catch(next);
+  });
+
+  app.post('/data/staging-invites', (req, res, next) => {
+    void (async () => {
+      const actor = await requireWritableOwner(req);
+      if (!process.env.RDO_STAGING_INVITE_KEY) throw new AccountError('staging_invites_unconfigured', 503);
+      const inviteKey = stagingKey(process.env.RDO_STAGING_INVITE_KEY, 'RDO_STAGING_INVITE_KEY');
+      const token = issueStagingToken('invite', inviteKey);
+      const verified = verifyStagingToken(token, 'invite', inviteKey);
+      if (!verified) throw new AccountError('invite_generation_failed', 500);
+      const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 120) || null : null;
+      await database.query(
+        `insert into public.staging_invites (invite_id, created_by, note, expires_at)
+         values ($1, $2, $3, to_timestamp($4::double precision))`,
+        [verified.id, actor.account_id, note, verified.expiresAt]
+      );
+      await database.query(
+        `insert into public.admin_audit_logs (actor_id, tool_source, action, after_state)
+         values ($1, 'live_ops', 'staging_invite:create', $2::jsonb)`,
+        [actor.account_id, JSON.stringify({ inviteId: verified.id, note })]
+      );
+      const url = new URL(INVITE_PATH, STAGING_ORIGIN);
+      url.hash = `token=${token}`;
+      return res.status(201).json({
+        inviteId: verified.id,
+        url: url.href,
+        expiresAt: new Date(verified.expiresAt * 1000).toISOString(),
+        note,
+      });
     })().catch(next);
   });
 
@@ -68,13 +177,14 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
             try { ({ rooms, players } = await roomTotals()); }
             catch { roomProbeFailed = true; }
           }
-          if (!canViewOperations) return res.json({ rooms, players, roomProbeFailed });
+          const singleplayer = telemetry.singleplayerSessions().length;
+          if (!canViewOperations) return res.json({ rooms, players, singleplayer, roomProbeFailed });
           let databaseAvailable: boolean | null = null;
           if (role === 'owner') {
             try { await database.query('select 1'); databaseAvailable = true; }
             catch { databaseAvailable = false; }
           }
-          return res.json({ serverAvailable: true, databaseAvailable, rooms, players, roomProbeFailed, alerts: null });
+          return res.json({ serverAvailable: true, databaseAvailable, rooms, players, singleplayer, roomProbeFailed, alerts: null });
         }
         case 'metrics': {
           if (!canViewOperations) throw new AccountError('liveops_forbidden', 403);
@@ -87,14 +197,43 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
           if (!Number.isInteger(page) || page < 0 || page > 10000) {
             throw new AccountError('invalid_page', 400);
           }
-          const { rows } = await database.query(`select account_id, display_name, role, is_owner, is_banned, is_muted
-            from public.player_profiles
-            where strpos(lower(display_name), lower($1)) > 0 or $1 = '' or account_id::text = $1
-            order by created_at desc, account_id limit 51 offset $2`, [query, page * 50]);
+          const { rows } = await database.query(`select p.account_id, p.display_name, p.role, p.is_owner, p.is_banned, p.is_muted,
+              c.email, c.email_confirmed_at
+            from public.player_profiles p
+            left join public.user_credentials c on c.account_id = p.account_id
+            where strpos(lower(p.display_name), lower($1)) > 0
+               or strpos(lower(coalesce(c.email, '')), lower($1)) > 0
+               or $1 = ''
+               or p.account_id::text = $1
+            order by p.created_at desc, p.account_id limit 51 offset $2`, [query, page * 50]);
           return res.json({ writable, users: rows.slice(0, 50).map(row => ({
-            id: row.account_id, name: row.display_name, role: row.role, owner: row.is_owner,
-            banned: row.is_banned, muted: row.is_muted,
+            id: row.account_id, name: row.display_name, email: row.email ?? null,
+            emailConfirmed: Boolean(row.email_confirmed_at),
+            role: row.role, owner: row.is_owner, banned: row.is_banned, muted: row.is_muted,
           })), more: rows.length > 50 });
+        }
+        case 'registrations': {
+          if (!canViewOperations) throw new AccountError('liveops_forbidden', 403);
+          const { rows } = await database.query(
+            `select email_normalized, email, display_name, sent_at, token_expires_at, expires_at
+             from public.pending_registrations
+             where expires_at > now()
+             order by sent_at desc limit 100`
+          );
+          return res.json({ writable, registrations: rows });
+        }
+        case 'staging-invites': {
+          if (role !== 'owner') throw new AccountError('owner_required', 403);
+          const { rows } = await database.query(
+            `select invite_id, note, created_at, expires_at, redeemed_at, redeemed_ip, user_agent
+             from public.staging_invites
+             order by created_at desc limit 100`
+          );
+          return res.json({
+            writable,
+            configured: Boolean(process.env.RDO_STAGING_INVITE_KEY),
+            invites: rows,
+          });
         }
         default:
           return res.status(404).json({ error: 'not_found' });

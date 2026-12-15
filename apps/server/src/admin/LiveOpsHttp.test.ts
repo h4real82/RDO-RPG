@@ -54,7 +54,7 @@ test('private LiveOps uses current owner access and separate revocable sessions'
     assert.equal((await get('/data/users', 'rdo_session=' + raw)).status, 401);
     const users = await (await get('/data/users?search=Ops', cookie)).json();
     assert.deepEqual(users, { writable: false, users: [{
-      id: owner.id, name: 'Ops Owner', role: 'user', owner: true, banned: false, muted: false,
+      id: owner.id, name: 'Ops Owner', email: 'owner@example.test', emailConfirmed: true, role: 'user', owner: true, banned: false, muted: false,
     }], more: false });
     assert.deepEqual(await (await get('/data/users?search=no-match', cookie)).json(), { writable: false, users: [], more: false });
     const metricsRes = await get('/data/metrics', cookie);
@@ -105,6 +105,64 @@ test('private LiveOps uses current owner access and separate revocable sessions'
     await accounts.db!.query('update public.player_profiles set is_owner=false where account_id=$1', [owner.id]);
     assert.equal((await get('/data/users', cookie)).status, 403);
     await accounts.db!.query('update public.player_profiles set is_owner=true where account_id=$1', [owner.id]);
+
+    // Account detail, edit, pending registration activation, staging invite & delete with double confirmation
+    const detailResp = await get('/data/users/' + player.id, cookie);
+    assert.equal(detailResp.status, 200);
+    const detail = await detailResp.json();
+    assert.equal(detail.profile.display_name, 'Spieler');
+    assert.equal(detail.credentials.email, 'player@example.test');
+
+    const postLive = (path: string, body: unknown) => fetch(url + path, {
+      method: 'POST', headers: { 'x-liveops-service': key, 'content-type': 'application/json',
+        origin, 'x-rdo-request': '1', cookie },
+      body: JSON.stringify(body),
+    });
+
+    const editResp = await postLive('/data/users/' + player.id + '/action', {
+      action: 'update_profile', displayName: 'SheriffEdited', coins: 250, confirmEmail: true,
+    });
+    assert.equal(editResp.status, 200);
+    const editedDetail = await (await get('/data/users/' + player.id, cookie)).json();
+    assert.equal(editedDetail.profile.display_name, 'SheriffEdited');
+    assert.equal(editedDetail.wallets.singleplayer, '250');
+
+    const badDelete = await postLive('/data/users/' + player.id + '/action', {
+      action: 'delete_account', confirmName: 'WrongName',
+    });
+    assert.equal(badDelete.status, 400);
+    const okDelete = await postLive('/data/users/' + player.id + '/action', {
+      action: 'delete_account', confirmName: 'SheriffEdited',
+    });
+    assert.equal(okDelete.status, 200);
+    assert.equal((await get('/data/users/' + player.id, cookie)).status, 404);
+
+    await accounts.db!.query(
+      `insert into public.pending_registrations (email_normalized, email, display_name, token_hash, token_expires_at)
+       values ('pending@example.test', 'pending@example.test', 'PendingCowboy', 'hash-pending-1', now() + interval '1 hour')`
+    );
+    const regs = await (await get('/data/registrations', cookie)).json();
+    assert.equal(regs.registrations.length, 1);
+    const actResp = await postLive('/data/registrations/activate', { emailNormalized: 'pending@example.test' });
+    assert.equal(actResp.status, 200);
+    const actJson = await actResp.json();
+    assert.equal(actJson.email, 'pending@example.test');
+    assert.ok(actJson.temporaryPassword);
+
+    const priorInviteKey = process.env.RDO_STAGING_INVITE_KEY;
+    process.env.RDO_STAGING_INVITE_KEY = Buffer.alloc(32, 7).toString('base64');
+    try {
+      const invResp = await postLive('/data/staging-invites', { note: 'iPhone Safari' });
+      assert.equal(invResp.status, 201);
+      const invJson = await invResp.json();
+      assert.ok(invJson.url.includes('#token='));
+      const invList = await (await get('/data/staging-invites', cookie)).json();
+      assert.equal(invList.invites[0].note, 'iPhone Safari');
+    } finally {
+      if (priorInviteKey === undefined) delete process.env.RDO_STAGING_INVITE_KEY;
+      else process.env.RDO_STAGING_INVITE_KEY = priorInviteKey;
+    }
+
     await accounts.store!.revoke(hashToken('liveops:' + raw));
     assert.equal((await get('/data/metrics', cookie)).status, 401);
   } finally {

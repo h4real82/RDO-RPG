@@ -82,6 +82,13 @@ test('ServerTelemetry measures SRV1-SRV4 without guessed host fallbacks', async 
     telemetry.unregisterRoom('world-1');
     const afterDispose = await telemetry.snapshot();
     assert.equal(afterDispose.rooms.length, 1);
+
+    telemetry.recordSingleplayerHeartbeat({ sessionId: '11111111-1111-1111-1111-111111111111', displayName: 'SoloA', state: 'playing' });
+    telemetry.recordSingleplayerHeartbeat({ sessionId: '22222222-2222-2222-2222-222222222222', displayName: 'SoloB', state: 'paused' });
+    const spSnap = await telemetry.snapshot();
+    assert.equal(spSnap.singleplayer.length, 2);
+    telemetry.removeSingleplayerSession('11111111-1111-1111-1111-111111111111');
+    assert.equal(telemetry.singleplayerSessions().length, 1);
   } finally {
     telemetry.close();
     rmSync(tempDir, { recursive: true, force: true });
