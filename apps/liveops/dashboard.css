@@ -31,7 +31,7 @@ th{color:var(--muted);font-size:.85rem}
 [hidden]{display:none!important}
 :root{--base:#03050a;--surface:#080f20;--line:#25506c;--ink:#eef5ff;--muted:#a9bace;--gold:#88f0ff}
 .command-center{background:radial-gradient(ellipse at 68% 0%,#101833,transparent 58%),var(--base)}
-.command-center main{width:100%;margin:0;display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh}
+.command-center main{width:100%;margin:0;display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:auto auto 1fr;min-height:100vh}
 .command-center header{grid-column:1/-1;min-height:64px;border-radius:0;padding:.6rem 1rem;flex-wrap:wrap;font-size:.875rem}
 .command-center header label{margin:0}
 .command-center .sidebar{grid-row:2/4;background:var(--surface);border-right:1px solid var(--line);padding:1rem}
