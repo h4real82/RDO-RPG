@@ -34,6 +34,8 @@ if (login && notice) {
   let page = 0;
   let query = '';
   let timer;
+  let currentRole;
+  let revisionPending = false;
   let stopped = false;
 
   async function get(path) {
@@ -42,6 +44,7 @@ if (login && notice) {
     if (response.status === 401 || response.status === 403) {
       stopped = true;
       clearTimeout(timer);
+      el('workspace').hidden = true;
       users?.replaceChildren();
       for (const cell of metrics) if (cell) cell.textContent = '—';
       location.reload();
@@ -55,13 +58,12 @@ if (login && notice) {
     try {
       const data = await get('/data/metrics');
       if (!data || stopped) return;
+      el('sample-time').textContent = 'Letzte Messung · ' + new Date(data.sampledAt).toLocaleTimeString('de-DE');
       const values = [Math.floor(data.uptimeSeconds / 60) + ' min', Math.round(data.rssBytes / 1048576) + ' MiB',
         data.cpuPercent === null ? 'Nicht erhoben' : data.cpuPercent.toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' %'];
       metrics.forEach((cell, index) => { if (cell) cell.textContent = values[index]; });
     } catch {
-      for (const cell of metrics) if (cell) cell.textContent = 'Nicht verfügbar';
-    } finally {
-      if (!stopped) timer = setTimeout(updateMetrics, 10000);
+      for (const cell of metrics) if (cell) cell.textContent = 'Nicht erreichbar';
     }
   }
 
@@ -145,6 +147,81 @@ if (login && notice) {
     catch {}
     if (notice) notice.textContent = 'Abmelden derzeit nicht möglich.';
   });
-  void updateMetrics();
-  void updateUsers();
+  const refresh = el('refresh');
+  const interval = el('interval');
+  const nav = el('navigation');
+  const mobile = matchMedia('(width < 768px)');
+  function syncNav() { nav.open = !mobile.matches; }
+  syncNav();
+  mobile.addEventListener('change', syncNav);
+  nav.addEventListener('click', event => {
+    try { if (mobile.matches && event.target instanceof Element && event.target.closest('a')) nav.open = false; }
+    catch { /* Leave the navigation available. */ }
+  });
+
+  async function checkSession() {
+    try {
+      const session = await get('/data/session');
+      if (!session) return;
+      if (currentRole && currentRole !== session.role) {
+        stopped = true;
+        clearTimeout(timer);
+        el('workspace').hidden = true;
+        location.reload();
+        return;
+      }
+      const initial = !currentRole;
+      currentRole = session.role;
+      el('environment').textContent = session.environment;
+      el('revision').textContent = session.revision ? session.revision.slice(0, 12) : 'Revision nicht erhoben';
+      el('adapter').textContent = 'Adapter erreichbar';
+      el('access-mode').textContent = session.role + ' · ' + (session.writable ? 'Write-Mode' : 'Read-Only');
+      document.querySelectorAll('[data-operations]').forEach(node => { node.hidden = !session.canViewOperations; });
+      el('database-panel').hidden = session.role !== 'owner';
+      el('workspace').hidden = false;
+      if (initial && session.canViewOperations) void updateUsers();
+      return session;
+    } catch {
+      el('workspace').hidden = true;
+      el('adapter').textContent = 'Adapter nicht erreichbar';
+    }
+  }
+
+  async function updateOverview() {
+    const ids = ['rooms', 'players', 'server-status', 'database-status'];
+    try {
+      const data = await get('/data/overview');
+      if (!data) return;
+      const count = value => data.roomProbeFailed ? 'Nicht erreichbar' : value ?? 'Nicht erhoben';
+      el('rooms').textContent = count(data.rooms);
+      el('players').textContent = count(data.players);
+      el('server-status').textContent = data.serverAvailable ? 'Erreichbar' : 'Nicht erhoben';
+      el('database-status').textContent = data.databaseAvailable === true ? 'Erreichbar'
+        : data.databaseAvailable === false ? 'Nicht erreichbar' : 'Nicht erhoben';
+    } catch {
+      for (const id of ids) el(id).textContent = 'Nicht erreichbar';
+    }
+  }
+
+  async function refreshNow() {
+    if (revisionPending || stopped) return;
+    revisionPending = true;
+    clearTimeout(timer);
+    try {
+      const session = await checkSession();
+      if (session) {
+        await Promise.all([updateOverview(), session.canViewOperations && updateMetrics()]);
+      }
+    } finally {
+      revisionPending = false;
+      if (!stopped && Number(interval.value)) timer = setTimeout(refreshNow, Number(interval.value));
+    }
+  }
+  refresh.addEventListener('click', () => { void refreshNow(); });
+  interval.addEventListener('change', () => {
+    clearTimeout(timer);
+    if (Number(interval.value)) void refreshNow();
+  });
+  setInterval(() => { if (!stopped && !revisionPending) void checkSession(); }, 5000);
+  void refreshNow();
 }

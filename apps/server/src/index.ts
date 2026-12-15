@@ -1,7 +1,7 @@
 import http from 'http';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
-import { Server } from 'colyseus';
+import { Server, matchMaker } from 'colyseus';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { WorldRoom } from './rooms/WorldRoom';
 import { SourceBoundaryRoom } from './rooms/SourceBoundaryRoom';
@@ -199,7 +199,10 @@ gameServer.define('quake_valentine', QuakeValentineRoom);
 // Start server
 void accounts.ready
   .then(async () => {
-    stopLiveOps = startLiveOpsListener(accounts);
+    stopLiveOps = startLiveOpsListener(accounts, async () => {
+      const rooms = await matchMaker.query({});
+      return { rooms: rooms.length, players: rooms.reduce((total, room) => total + room.clients, 0) };
+    });
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(config.port, process.env.RDO_SERVER_HOST || '0.0.0.0', () => {

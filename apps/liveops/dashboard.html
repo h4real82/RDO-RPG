@@ -2,19 +2,36 @@
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live-Dashboard · RDO-RPG</title><link rel="stylesheet" href="/dashboard.css"><script defer src="/dashboard.js"></script></head>
-<body><main>
-<header><strong>RDO-RPG / Betrieb</strong><button id="logout" type="button">Abmelden</button></header>
-<h1>Live-Dashboard</h1><p class="subtitle">Spielserver und Konten</p>
+<body class="command-center"><main>
+<header><strong>RDO-RPG / LIVE OPS</strong><span id="environment"></span><span id="revision"></span>
+<span id="adapter">Adapter wird geprüft …</span><span id="access-mode"></span>
+<div class="field-row"><label for="interval">Aktualisierung</label><select id="interval"><option value="0">Pause</option><option value="5000">5 s</option><option value="10000" selected>10 s</option><option value="30000">30 s</option></select>
+<button id="refresh" type="button">Aktualisieren</button><button id="logout" type="button">Abmelden</button></div></header>
+<details class="sidebar" id="navigation"><summary>Menü</summary><nav aria-label="LiveOps">
+<a href="#overview" aria-label="Übersicht"><span aria-hidden="true">OV</span><span>Übersicht</span></a>
+<a href="#server-health" aria-label="Server-Health" data-operations hidden><span aria-hidden="true">SV</span><span>Server-Health</span></a>
+<a href="#accounts" aria-label="Spielerkonten" data-operations hidden><span aria-hidden="true">UM</span><span>Spielerkonten</span></a>
+</nav></details>
 <p id="notice" role="status"></p>
-<section class="metrics" aria-label="Spielserver">
+<div class="workspace" id="workspace" hidden>
+<h1 id="overview">COMMAND CENTER</h1><p id="sample-time" class="subtitle">Letzte Messung – Nicht erhoben</p>
+<section class="metrics overview" aria-label="Übersicht">
+<div data-operations hidden><h2>Spielserver</h2><p id="server-status">Nicht erhoben</p></div>
+<div id="database-panel" hidden><h2>Datenbank</h2><p id="database-status">Nicht erhoben</p></div>
+<div><h2>Aktive Räume</h2><p id="rooms">Nicht erhoben</p></div>
+<div><h2>Spieler in Räumen</h2><p id="players">Nicht erhoben</p></div>
+<div data-operations hidden><h2>Offene Alarme</h2><p>Nicht erhoben</p></div>
+</section>
+
+<section class="metrics" id="server-health" aria-label="Spielserver" data-operations hidden>
 <div><h2>Laufzeit</h2><p id="uptime">Wird abgerufen …</p></div>
 <div><h2>Prozessspeicher</h2><p id="memory">Wird abgerufen …</p></div>
 <div><h2>CPU-Auslastung</h2><p id="cpu">Wird abgerufen …</p></div>
 </section>
-<section class="accounts"><h2>Spielerkonten</h2>
+<section class="accounts" id="accounts" data-operations hidden><h2>Spielerkonten</h2>
 <form id="search"><label for="query">Anzeigename oder Konto-ID</label>
 <div class="field-row"><input id="query" name="search" type="search" maxlength="100"><button>Suchen</button></div></form>
 <p id="users-state" role="status"></p>
 <div class="table-wrap"><table><thead><tr><th>Anzeigename</th><th>Rolle</th><th>Status</th><th id="action-heading" hidden>Aktionen</th></tr></thead><tbody id="users"></tbody></table></div>
 <div class="pagination"><button id="previous" type="button" disabled>Zurück</button><button id="next" type="button" disabled>Weiter</button></div>
-</section></main></body></html>
+</section></div></main></body></html>

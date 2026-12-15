@@ -4,6 +4,7 @@ services:
     environment:
       RDO_LIVEOPS_ORIGIN: "${RDO_LIVEOPS_ORIGIN:?Set the dashboard HTTPS origin}"
       RDO_LIVEOPS_INTERNAL_KEY: "${RDO_LIVEOPS_INTERNAL_KEY:?Set an independent 32-byte hex key}"
+      RDO_IMAGE_REVISION: "${RDO_IMAGE_REVISION:-}"
       RDO_LIVEOPS_WRITES: "${RDO_LIVEOPS_WRITES:-0}"
     networks:
       default:

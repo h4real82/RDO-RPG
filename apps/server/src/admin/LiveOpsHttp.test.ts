@@ -30,11 +30,11 @@ test('private LiveOps uses current owner access and separate revocable sessions'
   const address = listener.address();
   assert.ok(address && typeof address !== 'string');
   const url = 'http://127.0.0.1:' + address.port;
-  const login = (requestOrigin: string) => fetch(url + '/auth/login', {
+  const login = (requestOrigin: string, identifier = 'owner@example.test') => fetch(url + '/auth/login', {
     method: 'POST',
     headers: { 'x-liveops-service': key, 'content-type': 'application/json',
       origin: requestOrigin, 'x-rdo-request': '1' },
-    body: JSON.stringify({ identifier: 'owner@example.test', password }),
+    body: JSON.stringify({ identifier, password }),
   });
   const get = (path: string, cookie: string) => fetch(url + path, { headers: { 'x-liveops-service': key, cookie } });
   try {
@@ -72,6 +72,29 @@ test('private LiveOps uses current owner access and separate revocable sessions'
     assert.equal((await accounts.store!.profile(player.id)).isMuted, true);
     const audit = await accounts.db!.query('select actor_id from public.admin_audit_logs where target_id=$1', [player.id]);
     assert.deepEqual(audit.rows, [{ actor_id: owner.id }]);
+    for (const role of ['admin', 'gamemaster', 'user'] as const) {
+      const identifier = role + '@roles.example.test';
+      const fixture = await accounts.store!.registerNative({ email: identifier, displayName: role,
+        passwordHash: await hashPassword(password) });
+      await accounts.db!.query('update public.player_profiles set role=$1 where account_id=$2', [role, fixture.id]);
+      const loginResult = await login(origin, identifier);
+      if (role === 'user') { assert.equal(loginResult.status, 403); continue; }
+      assert.equal(loginResult.status, 200);
+      const roleCookie = loginResult.headers.get('set-cookie')!.split(';')[0];
+      assert.equal((await (await get('/data/session', roleCookie)).json()).role, role);
+      const overview = await (await get('/data/overview', roleCookie)).json();
+      assert.equal(overview.databaseAvailable, role === 'admin' ? null : undefined);
+      assert.equal((await get('/data/metrics', roleCookie)).status, role === 'admin' ? 200 : 403);
+      assert.equal((await get('/data/users', roleCookie)).status, role === 'admin' ? 200 : 403);
+      const denied = await fetch(url + '/data/users/' + player.id + '/action', {
+        method: 'POST', headers: { 'x-liveops-service': key, 'content-type': 'application/json',
+          origin, 'x-rdo-request': '1', cookie: roleCookie },
+        body: JSON.stringify({ action: 'set_mute', value: false }),
+      });
+      assert.equal(denied.status, 403);
+      await accounts.db!.query("update public.player_profiles set role='user' where account_id=$1", [fixture.id]);
+      assert.equal((await get('/data/session', roleCookie)).status, 403);
+    }
     await accounts.db!.query('update public.player_profiles set is_owner=false where account_id=$1', [owner.id]);
     assert.equal((await get('/data/users', cookie)).status, 403);
     await accounts.db!.query('update public.player_profiles set is_owner=true where account_id=$1', [owner.id]);

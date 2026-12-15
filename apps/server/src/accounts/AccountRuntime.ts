@@ -18,7 +18,7 @@ export interface AccountRuntimeResult {
   pool: Pool | null;
   router: ReturnType<typeof createAccountRouter>;
   requireSession: RequireSession;
-  createOwnerRouter: (origin: string) => ReturnType<typeof createAccountRouter>;
+  createLiveOpsRouter: (origin: string) => ReturnType<typeof createAccountRouter>;
   ready: Promise<void>;
   close?: () => Promise<void>;
 }
@@ -175,8 +175,8 @@ export function accountRuntime(options?: {
     pool,
     router,
     requireSession: router.requireSession,
-    createOwnerRouter: (ownerOrigin: string) => createAccountRouter({
-      origin: ownerOrigin, encryptionKey, store, ownerOnly: true,
+    createLiveOpsRouter: (ownerOrigin: string) => createAccountRouter({
+      origin: ownerOrigin, encryptionKey, store, liveOpsSession: true,
     }),
     ready,
     close: async () => {

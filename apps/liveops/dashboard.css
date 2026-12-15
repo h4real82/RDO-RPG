@@ -28,3 +28,45 @@ th{color:var(--muted);font-size:.85rem}
 .login{max-width:31rem}
 .login .accounts{margin-top:1.3rem}
 .login form button{margin-top:1rem}
+[hidden]{display:none!important}
+:root{--base:#03050a;--surface:#080f20;--line:#25506c;--ink:#eef5ff;--muted:#a9bace;--gold:#88f0ff}
+.command-center{background:radial-gradient(ellipse at 68% 0%,#101833,transparent 58%),var(--base)}
+.command-center main{width:100%;margin:0;display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh}
+.command-center header{grid-column:1/-1;min-height:64px;border-radius:0;padding:.6rem 1rem;flex-wrap:wrap;font-size:.875rem}
+.command-center header label{margin:0}
+.command-center .sidebar{grid-row:2/4;background:var(--surface);border-right:1px solid var(--line);padding:1rem}
+.command-center .sidebar summary{display:none}
+.command-center .sidebar nav{display:grid;gap:.45rem}
+.command-center .sidebar a{display:flex;align-items:center;gap:.6rem;padding:.65rem;color:var(--ink);border:1px solid var(--line);text-decoration:none}
+.command-center .sidebar a span:first-child{color:#28d8ff;font-variant-numeric:tabular-nums}
+.command-center .workspace{grid-column:2;padding:0 1.5rem 1.5rem;min-width:0}
+.command-center #notice{grid-column:2;margin:0;padding:0 1.5rem}
+.command-center #notice:not(:empty){margin:.7rem 0}
+.command-center .metrics{grid-template-columns:repeat(12,minmax(0,1fr))}
+.command-center .metrics>div{grid-column:span 4;min-height:112px;border-radius:4px;box-shadow:inset 0 2px #4078e0;overflow-wrap:anywhere}
+.command-center .overview>div{grid-column:span 3}
+.command-center .metrics p{font-size:clamp(1rem,2vw,1.55rem)}
+.command-center .accounts{border-radius:4px}
+.command-center a:focus-visible,.command-center summary:focus-visible{outline:2px solid #28d8ff;outline-offset:3px}
+.command-center #access-mode{color:#f18cbf}
+@media (width <= 1024px){
+  .command-center main{grid-template-columns:72px minmax(0,1fr)}
+  .command-center .sidebar{padding:.5rem}
+  .command-center .sidebar a{justify-content:center;padding:.5rem}
+  .command-center .sidebar a span:last-child{display:none}
+  .command-center .metrics>div,.command-center .overview>div{grid-column:span 6}
+}
+@media (width < 768px){
+  .command-center main{display:block}
+  .command-center .sidebar{border-bottom:1px solid var(--line)}
+  .command-center .sidebar summary{display:list-item;padding:.45rem;cursor:pointer}
+  .command-center .sidebar a span:last-child{display:inline}
+  .command-center .workspace{padding:0 1rem 1rem}
+  .command-center header>.field-row{flex-wrap:wrap;justify-content:flex-start}
+  .command-center .metrics>div,.command-center .overview>div{grid-column:1/-1}
+  .command-center .table-wrap thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .command-center .table-wrap tbody,.command-center .table-wrap tr,.command-center .table-wrap td{display:block}
+  .command-center .table-wrap tr{border:1px solid var(--line);margin:.55rem 0;padding:.5rem}
+  .command-center .table-wrap td{border:0;overflow-wrap:anywhere}
+  .command-center .table-wrap select{max-width:100%}
+}

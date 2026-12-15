@@ -15,7 +15,7 @@ const assets = new Map(await Promise.all([
 ].map(async ([path, mime]) => [path, { mime, body: await readFile(new URL('.' + path, import.meta.url)) }])));
 const shell = await readFile(new URL('./dashboard.html', import.meta.url));
 const login = await readFile(new URL('./login.html', import.meta.url));
-const allowed = new Set(['POST /auth/login', 'POST /auth/logout', 'GET /data/metrics', 'GET /data/users']);
+const allowed = new Set(['POST /auth/login', 'POST /auth/logout', 'GET /data/session', 'GET /data/overview', 'GET /data/metrics', 'GET /data/users']);
 
 function reply(res, status, message) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
