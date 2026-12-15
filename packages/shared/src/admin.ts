@@ -1471,12 +1471,39 @@ export const DEFAULT_NPC_SPAWNS: NpcSpawnConfig[] = [
   }
 ];
 
+export interface LiveOpsRoomMetric {
+  roomId: string;
+  roomName?: string;
+  name: string;
+  clientsCount: number;
+  maxClients: number;
+  status?: 'online' | 'ready' | 'locked';
+  private?: boolean;
+  createdAt?: string;
+  avgPingMs?: number;
+  errorRatePct?: number;
+}
+
+export interface LiveOpsDatabaseStatus {
+  connected: boolean;
+  engine: string;
+  activeSessions: number;
+  registeredAccounts: number;
+  auditLogCount: number;
+}
+
 export interface LiveOpsServerMetrics {
   serverTime: string;
   uptimeSeconds: number;
   targetTickRateHz: number;
   actualTickRateHz: number;
   tickDriftMs: number;
+  telemetrySource?: 'live' | 'unmeasured';
+  eventLoopLagMs?: {
+    mean: number;
+    p99: number;
+    max: number;
+  };
   cpuPercent?: number;
   memory: {
     heapUsedMb: number;
@@ -1484,14 +1511,8 @@ export interface LiveOpsServerMetrics {
     rssMb: number;
     externalMb?: number;
   };
-  activeRooms: {
-    roomId: string;
-    name: string;
-    clientsCount: number;
-    maxClients: number;
-    avgPingMs?: number;
-    errorRatePct?: number;
-  }[];
+  dbStatus?: LiveOpsDatabaseStatus;
+  activeRooms: LiveOpsRoomMetric[];
   totalConnections: number;
 }
 
@@ -1505,6 +1526,7 @@ export interface GlobalUserRecord {
   isMuted: boolean;
   coins: string;
   createdAt: string;
+  activeSessionCount?: number;
   activeSession?: {
     tokenHash: string;
     ipHash?: string;
@@ -1566,6 +1588,7 @@ export interface AdCampaignRecord {
 export interface AdminAuditLogRecord {
   id: string;
   actorId: string;
+  actorDisplayName?: string;
   toolSource: 'worldeditor' | 'asset_manager' | 'logic_console' | 'live_ops' | 'ads_manager';
   action: string;
   targetId?: string;

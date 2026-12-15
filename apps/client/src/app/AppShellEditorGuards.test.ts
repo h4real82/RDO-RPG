@@ -135,4 +135,50 @@ describe('AppShell Editor Navigation Guards', () => {
     expect(root.querySelector('.app-admin-hub')).toBeNull();
     window.history.replaceState(null, '', original);
   });
+
+  it('mounts the live Live-Ops dashboard for verified owners and blocks non-owner access', async () => {
+    const ownerProfile = { id: 'owner-1', displayName: 'h4real82', role: 'admin', isOwner: true, coins: '5000', inventory: [], discord: null };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/auth/capabilities')) return Response.json({ accounts: true });
+      if (url.endsWith('/api/me')) return Response.json({ profile: ownerProfile });
+      if (url.endsWith('/api/session-profiles')) return Response.json({ profiles: [], defaults: {} });
+      if (url.includes('/api/admin/live-ops/metrics')) {
+        return Response.json({
+          metrics: {
+            serverTime: '2026-12-15T23:00:00.000Z',
+            uptimeSeconds: 120,
+            targetTickRateHz: 20,
+            actualTickRateHz: 20.0,
+            tickDriftMs: 0.3,
+            telemetrySource: 'live',
+            cpuPercent: 1.5,
+            memory: { heapUsedMb: 40, heapTotalMb: 80, rssMb: 100 },
+            dbStatus: { connected: true, engine: 'PGlite', activeSessions: 1, registeredAccounts: 1, auditLogCount: 0 },
+            activeRooms: [{ roomId: 'world_room', name: 'Valentine Town Exterior', clientsCount: 0, maxClients: 64, status: 'ready' }],
+            totalConnections: 0
+          }
+        });
+      }
+      if (url.includes('/api/admin/live-ops/users')) return Response.json({ users: [], total: 0 });
+      if (url.includes('/api/admin/live-ops/audit-logs')) return Response.json({ logs: [], total: 0 });
+      return new Response(null, { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    cleanup = startAppShell(root);
+
+    await vi.waitFor(() => expect(root.querySelector('[data-action="admin"]')).not.toBeNull());
+    root.querySelector<HTMLButtonElement>('[data-action="admin"]')?.click();
+
+    const liveOpsBtn = root.querySelector<HTMLButtonElement>('[data-card="live-ops"] [data-action="admin-tool-liveops"]');
+    expect(liveOpsBtn).not.toBeNull();
+    liveOpsBtn!.click();
+
+    await vi.waitFor(() => {
+      expect(root.querySelector('[data-table="rooms"]')).not.toBeNull();
+    });
+    expect(root.querySelector('[data-section="db-status"]')?.textContent).toContain('Datenbank & Sitzungen (PGlite)');
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/api/admin/live-ops/metrics'))).toBe(true);
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/api/admin/live-ops/audit-logs'))).toBe(true);
+  });
 });

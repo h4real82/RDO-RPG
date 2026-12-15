@@ -11,6 +11,8 @@ import { QuakeValentineRoom } from './rooms/QuakeValentineRoom';
 import { config } from './config';
 import { accountRuntime } from './accounts/AccountRuntime';
 import { createAdminRouter } from './admin/AdminHttp';
+import { AdminStore } from './admin/AdminStore';
+import { LiveOpsTelemetry } from './admin/LiveOpsTelemetry';
 import { EditorStore } from './editor/EditorStore';
 import { createEditorRouter } from './editor/EditorHttp';
 import { discordActivityAdmission, isDiscordActivityId } from './accounts/DiscordActivityAdmission';
@@ -97,9 +99,13 @@ app.post('/api/token', async (req: Request, res: Response) => {
 app.get('/api/character-variants', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store').json(readValentineVariants());
 });
+const liveOpsTelemetry = new LiveOpsTelemetry();
+liveOpsTelemetry.start();
+
 app.use('/api', accounts.router);
 if (accounts.store) {
-  app.use('/api/admin', createAdminRouter({ accountStore: accounts.store, requireSession: accounts.requireSession }));
+  const adminStore = new AdminStore(accounts.store.db, liveOpsTelemetry);
+  app.use('/api/admin', createAdminRouter({ accountStore: accounts.store, requireSession: accounts.requireSession, adminStore }));
 }
 if (accounts.db) {
   const editorStore = new EditorStore(accounts.db);
@@ -138,7 +144,10 @@ const gameServer = new Server({
   })
 });
 
-gameServer.onShutdown(async () => { await accounts.close?.(); });
+gameServer.onShutdown(async () => {
+  liveOpsTelemetry.stop();
+  await accounts.close?.();
+});
 
 // Define Rooms
 PrivateSessionRoom.wasteStore = accounts.db ? new MountWasteStore(accounts.db) : undefined;

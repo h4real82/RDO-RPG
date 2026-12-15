@@ -305,4 +305,120 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
       expect(newLogCount).toBe(initialLogCount + 1);
     });
   });
+
+  describe('Live Mode (No Fake Fixtures, DB Status, Prune & Persisted Audit Trail)', () => {
+    it('does not display fake fallback metrics or fake users in liveMode when API fails', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 503 }));
+
+      dashboard = mountLiveOpsDashboard(container, {
+        isOwner: true,
+        liveMode: true
+      });
+
+      await vi.waitFor(() => {
+        expect(container.innerHTML).toContain('Live-Daten teilweise nicht verfügbar');
+      });
+
+      expect(dashboard.getMetrics()).toBeNull();
+      expect(dashboard.getUsers()).toEqual([]);
+      expect(container.innerHTML).not.toContain('Mongo Peter');
+      expect(container.innerHTML).not.toContain('52.4 / 96 MB');
+    });
+
+    it('renders live DB status, prunes expired sessions, and loads persisted audit logs', async () => {
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes('/live-ops/metrics')) {
+          return Response.json({
+            metrics: {
+              serverTime: '2026-12-15T23:00:00.000Z',
+              uptimeSeconds: 360,
+              targetTickRateHz: 20,
+              actualTickRateHz: 20.0,
+              tickDriftMs: 0.4,
+              telemetrySource: 'live',
+              eventLoopLagMs: { mean: 0.3, p99: 1.2, max: 2.0 },
+              cpuPercent: 2.1,
+              memory: { heapUsedMb: 44.0, heapTotalMb: 90.0, rssMb: 110.0 },
+              dbStatus: { connected: true, engine: 'PGlite', activeSessions: 3, registeredAccounts: 12, auditLogCount: 1 },
+              activeRooms: [
+                { roomId: 'rm-1', roomName: 'world_room', name: 'Valentine Town Exterior', clientsCount: 2, maxClients: 64, status: 'online' }
+              ],
+              totalConnections: 2
+            }
+          });
+        }
+        if (url.includes('/live-ops/users')) {
+          return Response.json({
+            users: [
+              {
+                accountId: '00000000-0000-4000-8000-000000000001',
+                displayName: 'h4real82',
+                email: 'h4real82@gmail.com',
+                role: 'admin',
+                isOwner: true,
+                isBanned: false,
+                isMuted: false,
+                coins: '5000',
+                createdAt: '2026-12-15T10:00:00.000Z',
+                activeSessionCount: 1,
+                activeSession: { tokenHash: 'active', lastSeenAt: '2026-12-15T22:55:00.000Z', socketConnected: true }
+              }
+            ],
+            total: 1
+          });
+        }
+        if (url.includes('/live-ops/audit-logs')) {
+          return Response.json({
+            logs: [
+              {
+                id: 'aud-db-1',
+                actorId: '00000000-0000-4000-8000-000000000001',
+                actorDisplayName: 'h4real82',
+                toolSource: 'live_ops',
+                action: 'user_moderation:set_mute',
+                targetId: '00000000-0000-4000-8000-000000000002',
+                afterState: { isMuted: true },
+                createdAt: '2026-12-15T22:50:00.000Z'
+              }
+            ],
+            total: 1
+          });
+        }
+        if (url.includes('/live-ops/maintenance/prune-sessions') && init?.method === 'POST') {
+          return Response.json({ ok: true, prunedSessions: 4, prunedTokens: 1, prunedFlows: 0 });
+        }
+        return new Response(null, { status: 404 });
+      });
+
+      dashboard = mountLiveOpsDashboard(container, {
+        isOwner: true,
+        liveMode: true
+      });
+
+      await vi.waitFor(() => {
+        expect(container.querySelector('[data-section="db-status"]')).not.toBeNull();
+      });
+
+      expect(container.innerHTML).toContain('Datenbank &amp; Sitzungen (PGlite)');
+      expect(container.innerHTML).toContain('Event-Loop P99: 1.2 ms');
+      expect(container.innerHTML).toContain('rm-1');
+
+      const pruneBtn = container.querySelector<HTMLButtonElement>('[data-action="prune-sessions"]');
+      expect(pruneBtn).not.toBeNull();
+      pruneBtn!.click();
+
+      await vi.waitFor(() => {
+        expect(container.innerHTML).toContain('Bereinigt: 4 Sitzungen, 1 Tokens, 0 OAuth-Flows.');
+      });
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/admin/live-ops/maintenance/prune-sessions',
+        expect.objectContaining({ method: 'POST', headers: expect.objectContaining({ 'X-RDO-Request': '1' }) })
+      );
+
+      dashboard.setActiveTab('audit');
+      expect(container.innerHTML).toContain('user_moderation:set_mute');
+      expect(container.innerHTML).toContain('h4real82');
+    });
+  });
 });

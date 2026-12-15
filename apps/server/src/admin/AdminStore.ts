@@ -1,4 +1,5 @@
 import type { Database, Db } from '../accounts/AccountStore';
+import { LiveOpsTelemetry } from './LiveOpsTelemetry.js';
 import {
   type AdminAssetRecord,
   DEFAULT_ADMIN_ASSETS,
@@ -107,7 +108,10 @@ export class AdminStore {
   private lastCpuUsage: NodeJS.CpuUsage | null = null;
   private lastCpuTimeMs: number = Date.now();
 
-  constructor(public db: Database) {}
+  constructor(
+    public db: Database,
+    public telemetry: LiveOpsTelemetry = new LiveOpsTelemetry()
+  ) {}
 
   // ==========================================
   // Tool 2: Asset-Manager (H4R-247)
@@ -687,129 +691,347 @@ export class AdminStore {
   // ==========================================
   // Tool 4: Live Ops & Telemetry Dashboard (H4R-249 Part A) [OWNER ONLY]
   // ==========================================
-  async getGlobalUsers(search = '', limit = 50, offset = 0): Promise<GlobalUserRecord[]> {
-    try {
-      let query = `
-        select p.account_id, p.display_name, p.role, p.is_owner, p.is_banned, p.is_muted, p.created_at,
-               w.balance::text as coins, u.email,
-               s.token_hash, s.last_seen_at
-        from public.player_profiles p
-        left join public.coin_accounts w on w.account_id = p.account_id
-        left join public.user_credentials u on u.account_id = p.account_id
-        left join (
-          select distinct on (account_id) account_id, token_hash, last_seen_at
-          from public.app_sessions
-          where expires_at > now()
-          order by account_id, last_seen_at desc
-        ) s on s.account_id = p.account_id
-        where 1=1
-      `;
-      const params: unknown[] = [];
-      if (search.trim()) {
-        params.push(`%${search.trim()}%`);
-        query += ` and (p.display_name ilike $${params.length} or u.email ilike $${params.length} or p.account_id::text = $${params.length})`;
-      }
-      params.push(limit);
-      query += ` order by p.created_at desc limit $${params.length}`;
-      params.push(offset);
-      query += ` offset $${params.length}`;
+  async getGlobalUsersPage(options: {
+    search?: string;
+    role?: string;
+    limit?: number;
+    offset?: number;
+    liveOnly?: boolean;
+  } = {}): Promise<{ users: GlobalUserRecord[]; total: number; limit: number; offset: number }> {
+    const search = (options.search ?? '').trim();
+    const role = (options.role ?? 'all').trim().toLowerCase();
+    const limit = Math.min(Math.max(Number(options.limit) || 50, 1), 100);
+    const offset = Math.max(Number(options.offset) || 0, 0);
 
-      const res = await this.db.query(query, params);
-      if (res.rows.length === 0) {
-        let list = Array.from(this.inMemoryUsers.values());
-        if (search.trim()) {
-          const q = search.toLowerCase().trim();
-          list = list.filter(u =>
-            u.displayName.toLowerCase().includes(q) ||
-            (u.email && u.email.toLowerCase().includes(q)) ||
-            u.accountId.toLowerCase().includes(q)
-          );
-        }
-        return list.slice(offset, offset + limit);
-      }
-      return res.rows.map(row => ({
-        accountId: row.account_id,
-        displayName: row.display_name,
-        email: row.email,
-        role: row.role ?? 'user',
-        isOwner: Boolean(row.is_owner),
-        isBanned: Boolean(row.is_banned),
-        isMuted: Boolean(row.is_muted),
-        coins: row.coins ?? '0',
-        createdAt: row.created_at,
-        activeSession: row.token_hash ? {
-          tokenHash: row.token_hash,
-          lastSeenAt: row.last_seen_at,
-          socketConnected: true
-        } : undefined
-      }));
-    } catch {
-      let list = Array.from(this.inMemoryUsers.values());
-      if (search.trim()) {
-        const q = search.toLowerCase().trim();
-        list = list.filter(u =>
-          u.displayName.toLowerCase().includes(q) ||
-          (u.email && u.email.toLowerCase().includes(q)) ||
-          u.accountId.toLowerCase().includes(q)
-        );
-      }
-      return list.slice(offset, offset + limit);
+    const conditions: string[] = ['1=1'];
+    const params: unknown[] = [];
+
+    if (search) {
+      params.push(`%${search}%`);
+      conditions.push(`(p.display_name ilike $${params.length} or u.email ilike $${params.length} or p.account_id::text ilike $${params.length})`);
     }
+    if (role === 'owner') {
+      conditions.push('p.is_owner = true');
+    } else if (role === 'banned') {
+      conditions.push('p.is_banned = true');
+    } else if (role === 'muted') {
+      conditions.push('p.is_muted = true');
+    } else if (role === 'admin' || role === 'gamemaster' || role === 'user') {
+      params.push(role);
+      conditions.push(`p.role = $${params.length}`);
+    }
+
+    const whereClause = conditions.join(' and ');
+
+    try {
+      const countRes = await this.db.query(
+        `select count(*)::int as total
+         from public.player_profiles p
+         left join public.user_credentials u on u.account_id = p.account_id
+         where ${whereClause}`,
+        params
+      );
+
+      const queryParams = [...params, limit, offset];
+      const res = await this.db.query(
+        `select p.account_id, p.display_name, p.role, p.is_owner, p.is_banned, p.is_muted, p.created_at,
+                coalesce(w.balance, 0)::text as coins, u.email,
+                s.last_seen_at, coalesce(s.active_session_count, 0)::int as active_session_count
+         from public.player_profiles p
+         left join public.coin_accounts w on w.account_id = p.account_id
+         left join public.user_credentials u on u.account_id = p.account_id
+         left join (
+           select account_id, max(last_seen_at) as last_seen_at, count(*)::int as active_session_count
+           from public.app_sessions
+           where expires_at > now() and absolute_expires_at > now()
+           group by account_id
+         ) s on s.account_id = p.account_id
+         where ${whereClause}
+         order by p.is_owner desc, p.created_at desc
+         limit $${queryParams.length - 1} offset $${queryParams.length}`,
+        queryParams
+      );
+
+      if (res.rows.length === 0 && !options.liveOnly) {
+        const preview = this.filterInMemoryUsers(search, role);
+        return { users: preview.slice(offset, offset + limit), total: preview.length, limit, offset };
+      }
+
+      const users: GlobalUserRecord[] = res.rows.map(row => {
+        const activeSessionCount = Number(row.active_session_count ?? 0);
+        return {
+          accountId: row.account_id,
+          displayName: row.display_name,
+          email: row.email ?? undefined,
+          role: row.role ?? 'user',
+          isOwner: Boolean(row.is_owner),
+          isBanned: Boolean(row.is_banned),
+          isMuted: Boolean(row.is_muted),
+          coins: row.coins ?? '0',
+          createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+          activeSessionCount: row.is_banned ? 0 : activeSessionCount,
+          activeSession: !row.is_banned && activeSessionCount > 0 ? {
+            tokenHash: 'active',
+            lastSeenAt: row.last_seen_at ? new Date(row.last_seen_at).toISOString() : new Date().toISOString(),
+            socketConnected: true
+          } : undefined
+        };
+      });
+
+      const total = Number(countRes.rows[0]?.total ?? users.length);
+      return { users, total, limit, offset };
+    } catch {
+      if (options.liveOnly) {
+        throw new AdminError('liveops_db_unavailable', 503);
+      }
+      const preview = this.filterInMemoryUsers(search, role);
+      return { users: preview.slice(offset, offset + limit), total: preview.length, limit, offset };
+    }
+  }
+
+  private filterInMemoryUsers(search: string, role: string): GlobalUserRecord[] {
+    let list = Array.from(this.inMemoryUsers.values());
+    if (role === 'owner') list = list.filter(u => u.isOwner);
+    else if (role === 'banned') list = list.filter(u => u.isBanned);
+    else if (role === 'muted') list = list.filter(u => u.isMuted);
+    else if (role !== 'all') list = list.filter(u => u.role.toLowerCase() === role);
+
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter(u =>
+        u.displayName.toLowerCase().includes(q) ||
+        (u.email && u.email.toLowerCase().includes(q)) ||
+        u.accountId.toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }
+
+  async getGlobalUsers(search = '', limit = 50, offset = 0): Promise<GlobalUserRecord[]> {
+    const page = await this.getGlobalUsersPage({ search, limit, offset, liveOnly: false });
+    return page.users;
+  }
+
+  async getUserModerationSnapshot(accountId: string): Promise<{
+    accountId: string;
+    displayName: string;
+    role: UserRole;
+    isOwner: boolean;
+    isBanned: boolean;
+    isMuted: boolean;
+  } | null> {
+    const res = await this.db.query(
+      `select account_id, display_name, role, is_owner, is_banned, is_muted
+       from public.player_profiles where account_id = $1 limit 1`,
+      [accountId]
+    );
+    const row = res.rows[0];
+    if (!row) return null;
+    return {
+      accountId: row.account_id,
+      displayName: row.display_name,
+      role: row.role ?? 'user',
+      isOwner: Boolean(row.is_owner),
+      isBanned: Boolean(row.is_banned),
+      isMuted: Boolean(row.is_muted),
+    };
   }
 
   async updateUserRoleAndStatus(
     accountId: string,
-    updates: { role?: UserRole; isOwner?: boolean; isBanned?: boolean; isMuted?: boolean }
+    updates: { role?: UserRole; isOwner?: boolean; isBanned?: boolean; isMuted?: boolean },
+    actorAccountId?: string
   ): Promise<void> {
-    const account = await this.db.query(
-      `update public.player_profiles
-       set role = coalesce($2, role), is_owner = coalesce($3, is_owner),
-           is_banned = coalesce($4, is_banned), is_muted = coalesce($5, is_muted), updated_at = now()
-       where account_id = $1 returning account_id`,
-      [accountId, updates.role ?? null, updates.isOwner ?? null, updates.isBanned ?? null, updates.isMuted ?? null]
+    if (updates.isBanned === true && actorAccountId && accountId === actorAccountId) {
+      throw new AdminError('cannot_ban_self', 400);
+    }
+
+    await this.db.transaction(async tx => {
+      if (updates.isOwner === false) {
+        const remainingOwners = await tx.query(
+          `select count(*)::int as owners from public.player_profiles where is_owner = true and account_id <> $1`,
+          [accountId]
+        );
+        if (Number(remainingOwners.rows[0]?.owners ?? 0) === 0) {
+          throw new AdminError('last_owner_required', 409);
+        }
+      }
+
+      const account = await tx.query(
+        `update public.player_profiles
+         set role = coalesce($2, role), is_owner = coalesce($3, is_owner),
+             is_banned = coalesce($4, is_banned), is_muted = coalesce($5, is_muted), updated_at = now()
+         where account_id = $1 returning account_id`,
+        [accountId, updates.role ?? null, updates.isOwner ?? null, updates.isBanned ?? null, updates.isMuted ?? null]
+      );
+      if (!account.rows.length) throw new AdminError('account_not_found', 404);
+    });
+  }
+
+  async forceLogoutUser(accountId: string): Promise<{ revokedSessions: number }> {
+    const profileCheck = await this.db.query(
+      'select account_id from public.player_profiles where account_id = $1 limit 1',
+      [accountId]
     );
-    if (!account.rows.length) throw new AdminError('account_not_found', 404);
+    if (!profileCheck.rows.length) throw new AdminError('account_not_found', 404);
+    const deleted = await this.db.query(
+      'delete from public.app_sessions where account_id = $1 returning token_hash',
+      [accountId]
+    );
+    return { revokedSessions: deleted.rows.length };
   }
 
-  async forceLogoutUser(accountId: string): Promise<void> {
-    await this.db.query('delete from public.app_sessions where account_id = $1', [accountId]);
+  async getAuditLogs(options: {
+    toolSource?: AdminAuditLogRecord['toolSource'] | 'all';
+    limit?: number;
+    offset?: number;
+  } = {}): Promise<{ logs: AdminAuditLogRecord[]; total: number; limit: number; offset: number }> {
+    const toolSource = options.toolSource && options.toolSource !== 'all' ? options.toolSource : undefined;
+    const limit = Math.min(Math.max(Number(options.limit) || 50, 1), 100);
+    const offset = Math.max(Number(options.offset) || 0, 0);
+
+    const params: unknown[] = [];
+    let where = '1=1';
+    if (toolSource) {
+      params.push(toolSource);
+      where = `l.tool_source = $${params.length}`;
+    }
+
+    const countRes = await this.db.query(
+      `select count(*)::int as total from public.admin_audit_logs l where ${where}`,
+      params
+    );
+    const queryParams = [...params, limit, offset];
+    const res = await this.db.query(
+      `select l.id, l.actor_id, p.display_name as actor_display_name, l.tool_source, l.action, l.target_id,
+              l.before_state, l.after_state, l.created_at
+       from public.admin_audit_logs l
+       left join public.player_profiles p on p.account_id = l.actor_id
+       where ${where}
+       order by l.created_at desc
+       limit $${queryParams.length - 1} offset $${queryParams.length}`,
+      queryParams
+    );
+
+    return {
+      logs: res.rows.map(row => ({
+        id: row.id,
+        actorId: row.actor_id,
+        actorDisplayName: row.actor_display_name ?? undefined,
+        toolSource: row.tool_source,
+        action: row.action,
+        targetId: row.target_id ?? undefined,
+        beforeState: row.before_state ?? undefined,
+        afterState: row.after_state ?? undefined,
+        createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString()
+      })),
+      total: Number(countRes.rows[0]?.total ?? res.rows.length),
+      limit,
+      offset
+    };
   }
 
-  getServerMetrics(): LiveOpsServerMetrics {
-    const mem = process.memoryUsage();
+  async pruneExpiredAuthState(): Promise<{ prunedSessions: number; prunedTokens: number; prunedFlows: number }> {
+    return this.db.transaction(async tx => {
+      const sessions = await tx.query(
+        'delete from public.app_sessions where expires_at <= now() or absolute_expires_at <= now() returning token_hash'
+      );
+      const tokens = await tx.query(
+        'delete from public.auth_tokens where expires_at <= now() returning token_hash'
+      );
+      let prunedFlows = 0;
+      try {
+        const flows = await tx.query(
+          'delete from public.discord_link_flows where expires_at <= now() returning state_hash'
+        );
+        prunedFlows = flows.rows.length;
+      } catch {
+        // Older test DB schemas without discord_link_flows can still prune sessions and tokens.
+      }
+      return {
+        prunedSessions: sessions.rows.length,
+        prunedTokens: tokens.rows.length,
+        prunedFlows
+      };
+    });
+  }
+
+  private sampleCpuPercent(): number {
     const now = Date.now();
-    let cpuPercent = 4.2;
-
+    let cpuPercent = 0;
     if (this.lastCpuUsage) {
       const currentUsage = process.cpuUsage(this.lastCpuUsage);
       const elapsedMs = Math.max(1, now - this.lastCpuTimeMs);
       const totalCpuMs = (currentUsage.user + currentUsage.system) / 1000;
       const rawPct = (totalCpuMs / elapsedMs) * 100;
-      cpuPercent = Math.min(100, Math.max(0.1, Math.round(rawPct * 10) / 10));
+      cpuPercent = Math.min(100, Math.max(0, Math.round(rawPct * 10) / 10));
     }
     this.lastCpuUsage = process.cpuUsage();
     this.lastCpuTimeMs = now;
+    return cpuPercent;
+  }
+
+  getServerMetrics(): LiveOpsServerMetrics {
+    const mem = process.memoryUsage();
+    const tick = this.telemetry.getTickStats();
 
     return {
       serverTime: new Date().toISOString(),
       uptimeSeconds: Math.floor(process.uptime()),
-      targetTickRateHz: 20,
-      actualTickRateHz: 20.0,
-      tickDriftMs: 0.8,
-      cpuPercent,
+      targetTickRateHz: tick.targetTickRateHz,
+      actualTickRateHz: tick.actualTickRateHz,
+      tickDriftMs: tick.tickDriftMs,
+      telemetrySource: tick.telemetrySource,
+      ...(tick.eventLoopLagMs ? { eventLoopLagMs: tick.eventLoopLagMs } : {}),
+      cpuPercent: this.sampleCpuPercent(),
       memory: {
         heapUsedMb: Math.round(mem.heapUsed / (1024 * 1024) * 10) / 10,
         heapTotalMb: Math.round(mem.heapTotal / (1024 * 1024) * 10) / 10,
         rssMb: Math.round(mem.rss / (1024 * 1024) * 10) / 10,
         externalMb: Math.round(mem.external / (1024 * 1024) * 10) / 10
       },
-      activeRooms: [
-        { roomId: 'world_room', name: 'Valentine Town Exterior', clientsCount: 1, maxClients: 32, avgPingMs: 24, errorRatePct: 0.0 },
-        { roomId: 'valentine_source', name: 'Valentine Source Boundary', clientsCount: 0, maxClients: 16, avgPingMs: 18, errorRatePct: 0.0 },
-        { roomId: 'horse_race', name: 'Valentine Circuit Horse Race', clientsCount: 0, maxClients: 8, avgPingMs: 20, errorRatePct: 0.0 },
-        { roomId: 'private_session', name: 'Private Homestead Session', clientsCount: 0, maxClients: 4, avgPingMs: 15, errorRatePct: 0.0 }
-      ],
-      totalConnections: 1
+      activeRooms: this.telemetry.getRegisteredRoomBaselines(),
+      totalConnections: 0
+    };
+  }
+
+  async getLiveServerMetrics(): Promise<LiveOpsServerMetrics> {
+    const base = this.getServerMetrics();
+    const { activeRooms, totalConnections } = await this.telemetry.collectRoomMetrics();
+
+    let dbStatus = {
+      connected: false,
+      engine: 'unavailable',
+      activeSessions: 0,
+      registeredAccounts: 0,
+      auditLogCount: 0
+    };
+
+    try {
+      const res = await this.db.query(`
+        select
+          (select count(*)::int from public.player_profiles) as registered_accounts,
+          (select count(*)::int from public.app_sessions where expires_at > now() and absolute_expires_at > now()) as active_sessions,
+          (select count(*)::int from public.admin_audit_logs) as audit_log_count
+      `);
+      const row = res.rows[0] ?? {};
+      const dbUrl = process.env.DATABASE_URL?.trim() ?? '';
+      dbStatus = {
+        connected: true,
+        engine: dbUrl.startsWith('postgres://') || dbUrl.startsWith('postgresql://') ? 'PostgreSQL' : 'PGlite',
+        activeSessions: Number(row.active_sessions ?? 0),
+        registeredAccounts: Number(row.registered_accounts ?? 0),
+        auditLogCount: Number(row.audit_log_count ?? 0)
+      };
+    } catch {
+      // Leave dbStatus.connected as false when DB metrics query fails.
+    }
+
+    return {
+      ...base,
+      dbStatus,
+      activeRooms,
+      totalConnections
     };
   }
 
