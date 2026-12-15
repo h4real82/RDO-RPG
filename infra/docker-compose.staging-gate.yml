@@ -1,0 +1,13 @@
+# Load after docker-compose.yml and docker-compose.alpha.yml for staging only.
+services:
+  server:
+    environment:
+      RDO_EMAIL_AUTH_REQUIRED: "1"
+      RDO_MAIL_API_KEY: "${RDO_MAIL_API_KEY:-}"
+      RDO_MAIL_FROM: "${RDO_MAIL_FROM:-}"
+      RDO_TURNSTILE_REQUIRED: "1"
+      RDO_TURNSTILE_SITE_KEY: "${RDO_TURNSTILE_SITE_KEY:-}"
+      RDO_TURNSTILE_SECRET: "${RDO_TURNSTILE_SECRET:-}"
+      RDO_APP_TRUSTED_PROXIES: "${RDO_APP_TRUSTED_PROXIES:-}"
+      RDO_STAGING_INVITE_KEY: "${RDO_STAGING_INVITE_KEY:?Set the staging invite signing key}"
+      RDO_STAGING_COOKIE_KEY: "${RDO_STAGING_COOKIE_KEY:?Set the staging cookie signing key}"

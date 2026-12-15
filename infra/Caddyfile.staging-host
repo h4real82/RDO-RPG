@@ -1,0 +1,40 @@
+staging.rdo-rpg.de {
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					delete token
+				}
+				request>headers>Referer delete
+				request>headers>Cookie delete
+				resp_headers>Set-Cookie delete
+			}
+		}
+	}
+
+	@invite {
+		path /api/staging-gate/invite
+		method GET POST
+	}
+	log_skip @invite
+	handle @invite {
+		reverse_proxy 127.0.0.1:8081 {
+			header_up -Connection
+			header_up -Upgrade
+		}
+	}
+
+	handle /api/staging-gate/verify {
+		respond 403
+	}
+
+	handle {
+		forward_auth 127.0.0.1:8081 {
+			uri /api/staging-gate/verify
+			header_up -Connection
+			header_up -Upgrade
+		}
+		reverse_proxy 127.0.0.1:8081
+	}
+}

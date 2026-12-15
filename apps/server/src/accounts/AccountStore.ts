@@ -113,8 +113,13 @@ export class AccountStore {
    await this.storeItemEvent(db,id,event,JSON.stringify({kind:'bank-sale',itemId,catalog:BANK_CATALOG_VERSION,coins:quote.coins}),mode);
   });return this.profile(id,mode);
  }
- async createSession(hash: string, accountId: string, cipher: string, persistent: boolean, recovery = false, previousHash?: string) {
+ async createSession(hash: string, accountId: string, cipher: string, persistent: boolean, recovery = false, previousHash?: string, expectedPasswordHash?: string) {
   await this.db.transaction(async tx => {
+   if (expectedPasswordHash) {
+    const row = (await tx.query(
+     'select password_hash from public.user_credentials where account_id=$1 for update', [accountId])).rows[0];
+    if (row?.password_hash !== expectedPasswordHash) throw new AccountError('invalid_credentials', 401);
+   }
    await tx.query(`insert into public.app_sessions(token_hash,account_id,provider_cipher,persistent,expires_at,absolute_expires_at,recovery)
     values($1,$2,$3,$4,now()+case when $4 then interval '30 days' else interval '12 hours' end,
      now()+case when $4 then interval '90 days' else interval '12 hours' end,$5)`, [hash, accountId, cipher, persistent, recovery]);
@@ -160,19 +165,52 @@ export class AccountStore {
  }
 
  async updatePassword(accountId: string, passwordHash: string) {
-  await this.db.transaction(async tx => {
-   await tx.query(
-    'update public.user_credentials set password_hash = $1, updated_at = now() where account_id = $2',
-    [passwordHash, accountId]
-   );
-   await tx.query('delete from public.app_sessions where account_id = $1', [accountId]);
+  await this.db.transaction(tx => this.replacePassword(tx, accountId, passwordHash));
+ }
+ private async replacePassword(db: Db, accountId: string, passwordHash: string) {
+  await db.query('update public.user_credentials set password_hash=$1, updated_at=now() where account_id=$2', [passwordHash, accountId]);
+  await db.query("delete from public.auth_tokens where account_id=$1 and kind='reset'", [accountId]);
+  await db.query('delete from public.app_sessions where account_id=$1', [accountId]);
+ }
+ async queuePasswordReset(email: string, hash: string): Promise<string | null> {
+  return this.db.transaction(async db => {
+   const credential = (await db.query(
+    `select c.account_id, c.email from public.user_credentials c
+     join public.player_profiles p on p.account_id=c.account_id
+     where c.email_normalized=$1 and c.email_confirmed_at is not null and not p.is_banned
+     for update of c`, [email.toLowerCase()])).rows[0];
+   if (!credential) return null;
+   const id = credential.account_id;
+   const recent = await db.query(
+    "select 1 from public.auth_tokens where account_id=$1 and kind='reset' and created_at>now()-interval '2 minutes'", [id]);
+   if (recent.rows.length) return null;
+   await db.query("delete from public.auth_tokens where account_id=$1 and kind='reset'", [id]);
+   await db.query(
+    "insert into public.auth_tokens(token_hash,account_id,kind,expires_at) values($1,$2,'reset',now()+interval '30 minutes')",
+    [hash, id]);
+   return credential.email;
+  });
+ }
+ async confirmPasswordReset(hash: string, passwordHash: string): Promise<boolean> {
+  return this.db.transaction(async db => {
+   const row = (await db.query(
+    `select c.account_id from public.user_credentials c
+     join public.auth_tokens t on t.account_id=c.account_id join public.player_profiles p on p.account_id=c.account_id
+     where t.token_hash=$1 and t.kind='reset' and t.expires_at>now()
+      and c.email_confirmed_at is not null and not p.is_banned
+     for update of c`, [hash])).rows[0];
+   if (!row) return false;
+   const consumed = await db.query(
+    "delete from public.auth_tokens where token_hash=$1 and kind='reset' and expires_at>now() returning token_hash", [hash]);
+   if (!consumed.rows.length) return false;
+   await this.replacePassword(db, row.account_id, passwordHash);
+   return true;
   });
  }
 
- async registerNative(input: { email: string; displayName: string; passwordHash: string }): Promise<AccountProfile> {
+ private async provisionNative(db: Db, input: { email: string; displayName: string; passwordHash: string }): Promise<string> {
   const email = input.email.trim();
   const norm = email.toLowerCase();
-  const id = await this.db.transaction(async db => {
    const authUserId = randomUUID();
    const row = (await db.query(
     `insert into public.player_profiles(auth_user_id, display_name) values($1, $2) returning account_id`,
@@ -197,8 +235,44 @@ export class AccountStore {
    );
    if (!credential.rows.length) throw new AccountError('registration_failed', 400);
    return accountId;
-  });
+ }
+ async registerNative(input: { email: string; displayName: string; passwordHash: string }): Promise<AccountProfile> {
+  const id = await this.db.transaction(db => this.provisionNative(db, input));
   return this.profile(id);
+ }
+ async queueRegistration(email: string, name: string | null, hash: string): Promise<string | null> {
+  const norm = email.toLowerCase();
+  const row = name === null
+   ? await this.db.query(
+    `update public.pending_registrations set token_hash=$2, token_expires_at=now()+interval '1 hour', sent_at=now()
+     where email_normalized=$1 and expires_at>now() and sent_at<=now()-interval '2 minutes'
+      and not exists (select 1 from public.user_credentials where email_normalized=$1)
+     returning email`, [norm, hash])
+   : await this.db.query(
+    `insert into public.pending_registrations(email_normalized,email,display_name,token_hash,token_expires_at)
+     select $1,$2,$3,$4,now()+interval '1 hour'
+     where not exists (select 1 from public.user_credentials where email_normalized=$1)
+     on conflict(email_normalized) do update set
+      email=excluded.email, display_name=excluded.display_name, token_hash=excluded.token_hash,
+      token_expires_at=excluded.token_expires_at, sent_at=now(), expires_at=now()+interval '24 hours'
+     where pending_registrations.expires_at<=now()
+     returning email`, [norm, email, name, hash]);
+  return row.rows[0]?.email ?? null;
+ }
+ async confirmRegistration(hash: string, passwordHash: string): Promise<boolean> {
+  return this.db.transaction(async db => {
+   const pending = (await db.query(
+    `delete from public.pending_registrations
+     where token_hash=$1 and token_expires_at>now() and expires_at>now()
+     returning email, display_name`, [hash])).rows[0];
+   if (!pending) return false;
+   await this.provisionNative(db, { email: pending.email, displayName: pending.display_name, passwordHash });
+   return true;
+  });
+ }
+ async cleanExpiredAuth(): Promise<void> {
+  await this.db.query("delete from public.pending_registrations where expires_at<=now()");
+  await this.db.query("delete from public.auth_tokens where expires_at<=now()");
  }
  async createAuthToken(email: string, kind: 'verify' | 'reset', tokenHash: string): Promise<string | null> {
   const norm = email.trim().toLowerCase();

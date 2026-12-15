@@ -3,8 +3,13 @@ services:
   caddy:
     ports: !override
       - "127.0.0.1:${RDO_ALPHA_PROXY_PORT:-8080}:80"
+    environment:
+      RDO_CADDY_TRUSTED_PROXY: "${RDO_CADDY_TRUSTED_PROXY:-127.0.0.1/32}"
 
   server:
+    build:
+      labels:
+        org.opencontainers.image.revision: "${RDO_IMAGE_REVISION:-}"
     ports: !reset []
     stop_grace_period: 30s
     environment:
@@ -15,6 +20,9 @@ services:
       driver: local
 
   client:
+    build:
+      labels:
+        org.opencontainers.image.revision: "${RDO_IMAGE_REVISION:-}"
     ports: !reset []
 
 volumes:

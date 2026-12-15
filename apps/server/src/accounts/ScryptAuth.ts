@@ -1,6 +1,8 @@
 import { scrypt, randomBytes, timingSafeEqual, ScryptOptions } from 'node:crypto';
 
 const SCRYPT_KEYLEN = 64;
+// Deliberately never matches a real account credential; uses the same work factor.
+export const ABSENT_ACCOUNT_HASH = `scrypt:${'0'.repeat(32)}:${'0'.repeat(SCRYPT_KEYLEN * 2)}`;
 const SCRYPT_OPTIONS: ScryptOptions = {
   N: 16384,
   r: 8,

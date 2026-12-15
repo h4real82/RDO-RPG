@@ -1,10 +1,106 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { accountRuntime } from './AccountRuntime';
 import { createAccountRouter } from './AccountHttp';
+import express from 'express';
+
+test('production PGlite owner login, bootstrap mismatch and explicit recovery over HTTP', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'rdo-owner-runtime-test-'));
+  const origin = 'https://alpha.example.test';
+  const originalPassword = ` ${randomBytes(24).toString('base64url')}$ `;
+  const recoveryPassword = randomBytes(24).toString('base64url');
+  const env = {
+    NODE_ENV: 'production',
+    DATABASE_URL: 'pglite',
+    PGLITE_DATA_DIR: dir,
+    PUBLIC_ORIGIN: origin,
+    ACCOUNT_SESSION_KEY: randomBytes(32).toString('base64'),
+    RDO_INITIAL_OWNER_PASSWORD: originalPassword,
+  };
+  const previous = Object.entries(env).map(([name]) => [name, process.env[name]] as const);
+  Object.assign(process.env, env);
+  t.after(async () => {
+    for (const [name, value] of previous) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  async function checkRuntime(
+    check: (base: string) => Promise<void>,
+    options?: Parameters<typeof accountRuntime>[0]
+  ) {
+    const runtime = accountRuntime(options);
+    try {
+      await runtime.ready;
+      const app = express();
+      app.use(express.json());
+      app.use('/api', runtime.router);
+      const server = app.listen(0, '127.0.0.1');
+      try {
+        await once(server, 'listening');
+        const address = server.address();
+        assert.ok(address && typeof address !== 'string');
+        await check(`http://127.0.0.1:${address.port}`);
+      } finally {
+        await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+      }
+    } finally {
+      await runtime.close?.();
+    }
+  }
+
+  async function login(base: string, identifier: string, password: string, expected = 200) {
+    const response = await fetch(base + '/api/auth/login', {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json', 'x-rdo-request': '1' },
+      body: JSON.stringify({ identifier, password, remember: false }),
+    });
+    const result = await response.json() as { error?: string; profile: { id: string; isOwner: boolean } };
+    assert.equal(response.status, expected, result.error);
+    if (expected === 200) assert.equal(result.profile.isOwner, true);
+    else assert.equal(result.error, 'invalid_credentials');
+    return { result, cookie: response.headers.getSetCookie()[0]?.split(';')[0] };
+  }
+
+  const email = 'h4real82@gmail.com';
+  const username = 'h4real82';
+  let ownerId: string;
+  let previousCookie: string;
+  await checkRuntime(async base => {
+    const byEmail = await login(base, email, originalPassword);
+    ownerId = byEmail.result.profile.id;
+    assert.ok(byEmail.cookie);
+    previousCookie = byEmail.cookie;
+    assert.equal((await login(base, username, originalPassword)).result.profile.id, ownerId);
+  });
+
+  process.env.RDO_INITIAL_OWNER_PASSWORD = recoveryPassword;
+  const warn = t.mock.method(console, 'warn');
+  await checkRuntime(async base => {
+    for (const identifier of [email, username]) {
+      await login(base, identifier, recoveryPassword, 401);
+      assert.equal((await login(base, identifier, originalPassword)).result.profile.id, ownerId);
+    }
+  });
+  assert.ok(warn.mock.calls.some(call => String(call.arguments[0]).includes('differs from the stored password')));
+
+  await checkRuntime(async base => {
+    await login(base, email, originalPassword, 401);
+    for (const identifier of [email, username]) {
+      assert.equal((await login(base, identifier, recoveryPassword)).result.profile.id, ownerId);
+    }
+    const previousSession = await fetch(base + '/api/me', { headers: { cookie: previousCookie } });
+    assert.equal(previousSession.status, 401);
+    await previousSession.body?.cancel();
+  }, { resetInitialOwnerPassword: true });
+});
 
 test('development runtime defaults to durable PGlite and seeds the configured owner', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'rdo-runtime-test-'));

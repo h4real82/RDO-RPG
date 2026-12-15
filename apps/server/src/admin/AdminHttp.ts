@@ -75,7 +75,8 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
         worldeditor: true,
         assetManager: true,
         logicConsole: true,
-        liveOps: Boolean(user.isOwner),
+        liveOps: Boolean(user.isOwner) && Boolean(process.env.RDO_LIVEOPS_ORIGIN && process.env.RDO_LIVEOPS_INTERNAL_KEY),
+        ...(user.isOwner && process.env.RDO_LIVEOPS_INTERNAL_KEY ? { liveOpsOrigin: process.env.RDO_LIVEOPS_ORIGIN } : {}),
         adsManager: Boolean(user.isOwner)
       }
     });
@@ -380,62 +381,6 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
       afterState: spawn
     });
     res.status(201).json({ spawn });
-  }));
-
-  // ==========================================
-  // Tool 4: Live Ops & Telemetry Dashboard (H4R-249 Part A) [OWNER ONLY]
-  // ==========================================
-  router.get('/live-ops/metrics', requireOwner, route(async (_req, res) => {
-    const metrics = adminStore.getServerMetrics();
-    res.json({ metrics });
-  }));
-
-  router.get('/live-ops/users', requireOwner, route(async (req, res) => {
-    const search = typeof req.query.search === 'string' ? req.query.search : '';
-    const limit = Math.min(Number(req.query.limit) || 50, 100);
-    const offset = Math.max(Number(req.query.offset) || 0, 0);
-    const users = await adminStore.getGlobalUsers(search, limit, offset);
-    res.json({ users, limit, offset });
-  }));
-
-  router.post('/live-ops/users/:id/action', requireOwner, route(async (req, res) => {
-    const owner = (req as any).adminUser;
-    const { id } = req.params;
-    const { action, role, isOwner, isBanned, isMuted } = req.body ?? {};
-
-    if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(id)) {
-      throw new AdminError('invalid_account_id', 400);
-    }
-    if (action === 'update_role') {
-      if ((role !== undefined && role !== 'user' && role !== 'admin' && role !== 'gamemaster') ||
-          (isOwner !== undefined && typeof isOwner !== 'boolean') ||
-          (role === undefined && isOwner === undefined)) {
-        throw new AdminError('invalid_role_update', 400);
-      }
-      await adminStore.updateUserRoleAndStatus(id, { role, isOwner });
-    } else if (action === 'set_ban') {
-      if (typeof isBanned !== 'boolean') throw new AdminError('invalid_ban_status', 400);
-      await adminStore.updateUserRoleAndStatus(id, { isBanned });
-    } else if (action === 'set_mute') {
-      if (typeof isMuted !== 'boolean') throw new AdminError('invalid_mute_status', 400);
-      await adminStore.updateUserRoleAndStatus(id, { isMuted });
-    } else if (action === 'force_logout') {
-      await adminStore.forceLogoutUser(id);
-    } else if (action === 'reset_password') {
-      throw new AdminError('password_reset_unavailable', 503);
-    } else {
-      throw new AdminError('invalid_action', 400);
-    }
-
-    await adminStore.recordAuditLog({
-      actorId: owner.accountId,
-      toolSource: 'live_ops',
-      action: `user_moderation:${action}`,
-      targetId: id,
-      afterState: { action, role, isOwner, isBanned, isMuted }
-    });
-
-    res.json({ ok: true, action, targetId: id });
   }));
 
   // ==========================================

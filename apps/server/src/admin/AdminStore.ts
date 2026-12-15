@@ -20,7 +20,6 @@ import {
   type AdPlacementLocation,
   DEFAULT_AD_PLACEMENTS,
   type AdMetricsSummary,
-  DEFAULT_AD_CAMPAIGNS,
   DEFAULT_GLOBAL_USERS
 } from '@rdo-rpg/shared';
 
@@ -100,9 +99,6 @@ export class AdminStore {
   );
   private inMemoryUsers: Map<string, GlobalUserRecord> = new Map(
     DEFAULT_GLOBAL_USERS.map(u => [u.accountId, { ...u }])
-  );
-  private inMemoryCampaigns: Map<string, AdCampaignRecord> = new Map(
-    DEFAULT_AD_CAMPAIGNS.map(c => [c.id, { ...c }])
   );
   private lastCpuUsage: NodeJS.CpuUsage | null = null;
   private lastCpuTimeMs: number = Date.now();
@@ -838,28 +834,17 @@ export class AdminStore {
       }
       query += ` order by updated_at desc`;
       const res = await this.db.query(query, params);
-      if (res.rows.length === 0 && !placement && !status) {
-        return Array.from(this.inMemoryCampaigns.values());
-      }
+
       return res.rows.map(row => this.mapCampaignRow(row));
-    } catch {
-      let list = Array.from(this.inMemoryCampaigns.values());
-      if (placement && placement !== 'all') {
-        list = list.filter(c => c.placement === placement);
-      }
-      if (status && status !== 'all') {
-        list = list.filter(c => c.status === status);
-      }
-      return list;
-    }
+    } catch { throw new AdminError("ads_unavailable", 503); }
   }
 
   async getCampaign(id: string): Promise<AdCampaignRecord | null> {
     try {
       const res = await this.db.query(`select * from public.ad_campaigns where id = $1 limit 1`, [id]);
       if (res.rows.length) return this.mapCampaignRow(res.rows[0]);
-    } catch {}
-    return this.inMemoryCampaigns.get(id) ?? null;
+      return null;
+    } catch { throw new AdminError("ads_unavailable", 503); }
   }
 
   async upsertCampaign(campaign: Partial<AdCampaignRecord> & { name: string; placement: AdCampaignRecord['placement']; adMediaUrl: string }): Promise<AdCampaignRecord> {
@@ -879,7 +864,6 @@ export class AdminStore {
       createdAt: campaign.createdAt ?? new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-    this.inMemoryCampaigns.set(id, newCamp);
 
     try {
       const res = await this.db.query(
@@ -900,25 +884,16 @@ export class AdminStore {
       if (res.rows.length) {
         const row = res.rows[0];
         const mapped = this.mapCampaignRow(row);
-        this.inMemoryCampaigns.set(mapped.id, mapped);
         return mapped;
       }
-      return newCamp;
-    } catch {
-      return newCamp;
-    }
+      throw new AdminError("ads_unavailable", 503);
+    } catch { throw new AdminError("ads_unavailable", 503); }
   }
 
   async patchCampaign(id: string, updates: Partial<AdCampaignRecord>): Promise<AdCampaignRecord> {
     const current = await this.getCampaign(id);
     if (!current) throw new AdminError('campaign_not_found', 404);
 
-    const merged: AdCampaignRecord = {
-      ...current,
-      ...updates,
-      updatedAt: new Date().toISOString()
-    };
-    this.inMemoryCampaigns.set(id, merged);
 
     try {
       const res = await this.db.query(
@@ -948,18 +923,16 @@ export class AdminStore {
       );
       if (res.rows.length) {
         const mapped = this.mapCampaignRow(res.rows[0]);
-        this.inMemoryCampaigns.set(id, mapped);
         return mapped;
       }
-    } catch {}
-    return merged;
+    } catch { throw new AdminError("ads_unavailable", 503); }
+    throw new AdminError("campaign_not_found", 404);
   }
 
   async deleteCampaign(id: string): Promise<void> {
-    this.inMemoryCampaigns.delete(id);
     try {
       await this.db.query(`delete from public.ad_campaigns where id = $1`, [id]);
-    } catch {}
+    } catch { throw new AdminError("ads_unavailable", 503); }
   }
 
   async getAdMetricsSummary(): Promise<AdMetricsSummary> {
@@ -980,7 +953,7 @@ export class AdminStore {
       const totalImpressions = Number(r.total_impressions ?? 0);
       const totalClicks = Number(r.total_clicks ?? 0);
 
-      if (totalBudget > 0 || totalImpressions > 0) {
+      {
         const remainingBudget = Math.max(0, totalBudget - totalSpent);
         const burnRatePct = totalBudget > 0 ? (totalSpent / totalBudget * 100).toFixed(1) + '%' : '0.0%';
         const overallCtr = totalImpressions > 0 ? (totalClicks / totalImpressions * 100).toFixed(2) + '%' : '0.00%';
@@ -996,38 +969,7 @@ export class AdminStore {
           burnRatePct
         };
       }
-    } catch {}
-
-    const all = Array.from(this.inMemoryCampaigns.values());
-    const totalCampaigns = all.length;
-    const activeCampaigns = all.filter(c => c.status === 'active').length;
-    let totalImpressions = 0;
-    let totalClicks = 0;
-    let totalBudget = 0;
-    let totalSpent = 0;
-
-    for (const c of all) {
-      totalImpressions += c.impressionsCount;
-      totalClicks += c.clicksCount;
-      totalBudget += c.budgetTotal;
-      totalSpent += c.budgetSpent;
-    }
-
-    const remainingBudget = Math.max(0, totalBudget - totalSpent);
-    const burnRatePct = totalBudget > 0 ? (totalSpent / totalBudget * 100).toFixed(1) + '%' : '0.0%';
-    const overallCtr = totalImpressions > 0 ? (totalClicks / totalImpressions * 100).toFixed(2) + '%' : '0.00%';
-
-    return {
-      totalCampaigns,
-      activeCampaigns,
-      totalImpressions,
-      totalClicks,
-      totalBudget,
-      totalSpent,
-      remainingBudget,
-      overallCtr,
-      burnRatePct
-    };
+    } catch { throw new AdminError("ads_unavailable", 503); }
   }
 
   private mapCampaignRow(row: any): AdCampaignRecord {

@@ -1,3 +1,4 @@
+import { mountRegistrationChallenge, registrationChallengeField } from './RegistrationChallenge';
 import { FOOT_KEYS, footControlGuide, keyLabel } from '../game/input/FootControls';
 import { version as clientVersion } from '../../package.json';
 import { bootstrapGame, type GameBootstrapOptions, type GameSession } from '../game/bootstrap';
@@ -19,7 +20,7 @@ import { accountView, accountHeader, escapeAccount } from './AccountViews';
 import { modelRoster } from './ModelRoster';
 import { readPlayerModelSelection, storePlayerModelSelection } from './PlayerModelSelection';
 import './AccountViews.css';
-import { adminGatewayView, adminAssetsView, adminLogicView, adminAssetsPreviewView, adminLogicPreviewView, adminWorldEditorView, adminLiveOpsView, adminAdsView, adminFullscreenFrame } from './AdminViews';
+import { adminGatewayView, adminAssetsView, adminLogicView, adminAssetsPreviewView, adminLogicPreviewView, adminWorldEditorView, adminAdsView, adminFullscreenFrame } from './AdminViews';
 import projectStatus from './project-status.json';
 import { UserSessionStore } from './UserSessionStore';
 import { SessionProfileClient } from './SessionProfileClient';
@@ -29,7 +30,7 @@ import type { CreateGameSaveRequest, GameMode, GameSave, PlayerPairJoinResult, P
 import type { PlayerSaveState } from '../game/ValentineRuntime';
 import type { PairConnectionOptions, PlayerPairConnection } from '../game/sessions/PlayerPairConnection';
 
-type Screen='directory'|'modes'|'game'|'system'|'settings'|'activities'|'status'|'about'|'roadmap'|'error'|'admin'|'admin-worldeditor'|'admin-assets'|'admin-logic'|'admin-liveops'|'admin-ads'|string;
+type Screen='directory'|'modes'|'game'|'system'|'settings'|'activities'|'status'|'about'|'roadmap'|'error'|'admin'|'admin-worldeditor'|'admin-assets'|'admin-logic'|'admin-ads'|string;
 const ROADMAP_ITEMS = [
   { group: 'Welt erleben', title: 'Valentine erkunden', status: 'Spielbar', tone: 'ready', detail: 'Die lokale 2,5D-Welt begehen, Orte entdecken und den Startpunkt wählen.', next: 'Wege, Gebäude und Kollisionen abschnittsweise abnehmen.' },
   { group: 'Welt erleben', title: 'Bewegen und orientieren', status: 'Grundlage vorhanden', tone: 'partial', detail: 'Tastaturbewegung, Kamera, Interaktionen und Minikarte helfen bei der Orientierung.', next: 'Touch-Steuerung und vollständige Geländeabdeckung ergänzen.' },
@@ -155,10 +156,11 @@ function buildActivitiesView(selectedId: string): string {
     </div>`;
 }
 
-function buildStatusView(): string {
+function buildStatusView(accountService: string): string {
   return `
     <div class="app-eyebrow">Linear · Dynamische Meilensteine &amp; Changelog</div>
     <h1 class="app-ledger-title">Projektstand</h1>
+    <section aria-label="Dienststatus"><h2>Dienststatus</h2><p role="status">Kontodienst: ${accountService}</p></section>
     <div class="app-status-open">
       <section class="app-status-col">
         <h2>Aktuelle Changelogs (Linear Issues)</h2>
@@ -204,6 +206,8 @@ export function startAppShell(root: HTMLElement): ()=>void {
   let adminBusy = false;
   let soloLoadKey = '';
   let adminLoadKey = '';
+  let liveOpsOrigin = '';
+  let adsAllowed = false;
   let launchName = '';
   let launchRevision: SessionProfile['revision'] | undefined;
   let launchState: PlayerSaveState | undefined;
@@ -264,7 +268,35 @@ export function startAppShell(root: HTMLElement): ()=>void {
     };
     if (!pairLaunch) {
       activeWastePort = new SaveMountWastePort(sessionClient, activeSave?.id);
-      return bootstrapGame(world, { ...bootstrapOptions, runtimeOptions: { ...bootstrapOptions.runtimeOptions, mountWaste: activeWastePort } });
+      const soloSessionId = typeof globalThis.crypto?.randomUUID === 'function' ? globalThis.crypto.randomUUID() : undefined;
+      const soloName = prof?.displayName ?? LocalAccountStore.getProfile().displayName ?? 'Gast';
+      const soloSaveId = activeSave?.id ?? null;
+      const sendSoloBeat = () => {
+        if (!soloSessionId || typeof fetch !== 'function') return;
+        const st = controller.state === 'loading' || controller.state === 'paused' ? controller.state : 'playing';
+        void fetch('/api/singleplayer/heartbeat', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: soloSessionId, displayName: soloName, saveId: soloSaveId, state: st }),
+        }).catch(() => {});
+      };
+      const sendSoloLeave = () => {
+        if (!soloSessionId || typeof fetch !== 'function') return;
+        void fetch('/api/singleplayer/leave', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+          body: JSON.stringify({ sessionId: soloSessionId }),
+        }).catch(() => {});
+      };
+      sendSoloBeat();
+      const beatTimer = soloSessionId ? window.setInterval(sendSoloBeat, 15000) : undefined;
+      const inner = bootstrapGame(world, { ...bootstrapOptions, runtimeOptions: { ...bootstrapOptions.runtimeOptions, mountWaste: activeWastePort } });
+      return {
+        ...inner,
+        dispose() {
+          if (beatTimer !== undefined) window.clearInterval(beatTimer);
+          sendSoloLeave();
+          inner.dispose();
+        },
+      };
     }
     const launch = pairLaunch;
     const abort = new AbortController();
@@ -345,7 +377,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if(controller.state==='paused' && controller.recoveryResult && !controller.recovering) nextFocusAction='recover';
     render();
   });
-  const accountScreens=['character','login','register','password-update','verify'];
+  const accountScreens=['character','login','register','password-update','password-reset','verify'];
   let verification:{tokenHash:string;type:'email'|'recovery'}|null=null;
   let isLoginModalOpen = false;
   let authModalTab: 'login' | 'register' = 'login';
@@ -378,6 +410,21 @@ export function startAppShell(root: HTMLElement): ()=>void {
     } catch (error) {
       if (!disposed) soloError = explainServiceError(error);
     } finally { soloLoading = false; if (!disposed) render(); }
+  }
+  async function confirmLiveOpsAccess(accountId: string): Promise<void> {
+    try {
+      const response = await fetch('/api/admin/status', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(6000) });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (disposed || screen !== 'admin' || accounts.profile?.id !== accountId || !canAccessAdmin()) return;
+      adsAllowed = data.user?.accountId === accountId && data.user?.isOwner === true && data.capabilities?.adsManager === true;
+      const origin = data.capabilities?.liveOpsOrigin;
+      if (data.user?.accountId === accountId && data.user?.isOwner === true && data.capabilities?.liveOps === true &&
+          (origin === 'https://liveops-alpha.rdo-rpg.de' || origin === 'https://liveops-staging.rdo-rpg.de')) {
+        liveOpsOrigin = origin;
+      }
+      if (adsAllowed || liveOpsOrigin) render();
+    } catch { /* Leave the protected entries hidden. */ }
   }
   async function refreshAdminProfiles(): Promise<void> {
     adminBusy = true; adminError = ''; render();
@@ -476,6 +523,8 @@ export function startAppShell(root: HTMLElement): ()=>void {
     } catch (error) { adminError = explainServiceError(error); }
     finally { adminBusy = false; if (!disposed) render(); }
   }
+  const activityQuery=new URLSearchParams(location.search);
+  const activityContext=window.self!==window.top && activityQuery.has('frame_id') && activityQuery.has('instance_id');
   const modeCards=(): string=>`<div class="app-eyebrow">Game Session Selector</div><h2 class="app-ledger-title">Choose Your Path</h2><div class="app-mode-grid">
     <article data-mode="solo">
       <img class="app-mode-emblem" src="/runtime/valentine/frontier-ui/solo-emblem.png" alt="" width="512" height="512">
@@ -490,7 +539,11 @@ export function startAppShell(root: HTMLElement): ()=>void {
     <article data-mode="discord">
       <img class="app-mode-emblem" src="/runtime/valentine/frontier-ui/discord-emblem.png" alt="" width="512" height="512">
       <h2>Discord Session</h2><p>Valentine direkt mit deiner Gruppe oder Community in Discord starten.</p>
-      ${window.self !== window.top ? button('join-discord','Discord-Session beitreten') : '<p>In der Discord-Aktivität verfügbar.</p>'}
+      ${!activityContext
+        ? '<p>Nur in einer Discord-Aktivität verfügbar.</p>'
+        : accounts.capabilities.discordSessions
+          ? button('join-discord','Discord-Session beitreten')
+          : '<p>Der Discord-Sessiondienst ist derzeit nicht verfügbar.</p>'}
     </article>
   </div>`;
   const conflictView = (conflict: NonNullable<typeof modelConflict>): string => {
@@ -577,6 +630,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
         </div>
         ${loginModalError ? `<div class="app-auth-modal-error" role="alert">${escapeAccount(loginModalError)}</div>` : ''}
         <button type="submit" class="app-auth-submit-btn" ${loginModalBusy ? 'disabled' : ''}>${loginModalBusy ? 'WIRD ANGEMELDET …' : '★ ANMELDEN ★'}</button>
+        ${accounts.capabilities.emailVerification ? '<button type="button" data-action="auth-modal-reset">Passwort vergessen?</button>' : ''}
       </form>` : `
       <form class="app-auth-modal-form" data-auth-modal-form="register">
         <div class="app-auth-ledger-field">
@@ -587,6 +641,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
           <label for="modal-reg-email">E-MAIL-ADRESSE</label>
           <input id="modal-reg-email" name="email" type="email" placeholder="name@beispiel.de" required maxlength="254" autocomplete="email" ${loginModalBusy ? 'disabled' : ''}>
         </div>
+        ${accounts.capabilities.emailVerification ? '<p class="app-auth-hint">Das Passwort legst du nach der E-Mail-Bestätigung fest.</p>' : `
         <div class="app-auth-ledger-field">
           <label for="modal-reg-pw">PASSWORT (MIN. 12 ZEICHEN)</label>
           <input id="modal-reg-pw" name="password" type="password" placeholder="Passwort" required minlength="12" maxlength="128" autocomplete="new-password" ${loginModalBusy ? 'disabled' : ''}>
@@ -596,10 +651,12 @@ export function startAppShell(root: HTMLElement): ()=>void {
           <input id="modal-reg-pw2" name="confirmPassword" type="password" placeholder="Passwort wiederholen" required minlength="12" maxlength="128" autocomplete="new-password" ${loginModalBusy ? 'disabled' : ''}>
         </div>
         <p class="app-auth-hint">Mindestens 12 Zeichen.</p>
+        `}
         ${loginModalError ? `<div class="app-auth-modal-error" role="alert">${escapeAccount(loginModalError)}</div>` : ''}
+        ${registrationChallengeField(accounts.capabilities)}
         <button type="submit" class="app-auth-submit-btn" ${loginModalBusy ? 'disabled' : ''}>${loginModalBusy ? 'KONTO WIRD ERSTELLT …' : '◆ KONTO ERSTELLEN ◆'}</button>
       </form>`;
-    return `<div class="app-auth-modal-backdrop" role="dialog" aria-modal="true" aria-label="Kontozugang">
+    return `<div class="app-auth-modal-backdrop" role="dialog" aria-modal="true" aria-label="Kontozugang" tabindex="-1">
       <div class="app-auth-ledger-modal">
         <aside class="app-auth-left-rail">
           <button type="button" class="app-auth-tab-btn${isLogin ? ' active' : ''}" data-action="auth-tab-login" ${loginModalBusy ? 'disabled' : ''}>
@@ -625,7 +682,9 @@ export function startAppShell(root: HTMLElement): ()=>void {
     const status=overlay.querySelector<HTMLElement>('[data-save-state]');
     if(status) status.textContent=persisted?'Auf diesem Gerät gespeichert.':'Nur für diese Sitzung: Browser-Speicher nicht verfügbar.';
   };
+  let stopRegistrationChallenge: (()=>void) | undefined;
   function render(): void {
+    stopRegistrationChallenge?.();
     if(disposed || !overlay || !world || !menuButton) return;
     if (pendingAdminScreen && canAccessAdmin()) {
       screen = pendingAdminScreen;
@@ -633,10 +692,16 @@ export function startAppShell(root: HTMLElement): ()=>void {
     }
     const accountKey = accounts.state === 'authenticated' ? accounts.profile?.id ?? 'unknown' : 'guest';
     if (screen === 'modes' && soloLoadKey !== accountKey) { soloLoadKey = accountKey; void refreshSoloData(); }
-    if (screen === 'admin' && canAccessAdmin() && adminLoadKey !== accountKey) { adminLoadKey = accountKey; void refreshAdminProfiles(); }
+    if (screen === 'admin' && canAccessAdmin() && adminLoadKey !== accountKey) {
+      adminLoadKey = accountKey;
+      liveOpsOrigin = '';
+      adsAllowed = false;
+      void confirmLiveOpsAccess(accountKey);
+      void refreshAdminProfiles();
+    }
     if (screen.startsWith('admin') && !canAccessAdmin()) screen = 'directory';
     const isOwner = Boolean(UserSessionStore.getUser()?.isOwner ?? accounts.profile?.isOwner);
-    if ((screen === 'admin-liveops' || screen === 'admin-ads') && !isOwner) screen = 'admin';
+    if (screen === 'admin-ads' && !isOwner) screen = 'admin';
     stopModelSelectors?.();stopModelSelectors=undefined;
     stopEditorAssetCatalog?.();stopEditorAssetCatalog=undefined;
     const generation=++renderGeneration;
@@ -649,7 +714,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     else {
       let content='';
       switch(screen) {
-        case 'character': case 'login': case 'register': case 'password-update': case 'verify': content=ledgerFrame(accountView(screen,accounts));break;
+        case 'character': case 'login': case 'register': case 'password-update': case 'password-reset': case 'verify': content=ledgerFrame(accountView(screen,accounts,verification?.type));break;
         case 'directory': content=frontierLedger();break;
         case 'modes': content=ledgerFrame(soloModeView());break;
         case 'private-lobby': content=ledgerFrame(`${title('', 'Private Session', 'Erstelle eine Einladung oder tritt mit einem Einladungscode bei.')}
@@ -662,12 +727,12 @@ export function startAppShell(root: HTMLElement): ()=>void {
         case 'system': content=`${title('Du bist in Valentine','Systemmenü','Die lokale Bewegung und Kamerasteuerung ruhen, solange dieses Menü geöffnet ist.')}<nav class="app-system-nav" aria-label="Systemmenü"><div class="app-system-nav-top"><div>${controller.recovering?'<button type="button" disabled>Fortsetzen</button>':button('resume','Fortsetzen',true)}${controller.recovering?'<button type="button" disabled>Straßenpunkt wird geprüft …</button>':button('recover','Zur Straße zurücksetzen')}</div><button type="button" class="app-fullscreen-btn app-system-fullscreen-btn" data-action="toggle-fullscreen" aria-label="Vollbild umschalten" title="Vollbild umschalten"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/></svg></button></div>${accounts.state==='authenticated'&&activeSessionOwnerId===accounts.profile?.id?button('save-game',saveBusy?'Speichert …':'Spielstand speichern',true):accounts.state==='authenticated'?'':'<p>Gastspiel: Speichern ist nur mit Konto verfügbar.</p>'}${button('activities','Anleitung & Minigames')}${button('settings','Einstellungen')}${button('status','Projektstand')}${button('leave','Solo-Vorschau beenden')}</nav><p data-save-message role="status">${escapeAccount(saveMessage)}</p><p data-recovery-status role="status"></p>`;break;
         case 'settings': content=ledgerFrame(`<div class="app-eyebrow">Dein Gerät, deine Ansicht</div><h1>Einstellungen</h1><div class="app-settings-card"><div class="app-settings"><label for="app-text-scale">Textgröße <output id="app-scale-value">${settings.uiScale}%</output></label><input id="app-text-scale" data-setting="uiScale" type="range" min="100" max="150" step="25" value="${settings.uiScale}"><label for="app-mouse-sensitivity">Maus- und Touchempfindlichkeit <output id="app-mouse-value">${settings.mouseSensitivity}%</output></label><input id="app-mouse-sensitivity" data-setting="mouseSensitivity" type="range" min="50" max="150" step="25" value="${settings.mouseSensitivity}"><label for="app-scroll-sensitivity">Scrollgeschwindigkeit der Kamera <output id="app-scroll-value">${settings.scrollSensitivity}%</output></label><input id="app-scroll-sensitivity" data-setting="scrollSensitivity" type="range" min="50" max="150" step="25" value="${settings.scrollSensitivity}"><label for="app-pixel-ratio">Render-Auflösung: maximaler Gerätefaktor</label><select id="app-pixel-ratio" data-setting="pixelRatioCap">${[1,1.5,2].map(v=>`<option value="${v}"${settings.pixelRatioCap===v?' selected':''}>${v}×${v===2?' · Standard':''}</option>`).join('')}</select><label class="app-check"><input data-setting="reducedMotion" type="checkbox"${settings.reducedMotion?' checked':''}>Kamera- und Menüanimationen reduzieren</label><p data-save-state role="status">${persisted?'Auf diesem Gerät gespeichert.':'Nur für diese Sitzung: Browser-Speicher nicht verfügbar.'}</p>${button('reset-settings','Einstellungen zurücksetzen')}</div></div>`);break;
         case 'activities': content=ledgerFrame(buildActivitiesView(selectedMinigameId));break;
-        case 'status': content=ledgerFrame(buildStatusView());break;
+        case 'status': content=ledgerFrame(buildStatusView(accounts.state==='checking'?'wird geprüft':accounts.state==='unavailable'?'derzeit nicht erreichbar':'erreichbar'));break;
         case 'about': content=ledgerFrame(`<div class="app-eyebrow">The Valentine Chronicles</div><h1>About</h1><p class="app-lead">RDO RPG ist ein gemeinsames, browserbasiertes Rollenspielprojekt rund um Valentine.</p><section class="app-about-legal" aria-labelledby="about-legal-heading"><h2 id="about-legal-heading">Rechtliches</h2><p>Informationen zur Nutzung des Spiels und zum Umgang mit Daten.</p><p><a href="/legal/terms.html" target="_blank" rel="noopener noreferrer">Nutzungsbedingungen <span aria-hidden="true">↗</span></a></p><p><a href="/legal/privacy.html" target="_blank" rel="noopener noreferrer">Datenschutzerklärung <span aria-hidden="true">↗</span></a></p></section><p class="app-about-note">Fragen zum Projekt oder zu diesen Hinweisen? Nutze den <a href="https://github.com/h4real82/RDO-RPG/issues" target="_blank" rel="noopener noreferrer">Projektkontakt auf GitHub</a>.</p>`);break;
         case 'roadmap': content=ledgerFrame(roadmapView());break;
         case 'admin': {
           const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
-          content=ledgerFrame(adminGatewayView(accounts.profile,adminProfilePanel(),activeProf?.name ?? 'Standard', MINIGAMES.all.length));
+          content=ledgerFrame(adminGatewayView(accounts.profile,adminProfilePanel(),activeProf?.name ?? 'Standard', MINIGAMES.all.length, liveOpsOrigin, adsAllowed));
           break;
         }
         case 'admin-worldeditor': {
@@ -695,12 +760,6 @@ export function startAppShell(root: HTMLElement): ()=>void {
           content=adminFullscreenFrame('Logikwerkzeuge', activeProf?.name ?? 'Standard', adminLogicView(activeAssetId, activeNodeId));
           break;
         }
-        case 'admin-liveops': {
-          const u = UserSessionStore.getUser();
-          const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
-          content=adminFullscreenFrame('Live-Ops & Telemetrie', activeProf?.name ?? 'Standard', adminLiveOpsView(Boolean(u?.isOwner ?? accounts.profile?.isOwner)));
-          break;
-        }
         case 'admin-ads': {
           const u = UserSessionStore.getUser();
           const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
@@ -711,6 +770,8 @@ export function startAppShell(root: HTMLElement): ()=>void {
         default: content=`${title('','Ansicht nicht verfügbar','Kehre zum Menü zurück.')} `;
       }
       overlay.innerHTML=`<div class="app-page">${screen==='system'?'<div class="app-small-brand">RDO RPG <span>◆</span> Valentine</div>':''}${content}<footer><span>${screen==='system'?'VALENTINE · NEW HANOVER · [ESC] FORTSETZEN':'VALENTINE · NEW HANOVER'}</span><span>Lokale Erkundung · Welt im Aufbau</span></footer></div>${authModal()}`;
+      overlay.querySelector<HTMLElement>('.app-page')?.toggleAttribute('inert',isLoginModalOpen);
+      stopRegistrationChallenge=mountRegistrationChallenge(overlay,accounts.capabilities.challengeSiteKey);
       const recoveryStatus=overlay.querySelector<HTMLElement>('[data-recovery-status]');
       if(recoveryStatus) recoveryStatus.textContent=controller.recovering?'Straßenpunkt und freier Weg werden geprüft …':controller.recoveryResult?.message ?? 'Wenn du festhängst, kannst du zu einem geprüften Straßenpunkt zurückkehren.';
       const errorDetail=overlay.querySelector<HTMLElement>('[data-error-detail]');
@@ -743,6 +804,28 @@ export function startAppShell(root: HTMLElement): ()=>void {
       if(disposed||generation!==renderGeneration||!overlay.isConnected)return;
       stopModelSelectors=module.mountModelSelectors(overlay,()=>settings.reducedMotion||Boolean(motionPreference?.matches));
     }).catch(()=>{/* Missing WebGL/module leaves unavailable tiles without breaking account forms. */});
+    const adsHost = overlay.querySelector<HTMLElement>('#admin-ads-data');
+    if (screen === 'admin-ads' && adsHost) {
+      void fetch('/api/admin/ads/campaigns', {cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(6000)})
+        .then(async response => {
+          if (!response.ok) throw new Error(String(response.status));
+          const { campaigns } = await response.json() as { campaigns: import('@rdo-rpg/shared').AdCampaignRecord[] };
+          if (disposed || generation !== renderGeneration || !adsHost.isConnected) return;
+          if (!Array.isArray(campaigns)) throw new Error('invalid_data');
+          if (!campaigns.length) { adsHost.textContent = 'Keine Kampagnen vorhanden.'; return; }
+          const list = document.createElement('ul');
+          for (const campaign of campaigns) {
+            const item = document.createElement('li');
+            item.textContent = [campaign.name, campaign.placement, campaign.status, 'Budget ' + campaign.budgetTotal, 'Ausgaben ' + campaign.budgetSpent].join(' · ');
+            list.append(item);
+          }
+          adsHost.replaceChildren(list);
+        }).catch(error => {
+          if (disposed || generation !== renderGeneration || !adsHost.isConnected) return;
+          adsHost.textContent = error.message === '403' || error.message === '401'
+            ? 'Owner-Anmeldung erforderlich.' : 'Kampagnen konnten nicht geladen werden.';
+        });
+    }
     if(screen==='admin-assets-preview')void import('./EditorAssetCatalog').then(module=>{
       if(disposed||generation!==renderGeneration||!overlay.isConnected)return;
       const host=overlay.querySelector<HTMLElement>('[data-editor-asset-catalog]');
@@ -819,8 +902,16 @@ export function startAppShell(root: HTMLElement): ()=>void {
     }
     requestAnimationFrame(()=> {
       if(disposed || generation!==renderGeneration || !app.isConnected) return;
+      if(!playing && overlay.contains(document.activeElement)) return;
       if(playing) {const canvas=world.querySelector('canvas');if(canvas){canvas.tabIndex=0;canvas.focus();}}
       else {
+        const dialog=overlay.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');
+        if(dialog) {
+          (dialog.querySelector<HTMLElement>('input:not(:disabled)')
+            ?? dialog.querySelector<HTMLElement>('button:not(:disabled)')
+            ?? dialog).focus();
+          return;
+        }
         const preferred=nextFocusAction?overlay.querySelector<HTMLElement>(`[data-action="${nextFocusAction}"]`):null;
         (preferred ?? overlay.querySelector<HTMLElement>('[data-screen-heading],button:not(:disabled),input,select'))?.focus();
         nextFocusAction='';
@@ -833,7 +924,8 @@ export function startAppShell(root: HTMLElement): ()=>void {
       render();
       return;
     }
-    if (next === 'admin-liveops' || next === 'admin-ads') {
+    if (next === 'admin') adminLoadKey = '';
+    if (next === 'admin-ads') {
       if (!accounts.profile?.isOwner) {
         screen = 'admin';
         render();
@@ -860,6 +952,13 @@ export function startAppShell(root: HTMLElement): ()=>void {
     nextFocusAction=returnFocusAction;screen=controller.hasSession?'system':'directory';render();
   };
   const cleanup: (()=>void)[]=[];
+  const closeLoginModal=(): void=> {
+    if(loginModalBusy) return;
+    isLoginModalOpen=false;
+    loginModalError='';
+    render();
+    overlay.querySelector<HTMLElement>('[data-action="open-login-modal"]')?.focus();
+  };
   const listen=(node: EventTarget | null,type: string,callback: (event: Event)=>void,options?: AddEventListenerOptions | boolean): void=> {
     if(!node) return;
     const guarded=(event: Event): void=> {try {if(!event || disposed || !app.isConnected || event.defaultPrevented || isDetachedTarget(event)) return; callback(event);}catch(error){console.error(`App ${type} failed.`,error);}};
@@ -876,7 +975,9 @@ export function startAppShell(root: HTMLElement): ()=>void {
       const slot = modelRoster.find(model => model.id === id);
       if (slot) {
         if (accounts.state === 'unavailable' && accounts.profile) return;
-        storePlayerModelSelection(storage, accounts.state === 'authenticated' ? accounts.profile?.id ?? 'guest' : 'guest', slot);
+        const saved=storePlayerModelSelection(storage, accounts.state === 'authenticated' ? accounts.profile?.id ?? 'guest' : 'guest', slot);
+        const message=overlay.querySelector<HTMLElement>('[data-model-selection-message]');
+        if(message)message.textContent=saved?'Auswahl in diesem Browser gespeichert.':'Auswahl gilt bis zum Neuladen. Der Browserspeicher ist nicht verfügbar.';
         if (slot.kind === 'characters') {
           const charLabel=overlay.querySelector<HTMLElement>('[data-selected-char-label]');
           const ttTitle=overlay.querySelector<HTMLElement>('[data-turntable-title]');
@@ -906,7 +1007,8 @@ export function startAppShell(root: HTMLElement): ()=>void {
     }    if(target.dataset.assetId) activeAssetId=target.dataset.assetId;
     if(target.dataset.nodeId) activeNodeId=target.dataset.nodeId;
     if(action==='open-login-modal') {isLoginModalOpen=true;authModalTab='login';loginModalError='';loginModalBusy=false;render();}
-    else if(action==='close-login-modal') {isLoginModalOpen=false;loginModalError='';loginModalBusy=false;render();}
+    else if(action==='close-login-modal') closeLoginModal();
+    else if(action==='auth-modal-reset') {isLoginModalOpen=false;returnFocusAction='open-login-modal';open('password-reset');}
     else if(action==='auth-tab-login') {authModalTab='login';loginModalError='';render();}
     else if(action==='auth-tab-register') {authModalTab='register';loginModalError='';render();}
     else if(action==='toggle-fullscreen') {
@@ -923,7 +1025,6 @@ export function startAppShell(root: HTMLElement): ()=>void {
     else if(action==='account-retry')void accounts.load();
     else if(action==='account-discord')void accountAction('/discord/link/start',{},true);
     else if(action==='account-logout'||action==='account-logout-all'){controller.leave();activeSave=undefined;pendingCreateRequest=undefined;pendingUpdateRequest=undefined;activeSessionOwnerId=null;void accountAction(action==='account-logout'?'/auth/logout':'/auth/logout-all',{});}
-    else if(action==='account-verify'&&verification)void confirmVerification();
     else if(action==='account-history')void showHistory();
     else if(action==='activities') {
       returnFocusAction=action;open(action);
@@ -942,14 +1043,9 @@ export function startAppShell(root: HTMLElement): ()=>void {
     else if(action==='admin-tool-worldeditor') {returnFocusAction=action;open('admin-worldeditor');}
     else if(action==='admin-tool-assets') {returnFocusAction=action;open('admin-assets-preview');}
     else if(action==='admin-tool-logic') {returnFocusAction=action;open('admin-logic-preview');}
-    else if(action==='admin-tool-liveops') {
-      const u=UserSessionStore.getUser();
-      if(!Boolean(u?.isOwner??accounts.profile?.isOwner))return;
-      returnFocusAction=action;open('admin-liveops');
-    }
     else if(action==='admin-tool-ads') {
       const u=UserSessionStore.getUser();
-      if(!Boolean(u?.isOwner??accounts.profile?.isOwner))return;
+      if(!adsAllowed || !Boolean(u?.isOwner??accounts.profile?.isOwner))return;
       returnFocusAction=action;open('admin-ads');
     }
     else if(action==='home') {open('directory');}
@@ -1012,6 +1108,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
   async function accountAction(path:string,body:unknown,navigate=false,method='POST'):Promise<void>{
     try{
       const data=await accounts.action(path,body,method);if(disposed||!data)return;
+      if(data.state==='verification-required'&&path==='/auth/resend'&&screen==='verify'){verification=null;open('register');return;}
       if(path==='/auth/logout'||path==='/auth/logout-all') { if(data.state==='signed-out'){controller.leave();open('login');} else render(); return; }
       if(navigate){const url=new URL(data.url,location.origin);if(url.protocol!=='https:')throw new Error('Invalid provider URL');location.assign(url.href);return;}
       if(data.state==='password-update'){open('password-update');return;}
@@ -1019,12 +1116,14 @@ export function startAppShell(root: HTMLElement): ()=>void {
       else if(data.state==='signed-out')open('login');else render();
     }catch{if(!disposed)accounts.feedback('accounts_unavailable');}
   }
-  async function confirmVerification():Promise<void>{
+  async function confirmVerification(password:string):Promise<void>{
     if(!verification||accounts.busy)return;
     try{
-      const data=await accounts.action('/auth/verify',verification);if(!data||disposed)return;
+      const path=verification.type==='recovery'&&accounts.capabilities.emailVerification?'/auth/password-reset/confirm':'/auth/verify';
+      const data=await accounts.action(path,{...verification,password});if(!data||disposed)return;
       verification=null;
       if(data.state==='password-update')open('password-update');
+      else if(data.verified||data.reset)open('login');
       else if(data.profile){await accounts.load();if(!disposed)open('character');}
     }catch{if(!disposed)accounts.feedback('accounts_unavailable');}
   }
@@ -1056,6 +1155,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if(form.dataset.adminProfileForm) {event.preventDefault();void submitAdminProfile(form);return;}
     if(form.matches('[data-local-character-form]')) {
       event.preventDefault();
+      if(accounts.state==='unavailable'&&accounts.profile)return;
       const input=form.elements.namedItem('displayName');
       if(input instanceof HTMLInputElement) {
         const name=input.value.trim().slice(0,32);
@@ -1069,8 +1169,14 @@ export function startAppShell(root: HTMLElement): ()=>void {
       if(input instanceof HTMLInputElement) {
         const horseName=input.value.trim().slice(0,32);
         if(horseName) {
-          try { storage?.setItem('rdo-rpg:horse-name', horseName); } catch { /* Storage blocked */ }
-          accounts.message=`Pferdename „${horseName}“ gespeichert.`;
+          if(accounts.state==='unavailable'&&accounts.profile)return;
+          accounts.message='';
+          accounts.error='';
+          try {
+            if(!storage)throw new Error('storage_unavailable');
+            storage.setItem('rdo-rpg:horse-name', horseName);
+            accounts.message=`Pferdename „${horseName}“ in diesem Browser gespeichert.`;
+          } catch {accounts.feedback('storage_unavailable');return;}
           render();
         }
       }
@@ -1103,6 +1209,8 @@ export function startAppShell(root: HTMLElement): ()=>void {
             loginModalError = 'Ungültige Anmeldedaten. Bitte überprüfe Benutzername/E-Mail und Passwort.';
           } else if (err.message === 'accounts_unavailable') {
             loginModalError = 'Der Authentifizierungsdienst ist derzeit nicht erreichbar.';
+          } else if (err.message === 'rate_limited') {
+            loginModalError = 'Zu viele Versuche. Bitte warte kurz.';
           } else if (err.message === 'account_banned') {
             loginModalError = 'Dieses Konto ist gesperrt.';
           } else {
@@ -1126,14 +1234,15 @@ export function startAppShell(root: HTMLElement): ()=>void {
         }
         render();
         try {
-          const resData = await accounts.action('/auth/register', { displayName, email, password, confirmPassword });
+          const resData = await accounts.action('/auth/register', { displayName, email, password, challengeToken: data.get('cf-turnstile-response') });
           loginModalBusy = false;
           if (!resData) throw new Error(accounts.error || 'registration_failed');
           isLoginModalOpen = false;
-          render();
+          if (resData.state === 'verification-required') open('register');
+          else render();
         } catch (err: any) {
           loginModalBusy = false;
-          loginModalError = err.message === 'accounts_unavailable'
+          loginModalError = err.message === 'mail_unavailable' ? 'Der E-Mail-Versand ist derzeit nicht verfügbar.' : err.message === 'accounts_unavailable'
             ? 'Der Authentifizierungsdienst ist derzeit nicht erreichbar.'
             : `Registrierung fehlgeschlagen (${err.message || 'Fehler'}).`;
           render();
@@ -1148,10 +1257,14 @@ export function startAppShell(root: HTMLElement): ()=>void {
     event.preventDefault();if(accounts.busy)return;
     const data=new FormData(form),mode=form.dataset.accountForm;
     const values:Record<string,FormDataEntryValue>={};data.forEach((value,name)=>{values[name]=value;});
-    if((mode==='register'||mode==='password-update')&&values.password!==values.confirmPassword){accounts.feedback('password_mismatch');return;}
-    if(mode==='profile')void accountAction('/me',{displayName:values.displayName},false,'PATCH');
+    if((mode==='register'||mode==='password-update'||mode==='verify')&&values.password!==values.confirmPassword){accounts.feedback('password_mismatch');return;}
+    if(mode==='verify')void confirmVerification(String(values.password??''));
+    else if(mode==='password-reset')void accountAction('/auth/password-reset',{email:values.email});
+    else if(mode==='register')void accountAction('/auth/register',{...values,challengeToken:values['cf-turnstile-response']});
+    else if(mode==='resend')void accountAction('/auth/resend',{email:values.email});
+    else if(mode==='profile')void accountAction('/me',{displayName:values.displayName},false,'PATCH');
     else if(mode==='unlink')void accountAction('/discord/unlink',{password:values.password});
-    else if(['login','register','password-update'].includes(mode??''))void accountAction('/auth/'+mode,{...values,remember:data.get('remember')==='on'});
+    else if(['login','password-update'].includes(mode??''))void accountAction('/auth/'+mode,{...values,remember:data.get('remember')==='on'});
   });
   listen(app,'contextmenu',event=>{if(event)event.preventDefault();},{capture:true});
   listen(app,'change',(event)=> {
@@ -1188,15 +1301,15 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if(event.target instanceof HTMLImageElement) event.target.hidden=true;
   },true);
   listen(window,'keydown',(event)=> {
+    if(!(event instanceof KeyboardEvent) || event.key!=='Escape' || !isLoginModalOpen
+      || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeLoginModal();
+  },true);
+  listen(window,'keydown',(event)=> {
     const key=event as KeyboardEvent;
     if(key.isComposing || key.ctrlKey || key.metaKey || key.altKey || key.key==='Process') return;
-    if(key.key==='Escape' && isLoginModalOpen) {
-      key.preventDefault();
-      isLoginModalOpen=false;
-      loginModalError='';
-      render();
-      return;
-    }
     if(key.key===FOOT_KEYS.menu && !key.repeat) {
       key.preventDefault();
       if(controller.state==='loading') controller.leave();
@@ -1205,12 +1318,14 @@ export function startAppShell(root: HTMLElement): ()=>void {
       else if(screen==='system' && !pairNetworkStatus) controller.resume();
       else if(screen!=='directory') goBack();
     }
-    if(key.key==='Tab' && controller.hasSession && screen!=='game') {
-      const focusable=Array.from(overlay.querySelectorAll<HTMLElement>('button:not(:disabled),input,select,a[href]')).filter(n=>n.getClientRects().length);
-      if(!focusable.length) return;
+    if(key.key==='Tab' && (isLoginModalOpen || (controller.hasSession && screen!=='game'))) {
+      const focusRoot=isLoginModalOpen ? overlay.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]') : overlay;
+      if(!focusRoot)return;
+      const focusable=Array.from(focusRoot.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),a[href],iframe')).filter(n=>n.getClientRects().length);
+      if(!focusable.length) {if(isLoginModalOpen){key.preventDefault();focusRoot.focus();}return;}
       const first=focusable[0],last=focusable[focusable.length-1],active=document.activeElement;
-      if(key.shiftKey && (active===first || !overlay.contains(active))) {key.preventDefault();last.focus();}
-      else if(!key.shiftKey && (active===last || !overlay.contains(active))) {key.preventDefault();first.focus();}
+      if(key.shiftKey && (active===first || !focusRoot.contains(active))) {key.preventDefault();last.focus();}
+      else if(!key.shiftKey && (active===last || !focusRoot.contains(active))) {key.preventDefault();first.focus();}
     }
   });
   const api={getState:()=>({screen,sessionState:controller.state,inputCaptured:controller.inputCaptured,settings:{...settings},persisted,recovering:controller.recovering}),showScreen:open};
@@ -1218,7 +1333,8 @@ export function startAppShell(root: HTMLElement): ()=>void {
   try{
     const query=new URLSearchParams(location.search),view=query.get('account');
     if(view==='profile'||view==='login')screen=view==='profile'?'character':'login';
-    const tokenHash=query.get('token_hash'),type=query.get('type');
+    const fragment=new URLSearchParams(location.hash.slice(1));
+    const tokenHash=fragment.get('token_hash')??query.get('token_hash'),type=fragment.get('type')??query.get('type');
     if(tokenHash&&(type==='email'||type==='recovery')){verification={tokenHash,type};screen='verify';}
     if(query.get('auth_error')){accounts.error='auth_cancelled';screen='login';}
 
@@ -1239,14 +1355,14 @@ export function startAppShell(root: HTMLElement): ()=>void {
       }
     }
 
-    if(view||tokenHash){for(const name of ['account','token_hash','type','auth_error'])query.delete(name);const cleanUrl=new URL(location.href);cleanUrl.search=query.toString();history.replaceState(null,'',cleanUrl.href);}
+    if(view||tokenHash){for(const name of ['account','token_hash','type','auth_error'])query.delete(name);const cleanUrl=new URL(location.href);cleanUrl.search=query.toString();if(fragment.has('token_hash'))cleanUrl.hash='';history.replaceState(null,'',cleanUrl.href);}
   }catch{/* A blocked History API does not prevent opening the menu. */}
   let lastAccountIdentity: string | null = accounts.state==='authenticated'?accounts.profile?.id??null:null;
   const unsubscribeUserSession=UserSessionStore.subscribe(()=>{
     if(disposed)return;
     const identity=accounts.state==='authenticated'?accounts.profile?.id??null:null;
     if(identity!==lastAccountIdentity){
-      lastAccountIdentity=identity;soloSaves=[];soloProfile=undefined;soloLoadKey='';adminProfiles=[];adminDefaults=undefined;adminLoadKey='';
+      lastAccountIdentity=identity;soloSaves=[];soloProfile=undefined;soloLoadKey='';adminProfiles=[];adminDefaults=undefined;adminLoadKey='';liveOpsOrigin='';adsAllowed=false;
     }
     if(controller.hasSession&&identity!==activeSessionOwnerId){
       controller.leave();activeSave=undefined;pendingCreateRequest=undefined;pendingUpdateRequest=undefined;activeSessionOwnerId=null;
@@ -1256,7 +1372,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
   });  applySettings();render();void accounts.load();
   return ()=> {
     if(disposed) return;
-    disposed=true;unsubscribeUserSession();stopEditorAssetCatalog?.();stopModelSelectors?.();stopAssetManager?.();stopLogicConsole?.();stopWorldEditorViewport?.();accounts.dispose();verification=null;cleanup.forEach(stop=>stop());controller.leave();app.remove();
+    disposed=true;stopRegistrationChallenge?.();unsubscribeUserSession();stopEditorAssetCatalog?.();stopModelSelectors?.();stopAssetManager?.();stopLogicConsole?.();stopWorldEditorViewport?.();accounts.dispose();verification=null;cleanup.forEach(stop=>stop());controller.leave();app.remove();
     if(window.__rdoAppConcept===api) delete window.__rdoAppConcept;
   };
 }

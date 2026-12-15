@@ -45,6 +45,76 @@ async function fixture(dataDir?: string) {
   return { pglite, db, store };
 }
 
+test('email-first registration and recovery prove possession before provisioning or resetting', async () => {
+  const { pglite, db, store } = await fixture();
+  const origin = 'http://localhost:4180';
+  const deliveries: { address: string; purpose: string; token: string }[] = [];
+  const app = express();
+  app.use(express.json());
+  app.use('/api', createAccountRouter({
+    origin, store, emailVerification: true, challengeRequired: true,
+    registrationChallenge: { siteKey: 'test', verify: async token => token === 'approved' },
+    sendMail: async (address, purpose, token) => { deliveries.push({ address, purpose, token }); },
+  }));
+  const server = createServer(app);
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  assert(address && typeof address !== 'string');
+  const base = `http://127.0.0.1:${address.port}/api`;
+  const email = 'player@example.org';
+  const password = 'chosen-by-mailbox-owner';
+  const headers = { origin, 'content-type': 'application/json', 'x-rdo-request': '1' };
+  const post = (route: string, values: object) => fetch(base + '/auth/' + route, {
+    method: 'POST', headers, body: JSON.stringify(values),
+  });
+  try {
+    assert.equal((await post('register', { email, displayName: 'Player' })).status, 400);
+    const registration = await post('register', { email, displayName: 'Player', challengeToken: 'approved', password: 'attacker-chosen-password' });
+    assert.equal(registration.status, 202);
+    assert.equal(registration.headers.has('set-cookie'), false);
+    assert.deepEqual(await registration.json(), { state: 'verification-required' });
+    assert.equal((await db.query('select * from public.player_profiles')).rows.length, 0);
+    assert.equal((await post('login', { email, password })).status, 401);
+    assert.equal(deliveries.length, 1);
+    assert.equal((await db.query('select token_hash from public.pending_registrations')).rows[0].token_hash, hashToken(deliveries[0].token));
+    assert.equal((await post('resend', { email })).status, 202);
+    assert.equal(deliveries.length, 1);
+    await db.query("update public.pending_registrations set sent_at=now()-interval '3 minutes',token_expires_at=now()-interval '1 minute'");
+    const priorToken = deliveries[0].token;
+    assert.equal((await post('verify', { type: 'email', tokenHash: priorToken, password })).status, 400);
+    assert.equal((await post('resend', { email })).status, 202);
+    const tokenHash = deliveries[1].token;
+    const confirmations = await Promise.all([
+      post('verify', { type: 'email', tokenHash, password }),
+      post('verify', { type: 'email', tokenHash, password }),
+    ]);
+    assert.deepEqual(confirmations.map(response => response.status).sort(), [200, 400]);
+    assert.equal(confirmations.some(response => response.headers.has('set-cookie')), false);
+    assert.equal((await db.query('select * from public.coin_entries')).rows.length, 1);
+    assert.equal((await post('login', { email, password: 'attacker-chosen-password' })).status, 401);
+    const login = await post('login', { email, password });
+    assert.equal(login.status, 200);
+    const cookie = login.headers.get('set-cookie')?.split(';')[0];
+    assert(cookie);
+    const known = await post('password-reset', { email });
+    const unknown = await post('password-reset', { email: 'unknown@example.org' });
+    assert.equal(known.status, 202);
+    assert.equal(unknown.status, 202);
+    assert.deepEqual(await known.json(), await unknown.json());
+    assert.equal(deliveries.length, 3);
+    assert.equal(deliveries[2].purpose, 'recovery');
+    const reset = { tokenHash: deliveries[2].token, password: 'new-mailbox-password' };
+    assert.equal((await post('password-reset/confirm', reset)).status, 200);
+    assert.equal((await post('password-reset/confirm', reset)).status, 400);
+    assert.equal((await fetch(base + '/me', { headers: { cookie } })).status, 401);
+    assert.equal((await post('login', { email, password })).status, 401);
+    assert.equal((await post('login', { email, password: reset.password })).status, 200);
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    await pglite.close();
+  }
+});
+
 test('native account bootstrap is idempotent for coins and inventory', async () => {
   const { pglite, db, store } = await fixture();
   try {

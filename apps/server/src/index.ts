@@ -1,7 +1,7 @@
 import http from 'http';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
-import { Server } from 'colyseus';
+import { Server, matchMaker } from 'colyseus';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { WorldRoom } from './rooms/WorldRoom';
 import { SourceBoundaryRoom } from './rooms/SourceBoundaryRoom';
@@ -11,12 +11,16 @@ import { QuakeValentineRoom } from './rooms/QuakeValentineRoom';
 import { config } from './config';
 import { accountRuntime } from './accounts/AccountRuntime';
 import { createAdminRouter } from './admin/AdminHttp';
+import { startLiveOpsListener } from './admin/LiveOpsHttp';
+import { serverTelemetry } from './admin/ServerTelemetry';
 import { EditorStore } from './editor/EditorStore';
 import { createEditorRouter } from './editor/EditorHttp';
 import { discordActivityAdmission, isDiscordActivityId } from './accounts/DiscordActivityAdmission';
 import { MountWasteStore } from './accounts/MountWasteStore';
 import { SessionStore } from './accounts/SessionStore';
 import { readValentineVariants } from './rooms/ValentineAppearanceRuntime';
+import { createStagingGate } from './staging/StagingGateHttp';
+import { allowedOrigin, createAuthBudget, createRequestBudget, exactProxyPeers, forwardedAddress } from './accounts/AuthPolicy';
 
 // Defensive process event handlers to prevent unhandled errors from terminating dev server
 process.on('unhandledRejection', (reason) => {
@@ -27,10 +31,20 @@ process.on('uncaughtException', (err) => {
 });
 
 const app = express();
-app.use(cors({ origin: true, credentials: true }));
+const accounts = accountRuntime();
+let stopLiveOps: ReturnType<typeof startLiveOpsListener>;
+const publicOrigin = process.env.PUBLIC_ORIGIN ?? 'http://127.0.0.1:4180';
+const externalBudget = createAuthBudget();
+const trustProxy = exactProxyPeers(process.env.RDO_APP_TRUSTED_PROXIES);
+app.set('trust proxy', trustProxy);
+app.use((_req, res, next) => {
+  res.on('finish', () => serverTelemetry.recordHttpResponse(res.statusCode));
+  next();
+});
+app.use(createStagingGate(accounts.db));
+app.use(cors({ origin: (origin, done) => done(null, allowedOrigin(origin, publicOrigin)), credentials: true }));
 app.use(express.json({ limit: '16kb' }));
 
-const accounts = accountRuntime();
 const validDiscordApp = /^\d{15,22}$/.test(config.discordClientId) && Boolean(config.discordClientSecret);
 
 // Health check endpoint
@@ -47,7 +61,10 @@ app.get('/api/discord/activity-config', (_req, res) => {
   return res.json({ applicationId: config.discordClientId });
 });
 
-app.post('/api/token', async (req: Request, res: Response) => {
+app.post('/api/token', (req, res, next) => {
+  if (!allowedOrigin(req.get('origin'), publicOrigin)) return res.status(403).json({ error: 'untrusted_request' });
+  return externalBudget(req, res, next, 'discord');
+}, async (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   try {
@@ -97,6 +114,23 @@ app.post('/api/token', async (req: Request, res: Response) => {
 app.get('/api/character-variants', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store').json(readValentineVariants());
 });
+const uuidRe = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
+app.post('/api/singleplayer/heartbeat', express.json({ limit: '2kb' }), (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const sid = typeof req.body?.sessionId === 'string' ? req.body.sessionId.trim() : '';
+  if (!uuidRe.test(sid)) return res.status(400).json({ error: 'invalid_session_id' });
+  const displayName = typeof req.body?.displayName === 'string' ? req.body.displayName : undefined;
+  const saveId = typeof req.body?.saveId === 'string' && uuidRe.test(req.body.saveId) ? req.body.saveId : null;
+  const state = req.body?.state === 'loading' || req.body?.state === 'paused' ? req.body.state : 'playing';
+  serverTelemetry.recordSingleplayerHeartbeat({ sessionId: sid, displayName, saveId, state });
+  return res.status(204).end();
+});
+app.post('/api/singleplayer/leave', express.json({ limit: '2kb' }), (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const sid = typeof req.body?.sessionId === 'string' ? req.body.sessionId.trim() : '';
+  if (uuidRe.test(sid)) serverTelemetry.removeSingleplayerSession(sid);
+  return res.status(204).end();
+});
 app.use('/api', accounts.router);
 if (accounts.store) {
   app.use('/api/admin', createAdminRouter({ accountStore: accounts.store, requireSession: accounts.requireSession }));
@@ -131,14 +165,56 @@ server.on('error', (err: any) => {
   }
 });
 
-// Colyseus Game Server Setup
-const gameServer = new Server({
-  transport: new WebSocketTransport({
-    server
-  })
-});
+const matchmakeBudget = createRequestBudget();
 
-gameServer.onShutdown(async () => { await accounts.close?.(); });
+class GameServer extends Server {
+  // Colyseus handles matchmaking before the Express listener.
+  protected override async handleMatchMakeRequest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+    const reject = (status: number, error: string) => {
+      serverTelemetry.recordHttpResponse(status);
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ error }));
+    };
+    if (!/^(?:\/colyseus)?\/matchmake(?:[/?]|$)/.test(req.url ?? '') || !allowedOrigin(req.headers.origin, publicOrigin)) {
+      return reject(403, 'untrusted_request');
+    }
+    const address = forwardedAddress(req.socket.remoteAddress, req.headers['x-forwarded-for'], trustProxy);
+    const retry = matchmakeBudget('matchmaking', address);
+    if (retry) {
+      res.setHeader('Retry-After', retry);
+      return reject(429, 'rate_limited');
+    }
+    if (req.method === 'POST' && (!req.headers['content-length'] || Number(req.headers['content-length']) > 16 * 1024)) {
+      return reject(413, 'request_too_large');
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Vary', 'Origin');
+    res.on('finish', () => serverTelemetry.recordHttpResponse(res.statusCode));
+    return super.handleMatchMakeRequest(req, res);
+  }
+}
+
+class TelemetryWebSocketTransport extends WebSocketTransport {
+  constructor(options: ConstructorParameters<typeof WebSocketTransport>[0]) {
+    super(options);
+    this.wss.on('connection', (ws) => {
+      serverTelemetry.recordWsOpen();
+      ws.on('close', () => serverTelemetry.recordWsClose());
+    });
+  }
+}
+
+const transport = new TelemetryWebSocketTransport({
+  server,
+  verifyClient: ({ origin }: { origin?: string }) => allowedOrigin(origin, publicOrigin),
+});
+const gameServer = new GameServer({ transport });
+
+gameServer.onShutdown(async () => {
+  serverTelemetry.close();
+  await stopLiveOps?.();
+  await accounts.close?.();
+});
 
 // Define Rooms
 PrivateSessionRoom.wasteStore = accounts.db ? new MountWasteStore(accounts.db) : undefined;
@@ -157,6 +233,10 @@ gameServer.define('quake_valentine', QuakeValentineRoom);
 // Start server
 void accounts.ready
   .then(async () => {
+    stopLiveOps = startLiveOpsListener(accounts, async () => {
+      const rooms = await matchMaker.query({});
+      return { rooms: rooms.length, players: rooms.reduce((total, room) => total + room.clients, 0) };
+    });
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(config.port, process.env.RDO_SERVER_HOST || '0.0.0.0', () => {

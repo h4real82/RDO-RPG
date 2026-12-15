@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { readPlayerModelSelection } from './PlayerModelSelection';
+import { readPlayerModelSelection, storePlayerModelSelection } from './PlayerModelSelection';
 
 describe('player model selection', () => {
+  it('uses the current choice for launch even when browser writes are blocked', () => {
+    const storage = {
+      getItem: () => 'horse-01',
+      setItem: () => { throw new Error('blocked'); },
+    };
+    expect(storePlayerModelSelection(storage, 'blocked', { kind: 'horses', id: 'horse-04' })).toBe(false);
+    expect(readPlayerModelSelection(storage, 'blocked').horseId).toBe('horse-04');
+    expect(readPlayerModelSelection(storage, 'guest').horseId).toBe('horse-01');
+  });
   it('keeps an account selection separate from guest and other accounts', () => {
     const values = new Map([
       ['rdo-rpg:model-preview:guest:characters', 'cowboy-02'],

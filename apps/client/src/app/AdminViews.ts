@@ -26,7 +26,7 @@ export function adminFullscreenFrame(toolTitle: string, profileName: string, con
   `;
 }
 
-export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles = '', activeProfileName = 'Standard', minigameCount = 15): string {
+export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles = '', activeProfileName = 'Standard', minigameCount = 15, liveOpsOrigin = '', adsAllowed = false): string {
   const user = UserSessionStore.getUser();
   const isOwner = Boolean(user?.isOwner ?? profile?.isOwner);
   const role = user?.role ?? profile?.role ?? 'user';
@@ -40,6 +40,8 @@ export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles 
         Kompakte Steuerung des aktiven Session-Profils. Angemeldet als <strong>${escapeAdmin(displayName)}</strong> (<code>${escapeAdmin(role)}</code>${isOwner ? ' · Owner' : ''}).
       </p>
 
+      ${isOwner && liveOpsOrigin ? `<p><a class="app-liveops-link" href="${escapeAdmin(liveOpsOrigin)}" target="_blank" rel="noopener noreferrer">Live-Dashboard ↗</a></p>` : ''}
+      ${isOwner && adsAllowed ? '<p><button type="button" class="app-liveops-link" data-action="admin-tool-ads">Ads-Management</button></p>' : ''}
       ${sessionProfiles}
 
       <div class="app-admin-kpis" aria-label="Profil-Kennzahlen">
@@ -164,24 +166,6 @@ export function adminWorldEditorView(): string {
   return `<div class="app-admin-workspace app-admin-world-editor"><section class="app-admin-world-viewport" aria-label="3D-Viewport"><div data-world-canvas class="app-admin-world-canvas" tabindex="0" aria-label="Leere 3D-Szene. WASD bewegt die Kamera, Q und E ändern die Höhe, rechte Maustaste plus Ziehen dreht die Ansicht."></div><p class="app-admin-world-controls">WASD bewegen · Q/E Höhe · Rechte Maustaste + Ziehen umsehen</p></section><aside class="app-admin-empty-panel app-admin-world-inspector"><h2>Eigenschaften</h2><div class="app-admin-empty-state" role="status">Kein Element ausgewählt</div><p data-world-status class="app-admin-world-status" role="status"></p></aside></div>`;
 }
 
-export function adminLiveOpsView(isOwner: boolean): string {
-  if (!isOwner) {
-    return `
-      <div class="app-admin-subview">
-        <div class="app-admin-subview-nav">
-          <button type="button" data-action="admin">← Zurück zur Administration</button>
-        </div>
-        <div class="app-admin-lock-banner">
-          <h3>[Zugriff verweigert] Owner-Tag erforderlich</h3>
-          <p>Dieses Telemetrie- und Überwachungssystem (TOOL-OPS-01) ist ausschließlich für Administratoren mit verifiziertem Owner-Tag freigegeben.</p>
-        </div>
-      </div>
-    `;
-  }
-
-  return `<div class="app-admin-subview"><div class="app-admin-subview-nav"><button type="button" data-action="admin">← Zurück zur Administration</button><span class="app-admin-badge owner">OWNER</span></div><h2>Live-Ops &amp; Telemetrie</h2><p class="app-lead">Hier sollen laufende Sessions beobachtet und Owner-Datenbankwerkzeuge bereitgestellt werden.</p><p role="status">Die Live-Daten und Datenbankbearbeitung sind noch nicht angeschlossen. Es werden keine Beispielmetriken angezeigt.</p></div>`;
-}
-
 export function adminAdsView(isOwner: boolean): string {
   if (!isOwner) {
     return `
@@ -197,5 +181,5 @@ export function adminAdsView(isOwner: boolean): string {
     `;
   }
 
-  return `<div class="app-admin-subview"><div class="app-admin-subview-nav"><button type="button" data-action="admin">← Zurück zur Administration</button><span class="app-admin-badge owner">OWNER</span></div><h2>Ads-Management</h2><p class="app-lead">Platzhalter. Planung und Umsetzung folgen später.</p></div>`;
+  return `<div class="app-admin-subview"><div class="app-admin-subview-nav"><button type="button" data-action="admin">← Zurück zur Administration</button><span class="app-admin-badge owner">OWNER</span></div><h2>Ads-Management</h2><section id="admin-ads-data" aria-live="polite">Kampagnen werden geladen …</section></div>`;
 }

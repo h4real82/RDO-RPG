@@ -9,6 +9,8 @@ export interface PlayerAccount {
 }
 export interface AccountCapabilities {
  accounts?:boolean;password?:boolean;discordLink?:boolean;
+ emailVerification?:boolean;mailReady?:boolean;
+ challengeRequired?:boolean;challengeSiteKey?:string;
  persistentGameplay?:boolean;discordSessions?:boolean;
 }
 export type AccountState='checking'|'signed-out'|'authenticated'|'unavailable'|'verification-required'|'password-update';

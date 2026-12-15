@@ -7,6 +7,7 @@ import {
   TACTICAL_STABLE_RACE,
 } from '@rdo-rpg/shared';
 import { TacticalRaceAdmission } from './TacticalRaceAdmission';
+import { serverTelemetry } from '../admin/ServerTelemetry';
 import type { TacticalActivityProjection, TacticalRoundSource } from './TacticalActivityProjection';
 
 export interface HorseRaceOptions {
@@ -64,6 +65,7 @@ export class HorseRaceRoom extends Room<HorseRaceRoomState> {
     this.state.totalGates = this.gates.length;
 
     this.registerHandlers();
+    serverTelemetry.registerRoom(this.roomId, this.roomName || 'horse_race', () => this.clients.length, null);
     this.scopedRace = typeof options?.tacticalRaceGrant === 'string';
     if (this.scopedRace) return this.setPrivate();
   }
@@ -143,6 +145,7 @@ export class HorseRaceRoom extends Room<HorseRaceRoomState> {
   }
 
   onDispose() {
+    serverTelemetry.unregisterRoom(this.roomId);
     this.tacticalRound?.dispose();
     if (this.countdownTimer) {
       clearInterval(this.countdownTimer);
