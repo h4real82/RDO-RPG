@@ -148,7 +148,7 @@ if (login && notice) {
       const maxP95 = tickRooms.length ? Math.max(...tickRooms.map((r) => r.driftMs?.p95 ?? 0)) : null;
 
       setText('gauge-srv-val', avgHz !== null ? formatHz(avgHz) : `${targetHz} Hz Soll`);
-      setText('gauge-srv-drift', maxP95 !== null ? `Drift p95: ${formatMs(maxP95)}` : '0 aktive Tick-Räume');
+      setText('gauge-srv-drift', maxP95 !== null ? `DRIFT ${formatMs(maxP95)}` : '0 RÄUME');
       setRing('ring-srv', avgHz !== null ? Math.min(1, avgHz / targetHz) : 0.72);
       setText('srv-tick-summary', `${formatHz(targetHz)} (${formatMs(data.targetTickMs ?? 50)}) / ${avgHz !== null ? formatHz(avgHz) : 'Nicht erhoben'}`);
       const firstDrift = tickRooms[0]?.driftMs;

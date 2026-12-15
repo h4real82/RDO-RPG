@@ -41,7 +41,7 @@ th{color:var(--cyan);font-size:.74rem;letter-spacing:.12em;text-transform:upperc
 .dot-band{position:absolute;left:260px;right:24px;top:372px;height:10px;opacity:.22;
   background-image:radial-gradient(circle,var(--cobalt) 1px,transparent 1px);background-size:12px 6px}
 
-.command-center main{width:100%;margin:0;display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:64px auto 1fr;min-height:100vh}
+.command-center main{width:100%;margin:0;display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:minmax(64px,auto) auto 1fr;min-height:100vh}
 .command-center .sidebar{grid-column:1;grid-row:1/4;background:rgba(3,6,15,.94);border-right:1px solid;
   border-image:linear-gradient(180deg,var(--cyan),rgba(9,212,251,.22) 55%,var(--magenta)) 1;padding:1.1rem .95rem;display:flex;flex-direction:column;gap:.85rem}
 .command-center .sidebar summary{display:none}
@@ -121,11 +121,11 @@ th{color:var(--cyan);font-size:.74rem;letter-spacing:.12em;text-transform:upperc
 .command-center .ring-grad-cobalt{stroke:url(#grad-cobalt);filter:drop-shadow(0 0 6px rgba(64,120,224,.55))}
 .command-center .ring-grad-magenta{stroke:url(#grad-magenta);filter:drop-shadow(0 0 6px rgba(233,65,180,.55))}
 .command-center .ring-ticks{stroke:rgba(9,212,251,.4);stroke-width:8;stroke-dasharray:2 4.8}
-.command-center .gauge-sec{position:absolute;right:-10px;top:14px;font-size:.66rem;color:var(--gold);font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.command-center .gauge-sec{position:absolute;left:112px;top:8px;font-size:.62rem;color:var(--gold);font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
 .command-center .gauge-center{position:absolute;inset:0;display:grid;place-items:center;padding:0 1.35rem}
 .command-center .gauge-center strong{font-size:clamp(.78rem,1.15vw,1.02rem);color:var(--ink);font-variant-numeric:tabular-nums}
 
-.command-center .pcb-bus{display:flex;align-items:center;gap:.9rem;font-size:.68rem;letter-spacing:.22em;color:var(--ink);margin:.15rem 0}
+.command-center .pcb-bus{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;font-size:.68rem;letter-spacing:.22em;color:var(--ink);margin:.15rem 0}
 .command-center .bus-svg{flex:1;height:20px;min-width:80px}
 .command-center .bus-right{color:var(--cyan);letter-spacing:.14em;white-space:nowrap}
 
