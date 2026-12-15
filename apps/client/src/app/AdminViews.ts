@@ -94,6 +94,23 @@ export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles 
             <button type="button" class="primary" data-action="admin-tool-logic">Logikwerkzeuge (Vollbild) ↗</button>
           </div>
         </article>
+
+        ${isOwner ? `
+        <!-- Tool 4: Live-Ops & Telemetrie (TOOL-OPS-01) [OWNER ONLY] -->
+        <article class="app-admin-card" data-card="live-ops">
+          <div>
+            <div class="app-admin-card-header">
+              <span class="app-admin-badge owner">TOOL-OPS-01 · OWNER</span>
+              <span class="app-admin-status-chip implemented">Bereit</span>
+            </div>
+            <h2>Live-Ops &amp; Telemetrie</h2>
+            <p>Echtzeit-Servermetriken, aktive Räume, Sitzungsbereinigung, Kontenmoderation und Audit-Log.</p>
+          </div>
+          <div class="app-admin-card-actions">
+            <button type="button" class="primary" data-action="admin-tool-liveops">Live-Ops (Vollbild) ↗</button>
+          </div>
+        </article>
+        ` : ''}
       </div>
     </div>
   `;
@@ -179,7 +196,13 @@ export function adminLiveOpsView(isOwner: boolean): string {
     `;
   }
 
-  return `<div class="app-admin-subview"><div class="app-admin-subview-nav"><button type="button" data-action="admin">← Zurück zur Administration</button><span class="app-admin-badge owner">OWNER</span></div><h2>Live-Ops &amp; Telemetrie</h2><p class="app-lead">Hier sollen laufende Sessions beobachtet und Owner-Datenbankwerkzeuge bereitgestellt werden.</p><p role="status">Die Live-Daten und Datenbankbearbeitung sind noch nicht angeschlossen. Es werden keine Beispielmetriken angezeigt.</p></div>`;
+  return `
+    <div class="app-admin-subview" id="admin-liveops-root">
+      <div id="admin-liveops-mount">
+        <div class="app-loading" role="status">Lade Live-Ops &amp; Telemetrie ...</div>
+      </div>
+    </div>
+  `;
 }
 
 export function adminAdsView(isOwner: boolean): string {

@@ -89,7 +89,7 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
       expect(html).not.toContain('data-action="admin-tool-ads"');
     });
 
-    it('keeps unpublished Live Ops and Ads-Management out of the owner dashboard', () => {
+    it('unlocks Live Ops while keeping unpublished Ads-Management out of the owner dashboard', () => {
       UserSessionStore.setUser({
         id: 'owner-1',
         username: 'h4real',
@@ -108,8 +108,8 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
         discord: null
       });
 
-      expect(html).not.toContain('data-card="live-ops"');
-      expect(html).not.toContain('data-action="admin-tool-liveops"');
+      expect(html).toContain('data-card="live-ops"');
+      expect(html).toContain('data-action="admin-tool-liveops"');
       expect(html).not.toContain('data-action="admin-tool-ads"');
     });
 
@@ -119,8 +119,8 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
       expect(lockedHtml).toContain('ausschließlich für Administratoren mit verifiziertem Owner-Tag freigegeben');
 
       const activeHtml = adminLiveOpsView(true);
-      expect(activeHtml).toContain('Live-Ops &amp; Telemetrie');
-      expect(activeHtml).toContain('Die Live-Daten und Datenbankbearbeitung sind noch nicht angeschlossen');
+      expect(activeHtml).toContain('id="admin-liveops-mount"');
+      expect(activeHtml).toContain('Lade Live-Ops &amp; Telemetrie');
       expect(activeHtml).not.toContain('[Zugriff verweigert]');
     });
 

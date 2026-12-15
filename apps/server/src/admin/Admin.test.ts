@@ -5,7 +5,12 @@ import { createServer } from 'node:http';
 import express from 'express';
 import { hashPassword, verifyPassword } from '../accounts/ScryptAuth.js';
 import { AdminStore, detectCycle, findCyclePath, AdminError } from './AdminStore.js';
+import { LiveOpsTelemetry } from './LiveOpsTelemetry.js';
 import { createAdminRouter } from './AdminHttp.js';
+import { PGlite } from '@electric-sql/pglite';
+import { migrateAccounts } from '../accounts/AccountMigrations.js';
+import { AccountStore } from '../accounts/AccountStore.js';
+import { seedInitialOwner } from '../accounts/InitialOwnerSeed.js';
 import type { Database } from '../accounts/AccountStore.js';
 
 test('ScryptAuth hashes and verifies passwords securely', async () => {
@@ -249,7 +254,7 @@ test('AdminStore snapshots: create snapshot and restore', async () => {
   assert.equal(restored.length, initialNodes.length);
 });
 
-test('AdminStore LiveOps: getServerMetrics returns V8 health, CPU, Colyseus room statistics', () => {
+test('AdminStore LiveOps: getServerMetrics returns V8 health, CPU, Colyseus room baselines', () => {
   const dummyDb: Database = {
     query: async () => ({ rows: [] }),
     transaction: async (fn) => fn(dummyDb)
@@ -258,17 +263,51 @@ test('AdminStore LiveOps: getServerMetrics returns V8 health, CPU, Colyseus room
   const metrics = store.getServerMetrics();
 
   assert.equal(metrics.targetTickRateHz, 20);
-  assert.equal(metrics.actualTickRateHz, 20.0);
+  assert.equal(metrics.telemetrySource, 'unmeasured');
+  assert.equal(metrics.actualTickRateHz, 0);
   assert.ok(typeof metrics.cpuPercent === 'number');
   assert.ok(metrics.memory.heapUsedMb > 0);
   assert.ok(metrics.memory.heapTotalMb >= metrics.memory.heapUsedMb);
-  assert.ok(metrics.activeRooms.length >= 4);
+  assert.ok(metrics.activeRooms.length >= 6);
+  assert.equal(metrics.totalConnections, 0);
 
   const worldRoom = metrics.activeRooms.find(r => r.roomId === 'world_room');
-  assert.ok(worldRoom, 'world_room must be active');
-  assert.equal(worldRoom?.maxClients, 32);
-  assert.ok(typeof worldRoom?.avgPingMs === 'number');
-  assert.ok(typeof worldRoom?.errorRatePct === 'number');
+  assert.ok(worldRoom, 'world_room baseline must be registered');
+  assert.equal(worldRoom?.maxClients, 64);
+  assert.equal(worldRoom?.status, 'ready');
+});
+
+test('LiveOpsTelemetry measures real 20Hz tick samples and aggregates Colyseus rooms', async () => {
+  const telemetry = new LiveOpsTelemetry({
+    queryRooms: async () => [
+      { roomId: 'rm-world-1', name: 'world_room', clients: 3, maxClients: 64, locked: false, private: false },
+      { roomId: 'rm-priv-1', name: 'private_session', clients: 2, maxClients: 8, locked: true, private: true }
+    ],
+    getLocalCcu: () => 5
+  });
+
+  telemetry.recordTickSample(1000);
+  telemetry.recordTickSample(1050);
+  telemetry.recordTickSample(1101);
+  telemetry.recordTickSample(1150);
+
+  const tick = telemetry.getTickStats();
+  assert.equal(tick.telemetrySource, 'live');
+  assert.ok(tick.actualTickRateHz >= 19.5 && tick.actualTickRateHz <= 20.5);
+  assert.ok(tick.tickDriftMs <= 1.0);
+
+  const { activeRooms, totalConnections } = await telemetry.collectRoomMetrics();
+  assert.equal(totalConnections, 5);
+  const worldInstance = activeRooms.find(r => r.roomId === 'rm-world-1');
+  assert.ok(worldInstance);
+  assert.equal(worldInstance.clientsCount, 3);
+  assert.equal(worldInstance.status, 'online');
+
+  const privInstance = activeRooms.find(r => r.roomId === 'rm-priv-1');
+  assert.ok(privInstance);
+  assert.equal(privInstance.status, 'locked');
+  assert.equal(privInstance.private, true);
+  assert.ok(activeRooms.some(r => r.roomName === 'horse_race' && r.status === 'ready'));
 });
 
 test('AdminStore LiveOps: list preview users and reject moderation of absent accounts', async () => {
@@ -502,7 +541,163 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
     const ownerAdsMetricsJson = await ownerAdsMetricsRes.json();
     assert.ok(ownerAdsMetricsJson.summary);
     assert.ok(ownerAdsMetricsJson.summary.totalBudget > 0);
+
+    // Standard Admin is BLOCKED on audit logs and session maintenance
+    const adminAuditRes = await fetch(`${baseUrl}/live-ops/audit-logs`, { headers: adminHeaders });
+    assert.equal(adminAuditRes.status, 403);
+    const adminPruneRes = await fetch(`${baseUrl}/live-ops/maintenance/prune-sessions`, {
+      method: 'POST',
+      headers: adminHeaders
+    });
+    assert.equal(adminPruneRes.status, 403);
   } finally {
     server.close();
+  }
+});
+
+test('LiveOps DB integration: real PGlite metrics, user filtering, self-ban/last-owner guards, session pruning and persistent audit logs', async () => {
+  const pg = new PGlite();
+  const db: Database = {
+    query: async (text: string, values?: unknown[]) => {
+      if (!values || values.length === 0) {
+        const res = await pg.exec(text);
+        const last = Array.isArray(res) ? res[res.length - 1] : res;
+        return { rows: last?.rows ?? [] };
+      }
+      const res = await pg.query(text, values as any[]);
+      return { rows: res.rows };
+    },
+    transaction: async <T>(run: (tx: any) => Promise<T>): Promise<T> => {
+      return pg.transaction(async (tx) => run({
+        query: async (text: string, values?: unknown[]) => {
+          if (!values || values.length === 0) {
+            const res = await tx.exec(text);
+            const last = Array.isArray(res) ? res[res.length - 1] : res;
+            return { rows: last?.rows ?? [] };
+          }
+          const res = await tx.query(text, values as any[]);
+          return { rows: res.rows };
+        }
+      }));
+    }
+  };
+
+  try {
+    await migrateAccounts(db);
+    const accountStore = new AccountStore(db);
+    const ownerSeed = await seedInitialOwner(db, 'OwnerSecretPassword123!');
+    const player = await accountStore.registerNative({
+      email: 'outlaw@valentine.test',
+      displayName: 'DocHolliday',
+      passwordHash: await hashPassword('DocPassword123!')
+    });
+
+    // Seed an active session and an expired session
+    await db.query(
+      `insert into public.app_sessions(token_hash, account_id, provider_cipher, persistent, expires_at, absolute_expires_at)
+       values ('tok_active_1', $1, 'cipher', false, now() + interval '1 hour', now() + interval '12 hours'),
+              ('tok_expired_1', $1, 'cipher', false, now() - interval '1 hour', now() + interval '12 hours')`,
+      [player.id]
+    );
+
+    const telemetry = new LiveOpsTelemetry({
+      queryRooms: async () => [
+        { roomId: 'live-world-1', name: 'world_room', clients: 2, maxClients: 64, locked: false, private: false }
+      ],
+      getLocalCcu: () => 2
+    });
+    const adminStore = new AdminStore(db, telemetry);
+
+    const app = express();
+    app.use(express.json());
+    app.use('/api/admin', createAdminRouter({
+      accountStore,
+      adminStore,
+      requireSession: async () => ({
+        account_id: ownerSeed.accountId,
+        hash: '',
+        recovery: false,
+        profile: await accountStore.profile(ownerSeed.accountId)
+      })
+    }));
+
+    const server = createServer(app);
+    await new Promise<void>(resolve => server.listen(0, resolve));
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const baseUrl = `http://127.0.0.1:${port}/api/admin`;
+
+    try {
+      // 1. Live metrics report DB status and live room count
+      const metricsRes = await fetch(`${baseUrl}/live-ops/metrics`);
+      assert.equal(metricsRes.status, 200);
+      const { metrics } = await metricsRes.json();
+      assert.equal(metrics.dbStatus.connected, true);
+      assert.equal(metrics.dbStatus.registeredAccounts, 2);
+      assert.equal(metrics.dbStatus.activeSessions, 1);
+      assert.equal(metrics.totalConnections, 2);
+      assert.ok(metrics.activeRooms.some((r: any) => r.roomId === 'live-world-1' && r.clientsCount === 2));
+
+      // 2. Live users search returns [] (not fake DEFAULT_GLOBAL_USERS) on miss, and redacts tokenHash on hit
+      const missRes = await fetch(`${baseUrl}/live-ops/users?search=ArthurMorgan`);
+      assert.equal(missRes.status, 200);
+      const missJson = await missRes.json();
+      assert.deepEqual(missJson.users, []);
+      assert.equal(missJson.total, 0);
+
+      const hitRes = await fetch(`${baseUrl}/live-ops/users?search=DocHolliday`);
+      assert.equal(hitRes.status, 200);
+      const hitJson = await hitRes.json();
+      assert.equal(hitJson.users.length, 1);
+      assert.equal(hitJson.users[0].activeSession?.tokenHash, 'active');
+      assert.equal(hitJson.users[0].activeSessionCount, 1);
+
+      // 3. Cannot ban self or demote last owner
+      const selfBanRes = await fetch(`${baseUrl}/live-ops/users/${ownerSeed.accountId}/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
+        body: JSON.stringify({ action: 'set_ban', isBanned: true })
+      });
+      assert.equal(selfBanRes.status, 400);
+      assert.equal((await selfBanRes.json()).error, 'cannot_ban_self');
+
+      const lastOwnerRes = await fetch(`${baseUrl}/live-ops/users/${ownerSeed.accountId}/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
+        body: JSON.stringify({ action: 'update_role', isOwner: false })
+      });
+      assert.equal(lastOwnerRes.status, 409);
+      assert.equal((await lastOwnerRes.json()).error, 'last_owner_required');
+
+      // 4. Mute + Ban player -> revokes session & records persistent audit trail with beforeState
+      const muteRes = await fetch(`${baseUrl}/live-ops/users/${player.id}/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
+        body: JSON.stringify({ action: 'set_mute', isMuted: true })
+      });
+      assert.equal(muteRes.status, 200);
+
+      // 5. Prune expired sessions
+      const pruneRes = await fetch(`${baseUrl}/live-ops/maintenance/prune-sessions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' }
+      });
+      assert.equal(pruneRes.status, 200);
+      const pruneJson = await pruneRes.json();
+      assert.equal(pruneJson.prunedSessions, 1);
+
+      // 6. Audit logs endpoint returns persisted entries with actorDisplayName and before/after state
+      const auditRes = await fetch(`${baseUrl}/live-ops/audit-logs?toolSource=live_ops`);
+      assert.equal(auditRes.status, 200);
+      const auditJson = await auditRes.json();
+      assert.ok(auditJson.logs.length >= 2);
+      assert.equal(auditJson.logs[0].actorDisplayName, 'h4real82');
+      assert.ok(auditJson.logs.some((l: any) => l.action === 'user_moderation:set_mute' && l.beforeState?.isMuted === false));
+      assert.ok(auditJson.logs.some((l: any) => l.action === 'prune_expired_auth_state'));
+    } finally {
+      server.close();
+    }
+  } finally {
+    await pg.close();
   }
 });

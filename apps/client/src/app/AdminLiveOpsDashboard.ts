@@ -1,6 +1,7 @@
 import {
   type LiveOpsServerMetrics,
   type GlobalUserRecord,
+  type AdminAuditLogRecord,
   type UserRole,
   DEFAULT_GLOBAL_USERS
 } from '@rdo-rpg/shared';
@@ -26,12 +27,14 @@ export interface AdminLiveOpsDashboardOptions {
   initialTab?: LiveOpsTab;
   pollingIntervalMs?: number;
   isOwner?: boolean;
+  liveMode?: boolean;
 }
 
 export interface ModerationLogEntry {
   id: string;
   timestamp: string;
   actor: string;
+  toolSource?: string;
   action: string;
   targetUser: string;
   details: string;
@@ -41,21 +44,28 @@ export class AdminLiveOpsDashboard {
   private container: HTMLElement;
   private options: AdminLiveOpsDashboardOptions;
   private isOwner: boolean;
+  private liveMode: boolean;
   private activeTab: LiveOpsTab = 'telemetry';
 
   private metrics: LiveOpsServerMetrics | null = null;
   private users: GlobalUserRecord[] = [];
+  private totalUsersCount: number | null = null;
   private searchQuery: string = '';
   private roleFilter: string = 'all';
+  private auditSourceFilter: string = 'all';
 
   private isAutoRefresh: boolean = false;
   private refreshTimer: number | null = null;
   private isLoading: boolean = false;
+  private loadError: string | null = null;
   private lastUpdated: string = '';
   private statusMessage: { text: string; type: 'success' | 'error' | 'info' } | null = null;
 
-  private auditLogs: ModerationLogEntry[] = [];
+  private sessionAuditLogs: ModerationLogEntry[] = [];
+  private persistedAuditLogs: ModerationLogEntry[] = [];
+  private totalAuditLogsCount: number | null = null;
   private pendingUserActions: Set<string> = new Set();
+  private maintenanceBusy: boolean = false;
   private disposed: boolean = false;
   private cleanupFns: Array<() => void> = [];
 
@@ -63,6 +73,7 @@ export class AdminLiveOpsDashboard {
     this.container = container;
     this.options = options;
     this.activeTab = options.initialTab ?? 'telemetry';
+    this.liveMode = Boolean(options.liveMode);
 
     // Strict Owner Isolation Guard
     this.isOwner = options.isOwner !== undefined
@@ -71,12 +82,13 @@ export class AdminLiveOpsDashboard {
 
     if (options.initialMetrics) {
       this.metrics = { ...options.initialMetrics };
-    } else {
+    } else if (!this.liveMode) {
       this.metrics = this.createFallbackMetrics();
     }
+
     if (options.initialUsers) {
       this.users = options.initialUsers.map(u => ({ ...u }));
-    } else {
+    } else if (!this.liveMode) {
       this.users = DEFAULT_GLOBAL_USERS.map(u => ({ ...u }));
     }
 
@@ -114,7 +126,10 @@ export class AdminLiveOpsDashboard {
   }
 
   public getAuditLogs(): ModerationLogEntry[] {
-    return this.auditLogs;
+    if (this.persistedAuditLogs.length > 0) {
+      return this.persistedAuditLogs;
+    }
+    return this.sessionAuditLogs;
   }
 
   public async refresh(): Promise<void> {
@@ -164,10 +179,25 @@ export class AdminLiveOpsDashboard {
     this.render();
   }
 
+  public setAuditSourceFilter(filter: string): void {
+    this.auditSourceFilter = filter;
+    this.render();
+  }
+
   public getFilteredUsers(): GlobalUserRecord[] {
     return this.users.filter(u => {
       if (this.roleFilter === 'owner' && !u.isOwner) return false;
-      if (this.roleFilter !== 'all' && this.roleFilter !== 'owner' && u.role.toLowerCase() !== this.roleFilter) return false;
+      if (this.roleFilter === 'banned' && !u.isBanned) return false;
+      if (this.roleFilter === 'muted' && !u.isMuted) return false;
+      if (
+        this.roleFilter !== 'all' &&
+        this.roleFilter !== 'owner' &&
+        this.roleFilter !== 'banned' &&
+        this.roleFilter !== 'muted' &&
+        u.role.toLowerCase() !== this.roleFilter
+      ) {
+        return false;
+      }
       if (this.searchQuery.trim()) {
         const q = this.searchQuery.toLowerCase().trim();
         const matchesName = u.displayName.toLowerCase().includes(q);
@@ -179,6 +209,25 @@ export class AdminLiveOpsDashboard {
     });
   }
 
+  private mapAuditRecord(record: AdminAuditLogRecord): ModerationLogEntry {
+    const detailsPayload = record.beforeState !== undefined || record.afterState !== undefined
+      ? JSON.stringify({
+          ...(record.beforeState !== undefined ? { before: record.beforeState } : {}),
+          ...(record.afterState !== undefined ? { after: record.afterState } : {})
+        })
+      : '-';
+
+    return {
+      id: record.id,
+      timestamp: record.createdAt ? new Date(record.createdAt).toLocaleString() : '',
+      actor: record.actorDisplayName ?? record.actorId,
+      toolSource: record.toolSource,
+      action: record.action,
+      targetUser: record.targetId ?? '-',
+      details: detailsPayload
+    };
+  }
+
   private async fetchData(isBackground = false): Promise<void> {
     if (!this.isOwner || this.disposed) return;
     if (!isBackground) {
@@ -187,35 +236,63 @@ export class AdminLiveOpsDashboard {
     }
 
     const base = this.options.apiBaseUrl ?? '/api/admin';
+    const errors: string[] = [];
 
     try {
-      // 1. Fetch Metrics
-      const mRes = await fetch(`${base}/live-ops/metrics`, {
-        credentials: 'same-origin',
-        headers: { 'Cache-Control': 'no-cache' }
-      });
+      const [mRes, uRes, aRes] = await Promise.all([
+        fetch(`${base}/live-ops/metrics`, {
+          credentials: 'same-origin',
+          headers: { 'Cache-Control': 'no-cache' }
+        }),
+        fetch(`${base}/live-ops/users?limit=100`, {
+          credentials: 'same-origin',
+          headers: { 'Cache-Control': 'no-cache' }
+        }),
+        fetch(`${base}/live-ops/audit-logs?limit=100`, {
+          credentials: 'same-origin',
+          headers: { 'Cache-Control': 'no-cache' }
+        })
+      ]);
+
       if (mRes.ok) {
         const mData = await mRes.json();
-        if (mData.metrics) {
+        if (mData?.metrics) {
           this.metrics = mData.metrics;
         }
-      } else if (!this.metrics) {
-        this.metrics = this.createFallbackMetrics();
-      }
-
-      // 2. Fetch Users
-      const uRes = await fetch(`${base}/live-ops/users?search=${encodeURIComponent(this.searchQuery)}`, {
-        credentials: 'same-origin',
-        headers: { 'Cache-Control': 'no-cache' }
-      });
-      if (uRes.ok) {
-        const uData = await uRes.json();
-        if (Array.isArray(uData.users)) {
-          this.users = uData.users;
+      } else {
+        errors.push(`Telemetrie (HTTP ${mRes.status})`);
+        if (!this.liveMode && !this.metrics) {
+          this.metrics = this.createFallbackMetrics();
         }
       }
+
+      if (uRes.ok) {
+        const uData = await uRes.json();
+        if (Array.isArray(uData?.users)) {
+          this.users = uData.users;
+          this.totalUsersCount = typeof uData.total === 'number' ? uData.total : uData.users.length;
+        }
+      } else {
+        errors.push(`Benutzerregister (HTTP ${uRes.status})`);
+      }
+
+      if (aRes.ok) {
+        const aData = await aRes.json();
+        if (Array.isArray(aData?.logs)) {
+          this.persistedAuditLogs = (aData.logs as AdminAuditLogRecord[]).map(r => this.mapAuditRecord(r));
+          this.totalAuditLogsCount = typeof aData.total === 'number' ? aData.total : aData.logs.length;
+        }
+      } else if (aRes.status !== 404) {
+        errors.push(`Audit-Logs (HTTP ${aRes.status})`);
+      }
+
+      this.loadError = errors.length > 0 && this.liveMode
+        ? `Live-Daten teilweise nicht verfügbar: ${errors.join(', ')}.`
+        : null;
     } catch {
-      if (!this.metrics) {
+      if (this.liveMode) {
+        this.loadError = 'Verbindung zum Live-Ops-Server fehlgeschlagen.';
+      } else if (!this.metrics) {
         this.metrics = this.createFallbackMetrics();
       }
     } finally {
@@ -242,13 +319,48 @@ export class AdminLiveOpsDashboard {
         externalMb: 8.2
       },
       activeRooms: [
-        { roomId: 'world_room', name: 'Valentine Town Exterior', clientsCount: 1, maxClients: 32, avgPingMs: 24, errorRatePct: 0.0 },
-        { roomId: 'valentine_source', name: 'Valentine Source Boundary', clientsCount: 0, maxClients: 16, avgPingMs: 18, errorRatePct: 0.0 },
-        { roomId: 'horse_race', name: 'Valentine Circuit Horse Race', clientsCount: 0, maxClients: 8, avgPingMs: 20, errorRatePct: 0.0 },
-        { roomId: 'private_session', name: 'Private Homestead Session', clientsCount: 0, maxClients: 4, avgPingMs: 15, errorRatePct: 0.0 }
+        { roomId: 'world_room', name: 'Valentine Town Exterior', clientsCount: 1, maxClients: 64, avgPingMs: 24, errorRatePct: 0.0 },
+        { roomId: 'valentine_source', name: 'Valentine Source Boundary', clientsCount: 0, maxClients: 64, avgPingMs: 18, errorRatePct: 0.0 },
+        { roomId: 'horse_race', name: 'Valentine Circuit Horse Race', clientsCount: 0, maxClients: 4, avgPingMs: 20, errorRatePct: 0.0 },
+        { roomId: 'private_session', name: 'Private Homestead Session', clientsCount: 0, maxClients: 8, avgPingMs: 15, errorRatePct: 0.0 }
       ],
       totalConnections: 1
     };
+  }
+
+  public async pruneExpiredSessions(): Promise<boolean> {
+    if (!this.isOwner || this.disposed || this.maintenanceBusy) return false;
+    this.maintenanceBusy = true;
+    this.render();
+
+    const base = this.options.apiBaseUrl ?? '/api/admin';
+    try {
+      const res = await fetch(`${base}/live-ops/maintenance/prune-sessions`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error ?? 'prune_failed');
+      }
+      this.statusMessage = {
+        text: `Bereinigt: ${Number(data.prunedSessions ?? 0)} Sitzungen, ${Number(data.prunedTokens ?? 0)} Tokens, ${Number(data.prunedFlows ?? 0)} OAuth-Flows.`,
+        type: 'success'
+      };
+      await this.fetchData(true);
+      return true;
+    } catch {
+      this.statusMessage = {
+        text: 'Bereinigung abgelaufener Sitzungen fehlgeschlagen.',
+        type: 'error'
+      };
+      this.render();
+      return false;
+    } finally {
+      this.maintenanceBusy = false;
+      if (!this.disposed) this.render();
+    }
   }
 
   public async performUserAction(
@@ -290,28 +402,38 @@ export class AdminLiveOpsDashboard {
           if (payload.isMuted !== undefined) target.isMuted = payload.isMuted;
         } else if (action === 'force_logout') {
           target.activeSession = undefined;
+          target.activeSessionCount = 0;
         }
       }
 
-      // Record audit entry
-      this.auditLogs.unshift({
+      // Record optimistic audit entry for instant display
+      const entry: ModerationLogEntry = {
         id: `aud-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
         timestamp: new Date().toLocaleTimeString(),
         actor: UserSessionStore.getUser()?.username ?? 'Owner Admin',
+        toolSource: 'live_ops',
         action,
         targetUser: targetName,
         details: JSON.stringify(payload)
-      });
+      };
+      this.sessionAuditLogs.unshift(entry);
+      if (this.persistedAuditLogs.length > 0) {
+        this.persistedAuditLogs.unshift(entry);
+      }
 
       this.statusMessage = {
         text: `Aktion "${action}" für ${targetName} erfolgreich ausgeführt.`,
         type: 'success'
       };
       this.render();
+      if (this.liveMode) {
+        void this.fetchData(true);
+      }
       return true;
-    } catch {
+    } catch (err) {
+      const code = err instanceof Error ? err.message : 'action_failed';
       this.statusMessage = {
-        text: `Aktion für ${targetName} fehlgeschlagen.`,
+        text: `Aktion für ${targetName} fehlgeschlagen (${code}).`,
         type: 'error'
       };
       this.render();
@@ -323,6 +445,11 @@ export class AdminLiveOpsDashboard {
 
   private render(): void {
     if (this.disposed) return;
+
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    const preserveSearchFocus = activeEl instanceof HTMLInputElement && activeEl.dataset.action === 'search-users';
+    const selStart = preserveSearchFocus ? activeEl.selectionStart : null;
+    const selEnd = preserveSearchFocus ? activeEl.selectionEnd : null;
 
     if (!this.isOwner) {
       this.container.innerHTML = `
@@ -341,23 +468,17 @@ export class AdminLiveOpsDashboard {
       return;
     }
 
-    const m = this.metrics ?? this.createFallbackMetrics();
-    const heapPct = m.memory.heapTotalMb > 0
+    const m = this.metrics;
+    const heapPct = m && m.memory.heapTotalMb > 0
       ? Math.round((m.memory.heapUsedMb / m.memory.heapTotalMb) * 100)
-      : 50;
+      : 0;
 
-    const filteredUsers = this.users.filter(u => {
-      if (this.roleFilter === 'owner' && !u.isOwner) return false;
-      if (this.roleFilter !== 'all' && this.roleFilter !== 'owner' && u.role.toLowerCase() !== this.roleFilter) return false;
-      if (this.searchQuery.trim()) {
-        const q = this.searchQuery.toLowerCase().trim();
-        const matchesName = u.displayName.toLowerCase().includes(q);
-        const matchesEmail = u.email ? u.email.toLowerCase().includes(q) : false;
-        const matchesId = u.accountId.toLowerCase().includes(q);
-        return matchesName || matchesEmail || matchesId;
-      }
-      return true;
-    });
+    const filteredUsers = this.getFilteredUsers();
+    const auditPool = this.getAuditLogs();
+    const filteredAuditLogs = this.auditSourceFilter === 'all'
+      ? auditPool
+      : auditPool.filter(entry => (entry.toolSource ?? 'live_ops') === this.auditSourceFilter);
+    const currentUserId = UserSessionStore.getUser()?.id;
 
     this.container.innerHTML = `
       <div class="app-admin-subview app-admin-liveops">
@@ -366,10 +487,10 @@ export class AdminLiveOpsDashboard {
           <button type="button" data-action="admin">← Zurück zur Administration</button>
           <span class="app-admin-badge owner">OWNER TIER</span>
           <span class="app-admin-badge">TOOL-OPS-01</span>
-          <span class="app-admin-status-chip implemented">H4R-249</span>
+          <span class="app-admin-status-chip implemented">${m?.telemetrySource === 'live' ? 'Live-Telemetrie' : 'Bereit'}</span>
           <div class="app-admin-nav-spacer"></div>
           <div class="app-liveops-controls">
-            <span class="app-liveops-update-time">${this.lastUpdated ? `Stand: ${this.lastUpdated}` : 'Live'}</span>
+            <span class="app-liveops-update-time">${this.lastUpdated ? `Stand: ${escapeHtml(this.lastUpdated)}` : 'Lade …'}</span>
             <button type="button" class="app-btn-secondary" data-action="toggle-autorefresh">
               ${this.isAutoRefresh ? '■ Auto-Refresh Stopp' : '▶ Auto-Refresh (5s)'}
             </button>
@@ -381,8 +502,14 @@ export class AdminLiveOpsDashboard {
 
         <div class="app-admin-header-lead">
           <h2>Live Ops &amp; Telemetrie Dashboard</h2>
-          <p class="app-lead">Echtzeit-Telemetrie der 20Hz Game Loop, V8-Engine-Speicher, Colyseus-Räume und globales Benutzermanagement.</p>
+          <p class="app-lead">Echtzeit-Telemetrie der 20Hz Server-Schleife, V8-Engine-Speicher, Colyseus-Räume, Datenbankstatus und globales Benutzermanagement.</p>
         </div>
+
+        ${this.loadError ? `
+          <div class="app-admin-feedback-bar error" role="alert">
+            <span>${escapeHtml(this.loadError)}</span>
+          </div>
+        ` : ''}
 
         ${this.statusMessage ? `
           <div class="app-admin-feedback-bar ${this.statusMessage.type}">
@@ -397,92 +524,134 @@ export class AdminLiveOpsDashboard {
             Server-Telemetrie &amp; Räume
           </button>
           <button type="button" class="app-admin-tab ${this.activeTab === 'users' ? 'active' : ''}" data-tab="users">
-            Globales Benutzer-Register (${this.users.length})
+            Globales Benutzer-Register (${this.totalUsersCount ?? this.users.length})
           </button>
           <button type="button" class="app-admin-tab ${this.activeTab === 'audit' ? 'active' : ''}" data-tab="audit">
-            Moderations-Historie (${this.auditLogs.length})
+            Moderations-Historie (${this.totalAuditLogsCount ?? auditPool.length})
           </button>
         </div>
 
         <!-- Tab 1: Telemetry & Rooms -->
         ${this.activeTab === 'telemetry' ? `
           <div class="app-admin-tab-content" data-tab-panel="telemetry">
-            <div class="app-admin-metrics-row">
-              <div class="app-admin-metric-card">
-                <div class="app-admin-metric-label">Game Loop (20Hz Target)</div>
-                <div class="app-admin-metric-value" style="color: #4ade80;">
-                  ${m.actualTickRateHz.toFixed(1)} Hz
+            ${!m ? `
+              <div class="app-loading" role="status">
+                ${this.isLoading ? 'Lade Live-Telemetrie vom Server …' : 'Keine Live-Telemetrie verfügbar.'}
+              </div>
+            ` : `
+              <div class="app-admin-metrics-row">
+                <div class="app-admin-metric-card">
+                  <div class="app-admin-metric-label">Game Loop (${m.targetTickRateHz}Hz Target)</div>
+                  <div class="app-admin-metric-value" style="color: ${m.telemetrySource === 'unmeasured' ? '#c4b59d' : '#4ade80'};">
+                    ${m.telemetrySource === 'unmeasured' ? 'Warte …' : `${m.actualTickRateHz.toFixed(1)} Hz`}
+                  </div>
+                  <div class="app-admin-metric-sub">50ms Intervall · ${m.telemetrySource === 'unmeasured' ? 'Messung läuft' : (m.tickDriftMs <= 2.0 ? 'Optimal' : 'Drift erkannt')}</div>
                 </div>
-                <div class="app-admin-metric-sub">50ms Intervall · ${m.tickDriftMs <= 2.0 ? 'Optimal' : 'Drift erkannt'}</div>
+
+                <div class="app-admin-metric-card">
+                  <div class="app-admin-metric-label">Tick Drift / Jitter</div>
+                  <div class="app-admin-metric-value" style="color: ${m.tickDriftMs <= 1.0 ? '#4ade80' : '#fbbf24'};">
+                    ${m.telemetrySource === 'unmeasured' ? '—' : `${m.tickDriftMs.toFixed(1)} ms`}
+                  </div>
+                  <div class="app-admin-metric-sub">${m.eventLoopLagMs ? `Event-Loop P99: ${m.eventLoopLagMs.p99.toFixed(1)} ms` : 'Event-Loop-Sampler aktiv'}</div>
+                </div>
+
+                <div class="app-admin-metric-card">
+                  <div class="app-admin-metric-label">V8 Heap Speicher</div>
+                  <div class="app-admin-metric-value">
+                    ${m.memory.heapUsedMb} / ${m.memory.heapTotalMb} MB
+                  </div>
+                  <div class="app-admin-meter-bar">
+                    <div class="app-admin-meter-fill" style="width: ${heapPct}%; background: ${heapPct > 80 ? '#ef4444' : '#4ade80'};"></div>
+                  </div>
+                  <div class="app-admin-metric-sub">${heapPct}% Auslastung · RSS: ${m.memory.rssMb} MB</div>
+                </div>
+
+                <div class="app-admin-metric-card">
+                  <div class="app-admin-metric-label">Aktive Verbindungen</div>
+                  <div class="app-admin-metric-value" style="color: #60a5fa;">
+                    ${m.totalConnections}
+                  </div>
+                  <div class="app-admin-metric-sub">Uptime: ${Math.floor(m.uptimeSeconds / 60)} min · CPU: ${m.cpuPercent ?? 0}%</div>
+                </div>
               </div>
 
-              <div class="app-admin-metric-card">
-                <div class="app-admin-metric-label">Tick Drift / Jitter</div>
-                <div class="app-admin-metric-value" style="color: ${m.tickDriftMs <= 1.0 ? '#4ade80' : '#fbbf24'};">
-                  ${m.tickDriftMs.toFixed(1)} ms
+              ${m.dbStatus ? `
+                <div class="app-admin-section" data-section="db-status">
+                  <div class="app-admin-section-header">
+                    <h3>Datenbank &amp; Sitzungen (${escapeHtml(m.dbStatus.engine)})</h3>
+                    <div class="app-btn-group">
+                      <span class="app-admin-status-chip ${m.dbStatus.connected ? 'implemented' : 'planned'}">
+                        ${m.dbStatus.connected ? 'Verbunden' : 'Getrennt'}
+                      </span>
+                      <button type="button" class="app-btn-action" data-action="prune-sessions" ${this.maintenanceBusy ? 'disabled' : ''}>
+                        ${this.maintenanceBusy ? 'Bereinige …' : 'Abgelaufene Sitzungen bereinigen'}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="app-admin-metrics-row">
+                    <div class="app-admin-metric-card">
+                      <div class="app-admin-metric-label">Registrierte Konten</div>
+                      <div class="app-admin-metric-value">${m.dbStatus.registeredAccounts}</div>
+                    </div>
+                    <div class="app-admin-metric-card">
+                      <div class="app-admin-metric-label">Aktive HTTP-Sitzungen</div>
+                      <div class="app-admin-metric-value">${m.dbStatus.activeSessions}</div>
+                    </div>
+                    <div class="app-admin-metric-card">
+                      <div class="app-admin-metric-label">Persistierte Audit-Einträge</div>
+                      <div class="app-admin-metric-value">${m.dbStatus.auditLogCount}</div>
+                    </div>
+                  </div>
                 </div>
-                <div class="app-admin-metric-sub">Delta-Time Stabilität: 99.8%</div>
-              </div>
+              ` : ''}
 
-              <div class="app-admin-metric-card">
-                <div class="app-admin-metric-label">V8 Heap Speicher</div>
-                <div class="app-admin-metric-value">
-                  ${m.memory.heapUsedMb} / ${m.memory.heapTotalMb} MB
+              <!-- Colyseus Room Inspector -->
+              <div class="app-admin-section">
+                <div class="app-admin-section-header">
+                  <h3>Colyseus Raum-Inspektor</h3>
+                  <span class="app-admin-badge">${m.activeRooms.length} Räume registriert</span>
                 </div>
-                <div class="app-admin-meter-bar">
-                  <div class="app-admin-meter-fill" style="width: ${heapPct}%; background: ${heapPct > 80 ? '#ef4444' : '#4ade80'};"></div>
-                </div>
-                <div class="app-admin-metric-sub">${heapPct}% Auslastung · RSS: ${m.memory.rssMb} MB</div>
-              </div>
-
-              <div class="app-admin-metric-card">
-                <div class="app-admin-metric-label">Aktive Verbindungen</div>
-                <div class="app-admin-metric-value" style="color: #60a5fa;">
-                  ${m.totalConnections}
-                </div>
-                <div class="app-admin-metric-sub">Uptime: ${Math.floor(m.uptimeSeconds / 60)} min · CPU: ${m.cpuPercent ?? 4.2}%</div>
-              </div>
-            </div>
-
-            <!-- Colyseus Room Inspector -->
-            <div class="app-admin-section">
-              <div class="app-admin-section-header">
-                <h3>Colyseus Raum-Inspektor</h3>
-                <span class="app-admin-badge">${m.activeRooms.length} Räume registriert</span>
-              </div>
-              <table class="app-admin-table" data-table="rooms">
-                <thead>
-                  <tr>
-                    <th>Raum ID</th>
-                    <th>Zonenname</th>
-                    <th>Clients / Max</th>
-                    <th>Avg Ping</th>
-                    <th>Fehlerrate</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${m.activeRooms.map(r => `
+                <table class="app-admin-table" data-table="rooms">
+                  <thead>
                     <tr>
-                      <td><code>${escapeHtml(r.roomId)}</code></td>
-                      <td><strong>${escapeHtml(r.name)}</strong></td>
-                      <td>
-                        <span class="app-tag ${r.clientsCount > 0 ? 'online' : 'idle'}">
-                          ${r.clientsCount} / ${r.maxClients}
-                        </span>
-                      </td>
-                      <td>${r.avgPingMs !== undefined ? `${r.avgPingMs} ms` : '20 ms'}</td>
-                      <td>${r.errorRatePct !== undefined ? `${r.errorRatePct.toFixed(1)}%` : '0.0%'}</td>
-                      <td>
-                        <span class="app-admin-status-chip ${r.clientsCount > 0 ? 'implemented' : 'implemented'}">
-                          ${r.clientsCount > 0 ? 'Online' : 'Bereit'}
-                        </span>
-                      </td>
+                      <th>Raum ID</th>
+                      <th>Zonenname</th>
+                      <th>Clients / Max</th>
+                      <th>Avg Ping</th>
+                      <th>Fehlerrate</th>
+                      <th>Status</th>
                     </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    ${m.activeRooms.map(r => {
+                      const statusLabel = r.status === 'locked' ? 'Gesperrt' : (r.clientsCount > 0 ? 'Online' : 'Bereit');
+                      const statusClass = r.status === 'locked' ? 'planned' : 'implemented';
+                      return `
+                      <tr>
+                        <td>
+                          <code>${escapeHtml(r.roomId)}</code>
+                          ${r.private ? '<span class="app-admin-badge">Privat</span>' : ''}
+                        </td>
+                        <td><strong>${escapeHtml(r.name)}</strong></td>
+                        <td>
+                          <span class="app-tag ${r.clientsCount > 0 ? 'online' : 'idle'}">
+                            ${r.clientsCount} / ${r.maxClients}
+                          </span>
+                        </td>
+                        <td>${r.avgPingMs !== undefined ? `${r.avgPingMs} ms` : '—'}</td>
+                        <td>${r.errorRatePct !== undefined ? `${r.errorRatePct.toFixed(1)}%` : '—'}</td>
+                        <td>
+                          <span class="app-admin-status-chip ${statusClass}">
+                            ${statusLabel}
+                          </span>
+                        </td>
+                      </tr>
+                    `;}).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
           </div>
         ` : ''}
 
@@ -502,13 +671,15 @@ export class AdminLiveOpsDashboard {
               </div>
 
               <div class="app-filter-wrap">
-                <label for="role-filter">Rolle:</label>
+                <label for="role-filter">Filter:</label>
                 <select id="role-filter" data-action="filter-role">
                   <option value="all" ${this.roleFilter === 'all' ? 'selected' : ''}>Alle Rollen</option>
                   <option value="admin" ${this.roleFilter === 'admin' ? 'selected' : ''}>Admin</option>
                   <option value="gamemaster" ${this.roleFilter === 'gamemaster' ? 'selected' : ''}>Game Master</option>
                   <option value="user" ${this.roleFilter === 'user' ? 'selected' : ''}>User / Standard</option>
                   <option value="owner" ${this.roleFilter === 'owner' ? 'selected' : ''}>Nur Owner</option>
+                  <option value="banned" ${this.roleFilter === 'banned' ? 'selected' : ''}>Nur Gesperrte</option>
+                  <option value="muted" ${this.roleFilter === 'muted' ? 'selected' : ''}>Nur Stummgeschaltete</option>
                 </select>
               </div>
 
@@ -535,7 +706,9 @@ export class AdminLiveOpsDashboard {
                   <tr>
                     <td colspan="7" class="app-empty-cell">Keine passenden Spieler gefunden.</td>
                   </tr>
-                ` : filteredUsers.map(u => `
+                ` : filteredUsers.map(u => {
+                  const isSelf = Boolean(currentUserId && u.accountId === currentUserId);
+                  return `
                   <tr data-user-id="${escapeHtml(u.accountId)}">
                     <td>
                       <strong>${escapeHtml(u.displayName)}</strong>
@@ -552,9 +725,9 @@ export class AdminLiveOpsDashboard {
                     <td>
                       ${u.activeSession ? `
                         <span class="app-session-indicator active" title="Verbunden">
-                          ● Online
+                          ● Online${(u.activeSessionCount ?? 1) > 1 ? ` (${u.activeSessionCount})` : ''}
                         </span>
-                        <div class="app-tiny-text">${escapeHtml(u.activeSession.ipHash ?? 'IP verborgen')}</div>
+                        <div class="app-tiny-text">${escapeHtml(new Date(u.activeSession.lastSeenAt).toLocaleString())}</div>
                       ` : `
                         <span class="app-session-indicator offline">○ Offline</span>
                       `}
@@ -566,26 +739,24 @@ export class AdminLiveOpsDashboard {
                     </td>
                     <td class="app-admin-action-cells">
                       <div class="app-btn-group">
-                        <!-- Role Selector -->
                         <select data-action="change-role" data-user-id="${escapeHtml(u.accountId)}" title="Rolle ändern">
                           <option value="user" ${u.role === 'user' ? 'selected' : ''}>User</option>
                           <option value="gamemaster" ${u.role === 'gamemaster' ? 'selected' : ''}>Game Master</option>
                           <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
                         </select>
 
-                        <!-- Toggle Ban -->
                         <button
                           type="button"
                           class="app-btn-action ${u.isBanned ? 'success' : 'danger'}"
                           data-action="toggle-ban"
                           data-user-id="${escapeHtml(u.accountId)}"
                           data-state="${u.isBanned}"
-                          title="${u.isBanned ? 'Spieler entsperren' : 'Spieler sperren'}"
+                          ${isSelf && !u.isBanned ? 'disabled' : ''}
+                          title="${isSelf && !u.isBanned ? 'Eigenes Konto kann nicht gesperrt werden' : (u.isBanned ? 'Spieler entsperren' : 'Spieler sperren')}"
                         >
                           ${u.isBanned ? 'Entsperren' : 'Sperren'}
                         </button>
 
-                        <!-- Toggle Mute -->
                         <button
                           type="button"
                           class="app-btn-action"
@@ -597,7 +768,6 @@ export class AdminLiveOpsDashboard {
                           ${u.isMuted ? 'Unmute' : 'Mute'}
                         </button>
 
-                        <!-- Force Logout / Session Kick -->
                         <button
                           type="button"
                           class="app-btn-action warning"
@@ -610,7 +780,7 @@ export class AdminLiveOpsDashboard {
                       </div>
                     </td>
                   </tr>
-                `).join('')}
+                `;}).join('')}
               </tbody>
             </table>
           </div>
@@ -621,12 +791,22 @@ export class AdminLiveOpsDashboard {
           <div class="app-admin-tab-content" data-tab-panel="audit">
             <div class="app-admin-section">
               <div class="app-admin-section-header">
-                <h3>Verifizierte Moderations-Aktionen (Audit Trail)</h3>
-                <span class="app-admin-badge">${this.auditLogs.length} Einträge</span>
+                <h3>Verifizierte Admin- &amp; Moderations-Aktionen (Audit Trail)</h3>
+                <div class="app-filter-wrap">
+                  <label for="audit-source-filter">Quelle:</label>
+                  <select id="audit-source-filter" data-action="filter-audit-source">
+                    <option value="all" ${this.auditSourceFilter === 'all' ? 'selected' : ''}>Alle Bereiche</option>
+                    <option value="live_ops" ${this.auditSourceFilter === 'live_ops' ? 'selected' : ''}>Live-Ops</option>
+                    <option value="worldeditor" ${this.auditSourceFilter === 'worldeditor' ? 'selected' : ''}>World-Editor</option>
+                    <option value="asset_manager" ${this.auditSourceFilter === 'asset_manager' ? 'selected' : ''}>Asset-Manager</option>
+                    <option value="logic_console" ${this.auditSourceFilter === 'logic_console' ? 'selected' : ''}>Logikwerkzeuge</option>
+                  </select>
+                  <span class="app-admin-badge">${filteredAuditLogs.length} Einträge</span>
+                </div>
               </div>
-              ${this.auditLogs.length === 0 ? `
+              ${filteredAuditLogs.length === 0 ? `
                 <div class="app-admin-empty-state">
-                  Noch keine Moderationsmaßnahmen in dieser Sitzung protokolliert. Alle Rollenwechsel, Sperren und Session-Kicks werden autoritativ im Audit-Trail vermerkt.
+                  Noch keine protokollierten Aktionen für diese Auswahl vorhanden. Alle Rollenwechsel, Sperren, Sitzungsbereinigungen und Editor-Änderungen werden serverseitig protokolliert.
                 </div>
               ` : `
                 <table class="app-admin-table" data-table="audit">
@@ -634,16 +814,18 @@ export class AdminLiveOpsDashboard {
                     <tr>
                       <th>Zeitpunkt</th>
                       <th>Administrator</th>
+                      <th>Bereich</th>
                       <th>Aktion</th>
-                      <th>Betroffener Spieler</th>
+                      <th>Ziel</th>
                       <th>Details</th>
                     </tr>
                   </thead>
                   <tbody>
-                    ${this.auditLogs.map(a => `
+                    ${filteredAuditLogs.map(a => `
                       <tr>
                         <td><code>${escapeHtml(a.timestamp)}</code></td>
                         <td><strong>${escapeHtml(a.actor)}</strong></td>
+                        <td><span class="app-admin-badge">${escapeHtml(a.toolSource ?? 'live_ops')}</span></td>
                         <td><span class="app-admin-badge">${escapeHtml(a.action)}</span></td>
                         <td>${escapeHtml(a.targetUser)}</td>
                         <td><code class="app-tiny-id">${escapeHtml(a.details)}</code></td>
@@ -657,6 +839,20 @@ export class AdminLiveOpsDashboard {
         ` : ''}
       </div>
     `;
+
+    if (preserveSearchFocus) {
+      const nextInput = this.container.querySelector<HTMLInputElement>('input[data-action="search-users"]');
+      if (nextInput) {
+        nextInput.focus();
+        if (selStart !== null && selEnd !== null) {
+          try {
+            nextInput.setSelectionRange(selStart, selEnd);
+          } catch {
+            // Some synthetic DOM environments ignore selection ranges on search inputs.
+          }
+        }
+      }
+    }
   }
 
   private attachEventListeners(): void {
@@ -692,6 +888,9 @@ export class AdminLiveOpsDashboard {
           } else {
             this.startAutoRefresh(this.options.pollingIntervalMs ?? 5000);
           }
+        } else if (action === 'prune-sessions') {
+          e.preventDefault();
+          void this.pruneExpiredSessions();
         } else if (action === 'dismiss-feedback') {
           e.preventDefault();
           this.statusMessage = null;
@@ -736,6 +935,9 @@ export class AdminLiveOpsDashboard {
           }
         } else if (target instanceof HTMLSelectElement && target.dataset.action === 'filter-role') {
           this.roleFilter = target.value;
+          this.render();
+        } else if (target instanceof HTMLSelectElement && target.dataset.action === 'filter-audit-source') {
+          this.auditSourceFilter = target.value;
           this.render();
         }
       } catch (err) {

@@ -386,16 +386,46 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
   // Tool 4: Live Ops & Telemetry Dashboard (H4R-249 Part A) [OWNER ONLY]
   // ==========================================
   router.get('/live-ops/metrics', requireOwner, route(async (_req, res) => {
-    const metrics = adminStore.getServerMetrics();
+    const metrics = await adminStore.getLiveServerMetrics();
     res.json({ metrics });
   }));
 
   router.get('/live-ops/users', requireOwner, route(async (req, res) => {
     const search = typeof req.query.search === 'string' ? req.query.search : '';
+    const role = typeof req.query.role === 'string' ? req.query.role : 'all';
     const limit = Math.min(Number(req.query.limit) || 50, 100);
     const offset = Math.max(Number(req.query.offset) || 0, 0);
-    const users = await adminStore.getGlobalUsers(search, limit, offset);
-    res.json({ users, limit, offset });
+    const result = await adminStore.getGlobalUsersPage({ search, role, limit, offset, liveOnly: true });
+    res.json(result);
+  }));
+
+  router.get('/live-ops/audit-logs', requireOwner, route(async (req, res) => {
+    const rawSource = typeof req.query.toolSource === 'string' ? req.query.toolSource : 'all';
+    const validSources = new Set(['all', 'worldeditor', 'asset_manager', 'logic_console', 'live_ops', 'ads_manager']);
+    if (!validSources.has(rawSource)) {
+      throw new AdminError('invalid_tool_source', 400);
+    }
+    const limit = Math.min(Number(req.query.limit) || 50, 100);
+    const offset = Math.max(Number(req.query.offset) || 0, 0);
+    const result = await adminStore.getAuditLogs({
+      toolSource: rawSource as AdminAuditLogRecord['toolSource'] | 'all',
+      limit,
+      offset
+    });
+    res.json(result);
+  }));
+
+  router.post('/live-ops/maintenance/prune-sessions', requireOwner, route(async (req, res) => {
+    const owner = (req as any).adminUser;
+    const result = await adminStore.pruneExpiredAuthState();
+    await adminStore.recordAuditLog({
+      actorId: owner.accountId,
+      toolSource: 'live_ops',
+      action: 'prune_expired_auth_state',
+      targetId: 'auth_state',
+      afterState: result
+    });
+    res.json({ ok: true, ...result });
   }));
 
   router.post('/live-ops/users/:id/action', requireOwner, route(async (req, res) => {
@@ -406,21 +436,25 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
     if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(id)) {
       throw new AdminError('invalid_account_id', 400);
     }
+
+    const beforeState = await adminStore.getUserModerationSnapshot(id);
+    let extraResult: Record<string, unknown> = {};
+
     if (action === 'update_role') {
       if ((role !== undefined && role !== 'user' && role !== 'admin' && role !== 'gamemaster') ||
           (isOwner !== undefined && typeof isOwner !== 'boolean') ||
           (role === undefined && isOwner === undefined)) {
         throw new AdminError('invalid_role_update', 400);
       }
-      await adminStore.updateUserRoleAndStatus(id, { role, isOwner });
+      await adminStore.updateUserRoleAndStatus(id, { role, isOwner }, owner.accountId);
     } else if (action === 'set_ban') {
       if (typeof isBanned !== 'boolean') throw new AdminError('invalid_ban_status', 400);
-      await adminStore.updateUserRoleAndStatus(id, { isBanned });
+      await adminStore.updateUserRoleAndStatus(id, { isBanned }, owner.accountId);
     } else if (action === 'set_mute') {
       if (typeof isMuted !== 'boolean') throw new AdminError('invalid_mute_status', 400);
-      await adminStore.updateUserRoleAndStatus(id, { isMuted });
+      await adminStore.updateUserRoleAndStatus(id, { isMuted }, owner.accountId);
     } else if (action === 'force_logout') {
-      await adminStore.forceLogoutUser(id);
+      extraResult = await adminStore.forceLogoutUser(id);
     } else if (action === 'reset_password') {
       throw new AdminError('password_reset_unavailable', 503);
     } else {
@@ -432,10 +466,11 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
       toolSource: 'live_ops',
       action: `user_moderation:${action}`,
       targetId: id,
-      afterState: { action, role, isOwner, isBanned, isMuted }
+      beforeState: beforeState ?? undefined,
+      afterState: { action, role, isOwner, isBanned, isMuted, ...extraResult }
     });
 
-    res.json({ ok: true, action, targetId: id });
+    res.json({ ok: true, action, targetId: id, ...extraResult });
   }));
 
   // ==========================================

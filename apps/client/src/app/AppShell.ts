@@ -188,6 +188,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
   let stopModelSelectors:(()=>void)|undefined;
   let stopAssetManager:(()=>void)|undefined;
   let stopLogicConsole:(()=>void)|undefined;
+  let stopLiveOpsDashboard:(()=>void)|undefined;
   let stopWorldEditorViewport:(()=>void)|undefined;
   let activeAssetId: string | null = null;
   let activeNodeId: string | null = null;
@@ -635,7 +636,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if (screen === 'modes' && soloLoadKey !== accountKey) { soloLoadKey = accountKey; void refreshSoloData(); }
     if (screen === 'admin' && canAccessAdmin() && adminLoadKey !== accountKey) { adminLoadKey = accountKey; void refreshAdminProfiles(); }
     if (screen.startsWith('admin') && !canAccessAdmin()) screen = 'directory';
-    const isOwner = Boolean(UserSessionStore.getUser()?.isOwner ?? accounts.profile?.isOwner);
+    const isOwner = accounts.state === 'authenticated' && Boolean(accounts.profile?.isOwner);
     if ((screen === 'admin-liveops' || screen === 'admin-ads') && !isOwner) screen = 'admin';
     stopModelSelectors?.();stopModelSelectors=undefined;
     stopEditorAssetCatalog?.();stopEditorAssetCatalog=undefined;
@@ -696,15 +697,13 @@ export function startAppShell(root: HTMLElement): ()=>void {
           break;
         }
         case 'admin-liveops': {
-          const u = UserSessionStore.getUser();
           const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
-          content=adminFullscreenFrame('Live-Ops & Telemetrie', activeProf?.name ?? 'Standard', adminLiveOpsView(Boolean(u?.isOwner ?? accounts.profile?.isOwner)));
+          content=adminFullscreenFrame('Live-Ops & Telemetrie', activeProf?.name ?? 'Standard', adminLiveOpsView(isOwner));
           break;
         }
         case 'admin-ads': {
-          const u = UserSessionStore.getUser();
           const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
-          content=adminFullscreenFrame('Ads-Management', activeProf?.name ?? 'Standard', adminAdsView(Boolean(u?.isOwner ?? accounts.profile?.isOwner)));
+          content=adminFullscreenFrame('Ads-Management', activeProf?.name ?? 'Standard', adminAdsView(isOwner));
           break;
         }
         case 'error': content=`${title('','Valentine konnte nicht starten','Prüfe die Meldung und versuche es erneut.')}<p data-error-detail role="alert"></p>${button('retry-session','Erneut versuchen',true)}${pairLaunch ? '' : button('start','Startpunkt wählen')}${button('leave','Zum Hauptmenü')}`;break;
@@ -816,6 +815,30 @@ export function startAppShell(root: HTMLElement): ()=>void {
     } else {
       stopLogicConsole?.();
       stopLogicConsole = undefined;
+    }
+    if(screen==='admin-liveops' && isOwner) {
+      stopLiveOpsDashboard?.();
+      stopLiveOpsDashboard = undefined;
+      const mountGeneration = generation;
+      void import('./AdminLiveOpsDashboard').then(module => {
+        if(disposed || mountGeneration!==renderGeneration || screen!=='admin-liveops' || !overlay.isConnected) return;
+        const mountEl = overlay.querySelector<HTMLElement>('#admin-liveops-mount');
+        if(mountEl) {
+          const dashboard = module.mountLiveOpsDashboard(mountEl, {
+            isOwner: true,
+            liveMode: true,
+            onNavigate: (targetScreen) => {
+              open(targetScreen as Screen);
+            }
+          });
+          stopLiveOpsDashboard = () => dashboard.dispose();
+        }
+      }).catch(err => {
+        console.error('[AppShell] Could not mount AdminLiveOpsDashboard:', err);
+      });
+    } else {
+      stopLiveOpsDashboard?.();
+      stopLiveOpsDashboard = undefined;
     }
     requestAnimationFrame(()=> {
       if(disposed || generation!==renderGeneration || !app.isConnected) return;
@@ -943,13 +966,11 @@ export function startAppShell(root: HTMLElement): ()=>void {
     else if(action==='admin-tool-assets') {returnFocusAction=action;open('admin-assets-preview');}
     else if(action==='admin-tool-logic') {returnFocusAction=action;open('admin-logic-preview');}
     else if(action==='admin-tool-liveops') {
-      const u=UserSessionStore.getUser();
-      if(!Boolean(u?.isOwner??accounts.profile?.isOwner))return;
+      if(accounts.state !== 'authenticated' || !accounts.profile?.isOwner)return;
       returnFocusAction=action;open('admin-liveops');
     }
     else if(action==='admin-tool-ads') {
-      const u=UserSessionStore.getUser();
-      if(!Boolean(u?.isOwner??accounts.profile?.isOwner))return;
+      if(accounts.state !== 'authenticated' || !accounts.profile?.isOwner)return;
       returnFocusAction=action;open('admin-ads');
     }
     else if(action==='home') {open('directory');}
@@ -1256,7 +1277,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
   });  applySettings();render();void accounts.load();
   return ()=> {
     if(disposed) return;
-    disposed=true;unsubscribeUserSession();stopEditorAssetCatalog?.();stopModelSelectors?.();stopAssetManager?.();stopLogicConsole?.();stopWorldEditorViewport?.();accounts.dispose();verification=null;cleanup.forEach(stop=>stop());controller.leave();app.remove();
+    disposed=true;unsubscribeUserSession();stopEditorAssetCatalog?.();stopModelSelectors?.();stopAssetManager?.();stopLogicConsole?.();stopLiveOpsDashboard?.();stopWorldEditorViewport?.();accounts.dispose();verification=null;cleanup.forEach(stop=>stop());controller.leave();app.remove();
     if(window.__rdoAppConcept===api) delete window.__rdoAppConcept;
   };
 }
