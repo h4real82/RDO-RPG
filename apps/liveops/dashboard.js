@@ -63,6 +63,13 @@ if (login && notice) {
     const bar = el(id);
     if (bar) bar.style.width = Math.max(0, Math.min(100, percent)) + '%';
   };
+  const setRing = (id, ratio) => {
+    const ring = el(id);
+    if (!ring) return;
+    const circumference = 2 * Math.PI * 52;
+    const clamped = Math.max(0.08, Math.min(1, ratio));
+    ring.style.strokeDashoffset = String(circumference * (1 - clamped));
+  };
 
   function setView(viewName) {
     const allowed = viewName === 'overview' || (canOperate && (viewName === 'server-health' || viewName === 'accounts'));
@@ -142,6 +149,7 @@ if (login && notice) {
 
       setText('gauge-srv-val', avgHz !== null ? formatHz(avgHz) : `${targetHz} Hz Soll`);
       setText('gauge-srv-drift', maxP95 !== null ? `Drift p95: ${formatMs(maxP95)}` : '0 aktive Tick-Räume');
+      setRing('ring-srv', avgHz !== null ? Math.min(1, avgHz / targetHz) : 0.72);
       setText('srv-tick-summary', `${formatHz(targetHz)} (${formatMs(data.targetTickMs ?? 50)}) / ${avgHz !== null ? formatHz(avgHz) : 'Nicht erhoben'}`);
       const firstDrift = tickRooms[0]?.driftMs;
       setText('srv-drift-summary', firstDrift
@@ -340,9 +348,12 @@ if (login && notice) {
       const count = value => data.roomProbeFailed ? 'Nicht erreichbar' : value ?? 'Nicht erhoben';
       setText('rooms', String(count(data.rooms)));
       setText('players', String(count(data.players)));
+      setRing('ring-rooms', typeof data.rooms === 'number' ? Math.min(1, 0.25 + data.rooms * 0.15) : 0.2);
+      setRing('ring-players', typeof data.players === 'number' ? Math.min(1, 0.25 + data.players * 0.05) : 0.2);
       setText('server-status', data.serverAvailable ? 'Erreichbar' : 'Nicht erhoben');
       setText('database-status', data.databaseAvailable === true ? 'Erreichbar'
         : data.databaseAvailable === false ? 'Nicht erreichbar' : 'Nicht erhoben');
+      setRing('ring-db', data.databaseAvailable === true ? 0.85 : 0.2);
       setText('alerts-status', data.alerts === null || data.alerts === undefined ? 'Nicht erhoben' : String(data.alerts));
     } catch {
       for (const id of ids) setText(id, 'Nicht erreichbar');
