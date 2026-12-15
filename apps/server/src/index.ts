@@ -12,6 +12,7 @@ import { config } from './config';
 import { accountRuntime } from './accounts/AccountRuntime';
 import { createAdminRouter } from './admin/AdminHttp';
 import { startLiveOpsListener } from './admin/LiveOpsHttp';
+import { serverTelemetry } from './admin/ServerTelemetry';
 import { EditorStore } from './editor/EditorStore';
 import { createEditorRouter } from './editor/EditorHttp';
 import { discordActivityAdmission, isDiscordActivityId } from './accounts/DiscordActivityAdmission';
@@ -36,6 +37,10 @@ const publicOrigin = process.env.PUBLIC_ORIGIN ?? 'http://127.0.0.1:4180';
 const externalBudget = createAuthBudget();
 const trustProxy = exactProxyPeers(process.env.RDO_APP_TRUSTED_PROXIES);
 app.set('trust proxy', trustProxy);
+app.use((_req, res, next) => {
+  res.on('finish', () => serverTelemetry.recordHttpResponse(res.statusCode));
+  next();
+});
 app.use(createStagingGate(accounts.db));
 app.use(cors({ origin: (origin, done) => done(null, allowedOrigin(origin, publicOrigin)), credentials: true }));
 app.use(express.json({ limit: '16kb' }));
@@ -149,6 +154,7 @@ class GameServer extends Server {
   // Colyseus handles matchmaking before the Express listener.
   protected override async handleMatchMakeRequest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const reject = (status: number, error: string) => {
+      serverTelemetry.recordHttpResponse(status);
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ error }));
     };
@@ -166,18 +172,29 @@ class GameServer extends Server {
     }
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Vary', 'Origin');
+    res.on('finish', () => serverTelemetry.recordHttpResponse(res.statusCode));
     return super.handleMatchMakeRequest(req, res);
   }
 }
 
-const gameServer = new GameServer({
-  transport: new WebSocketTransport({
-    server,
-    verifyClient: ({ origin }: { origin?: string }) => allowedOrigin(origin, publicOrigin),
-  })
+class TelemetryWebSocketTransport extends WebSocketTransport {
+  constructor(options: ConstructorParameters<typeof WebSocketTransport>[0]) {
+    super(options);
+    this.wss.on('connection', (ws) => {
+      serverTelemetry.recordWsOpen();
+      ws.on('close', () => serverTelemetry.recordWsClose());
+    });
+  }
+}
+
+const transport = new TelemetryWebSocketTransport({
+  server,
+  verifyClient: ({ origin }: { origin?: string }) => allowedOrigin(origin, publicOrigin),
 });
+const gameServer = new GameServer({ transport });
 
 gameServer.onShutdown(async () => {
+  serverTelemetry.close();
   await stopLiveOps?.();
   await accounts.close?.();
 });

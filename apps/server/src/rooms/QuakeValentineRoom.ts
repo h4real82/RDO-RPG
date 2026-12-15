@@ -1,4 +1,5 @@
 import { Client, Room } from 'colyseus';
+import { serverTelemetry, TARGET_TICK_HZ } from '../admin/ServerTelemetry';
 import {
   QuakeArenaState,
   QuakePickupState,
@@ -50,6 +51,12 @@ export class QuakeValentineRoom extends Room<QuakeArenaState> {
 
     this.registerHandlers();
     this.lastTickMs = Date.now();
+    serverTelemetry.registerRoom(
+      this.roomId,
+      this.roomName || 'quake_valentine',
+      () => this.clients.length,
+      options?.skipSimulationInterval ? null : TARGET_TICK_HZ,
+    );
     if (!options?.skipSimulationInterval) {
       this.simTimer = setInterval(() => this.tick(), 50);
     }
@@ -76,6 +83,7 @@ export class QuakeValentineRoom extends Room<QuakeArenaState> {
   }
 
   onDispose() {
+    serverTelemetry.unregisterRoom(this.roomId);
     if (this.simTimer) {
       clearInterval(this.simTimer);
       this.simTimer = null;
@@ -158,7 +166,9 @@ export class QuakeValentineRoom extends Room<QuakeArenaState> {
 
   private tick() {
     const now = Date.now();
-    const dt = Math.min(0.2, (now - this.lastTickMs) / 1000);
+    const deltaMs = now - this.lastTickMs;
+    serverTelemetry.recordRoomTick(this.roomId, deltaMs);
+    const dt = Math.min(0.2, deltaMs / 1000);
     this.lastTickMs = now;
 
     if (this.state.phase === 'COUNTDOWN') {

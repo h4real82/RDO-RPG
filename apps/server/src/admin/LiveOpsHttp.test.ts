@@ -57,7 +57,14 @@ test('private LiveOps uses current owner access and separate revocable sessions'
       id: owner.id, name: 'Ops Owner', role: 'user', owner: true, banned: false, muted: false,
     }], more: false });
     assert.deepEqual(await (await get('/data/users?search=no-match', cookie)).json(), { writable: false, users: [], more: false });
-    assert.equal((await get('/data/metrics', cookie)).status, 200);
+    const metricsRes = await get('/data/metrics', cookie);
+    assert.equal(metricsRes.status, 200);
+    const metricsPayload = await metricsRes.json();
+    assert.equal(metricsPayload.targetTickHz, 20);
+    assert.equal(metricsPayload.host.ramBytes, null);
+    assert.deepEqual(metricsPayload.host.containers, { server: null, client: null, caddy: null, liveops: null });
+    assert.ok(Array.isArray(metricsPayload.rooms));
+    assert.equal(typeof metricsPayload.process.nodeVersion, 'string');
     const mutate = (requestOrigin: string) => fetch(url + '/data/users/' + player.id + '/action', {
       method: 'POST',
       headers: { 'x-liveops-service': key, 'content-type': 'application/json',

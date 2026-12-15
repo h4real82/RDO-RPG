@@ -47,6 +47,12 @@ th{color:var(--muted);font-size:.85rem}
 .command-center .overview>div{grid-column:span 3}
 .command-center .metrics p{font-size:clamp(1rem,2vw,1.55rem)}
 .command-center .accounts{border-radius:4px}
+.command-center .server-health-wrap{margin:1.9rem 0}
+.command-center .server-health-wrap>h2{font-size:1.25rem;color:var(--gold);margin-bottom:.75rem}
+.command-center .server-health-wrap .metrics{margin:.9rem 0}
+.command-center .metrics .meta{display:block;margin-top:.35rem;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.command-center .room-ticks h3{font-size:1.05rem;color:var(--gold);margin-bottom:.35rem}
+.command-center #rooms-tick-state{color:var(--muted);margin-bottom:.5rem}
 .command-center a:focus-visible,.command-center summary:focus-visible{outline:2px solid #28d8ff;outline-offset:3px}
 .command-center #access-mode{color:#f18cbf}
 @media (width <= 1024px){

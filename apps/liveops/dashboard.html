@@ -23,10 +23,22 @@
 <div data-operations hidden><h2>Offene Alarme</h2><p>Nicht erhoben</p></div>
 </section>
 
-<section class="metrics" id="server-health" aria-label="Spielserver" data-operations hidden>
-<div><h2>Laufzeit</h2><p id="uptime">Wird abgerufen …</p></div>
-<div><h2>Prozessspeicher</h2><p id="memory">Wird abgerufen …</p></div>
-<div><h2>CPU-Auslastung</h2><p id="cpu">Wird abgerufen …</p></div>
+<section class="server-health-wrap" id="server-health" aria-label="Server-Health" data-operations hidden>
+<h2>Server-Health · SRV1–SRV4</h2>
+<div class="metrics">
+<div><h2>Laufzeit &amp; Node</h2><p id="uptime">Wird abgerufen …</p><span class="meta" id="node-version">Nicht erhoben</span></div>
+<div><h2>Prozessspeicher (RSS)</h2><p id="memory">Wird abgerufen …</p><span class="meta" id="memory-detail">Nicht erhoben</span></div>
+<div><h2>CPU-Auslastung</h2><p id="cpu">Wird abgerufen …</p><span class="meta" id="cpu-detail">Nicht erhoben</span></div>
+<div><h2>Event-Loop-Lag</h2><p id="event-loop-lag">Wird abgerufen …</p><span class="meta" id="event-loop-detail">Nicht erhoben</span></div>
+<div><h2>Disk (PGlite)</h2><p id="host-disk">Wird abgerufen …</p><span class="meta" id="host-disk-path">Nicht erhoben</span></div>
+<div><h2>Host-RAM &amp; Container</h2><p id="host-ram">Nicht erhoben</p><span class="meta" id="container-status">Container: Nicht erhoben</span></div>
+<div><h2>Colyseus WebSockets</h2><p id="ws-connections">Wird abgerufen …</p><span class="meta" id="ws-events">Nicht erhoben</span></div>
+<div><h2>HTTP 4xx / 5xx &amp; 429</h2><p id="http-rates">Wird abgerufen …</p><span class="meta" id="http-429">Nicht erhoben</span></div>
+</div>
+<div class="accounts room-ticks"><h3>Game-Loop &amp; Tick-Stabilität (Soll: 20 Hz / 50 ms)</h3>
+<p id="rooms-tick-state" role="status"></p>
+<div class="table-wrap"><table><thead><tr><th>Raum</th><th>Clients</th><th>Soll</th><th>Ist (Hz)</th><th>Drift Min / Avg / Max / p95</th></tr></thead><tbody id="room-ticks"></tbody></table></div>
+</div>
 </section>
 <section class="accounts" id="accounts" data-operations hidden><h2>Spielerkonten</h2>
 <form id="search"><label for="query">Anzeigename oder Konto-ID</label>

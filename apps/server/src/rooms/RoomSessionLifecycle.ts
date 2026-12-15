@@ -1,5 +1,6 @@
 import type { Client, Room } from 'colyseus';
 import { Player, SESSION_RECONNECT_SECONDS } from '@rdo-rpg/shared';
+import { serverTelemetry } from '../admin/ServerTelemetry';
 
 export class RoomSessionLifecycle {
   private readonly pending = new Map<string, ReturnType<Room['allowReconnection']>>();
@@ -30,6 +31,7 @@ export class RoomSessionLifecycle {
     this.pending.set(client.sessionId, pending);
     try {
       await pending;
+      serverTelemetry.recordWsReconnect();
       return true;
     } catch {
       return false;

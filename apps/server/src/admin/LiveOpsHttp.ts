@@ -4,13 +4,15 @@ import type { AccountRuntimeResult } from '../accounts/AccountRuntime';
 import { liveOpsRole } from '../accounts/AccountHttp';
 import { AccountError } from '../accounts/AccountStore';
 import { applyAccountAction } from './LiveOpsActions';
+import { serverTelemetry, type ServerTelemetry } from './ServerTelemetry';
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
 
 type RoomTotals = () => Promise<{ rooms: number; players: number }>;
 
 export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string, key: string,
-  roomTotals?: RoomTotals): express.Express {
+  roomTotals?: RoomTotals, telemetry: ServerTelemetry = serverTelemetry,
+  pgliteDataDir: string | undefined = process.env.PGLITE_DATA_DIR): express.Express {
   if ((origin !== 'https://liveops-staging.rdo-rpg.de' && origin !== 'https://liveops-alpha.rdo-rpg.de') || !key || !/^[a-f0-9]{64}$/.test(key) || !accounts.db) {
     throw new Error('Invalid LiveOps listener configuration');
   }
@@ -47,8 +49,6 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
     })().catch(next);
   });
 
-  let previousCpu = process.cpuUsage();
-  let previousTime = process.hrtime.bigint();
   app.get('/data/:view', (req, res, next) => {
     void (async () => {
       const { profile } = await auth.requireSession(req);
@@ -78,16 +78,7 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
         }
         case 'metrics': {
           if (!canViewOperations) throw new AccountError('liveops_forbidden', 403);
-          const now = process.hrtime.bigint();
-          const cpu = process.cpuUsage();
-          const elapsed = Number(now - previousTime) / 1000;
-          const percent = elapsed > 0
-            ? ((cpu.user - previousCpu.user + cpu.system - previousCpu.system) / elapsed) * 100
-            : null;
-          previousTime = now;
-          previousCpu = cpu;
-          return res.json({ uptimeSeconds: process.uptime(), rssBytes: process.memoryUsage.rss(),
-            cpuPercent: percent, sampledAt: new Date().toISOString() });
+          return res.json(await telemetry.snapshot(pgliteDataDir));
         }
         case 'users': {
           if (!canViewOperations) throw new AccountError('liveops_forbidden', 403);

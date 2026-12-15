@@ -22,7 +22,13 @@ if (login && notice) {
     } finally { button.disabled = false; }
   });
 } else {
-  const metrics = ['uptime', 'memory', 'cpu'].map(el);
+  const metrics = ['uptime', 'memory', 'cpu', 'event-loop-lag', 'host-disk', 'ws-connections', 'http-rates'].map(el);
+  const metricMetas = ['node-version', 'memory-detail', 'cpu-detail', 'event-loop-detail', 'host-disk-path', 'host-ram', 'container-status', 'ws-events', 'http-429'];
+  const roomTicks = el('room-ticks');
+  const roomsTickState = el('rooms-tick-state');
+  const formatMiB = (bytes) => Math.round(bytes / 1048576) + ' MiB';
+  const formatPct = (value) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
+  const formatMs = (value) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' ms';
   const users = el('users');
   const usersState = el('users-state');
   const previous = el('previous');
@@ -47,6 +53,8 @@ if (login && notice) {
       el('workspace').hidden = true;
       users?.replaceChildren();
       for (const cell of metrics) if (cell) cell.textContent = '—';
+      for (const id of metricMetas) if (el(id)) el(id).textContent = '—';
+      roomTicks?.replaceChildren();
       location.reload();
       return;
     }
@@ -59,11 +67,78 @@ if (login && notice) {
       const data = await get('/data/metrics');
       if (!data || stopped) return;
       el('sample-time').textContent = 'Letzte Messung · ' + new Date(data.sampledAt).toLocaleTimeString('de-DE');
-      const values = [Math.floor(data.uptimeSeconds / 60) + ' min', Math.round(data.rssBytes / 1048576) + ' MiB',
-        data.cpuPercent === null ? 'Nicht erhoben' : data.cpuPercent.toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' %'];
-      metrics.forEach((cell, index) => { if (cell) cell.textContent = values[index]; });
+      const proc = data.process ?? {};
+      el('uptime').textContent = Math.floor((proc.uptimeSeconds ?? data.uptimeSeconds) / 60) + ' min';
+      el('node-version').textContent = proc.nodeVersion ? 'Node ' + proc.nodeVersion : 'Nicht erhoben';
+      el('memory').textContent = formatMiB(proc.rssBytes ?? data.rssBytes);
+      el('memory-detail').textContent = typeof proc.heapUsedBytes === 'number' && typeof proc.heapTotalBytes === 'number'
+        ? `Heap ${formatMiB(proc.heapUsedBytes)} / ${formatMiB(proc.heapTotalBytes)} · Ext ${formatMiB(proc.externalBytes ?? 0)}`
+        : 'Nicht erhoben';
+      el('cpu').textContent = data.cpuPercent === null ? 'Nicht erhoben' : formatPct(data.cpuPercent);
+      el('cpu-detail').textContent = proc.cpuUserPercent !== null && proc.cpuSystemPercent !== null
+        ? `User ${formatPct(proc.cpuUserPercent)} · Sys ${formatPct(proc.cpuSystemPercent)}`
+        : 'Nicht erhoben';
+      const lag = proc.eventLoopLagMs;
+      el('event-loop-lag').textContent = lag ? formatMs(lag.mean) : 'Nicht erhoben';
+      el('event-loop-detail').textContent = lag ? `p95 ${formatMs(lag.p95)} · Max ${formatMs(lag.max)}` : 'Nicht erhoben';
+
+      const disk = data.host?.disk;
+      if (!disk) {
+        el('host-disk').textContent = 'Nicht erhoben';
+        el('host-disk-path').textContent = 'Kein PGlite-Pfad konfiguriert';
+      } else if (disk.status === 'unreachable') {
+        el('host-disk').textContent = 'Nicht erreichbar';
+        el('host-disk-path').textContent = disk.path;
+      } else {
+        el('host-disk').textContent = disk.usedPercent !== null ? formatPct(disk.usedPercent) : 'Nicht erhoben';
+        el('host-disk-path').textContent = `${disk.path} · Frei ${Math.round((disk.freeBytes ?? 0) / 1048576)} MiB`;
+      }
+      el('host-ram').textContent = data.host?.ramBytes === null || data.host?.ramBytes === undefined
+        ? 'Nicht erhoben' : formatMiB(data.host.ramBytes);
+      const containers = data.host?.containers ?? {};
+      const containerEntries = Object.entries(containers).map(([name, state]) => `${name}: ${state ?? 'Nicht erhoben'}`);
+      el('container-status').textContent = containerEntries.length ? containerEntries.join(' · ') : 'Nicht erhoben';
+
+      const ws = data.network?.ws;
+      el('ws-connections').textContent = ws ? String(ws.openConnections) + ' offen' : 'Nicht erhoben';
+      el('ws-events').textContent = ws ? `Disconnects ${ws.disconnects} · Reconnects ${ws.reconnects}` : 'Nicht erhoben';
+      const http = data.network?.http;
+      if (!http) {
+        el('http-rates').textContent = 'Nicht erhoben';
+        el('http-429').textContent = 'Nicht erhoben';
+      } else {
+        el('http-rates').textContent = http.totalRequests > 0
+          ? `${formatPct(http.rate4xxPercent ?? 0)} / ${formatPct(http.rate5xxPercent ?? 0)}`
+          : '0 Anfragen';
+        el('http-429').textContent = `4xx: ${http.status4xx} · 5xx: ${http.status5xx} · 429: ${http.status429}`;
+      }
+
+      if (roomTicks && roomsTickState) {
+        roomTicks.replaceChildren();
+        const rooms = Array.isArray(data.rooms) ? data.rooms : [];
+        if (rooms.length === 0) {
+          roomsTickState.textContent = 'Keine aktiven Räume.';
+        } else {
+          roomsTickState.textContent = `${rooms.length} aktive Räume · Sollwert ${data.targetTickHz ?? 20} Hz`;
+          for (const room of rooms) {
+            const row = roomTicks.insertRow();
+            const soll = room.targetHz ? `${room.targetHz} Hz` : 'Ereignisgesteuert';
+            const ist = room.tickRateHz !== null
+              ? room.tickRateHz.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' Hz'
+              : 'Nicht erhoben';
+            const drift = room.driftMs
+              ? `${formatMs(room.driftMs.min)} / ${formatMs(room.driftMs.avg)} / ${formatMs(room.driftMs.max)} / ${formatMs(room.driftMs.p95)}`
+              : 'Nicht erhoben';
+            for (const value of [`${room.roomName} (${room.roomId})`, String(room.clients), soll, ist, drift]) {
+              row.insertCell().textContent = value;
+            }
+          }
+        }
+      }
     } catch {
       for (const cell of metrics) if (cell) cell.textContent = 'Nicht erreichbar';
+      for (const id of metricMetas) if (el(id)) el(id).textContent = 'Nicht erreichbar';
+      if (roomsTickState) roomsTickState.textContent = 'Nicht erreichbar';
     }
   }
 
