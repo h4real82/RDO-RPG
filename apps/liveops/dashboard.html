@@ -1,49 +1,248 @@
 <!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Live-Dashboard · RDO-RPG</title><link rel="stylesheet" href="/dashboard.css"><script defer src="/dashboard.js"></script></head>
-<body class="command-center"><main>
-<header><strong>RDO-RPG / LIVE OPS</strong><span id="environment"></span><span id="revision"></span>
-<span id="adapter">Adapter wird geprüft …</span><span id="access-mode"></span>
-<div class="field-row"><label for="interval">Aktualisierung</label><select id="interval"><option value="0">Pause</option><option value="5000">5 s</option><option value="10000" selected>10 s</option><option value="30000">30 s</option></select>
-<button id="refresh" type="button">Aktualisieren</button><button id="logout" type="button">Abmelden</button></div></header>
-<details class="sidebar" id="navigation"><summary>Menü</summary><nav aria-label="LiveOps">
-<a href="#overview" aria-label="Übersicht"><span aria-hidden="true">OV</span><span>Übersicht</span></a>
-<a href="#server-health" aria-label="Server-Health" data-operations hidden><span aria-hidden="true">SV</span><span>Server-Health</span></a>
-<a href="#accounts" aria-label="Spielerkonten" data-operations hidden><span aria-hidden="true">UM</span><span>Spielerkonten</span></a>
-</nav></details>
-<p id="notice" role="status"></p>
-<div class="workspace" id="workspace" hidden>
-<h1 id="overview">COMMAND CENTER</h1><p id="sample-time" class="subtitle">Letzte Messung – Nicht erhoben</p>
-<section class="metrics overview" aria-label="Übersicht">
-<div data-operations hidden><h2>Spielserver</h2><p id="server-status">Nicht erhoben</p></div>
-<div id="database-panel" hidden><h2>Datenbank</h2><p id="database-status">Nicht erhoben</p></div>
-<div><h2>Aktive Räume</h2><p id="rooms">Nicht erhoben</p></div>
-<div><h2>Spieler in Räumen</h2><p id="players">Nicht erhoben</p></div>
-<div data-operations hidden><h2>Offene Alarme</h2><p>Nicht erhoben</p></div>
-</section>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live-Dashboard · RDO-RPG</title>
+<link rel="stylesheet" href="/dashboard.css">
+<script defer src="/dashboard.js"></script>
+</head>
+<body class="command-center">
+<main>
+  <header class="topbar">
+    <div class="topbar-title">
+      <h1 id="view-title">COMMAND CENTER · ÜBERSICHT</h1>
+      <p class="subtitle">REV: <span id="revision">Nicht erhoben</span> · <span id="sample-time">STAND: Nicht erhoben</span></p>
+    </div>
+    <div class="topbar-controls">
+      <span class="pill pill-cyan" id="environment">ENV: —</span>
+      <span class="pill pill-cyan" id="adapter">ADAPTER :2568 …</span>
+      <span class="pill pill-magenta" id="access-mode">—</span>
+      <label class="sr-only" for="interval">Aktualisierung</label>
+      <select id="interval" aria-label="Aktualisierungsintervall">
+        <option value="0">AUTO: Pause</option>
+        <option value="5000">AUTO: 5s</option>
+        <option value="10000" selected>AUTO: 10s</option>
+        <option value="30000">AUTO: 30s</option>
+      </select>
+      <button id="refresh" type="button">REFRESH</button>
+      <button id="logout" type="button">LOGOUT</button>
+    </div>
+  </header>
 
-<section class="server-health-wrap" id="server-health" aria-label="Server-Health" data-operations hidden>
-<h2>Server-Health · SRV1–SRV4</h2>
-<div class="metrics">
-<div><h2>Laufzeit &amp; Node</h2><p id="uptime">Wird abgerufen …</p><span class="meta" id="node-version">Nicht erhoben</span></div>
-<div><h2>Prozessspeicher (RSS)</h2><p id="memory">Wird abgerufen …</p><span class="meta" id="memory-detail">Nicht erhoben</span></div>
-<div><h2>CPU-Auslastung</h2><p id="cpu">Wird abgerufen …</p><span class="meta" id="cpu-detail">Nicht erhoben</span></div>
-<div><h2>Event-Loop-Lag</h2><p id="event-loop-lag">Wird abgerufen …</p><span class="meta" id="event-loop-detail">Nicht erhoben</span></div>
-<div><h2>Disk (PGlite)</h2><p id="host-disk">Wird abgerufen …</p><span class="meta" id="host-disk-path">Nicht erhoben</span></div>
-<div><h2>Host-RAM &amp; Container</h2><p id="host-ram">Nicht erhoben</p><span class="meta" id="container-status">Container: Nicht erhoben</span></div>
-<div><h2>Colyseus WebSockets</h2><p id="ws-connections">Wird abgerufen …</p><span class="meta" id="ws-events">Nicht erhoben</span></div>
-<div><h2>HTTP 4xx / 5xx &amp; 429</h2><p id="http-rates">Wird abgerufen …</p><span class="meta" id="http-429">Nicht erhoben</span></div>
-</div>
-<div class="accounts room-ticks"><h3>Game-Loop &amp; Tick-Stabilität (Soll: 20 Hz / 50 ms)</h3>
-<p id="rooms-tick-state" role="status"></p>
-<div class="table-wrap"><table><thead><tr><th>Raum</th><th>Clients</th><th>Soll</th><th>Ist (Hz)</th><th>Drift Min / Avg / Max / p95</th></tr></thead><tbody id="room-ticks"></tbody></table></div>
-</div>
-</section>
-<section class="accounts" id="accounts" data-operations hidden><h2>Spielerkonten</h2>
-<form id="search"><label for="query">Anzeigename oder Konto-ID</label>
-<div class="field-row"><input id="query" name="search" type="search" maxlength="100"><button>Suchen</button></div></form>
-<p id="users-state" role="status"></p>
-<div class="table-wrap"><table><thead><tr><th>Anzeigename</th><th>Rolle</th><th>Status</th><th id="action-heading" hidden>Aktionen</th></tr></thead><tbody id="users"></tbody></table></div>
-<div class="pagination"><button id="previous" type="button" disabled>Zurück</button><button id="next" type="button" disabled>Weiter</button></div>
-</section></div></main></body></html>
+  <details class="sidebar" id="navigation">
+    <summary>Menü</summary>
+    <div class="brand">
+      <strong>R D O - R P G</strong>
+      <span>LIVEOPS · HUD</span>
+      <div class="pill pill-cyan role-badge" id="role-pill">—</div>
+    </div>
+    <div class="pcb-rule" aria-hidden="true"><span></span></div>
+    <nav aria-label="LiveOps">
+      <a href="#overview" data-view="overview" class="active" aria-label="Übersicht"><span aria-hidden="true">OV</span><span>OVERVIEW · COMMAND</span></a>
+      <a href="#server-health" data-view="server-health" data-operations hidden aria-label="Server-Health"><span aria-hidden="true">SV</span><span>SERVER-HEALTH (SRV)</span></a>
+      <a href="#accounts" data-view="accounts" data-operations hidden aria-label="Spielerkonten"><span aria-hidden="true">UM</span><span>USER-MGMT (UM1–UM5)</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="pcb-rule" aria-hidden="true"><span></span></div>
+      <p class="port-line"><span class="dot"></span>PORT :3001 / :2568</p>
+      <p class="hud-meta">HUD: MAXIMIZED 1920x1080<br>RESPONSIVE: ≤1024 / &lt;768</p>
+    </div>
+  </details>
+
+  <p id="notice" role="status"></p>
+
+  <div class="workspace" id="workspace" hidden>
+    <!-- VIEW: OVERVIEW -->
+    <section class="view-pane" id="view-overview" aria-label="Übersicht">
+      <div class="hud-strip" data-operations hidden>
+        <span class="pill pill-magenta">ALARME (E1)</span>
+        <span class="strip-text">SCHWELLENWERT-ÜBERWACHUNG: <strong id="alerts-status">Nicht erhoben</strong> · Prüft Tick-Drift, V8-Heap-%, Service-Reachability</span>
+        <span class="strip-port">PORT :2567 / :2568</span>
+      </div>
+
+      <div class="hud-grid gauge-grid">
+        <article class="hud-card gauge-card" data-operations hidden>
+          <div class="card-head"><span>GAME LOOP · 20HZ</span><span class="card-node"></span><span id="gauge-srv-drift">Drift: Nicht erhoben</span></div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 120 120" class="radial-gauge" aria-hidden="true">
+              <circle cx="60" cy="60" r="46" class="ring-bg"/>
+              <circle cx="60" cy="60" r="46" class="ring-cyan" id="ring-srv"/>
+              <circle cx="60" cy="60" r="36" class="ring-magenta"/>
+            </svg>
+            <div class="gauge-center"><strong id="gauge-srv-val">Nicht erhoben</strong></div>
+          </div>
+          <h2>SERVER-HEALTH (SRV1–4)</h2>
+          <p class="card-sub">Status: <span id="server-status">Nicht erhoben</span></p>
+          <span class="card-tag">X.01</span>
+        </article>
+
+        <article class="hud-card gauge-card" id="database-panel" hidden>
+          <div class="card-head"><span>OWNER-ONLY · DB</span><span class="card-node"></span><span>SELECT 1</span></div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 120 120" class="radial-gauge" aria-hidden="true">
+              <circle cx="60" cy="60" r="46" class="ring-bg"/>
+              <circle cx="60" cy="60" r="46" class="ring-cobalt"/>
+              <circle cx="60" cy="60" r="36" class="ring-magenta"/>
+            </svg>
+            <div class="gauge-center"><strong id="database-status">Nicht erhoben</strong></div>
+          </div>
+          <h2>DATABASE-HEALTH (DB1–5)</h2>
+          <p class="card-sub">PGlite / Postgres · RDO-69</p>
+          <span class="card-tag">X.02</span>
+        </article>
+
+        <article class="hud-card gauge-card">
+          <div class="card-head"><span>COLYSEUS · MATCHMAKER</span><span class="card-node"></span><span>RÄUME</span></div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 120 120" class="radial-gauge" aria-hidden="true">
+              <circle cx="60" cy="60" r="46" class="ring-bg"/>
+              <circle cx="60" cy="60" r="46" class="ring-cyan"/>
+              <circle cx="60" cy="60" r="36" class="ring-magenta"/>
+            </svg>
+            <div class="gauge-center"><strong id="rooms">Nicht erhoben</strong></div>
+          </div>
+          <h2>AKTIVE RÄUME</h2>
+          <p class="card-sub">World · Private · Race · Quake</p>
+          <span class="card-tag">X.03</span>
+        </article>
+
+        <article class="hud-card gauge-card">
+          <div class="card-head"><span>ROOMS · CLIENTS</span><span class="card-node"></span><span>LIVE</span></div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 120 120" class="radial-gauge" aria-hidden="true">
+              <circle cx="60" cy="60" r="46" class="ring-bg"/>
+              <circle cx="60" cy="60" r="46" class="ring-cyan"/>
+              <circle cx="60" cy="60" r="36" class="ring-magenta"/>
+            </svg>
+            <div class="gauge-center"><strong id="players">Nicht erhoben</strong></div>
+          </div>
+          <h2>SPIELER IN RÄUMEN</h2>
+          <p class="card-sub">Aktive Client-Verbindungen</p>
+          <span class="card-tag">X.04</span>
+        </article>
+      </div>
+
+      <div class="pcb-bus" aria-hidden="true">
+        <span class="bus-left">R D O - R P G · T A S K &nbsp; M A N A G E R</span>
+        <span class="bus-line"></span>
+        <span class="bus-right">TELEMETRY &amp; DIAGNOSTIC BUS</span>
+      </div>
+
+      <div class="hud-grid mid-grid">
+        <article class="hud-card span-7" data-operations hidden>
+          <div class="card-title-row">
+            <div><h2>SYSTEM-TELEMETRIE (SRV1–SRV2)</h2><p class="card-sub">Ausschließlich reale Messwerte (keine interpolierten Beispieldaten)</p></div>
+            <span class="pill pill-dim" id="ov-node-badge">Node —</span>
+          </div>
+          <div class="bar-row"><span>CPU-LOAD (SRV2)</span><div class="bar-track"><div class="bar-fill cyan" id="bar-cpu"></div></div><strong id="ov-cpu">Nicht erhoben</strong></div>
+          <div class="bar-row"><span>V8-RSS (SRV2)</span><div class="bar-track"><div class="bar-fill cobalt" id="bar-rss"></div></div><strong id="ov-rss">Nicht erhoben</strong></div>
+          <div class="bar-row"><span>TICK-DRIFT (SRV1)</span><div class="bar-track"><div class="bar-fill magenta" id="bar-drift"></div></div><strong id="ov-drift">Nicht erhoben</strong></div>
+          <span class="card-tag">X.05</span>
+        </article>
+
+        <article class="hud-card span-5">
+          <div class="card-title-row">
+            <div><h2>G4 · VERBINDLICHE ZUSTANDS-SEMANTIK</h2><p class="card-sub">Strikte Trennung statt stiller Fallbacks</p></div>
+            <span class="pill pill-cyan">RDO-68</span>
+          </div>
+          <div class="sem-box sem-cyan"><span class="pill pill-cyan">0 / LEERZUSTAND</span><span>Verbindung zu :2568/DB aktiv. Reale Abfrage liefert 0 Zeilen bzw. 0 Clients.</span></div>
+          <div class="sem-box sem-cobalt"><span class="pill pill-cobalt">NICHT ERHOBEN</span><span>Metrik/Probe in dieser Umgebung nicht konfiguriert (z. B. Host-RAM/Container).</span></div>
+          <div class="sem-box sem-magenta"><span class="pill pill-magenta">NICHT ERREICHBAR</span><span>Adapter, DB oder Dienst antwortet nicht (Timeout/5xx). Kein Dummy-Fallback.</span></div>
+          <span class="card-tag">X.06</span>
+        </article>
+      </div>
+
+      <article class="hud-card decode-panel" data-operations hidden>
+        <div class="card-title-row">
+          <div><h2>COLYSEUS ECHTZEIT-RÄUME</h2><p class="card-sub">world_room · valentine_source · private_session · discord_valentine · horse_race · quake_valentine</p></div>
+          <span class="pill pill-cyan">LIVE-SCHEMA</span>
+        </div>
+        <div class="decode-row">
+          <span class="decode-label">COLYSEUS · DECODE</span>
+          <svg viewBox="0 0 900 28" preserveAspectRatio="none" class="decode-wave" aria-hidden="true">
+            <polyline fill="none" stroke="#28d8ff" stroke-width="1.6" points="0,14 25,4 50,24 75,8 100,20 125,5 150,23 175,9 200,19 225,4 250,24 275,7 300,21 325,5 350,23 375,8 400,20 425,4 450,24 475,7 500,21 525,5 550,23 575,9 600,19 625,4 650,24 675,7 700,21 725,5 750,23 775,8 800,20 825,6 850,22 875,9 900,14"/>
+            <polyline fill="none" stroke="#d83888" stroke-width="1.4" points="0,14 25,22 50,6 75,20 100,8 125,23 150,5 175,19 200,9 225,24 250,4 275,21 300,7 325,23 350,5 375,20 400,8 425,24 450,4 475,21 500,7 525,23 550,5 575,19 600,9 625,24 650,4 675,21 700,7 725,23 750,5 775,20 800,8 825,22 850,6 875,19 900,14"/>
+          </svg>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ROOMID</th><th>TYP / RAUMKLASSE</th><th>CLIENTS</th><th>SOLL</th><th>TICK IST / DRIFT</th></tr></thead>
+            <tbody id="overview-rooms"></tbody>
+          </table>
+        </div>
+        <div class="wireframe-empty" id="overview-rooms-empty">Leerzustand / Warte auf Echtzeitdaten: Keine aktiven Colyseus-Räume vom Adapter :2568 gemeldet.</div>
+      </article>
+    </section>
+
+    <!-- VIEW: SERVER-HEALTH (SRV1-SRV4) -->
+    <section class="view-pane" id="view-server-health" aria-label="Server-Health" data-operations hidden hidden-view>
+      <div class="hud-grid">
+        <article class="hud-card span-7">
+          <div class="card-title-row">
+            <div><h2>SERVER-HEALTH MODUL (SRV1–SRV4)</h2><p class="card-sub">20Hz-Simulation · V8-Speicher · Host/Disk · WS/HTTP-Telemetrie</p></div>
+            <span class="pill pill-cyan">OWNER / ADMIN RO</span>
+          </div>
+          <ul class="kv-list">
+            <li><span>SRV1 · Target Tickrate / Gemessen</span><strong id="srv-tick-summary">20,0 Hz (50,0 ms) / Nicht erhoben</strong></li>
+            <li><span>SRV1 · Tick-Drift (Min / Avg / Max / p95)</span><strong id="srv-drift-summary">Nicht erhoben</strong></li>
+            <li><span>SRV2 · Server Uptime &amp; Node</span><strong id="uptime">Wird abgerufen …</strong></li>
+            <li><span>SRV2 · CPU-Auslastung (User / System)</span><strong id="cpu">Wird abgerufen …</strong></li>
+            <li><span>SRV2 · V8 Heap Used / Total</span><strong id="v8-heap">Wird abgerufen …</strong></li>
+            <li><span>SRV2 · Process RSS / External</span><strong id="memory">Wird abgerufen …</strong></li>
+            <li><span>SRV2 · Event-Loop-Lag (Mean / p95 / Max)</span><strong id="event-loop-lag">Wird abgerufen …</strong></li>
+            <li><span>SRV3 · Disk /var/lib/rdo-accounts &amp; Logs</span><strong id="host-disk">Wird abgerufen …</strong></li>
+            <li><span>SRV3 · Host-RAM &amp; Container (server/client/caddy/liveops)</span><strong id="host-ram">Nicht erhoben</strong></li>
+            <li><span>SRV4 · Colyseus WS offen / Disconnects / Reconnects</span><strong id="ws-connections">Wird abgerufen …</strong></li>
+            <li><span>SRV4 · HTTP 4xx / 5xx / 429 Rate-Limits</span><strong id="http-rates">Wird abgerufen …</strong></li>
+          </ul>
+          <span class="card-tag">X.32</span>
+        </article>
+
+        <article class="hud-card span-5">
+          <div class="card-title-row">
+            <div><h2>GAME-LOOP &amp; TICK-STABILITÄT</h2><p class="card-sub">Sollwert: 20 Hz (50 ms) je aktivem Raum</p></div>
+            <span class="pill pill-cobalt" id="rooms-tick-state">Wird abgerufen …</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Raum</th><th>Clients</th><th>Soll</th><th>Ist (Hz)</th><th>Drift Min/Avg/Max/p95</th></tr></thead>
+              <tbody id="room-ticks"></tbody>
+            </table>
+          </div>
+          <div class="wireframe-empty" id="room-ticks-empty" hidden>Keine aktiven Räume.</div>
+        </article>
+      </div>
+      <div class="hud-card decode-panel">
+        <div class="decode-row">
+          <span class="decode-label">BUS · PROBE STATUS</span>
+          <svg viewBox="0 0 900 28" preserveAspectRatio="none" class="decode-wave" aria-hidden="true">
+            <polyline fill="none" stroke="#28d8ff" stroke-width="1.6" points="0,14 30,6 60,22 90,8 120,20 150,4 180,24 210,8 240,20 270,5 300,23 330,7 360,21 390,5 420,23 450,8 480,20 510,4 540,24 570,7 600,21 630,5 660,23 690,8 720,20 750,5 780,23 810,9 840,19 870,7 900,14"/>
+            <polyline fill="none" stroke="#d83888" stroke-width="1.4" points="0,14 30,22 60,6 90,20 120,8 150,24 180,4 210,20 240,8 270,23 300,5 330,21 360,7 390,23 420,5 450,20 480,8 510,24 540,4 570,21 600,7 630,23 660,5 690,20 720,8 750,23 780,5 810,19 840,9 870,21 900,14"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: USER-MANAGEMENT (UM1-UM5) -->
+    <section class="view-pane accounts" id="view-accounts" aria-label="Spielerkonten" data-operations hidden hidden-view>
+      <div class="card-title-row">
+        <div><h2>USER-MANAGEMENT (UM1–UM5)</h2><p class="card-sub">Kontoregister, Rollen &amp; Moderationsaktionen</p></div>
+      </div>
+      <form id="search">
+        <label for="query">Anzeigename oder Konto-ID</label>
+        <div class="field-row"><input id="query" name="search" type="search" maxlength="100"><button>Suchen</button></div>
+      </form>
+      <p id="users-state" role="status"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Anzeigename</th><th>Rolle</th><th>Status</th><th id="action-heading" hidden>Aktionen</th></tr></thead>
+          <tbody id="users"></tbody>
+        </table>
+      </div>
+      <div class="pagination"><button id="previous" type="button" disabled>Zurück</button><button id="next" type="button" disabled>Weiter</button></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

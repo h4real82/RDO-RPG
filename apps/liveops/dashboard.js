@@ -22,19 +22,29 @@ if (login && notice) {
     } finally { button.disabled = false; }
   });
 } else {
-  const metrics = ['uptime', 'memory', 'cpu', 'event-loop-lag', 'host-disk', 'ws-connections', 'http-rates'].map(el);
-  const metricMetas = ['node-version', 'memory-detail', 'cpu-detail', 'event-loop-detail', 'host-disk-path', 'host-ram', 'container-status', 'ws-events', 'http-429'];
-  const roomTicks = el('room-ticks');
-  const roomsTickState = el('rooms-tick-state');
-  const formatMiB = (bytes) => Math.round(bytes / 1048576) + ' MiB';
-  const formatPct = (value) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
-  const formatMs = (value) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' ms';
+  const metricIds = [
+    'srv-tick-summary', 'srv-drift-summary', 'uptime', 'cpu', 'v8-heap', 'memory',
+    'event-loop-lag', 'host-disk', 'host-ram', 'ws-connections', 'http-rates',
+    'gauge-srv-val', 'gauge-srv-drift', 'ov-cpu', 'ov-rss', 'ov-drift',
+  ];
   const users = el('users');
   const usersState = el('users-state');
   const previous = el('previous');
   const next = el('next');
   const search = el('search');
   const actionHeading = el('action-heading');
+  const roomTicks = el('room-ticks');
+  const roomTicksEmpty = el('room-ticks-empty');
+  const roomsTickState = el('rooms-tick-state');
+  const overviewRooms = el('overview-rooms');
+  const overviewRoomsEmpty = el('overview-rooms-empty');
+  const viewTitles = {
+    overview: 'COMMAND CENTER · ÜBERSICHT',
+    'server-health': 'SERVER-HEALTH MODUL (SRV1–SRV4)',
+    accounts: 'USER-MANAGEMENT (UM1–UM5)',
+  };
+  let activeView = 'overview';
+  let canOperate = false;
   let searchSequence = 0;
   let pendingAction = false;
   let page = 0;
@@ -44,6 +54,29 @@ if (login && notice) {
   let revisionPending = false;
   let stopped = false;
 
+  const formatMiB = (bytes) => Math.round(bytes / 1048576) + ' MiB';
+  const formatPct = (value) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
+  const formatMs = (value) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' ms';
+  const formatHz = (value) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' Hz';
+  const setText = (id, text) => { const node = el(id); if (node) node.textContent = text; };
+  const setBar = (id, percent) => {
+    const bar = el(id);
+    if (bar) bar.style.width = Math.max(0, Math.min(100, percent)) + '%';
+  };
+
+  function setView(viewName) {
+    const allowed = viewName === 'overview' || (canOperate && (viewName === 'server-health' || viewName === 'accounts'));
+    activeView = allowed ? viewName : 'overview';
+    setText('view-title', viewTitles[activeView] || viewTitles.overview);
+    document.querySelectorAll('.view-pane').forEach((pane) => {
+      if (pane.id === 'view-' + activeView) pane.removeAttribute('hidden-view');
+      else pane.setAttribute('hidden-view', '');
+    });
+    document.querySelectorAll('.sidebar nav a[data-view]').forEach((link) => {
+      link.classList.toggle('active', link.getAttribute('data-view') === activeView);
+    });
+  }
+
   async function get(path) {
     if (stopped) return;
     const response = await fetch(path);
@@ -52,9 +85,9 @@ if (login && notice) {
       clearTimeout(timer);
       el('workspace').hidden = true;
       users?.replaceChildren();
-      for (const cell of metrics) if (cell) cell.textContent = '—';
-      for (const id of metricMetas) if (el(id)) el(id).textContent = '—';
+      for (const id of metricIds) setText(id, '—');
       roomTicks?.replaceChildren();
+      overviewRooms?.replaceChildren();
       location.reload();
       return;
     }
@@ -62,82 +95,103 @@ if (login && notice) {
     return response.json();
   }
 
+  function renderRoomsTables(rooms, targetHz) {
+    roomTicks?.replaceChildren();
+    overviewRooms?.replaceChildren();
+    if (!rooms.length) {
+      if (roomsTickState) roomsTickState.textContent = '0 RÄUME';
+      if (roomTicksEmpty) roomTicksEmpty.hidden = false;
+      if (overviewRoomsEmpty) overviewRoomsEmpty.hidden = false;
+      return;
+    }
+    if (roomsTickState) roomsTickState.textContent = `${rooms.length} AKTIV · SOLL ${targetHz} HZ`;
+    if (roomTicksEmpty) roomTicksEmpty.hidden = true;
+    if (overviewRoomsEmpty) overviewRoomsEmpty.hidden = true;
+    for (const room of rooms) {
+      const soll = room.targetHz ? `${room.targetHz} Hz` : 'Ereignisgesteuert';
+      const ist = room.tickRateHz !== null ? formatHz(room.tickRateHz) : 'Nicht erhoben';
+      const drift = room.driftMs
+        ? `${formatMs(room.driftMs.min)} / ${formatMs(room.driftMs.avg)} / ${formatMs(room.driftMs.max)} / ${formatMs(room.driftMs.p95)}`
+        : 'Nicht erhoben';
+      if (roomTicks) {
+        const row = roomTicks.insertRow();
+        for (const value of [`${room.roomName} (${room.roomId})`, String(room.clients), soll, ist, drift]) {
+          row.insertCell().textContent = value;
+        }
+      }
+      if (overviewRooms) {
+        const row = overviewRooms.insertRow();
+        for (const value of [room.roomId, room.roomName, String(room.clients), soll, `${ist} · ${drift}`]) {
+          row.insertCell().textContent = value;
+        }
+      }
+    }
+  }
+
   async function updateMetrics() {
     try {
       const data = await get('/data/metrics');
       if (!data || stopped) return;
-      el('sample-time').textContent = 'Letzte Messung · ' + new Date(data.sampledAt).toLocaleTimeString('de-DE');
+      setText('sample-time', 'STAND: ' + new Date(data.sampledAt).toLocaleTimeString('de-DE'));
       const proc = data.process ?? {};
-      el('uptime').textContent = Math.floor((proc.uptimeSeconds ?? data.uptimeSeconds) / 60) + ' min';
-      el('node-version').textContent = proc.nodeVersion ? 'Node ' + proc.nodeVersion : 'Nicht erhoben';
-      el('memory').textContent = formatMiB(proc.rssBytes ?? data.rssBytes);
-      el('memory-detail').textContent = typeof proc.heapUsedBytes === 'number' && typeof proc.heapTotalBytes === 'number'
-        ? `Heap ${formatMiB(proc.heapUsedBytes)} / ${formatMiB(proc.heapTotalBytes)} · Ext ${formatMiB(proc.externalBytes ?? 0)}`
-        : 'Nicht erhoben';
-      el('cpu').textContent = data.cpuPercent === null ? 'Nicht erhoben' : formatPct(data.cpuPercent);
-      el('cpu-detail').textContent = proc.cpuUserPercent !== null && proc.cpuSystemPercent !== null
-        ? `User ${formatPct(proc.cpuUserPercent)} · Sys ${formatPct(proc.cpuSystemPercent)}`
-        : 'Nicht erhoben';
+      const rooms = Array.isArray(data.rooms) ? data.rooms : [];
+      const targetHz = data.targetTickHz ?? 20;
+      const tickRooms = rooms.filter((r) => r.tickRateHz !== null);
+      const avgHz = tickRooms.length ? tickRooms.reduce((sum, r) => sum + r.tickRateHz, 0) / tickRooms.length : null;
+      const maxP95 = tickRooms.length ? Math.max(...tickRooms.map((r) => r.driftMs?.p95 ?? 0)) : null;
+
+      setText('gauge-srv-val', avgHz !== null ? formatHz(avgHz) : `${targetHz} Hz Soll`);
+      setText('gauge-srv-drift', maxP95 !== null ? `Drift p95: ${formatMs(maxP95)}` : '0 aktive Tick-Räume');
+      setText('srv-tick-summary', `${formatHz(targetHz)} (${formatMs(data.targetTickMs ?? 50)}) / ${avgHz !== null ? formatHz(avgHz) : 'Nicht erhoben'}`);
+      const firstDrift = tickRooms[0]?.driftMs;
+      setText('srv-drift-summary', firstDrift
+        ? `${formatMs(firstDrift.min)} / ${formatMs(firstDrift.avg)} / ${formatMs(firstDrift.max)} / ${formatMs(firstDrift.p95)}`
+        : 'Nicht erhoben');
+
+      const uptimeMin = Math.floor((proc.uptimeSeconds ?? data.uptimeSeconds) / 60);
+      setText('uptime', `${uptimeMin} min · ${proc.nodeVersion ?? 'Node —'}`);
+      setText('ov-node-badge', proc.nodeVersion ? `Node ${proc.nodeVersion}` : 'Node —');
+
+      if (data.cpuPercent === null || proc.cpuUserPercent === null || proc.cpuSystemPercent === null) {
+        setText('cpu', 'Nicht erhoben');
+        setText('ov-cpu', 'Nicht erhoben');
+        setBar('bar-cpu', 0);
+      } else {
+        setText('cpu', `${formatPct(data.cpuPercent)} (User ${formatPct(proc.cpuUserPercent)} / Sys ${formatPct(proc.cpuSystemPercent)})`);
+        setText('ov-cpu', formatPct(data.cpuPercent));
+        setBar('bar-cpu', data.cpuPercent);
+      }
+
+      setText('v8-heap', typeof proc.heapUsedBytes === 'number' && typeof proc.heapTotalBytes === 'number'
+        ? `${formatMiB(proc.heapUsedBytes)} / ${formatMiB(proc.heapTotalBytes)}` : 'Nicht erhoben');
+      const rss = proc.rssBytes ?? data.rssBytes;
+      setText('memory', `${formatMiB(rss)} / Ext ${formatMiB(proc.externalBytes ?? 0)}`);
+      setText('ov-rss', formatMiB(rss));
+      setBar('bar-rss', Math.min(100, (rss / (1024 * 1024 * 1024)) * 100));
+
       const lag = proc.eventLoopLagMs;
-      el('event-loop-lag').textContent = lag ? formatMs(lag.mean) : 'Nicht erhoben';
-      el('event-loop-detail').textContent = lag ? `p95 ${formatMs(lag.p95)} · Max ${formatMs(lag.max)}` : 'Nicht erhoben';
+      setText('event-loop-lag', lag ? `${formatMs(lag.mean)} / ${formatMs(lag.p95)} / ${formatMs(lag.max)}` : 'Nicht erhoben');
+      setText('ov-drift', maxP95 !== null ? `${formatMs(maxP95)} p95` : 'Nicht erhoben');
+      setBar('bar-drift', maxP95 !== null ? Math.min(100, (maxP95 / 50) * 100) : 0);
 
       const disk = data.host?.disk;
-      if (!disk) {
-        el('host-disk').textContent = 'Nicht erhoben';
-        el('host-disk-path').textContent = 'Kein PGlite-Pfad konfiguriert';
-      } else if (disk.status === 'unreachable') {
-        el('host-disk').textContent = 'Nicht erreichbar';
-        el('host-disk-path').textContent = disk.path;
-      } else {
-        el('host-disk').textContent = disk.usedPercent !== null ? formatPct(disk.usedPercent) : 'Nicht erhoben';
-        el('host-disk-path').textContent = `${disk.path} · Frei ${Math.round((disk.freeBytes ?? 0) / 1048576)} MiB`;
-      }
-      el('host-ram').textContent = data.host?.ramBytes === null || data.host?.ramBytes === undefined
-        ? 'Nicht erhoben' : formatMiB(data.host.ramBytes);
-      const containers = data.host?.containers ?? {};
-      const containerEntries = Object.entries(containers).map(([name, state]) => `${name}: ${state ?? 'Nicht erhoben'}`);
-      el('container-status').textContent = containerEntries.length ? containerEntries.join(' · ') : 'Nicht erhoben';
+      setText('host-disk', !disk ? 'Nicht erhoben'
+        : disk.status === 'unreachable' ? `Nicht erreichbar (${disk.path})`
+          : `${disk.usedPercent !== null ? formatPct(disk.usedPercent) : 'Nicht erhoben'} (${disk.path} · Frei ${formatMiB(disk.freeBytes ?? 0)})`);
+      const containers = Object.entries(data.host?.containers ?? {}).map(([name, state]) => `${name}: ${state ?? 'N/E'}`).join(' · ');
+      setText('host-ram', data.host?.ramBytes ? formatMiB(data.host.ramBytes) : `Nicht erhoben (${containers || 'Container: N/E'})`);
 
       const ws = data.network?.ws;
-      el('ws-connections').textContent = ws ? String(ws.openConnections) + ' offen' : 'Nicht erhoben';
-      el('ws-events').textContent = ws ? `Disconnects ${ws.disconnects} · Reconnects ${ws.reconnects}` : 'Nicht erhoben';
+      setText('ws-connections', ws ? `${ws.openConnections} offen / ${ws.disconnects} Disc. / ${ws.reconnects} Rec.` : 'Nicht erhoben');
       const http = data.network?.http;
-      if (!http) {
-        el('http-rates').textContent = 'Nicht erhoben';
-        el('http-429').textContent = 'Nicht erhoben';
-      } else {
-        el('http-rates').textContent = http.totalRequests > 0
-          ? `${formatPct(http.rate4xxPercent ?? 0)} / ${formatPct(http.rate5xxPercent ?? 0)}`
-          : '0 Anfragen';
-        el('http-429').textContent = `4xx: ${http.status4xx} · 5xx: ${http.status5xx} · 429: ${http.status429}`;
-      }
+      setText('http-rates', !http ? 'Nicht erhoben'
+        : http.totalRequests > 0
+          ? `${formatPct(http.rate4xxPercent ?? 0)} / ${formatPct(http.rate5xxPercent ?? 0)} · 429: ${http.status429} (${http.totalRequests} Req)`
+          : '0 Anfragen · 429: 0');
 
-      if (roomTicks && roomsTickState) {
-        roomTicks.replaceChildren();
-        const rooms = Array.isArray(data.rooms) ? data.rooms : [];
-        if (rooms.length === 0) {
-          roomsTickState.textContent = 'Keine aktiven Räume.';
-        } else {
-          roomsTickState.textContent = `${rooms.length} aktive Räume · Sollwert ${data.targetTickHz ?? 20} Hz`;
-          for (const room of rooms) {
-            const row = roomTicks.insertRow();
-            const soll = room.targetHz ? `${room.targetHz} Hz` : 'Ereignisgesteuert';
-            const ist = room.tickRateHz !== null
-              ? room.tickRateHz.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' Hz'
-              : 'Nicht erhoben';
-            const drift = room.driftMs
-              ? `${formatMs(room.driftMs.min)} / ${formatMs(room.driftMs.avg)} / ${formatMs(room.driftMs.max)} / ${formatMs(room.driftMs.p95)}`
-              : 'Nicht erhoben';
-            for (const value of [`${room.roomName} (${room.roomId})`, String(room.clients), soll, ist, drift]) {
-              row.insertCell().textContent = value;
-            }
-          }
-        }
-      }
+      renderRoomsTables(rooms, targetHz);
     } catch {
-      for (const cell of metrics) if (cell) cell.textContent = 'Nicht erreichbar';
-      for (const id of metricMetas) if (el(id)) el(id).textContent = 'Nicht erreichbar';
+      for (const id of metricIds) setText(id, 'Nicht erreichbar');
       if (roomsTickState) roomsTickState.textContent = 'Nicht erreichbar';
     }
   }
@@ -229,9 +283,17 @@ if (login && notice) {
   function syncNav() { nav.open = !mobile.matches; }
   syncNav();
   mobile.addEventListener('change', syncNav);
-  nav.addEventListener('click', event => {
-    try { if (mobile.matches && event.target instanceof Element && event.target.closest('a')) nav.open = false; }
-    catch { /* Leave the navigation available. */ }
+  nav.addEventListener('click', (event) => {
+    try {
+      const link = event.target instanceof Element ? event.target.closest('a[data-view]') : null;
+      if (link) {
+        event.preventDefault();
+        const targetView = link.getAttribute('data-view') || 'overview';
+        setView(targetView);
+        history.replaceState(null, '', '#' + targetView);
+        if (mobile.matches) nav.open = false;
+      }
+    } catch { /* Leave navigation available. */ }
   });
 
   async function checkSession() {
@@ -247,18 +309,26 @@ if (login && notice) {
       }
       const initial = !currentRole;
       currentRole = session.role;
-      el('environment').textContent = session.environment;
-      el('revision').textContent = session.revision ? session.revision.slice(0, 12) : 'Revision nicht erhoben';
-      el('adapter').textContent = 'Adapter erreichbar';
-      el('access-mode').textContent = session.role + ' · ' + (session.writable ? 'Write-Mode' : 'Read-Only');
-      document.querySelectorAll('[data-operations]').forEach(node => { node.hidden = !session.canViewOperations; });
+      canOperate = Boolean(session.canViewOperations);
+      setText('environment', 'ENV: ' + session.environment);
+      setText('revision', session.revision ? session.revision.slice(0, 12) : 'Nicht erhoben');
+      setText('adapter', 'ADAPTER :2568 Erreichbar');
+      setText('access-mode', session.role + ' · ' + (session.writable ? 'Write-Mode' : 'Read-Only'));
+      setText('role-pill', session.role.toUpperCase() + (session.role === 'owner' ? ' · is_owner=true' : ''));
+      document.querySelectorAll('[data-operations]').forEach(node => { node.hidden = !canOperate; });
       el('database-panel').hidden = session.role !== 'owner';
       el('workspace').hidden = false;
-      if (initial && session.canViewOperations) void updateUsers();
+      if (initial) {
+        const hashView = location.hash.replace('#', '');
+        setView(hashView || 'overview');
+        if (canOperate) void updateUsers();
+      } else {
+        setView(activeView);
+      }
       return session;
     } catch {
       el('workspace').hidden = true;
-      el('adapter').textContent = 'Adapter nicht erreichbar';
+      setText('adapter', 'ADAPTER :2568 Nicht erreichbar');
     }
   }
 
@@ -268,13 +338,14 @@ if (login && notice) {
       const data = await get('/data/overview');
       if (!data) return;
       const count = value => data.roomProbeFailed ? 'Nicht erreichbar' : value ?? 'Nicht erhoben';
-      el('rooms').textContent = count(data.rooms);
-      el('players').textContent = count(data.players);
-      el('server-status').textContent = data.serverAvailable ? 'Erreichbar' : 'Nicht erhoben';
-      el('database-status').textContent = data.databaseAvailable === true ? 'Erreichbar'
-        : data.databaseAvailable === false ? 'Nicht erreichbar' : 'Nicht erhoben';
+      setText('rooms', String(count(data.rooms)));
+      setText('players', String(count(data.players)));
+      setText('server-status', data.serverAvailable ? 'Erreichbar' : 'Nicht erhoben');
+      setText('database-status', data.databaseAvailable === true ? 'Erreichbar'
+        : data.databaseAvailable === false ? 'Nicht erreichbar' : 'Nicht erhoben');
+      setText('alerts-status', data.alerts === null || data.alerts === undefined ? 'Nicht erhoben' : String(data.alerts));
     } catch {
-      for (const id of ids) el(id).textContent = 'Nicht erreichbar';
+      for (const id of ids) setText(id, 'Nicht erreichbar');
     }
   }
 
