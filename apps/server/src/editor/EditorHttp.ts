@@ -21,16 +21,36 @@ export interface EditorHttpConfig {
   store: EditorStore;
   requireSession: (req: Request) => Promise<any>;
   origin?: string;
+  allowedOrigins?: string[];
   config?: {
     origin?: string;
+    allowedOrigins?: string[];
     [key: string]: any;
   };
+}
+
+function buildAllowedOrigins(options: EditorHttpConfig): Set<string> {
+  const origins = new Set<string>();
+  const add = (value: string | undefined) => {
+    if (!value) return;
+    for (const part of value.split(',')) {
+      const trimmed = part.trim().replace(/\/+$/, '');
+      if (trimmed) origins.add(trimmed);
+    }
+  };
+  add(options.origin ?? options.config?.origin ?? process.env.PUBLIC_ORIGIN ?? 'http://127.0.0.1:4180');
+  add(process.env.WORLD_EDITOR_ORIGIN);
+  add(process.env.ALLOWED_EDITOR_ORIGINS);
+  for (const entry of options.allowedOrigins ?? options.config?.allowedOrigins ?? []) {
+    add(entry);
+  }
+  return origins;
 }
 
 export function createEditorRouter(options: EditorHttpConfig): Router {
   const router = Router();
   const store = options.store;
-  const expectedOrigin = options.origin ?? options.config?.origin ?? process.env.PUBLIC_ORIGIN ?? 'http://127.0.0.1:4180';
+  const allowedOrigins = buildAllowedOrigins(options);
 
   const route = (fn: (req: Request, res: Response) => Promise<unknown>) => {
     return (req: Request, res: Response, next: NextFunction) => {
@@ -43,9 +63,9 @@ export function createEditorRouter(options: EditorHttpConfig): Router {
     res.setHeader('Referrer-Policy', 'no-referrer');
 
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-      const origin = req.get('origin');
+      const origin = req.get('origin')?.replace(/\/+$/, '');
       const rdoHeader = req.get('x-rdo-request');
-      if (origin !== expectedOrigin || rdoHeader !== '1') {
+      if (!origin || !allowedOrigins.has(origin) || rdoHeader !== '1') {
         return res.status(403).json({
           error: {
             code: 'untrusted_request',

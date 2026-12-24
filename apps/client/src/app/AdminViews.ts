@@ -1,5 +1,4 @@
 import type { PlayerAccount } from '@rdo-rpg/shared';
-import { VALENTINE_SCENE_TARGET, VALENTINE_TARGETS } from '@rdo-rpg/world-contracts';
 import { UserSessionStore } from './UserSessionStore';
 import './AdminViews.css';
 
@@ -13,7 +12,100 @@ export function escapeAdmin(str: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
-export function adminGatewayView(profile: PlayerAccount | null): string {
+export function adminFullscreenFrame(toolTitle: string, profileName: string, content: string, backLabel = '← Zurück zum Admin Dashboard'): string {
+  return `
+    <div class="app-admin-fullscreen">
+      <div class="app-admin-fullscreen-bar">
+        <button type="button" data-action="admin">${escapeAdmin(backLabel)}</button>
+        <span class="app-admin-fullscreen-meta">${escapeAdmin(toolTitle).toUpperCase()} · Session-Profil: ${escapeAdmin(profileName || 'Standard')}</span>
+      </div>
+      <div class="app-admin-fullscreen-body">
+        ${content}
+      </div>
+    </div>
+  `;
+}
+
+export function resolveAssetManagerUrl(profileId?: string): string {
+  const configured = (import.meta.env.VITE_ASSET_MANAGER_URL as string | undefined)?.trim();
+  let base = configured ? configured.replace(/\/+$/, '') : '';
+  if (!base && typeof window !== 'undefined') {
+    const { hostname, protocol } = window.location;
+    if (hostname === 'alpha.rdo-rpg.de') base = `${protocol}//assets-alpha.rdo-rpg.de`;
+    else if (hostname === 'staging.rdo-rpg.de') base = `${protocol}//assets-staging.rdo-rpg.de`;
+    else base = '/assets.html';
+  }
+  if (!base) base = '/assets.html';
+  if (!profileId) return base;
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}profile=${encodeURIComponent(profileId)}`;
+}
+
+export function resolveWorldEditorUrl(params?: {
+  profileId?: string;
+  assetId?: string;
+  targetId?: string;
+  building?: string;
+  floor?: string;
+}): string {
+  const configured = (import.meta.env.VITE_WORLD_EDITOR_URL as string | undefined)?.trim();
+  let base = configured ? configured.replace(/\/+$/, '') : '';
+  if (!base && typeof window !== 'undefined') {
+    const { hostname, protocol } = window.location;
+    if (hostname === 'alpha.rdo-rpg.de') base = `${protocol}//world-editor-alpha.rdo-rpg.de`;
+    else if (hostname === 'staging.rdo-rpg.de') base = `${protocol}//world-editor-staging.rdo-rpg.de`;
+    else base = '/world-editor.html';
+  }
+  if (!base) base = '/world-editor.html';
+  if (!params) return base;
+  const qs = new URLSearchParams();
+  if (params.profileId) qs.set('profile', params.profileId);
+  if (params.assetId) qs.set('assetId', params.assetId);
+  if (params.targetId) qs.set('targetId', params.targetId);
+  if (params.building) qs.set('building', params.building);
+  if (params.floor) qs.set('floor', params.floor);
+  const query = qs.toString();
+  if (!query) return base;
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}${query}`;
+}
+
+export function resolveLogicManagerUrl(params?: {
+  targetId?: string;
+  buildingId?: string;
+  floorId?: string;
+  roomId?: string;
+  entityId?: string;
+  assetSlug?: string;
+}): string {
+  const configured = (import.meta.env.VITE_LOGIC_MANAGER_URL as string | undefined)?.trim();
+  let base = configured ? configured.replace(/\/+$/, '') : '';
+  if (!base && typeof window !== 'undefined') {
+    const { hostname, protocol } = window.location;
+    if (hostname === 'alpha.rdo-rpg.de' || hostname === 'world-editor-alpha.rdo-rpg.de') {
+      base = `${protocol}//logic-manager-alpha.rdo-rpg.de`;
+    } else if (hostname === 'staging.rdo-rpg.de' || hostname === 'world-editor-staging.rdo-rpg.de') {
+      base = `${protocol}//logic-manager-staging.rdo-rpg.de`;
+    } else {
+      base = '/logic-manager.html';
+    }
+  }
+  if (!base) base = '/logic-manager.html';
+  if (!params) return base;
+  const qs = new URLSearchParams();
+  if (params.targetId) qs.set('targetId', params.targetId);
+  if (params.buildingId) qs.set('buildingId', params.buildingId);
+  if (params.floorId) qs.set('floorId', params.floorId);
+  if (params.roomId) qs.set('roomId', params.roomId);
+  if (params.entityId) qs.set('entityId', params.entityId);
+  if (params.assetSlug) qs.set('assetSlug', params.assetSlug);
+  const query = qs.toString();
+  if (!query) return base;
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}${query}`;
+}
+
+export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles = '', activeProfileName = 'Standard', minigameCount = 15): string {
   const user = UserSessionStore.getUser();
   const isOwner = Boolean(user?.isOwner ?? profile?.isOwner);
   const role = user?.role ?? profile?.role ?? 'user';
@@ -21,45 +113,47 @@ export function adminGatewayView(profile: PlayerAccount | null): string {
 
   return `
     <div class="app-admin-hub">
-      <h1 class="app-ledger-title">Administrations-Zentrale</h1>
+      <div class="app-eyebrow">Administrations-Zentrale · Session-Profil &amp; Tools</div>
+      <h1 class="app-ledger-title">Admin Dashboard</h1>
       <p class="app-lead">
-        Autoritatives Backoffice für Level-Design, Asset-Kataloge, Regellogik und Betreiber-Dashboards.
-        Angemeldet als <strong>${escapeAdmin(displayName)}</strong> (Rolle: <code>${escapeAdmin(role)}</code>${isOwner ? ', <em>Owner-Tag aktiv</em>' : ''}).
+        Kompakte Steuerung des aktiven Session-Profils. Angemeldet als <strong>${escapeAdmin(displayName)}</strong> (<code>${escapeAdmin(role)}</code>${isOwner ? ' · Owner' : ''}).
       </p>
 
-      <div id="admin-scene-mount" role="region" aria-label="Valentine-Szene">
-        <p role="status">Der Szeneninspektor wird geladen …</p>
+      ${sessionProfiles}
+
+      <div class="app-admin-kpis" aria-label="Profil-Kennzahlen">
+        <div class="app-admin-kpi"><strong>14</strong><span>GEBÄUDE</span></div>
+        <div class="app-admin-kpi"><strong>${minigameCount}</strong><span>MINIGAMES</span></div>
+        <div class="app-admin-kpi"><strong>16</strong><span>3D-ASSETS</span></div>
       </div>
 
+      <div class="app-eyebrow">Admin-Tools für Profil „${escapeAdmin(activeProfileName)}“ (Klick öffnet Vollbild)</div>
       <div class="app-admin-grid">
-        <!-- Tool 1: Hotel- and Valentine-Worldeditor (H4R-246) -->
+        <!-- Tool 1: World-Editor (Standalone) -->
         <article class="app-admin-card" data-card="worldeditor">
           <div>
             <div class="app-admin-card-header">
-              <span class="app-admin-badge">TOOL-ED-02</span>
-              <span class="app-admin-status-chip implemented">Bereit</span>
+              <span class="app-admin-status-chip implemented">Eigenständig</span>
             </div>
-            <h2>Hotel- &amp; Welteditor</h2>
-            <p>Räumliche 3D-Editierumgebung für Innen- und Außenbereiche (Saints Hotel &amp; Valentine). Platzieren von Möbeln, Oberflächen-Retexturierung und JSON-Layout-Diffs.</p>
+            <h2>World-Editor</h2>
+            <p>Außen- &amp; Innenansichten, Wand/Raum-Tool, Texturen &amp; Asset-Freigaben (öffnet in neuem Fenster).</p>
           </div>
           <div class="app-admin-card-actions">
-            <button type="button" class="primary" data-action="admin-tool-worldeditor">Layouts öffnen</button>
-            <button type="button" data-action="admin-launch-worldeditor" data-target="valentine:hotel:upper">3D-Editor starten</button>
+            <a class="primary" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.85em 1em;text-decoration:none;width:100%;" href="${escapeAdmin(resolveWorldEditorUrl({ profileId: activeProfileName }))}" target="_blank" rel="noopener noreferrer" data-action="admin-tool-worldeditor">World-Editor öffnen ↗</a>
           </div>
         </article>
 
-        <!-- Tool 2: Asset-Manager (H4R-247) -->
+        <!-- Tool 2: Eigenständiger Asset-Manager (Zwischenmodul) -->
         <article class="app-admin-card" data-card="asset-manager">
           <div>
             <div class="app-admin-card-header">
-              <span class="app-admin-badge">TOOL-AST-01</span>
-              <span class="app-admin-status-chip implemented">Bereit</span>
+              <span class="app-admin-status-chip implemented">Eigenständig</span>
             </div>
             <h2>Asset-Manager</h2>
-            <p>Zentraler grafischer Katalog für 3D-Modelle, PBR-Texturen, Bounding-Boxen und Polycounts. Multi-View-Vergleich und Kategoriematrix.</p>
+            <p>Globale 3D-Bibliothek, Thumbnails, Detailprüfung und World-Editor-Freigaben (öffnet in neuem Fenster).</p>
           </div>
           <div class="app-admin-card-actions">
-            <button type="button" class="primary" data-action="admin-tool-assets">Assets verwalten</button>
+            <a class="primary" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.85em 1em;text-decoration:none;width:100%;" href="${escapeAdmin(resolveAssetManagerUrl())}" target="_blank" rel="noopener noreferrer" data-action="admin-tool-assets">Asset-Manager öffnen ↗</a>
           </div>
         </article>
 
@@ -68,75 +162,15 @@ export function adminGatewayView(profile: PlayerAccount | null): string {
           <div>
             <div class="app-admin-card-header">
               <span class="app-admin-badge">TOOL-LOGIC-01</span>
-              <span class="app-admin-status-chip implemented">Bereit</span>
+              <span class="app-admin-status-chip">Vorbereitet</span>
             </div>
-            <h2>Logic-Management Console</h2>
-            <p>Visuelle Zustandsmaschine, Wertebereiche (Min/Max) und Ereignis-Trigger. Inklusive NPC-Spawn- &amp; KI-Matrix sowie zirkulärem Abhängigkeits-Guard.</p>
+            <h2>Logikwerkzeuge</h2>
+            <p>Grundeigenschaften, Minigame-Interaktionen, Asset-Zuweisungen und Szenen-Skripte.</p>
           </div>
           <div class="app-admin-card-actions">
-            <button type="button" class="primary" data-action="admin-tool-logic">Logik-Knoten öffnen</button>
+            <button type="button" class="primary" data-action="admin-tool-logic">Logikwerkzeuge (Vollbild) ↗</button>
           </div>
         </article>
-
-        <!-- Tool 4: Live Ops & Telemetry Dashboard (H4R-249 Part A) -->
-        <article class="app-admin-card ${isOwner ? '' : 'locked'}" data-card="live-ops">
-          <div>
-            <div class="app-admin-card-header">
-              <span class="app-admin-badge ${isOwner ? 'owner' : 'locked'}">${isOwner ? 'OWNER TIER' : 'OWNER REQUIRED'}</span>
-              <span class="app-admin-status-chip ${isOwner ? 'implemented' : 'planned'}">${isOwner ? 'Aktiv' : 'Gesperrt'}</span>
-            </div>
-            <h2>Live Ops &amp; Telemetrie</h2>
-            <p>Echtzeit-Servermetriken (20Hz Game Loop), Speicher- und Raumauslastung, globales Benutzerregister und Moderationsaktionen.</p>
-          </div>
-          <div class="app-admin-card-actions">
-            ${isOwner
-      ? '<button type="button" class="primary" data-action="admin-tool-liveops">Dashboard öffnen</button>'
-      : '<button type="button" disabled title="Nur für Owner zugänglich">Gesperrt (Owner Tag nötig)</button>'
-    }
-          </div>
-        </article>
-
-        <!-- Tool 5: Ads-Management (H4R-249 Part B) -->
-        <article class="app-admin-card ${isOwner ? '' : 'locked'}" data-card="ads-manager">
-          <div>
-            <div class="app-admin-card-header">
-              <span class="app-admin-badge ${isOwner ? 'owner' : 'locked'}">${isOwner ? 'OWNER TIER' : 'OWNER REQUIRED'}</span>
-              <span class="app-admin-status-chip ${isOwner ? 'implemented' : 'planned'}">${isOwner ? 'Aktiv' : 'Gesperrt'}</span>
-            </div>
-            <h2>Ads-Management</h2>
-            <p>Aussteuerung dynamischer In-Game-Werbeflächen (Kino-Vorfilm, Holzplakate, Saloon-Karten) und Budget-Tracking mit ROI-Telemetrie.</p>
-          </div>
-          <div class="app-admin-card-actions">
-            ${isOwner
-      ? '<button type="button" class="primary" data-action="admin-tool-ads">Kampagnen öffnen</button>'
-      : '<button type="button" disabled title="Nur für Owner zugänglich">Gesperrt (Owner Tag nötig)</button>'
-    }
-          </div>
-        </article>
-      </div>
-
-      <div style="margin-top: 24px;">
-        <button type="button" data-action="back">Zurück zum Hauptmenü</button>
-      </div>
-    </div>
-  `;
-}
-
-export function adminWorldeditorView(): string {
-  const targets = VALENTINE_TARGETS.filter(target => target.id !== VALENTINE_SCENE_TARGET);
-  return `
-    <div class="app-admin-subview">
-      <div class="app-admin-subview-nav">
-        <button type="button" data-action="admin">← Zurück zur Administration</button>
-      </div>
-      <h2>Hotel- und Valentine-Welteditor</h2>
-      <div class="app-admin-grid">
-        ${targets.map(target => `
-          <article class="app-admin-card">
-            <h3>${escapeAdmin(target.metadata.name)}</h3>
-            ${target.metadata.description ? `<p>${escapeAdmin(target.metadata.description)}</p>` : ''}
-            <button type="button" data-action="admin-launch-worldeditor" data-target="${escapeAdmin(target.id)}">Im 3D-Editor öffnen</button>
-          </article>`).join('')}
       </div>
     </div>
   `;
@@ -164,6 +198,59 @@ export function adminLogicView(assetId?: string | null, nodeId?: string | null):
   `;
 }
 
+function adminEmptyPanel(title: string, className = ''): string {
+  return `<section class="app-admin-empty-panel ${className}" aria-label="${escapeAdmin(title)}"><h2>${escapeAdmin(title)}</h2><div class="app-admin-empty-state" role="status"><span>Leer</span></div></section>`;
+}
+
+export function adminAssetsPreviewView(): string {
+  return `<div class="app-admin-workspace app-admin-assets-preview" data-editor-asset-catalog>
+    <header class="asset-studio-toolbar">
+      <h2>Asset Management Studio</h2>
+      <input type="search" aria-label="Assets suchen" placeholder="Assets suchen …" data-editor-asset-search>
+      <button type="button" data-editor-asset-refresh>Katalog abgleichen</button>
+    </header>
+    <nav class="asset-studio-categories" aria-label="Asset-Kategorien">
+      <h3>Kategorien</h3><div data-editor-asset-categories></div>
+    </nav>
+    <section class="asset-studio-library" aria-label="Bibliothek">
+      <div class="asset-studio-library-heading">
+        <h3>Bibliothek</h3>
+        <label>Freigabestatus <select data-editor-asset-status-filter><option value="">Alle</option><option value="draft">Entwurf</option><option value="approved">Freigegeben</option></select></label>
+      </div>
+      <p data-editor-asset-status role="status">Katalog wird geladen …</p>
+      <div class="asset-studio-cards" data-editor-asset-list></div>
+    </section>
+    <aside class="asset-studio-inspector" aria-label="Asset-Inspektor">
+      <h3 data-editor-asset-title>Asset-Inspektor</h3>
+      <div class="asset-studio-preview" data-editor-asset-preview>Keine Vorschau verfügbar</div>
+      <div data-editor-asset-details>Kein Asset ausgewählt</div>
+    </aside>
+  </div>`;
+}
+
+export function adminLogicPreviewView(): string {
+  return `<div class="app-admin-workspace app-admin-logic-preview">${[
+    'Grundeigenschaften der Karte',
+    'Aktive Minigames & Interaktionseigenschaften',
+    'Karten-Assets & Zuweisungen',
+    'Szenen-Skripte'
+  ].map(title => `<section class="app-admin-empty-panel"><h2>${escapeAdmin(title)}</h2><div class="app-admin-empty-state" role="status">Leer</div></section>`).join('')}</div>`;
+}
+
+export function adminWorldEditorView(): string {
+  return `<div class="app-admin-workspace app-admin-world-editor" data-world-editor>
+    <section class="app-admin-world-viewport" aria-label="3D-Viewport">
+      <div data-world-canvas class="app-admin-world-canvas" tabindex="0" aria-label="Valentine-Grundkarte"></div>
+      <p class="app-admin-world-controls">WASD bewegen · Q/E Höhe · Rechte Maustaste + Ziehen umsehen</p>
+      <output data-world-coordinates class="app-admin-world-controls" aria-live="off"></output>
+      <p data-world-status class="app-admin-world-status" role="status"></p>
+    </section>
+    <aside class="app-admin-empty-panel app-admin-world-inspector">
+      <details open><summary>Assets</summary><div data-world-assets aria-live="polite">Assetliste wird geladen …</div></details>
+    </aside>
+  </div>`;
+}
+
 export function adminLiveOpsView(isOwner: boolean): string {
   if (!isOwner) {
     return `
@@ -179,40 +266,7 @@ export function adminLiveOpsView(isOwner: boolean): string {
     `;
   }
 
-  return `
-    <div class="app-admin-subview" id="admin-liveops-root">
-      <div id="admin-liveops-mount">
-        <div class="app-admin-subview-nav">
-          <button type="button" data-action="admin">← Zurück zur Administration</button>
-          <span class="app-admin-badge owner">OWNER TIER</span>
-          <span class="app-admin-status-chip implemented">H4R-249 Part A</span>
-        </div>
-        <h2>Live Ops &amp; Telemetrie Dashboard</h2>
-        <p class="app-lead">Echtzeit-Servermetriken, Colyseus-Räume und globales Benutzermanagement.</p>
-
-        <div class="app-admin-metrics-row">
-          <div class="app-admin-metric-card">
-            <div class="app-admin-metric-label">Game Loop Tick Rate</div>
-            <div class="app-admin-metric-value" style="color: #4ade80;">20.0 Hz</div>
-          </div>
-          <div class="app-admin-metric-card">
-            <div class="app-admin-metric-label">Tick Drift</div>
-            <div class="app-admin-metric-value">0.8 ms</div>
-          </div>
-          <div class="app-admin-metric-card">
-            <div class="app-admin-metric-label">V8 Heap Used</div>
-            <div class="app-admin-metric-value">48.2 MB</div>
-          </div>
-          <div class="app-admin-metric-card">
-            <div class="app-admin-metric-label">Aktive Verbindungen</div>
-            <div class="app-admin-metric-value">1</div>
-          </div>
-        </div>
-
-        <div class="app-loading" role="status">Initialisiere Live Ops Controller &amp; Echtzeit-Telemetrie ...</div>
-      </div>
-    </div>
-  `;
+  return `<div class="app-admin-subview"><div class="app-admin-subview-nav"><button type="button" data-action="admin">← Zurück zur Administration</button><span class="app-admin-badge owner">OWNER</span></div><h2>Live-Ops &amp; Telemetrie</h2><p class="app-lead">Hier sollen laufende Sessions beobachtet und Owner-Datenbankwerkzeuge bereitgestellt werden.</p><p role="status">Die Live-Daten und Datenbankbearbeitung sind noch nicht angeschlossen. Es werden keine Beispielmetriken angezeigt.</p></div>`;
 }
 
 export function adminAdsView(isOwner: boolean): string {
@@ -230,34 +284,5 @@ export function adminAdsView(isOwner: boolean): string {
     `;
   }
 
-  return `
-    <div class="app-admin-subview" id="admin-ads-root">
-      <div id="admin-ads-mount">
-        <div class="app-admin-subview-nav">
-          <button type="button" data-action="admin">← Zurück zur Administration</button>
-          <span class="app-admin-badge owner">OWNER TIER</span>
-          <span class="app-admin-status-chip implemented">H4R-249 Part B</span>
-        </div>
-        <h2>Ads-Management &amp; Kampagnen-CMS</h2>
-        <p class="app-lead">Dynamische In-Game-Werbeflächen, Kino-Diaschau und Budget-Tracking.</p>
-
-        <div class="app-admin-metrics-row">
-          <div class="app-admin-metric-card">
-            <div class="app-admin-metric-label">Aktive Kampagnen</div>
-            <div class="app-admin-metric-value">3</div>
-          </div>
-          <div class="app-admin-metric-card">
-            <div class="app-admin-metric-label">Gesamt-Impressionen</div>
-            <div class="app-admin-metric-value">1.420</div>
-          </div>
-          <div class="app-admin-metric-card">
-            <div class="app-admin-metric-label">Klickrate (CTR)</div>
-            <div class="app-admin-metric-value">4.15%</div>
-          </div>
-        </div>
-
-        <div class="app-loading" role="status">Initialisiere Ads-Manager &amp; Budget-Tracker ...</div>
-      </div>
-    </div>
-  `;
+  return `<div class="app-admin-subview"><div class="app-admin-subview-nav"><button type="button" data-action="admin">← Zurück zur Administration</button><span class="app-admin-badge owner">OWNER</span></div><h2>Ads-Management</h2><p class="app-lead">Platzhalter. Planung und Umsetzung folgen später.</p></div>`;
 }
