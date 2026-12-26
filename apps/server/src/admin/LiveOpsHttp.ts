@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { AccountRuntimeResult } from '../accounts/AccountRuntime';
 import { liveOpsRole } from '../accounts/AccountHttp';
 import { AccountError } from '../accounts/AccountStore';
+import { AdminError, AdminStore } from './AdminStore';
 import {
   activatePendingRegistration,
   applyAccountAction,
@@ -29,6 +30,7 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
     throw new Error('Invalid LiveOps listener configuration');
   }
   const database = accounts.db;
+  const adminStore = new AdminStore(database);
   const expectedKey = digest(key);
   const auth = accounts.createLiveOpsRouter(origin);
   const app = express();
@@ -234,6 +236,41 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
     })().catch(next);
   });
 
+  app.post('/data/maintenance/prune-sessions', (req, res, next) => {
+    void (async () => {
+      const actor = await requireWritableOwner(req);
+      const result = await adminStore.pruneExpiredAuthState();
+      await adminStore.recordAuditLog({
+        actorId: actor.account_id,
+        toolSource: 'live_ops',
+        action: 'prune_expired_auth_state',
+        targetId: 'auth_state',
+        afterState: result,
+      });
+      return res.json({ ok: true, ...result });
+    })().catch(next);
+  });
+
+  app.get('/data/audit-logs', (req, res, next) => {
+    void (async () => {
+      const { profile } = await auth.requireSession(req);
+      if (liveOpsRole(profile) !== 'owner') throw new AccountError('owner_required', 403);
+      const rawSource = typeof req.query.toolSource === 'string' ? req.query.toolSource : 'all';
+      const validSources = new Set(['all', 'worldeditor', 'asset_manager', 'logic_console', 'live_ops', 'ads_manager']);
+      if (!validSources.has(rawSource)) {
+        throw new AccountError('invalid_tool_source', 400);
+      }
+      const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
+      const offset = Math.max(Number(req.query.offset) || 0, 0);
+      const result = await adminStore.getAuditLogs({
+        toolSource: rawSource as 'all' | 'worldeditor' | 'asset_manager' | 'logic_console' | 'live_ops' | 'ads_manager',
+        limit,
+        offset,
+      });
+      return res.json(result);
+    })().catch(next);
+  });
+
   app.get('/data/:view', (req, res, next) => {
     void (async () => {
       const { profile } = await auth.requireSession(req);
@@ -346,6 +383,7 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
   });
   app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     if (err instanceof AccountError) return res.status(err.status).json({ error: err.message });
+    if (err instanceof AdminError) return res.status(err.status).json({ error: err.code });
     if (err instanceof SyntaxError) return res.status(400).json({ error: 'invalid_body' });
     res.status(503).json({ error: 'liveops_unavailable' });
   });
