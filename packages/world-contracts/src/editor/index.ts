@@ -13,3 +13,5 @@ export * from './api.js';
 export * from './migration.js';
 export * from './town-scene.js';
 export * from './asset-family.js';
+export * from './asset-upload.js';
+export * from './asset-gameplay.js';
