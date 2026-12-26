@@ -12,6 +12,7 @@ import {
   MeshStandardMaterial,
   Path,
   PerspectiveCamera,
+  Plane,
   PlaneGeometry,
   Raycaster,
   RepeatWrapping,
@@ -20,9 +21,11 @@ import {
   ShapeGeometry,
   TextureLoader,
   Vector2,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { isRenderablePlacement } from '@rdo-rpg/world-contracts';
 import type { RoomLayout } from '../game/buildings/BuildingTypes';
 import { isDetachedTarget, isEditableTarget } from '../game/input/InputTarget';
@@ -53,6 +56,10 @@ import {
   type OrbitCameraSnapshot,
 } from './WorldEditorOrbitCamera';
 import {
+  createWorldEditorPlacementLayer,
+  type EditorPlacedObject,
+} from './WorldEditorPlacementLayer';
+import {
   clipSegmentAroundEntrance,
   constrainPointToDoorways,
   getRoomDoorways,
@@ -71,6 +78,13 @@ export interface WorldEditorHoverInfo {
   screenY: number;
 }
 
+export interface PlacementRaycastHit {
+  position: { x: number; y: number; z: number };
+  normal: { x: number; y: number; z: number };
+  surface: 'ground' | 'floor' | 'wall';
+  roomId?: string;
+}
+
 export interface WorldEditorViewportOptions {
   canvasHost: HTMLElement;
   statusEl: HTMLElement;
@@ -79,6 +93,7 @@ export interface WorldEditorViewportOptions {
   onHoverBuilding?: (hover: WorldEditorHoverInfo | null) => void;
   onSelectBuilding?: (building: EditorBuildingRecord | null) => void;
   onSelectSurface?: (surface: SelectedSurface | null) => void;
+  onSelectPlacement?: (placementId: string | null) => void;
   onPivotRoomChange?: (room: EditorRoomEntry | null) => void;
 }
 
@@ -88,6 +103,8 @@ export interface WorldEditorViewport {
   setSelectedBuilding(buildingId: string | null): void;
   enterInterior(layout: RoomLayout, rooms: EditorRoomEntry[], selectedRoomId: string | null, selectedSurface?: SelectedSurface | null): void;
   updateInterior(layout: RoomLayout, rooms: EditorRoomEntry[], selectedRoomId: string | null, selectedSurface?: SelectedSurface | null): void;
+  syncPlacements(area: 'outdoor' | 'interior', placements: readonly EditorPlacedObject[], selectedPlacementId: string | null): void;
+  pickPlacementTargetAt(clientX?: number, clientY?: number): PlacementRaycastHit | null;
   pickInteriorSurfaceAt(clientX: number, clientY: number): SelectedSurface | null;
   setPaused(paused: boolean): void;
   dispose(): void;
@@ -104,6 +121,9 @@ export function mountWorldEditorViewport(options: WorldEditorViewportOptions): W
 
   const buildingRecords = collectEditorBuildings();
   const buildingLayer = createBuildingPickLayer(buildingRecords);
+  const outdoorPlacementLayer = createWorldEditorPlacementLayer('world-editor-placements-outdoor');
+  const indoorPlacementLayer = createWorldEditorPlacementLayer('world-editor-placements-interior');
+  let hoveredPlacementId: string | null = null;
 
   let renderer: WebGLRenderer | undefined;
   let exteriorScene: Scene | undefined;
@@ -391,6 +411,83 @@ export function mountWorldEditorViewport(options: WorldEditorViewportOptions): W
     return null;
   }
 
+  function pickPlacementAt(clientX: number, clientY: number): string | null {
+    if (!camera || !renderer) return null;
+    const layer = mode === 'exterior' ? outdoorPlacementLayer : indoorPlacementLayer;
+    if (layer.pickMeshes.length === 0) return null;
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const ndc = new Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(layer.pickMeshes, false);
+    const id = hits[0]?.object.userData.placementId;
+    return typeof id === 'string' ? id : null;
+  }
+
+  function pickPlacementTargetAt(clientX?: number, clientY?: number): PlacementRaycastHit | null {
+    if (!camera || !renderer) {
+      return {
+        position: { x: orbit.pivot.x, y: mode === 'exterior' ? (sampleExteriorHeight(orbit.pivot.x, orbit.pivot.z) ?? orbit.pivot.y) : 0.02, z: orbit.pivot.z },
+        normal: { x: 0, y: 1, z: 0 },
+        surface: mode === 'exterior' ? 'ground' : 'floor',
+        roomId: lastPivotRoomId ?? undefined,
+      };
+    }
+
+    const rect = renderer.domElement.getBoundingClientRect();
+    const usePointer = typeof clientX === 'number' && typeof clientY === 'number' && rect.width > 0 && rect.height > 0;
+    const ndc = usePointer
+      ? new Vector2(
+          ((clientX - rect.left) / rect.width) * 2 - 1,
+          -((clientY - rect.top) / rect.height) * 2 + 1
+        )
+      : new Vector2(0, 0);
+    raycaster.setFromCamera(ndc, camera);
+
+    if (mode === 'interior-3d' && interiorPickMeshes.length > 0) {
+      const hits = raycaster.intersectObjects(interiorPickMeshes, false);
+      if (hits.length > 0) {
+        const hit = hits[0];
+        const worldNormal = new Vector3(0, 1, 0);
+        if (hit.face) {
+          worldNormal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld).normalize();
+        }
+        const isWall = Boolean(hit.object.userData.wallMeta);
+        const roomId = isWall
+          ? (hit.object.userData.wallMeta as { roomId?: string }).roomId
+          : (hit.object.userData.surface as SelectedSurface | undefined)?.roomId;
+        return {
+          position: { x: hit.point.x, y: isWall ? Math.max(0.2, hit.point.y) : 0.02, z: hit.point.z },
+          normal: { x: worldNormal.x, y: worldNormal.y, z: worldNormal.z },
+          surface: isWall ? 'wall' : 'floor',
+          roomId,
+        };
+      }
+      return {
+        position: { x: orbit.pivot.x, y: 0.02, z: orbit.pivot.z },
+        normal: { x: 0, y: 1, z: 0 },
+        surface: 'floor',
+        roomId: lastPivotRoomId ?? undefined,
+      };
+    }
+
+    // Exterior: intersect horizontal plane at pivot height, then sample exact terrain/road height
+    const hitPoint = new Vector3();
+    const groundPlane = new Plane(new Vector3(0, 1, 0), -(sampleExteriorHeight(orbit.pivot.x, orbit.pivot.z) ?? orbit.pivot.y));
+    const hit = raycaster.ray.intersectPlane(groundPlane, hitPoint);
+    const x = hit ? hitPoint.x : orbit.pivot.x;
+    const z = hit ? hitPoint.z : orbit.pivot.z;
+    const y = sampleExteriorHeight(x, z) ?? orbit.pivot.y;
+    return {
+      position: { x, y, z },
+      normal: { x: 0, y: 1, z: 0 },
+      surface: 'ground',
+    };
+  }
+
   function updateHoverRaycast(): void {
     if (mode !== 'exterior' || !camera || !renderer || paused || orbit.isRightDragging) {
       if (hoveredBuildingId !== null) {
@@ -450,6 +547,7 @@ export function mountWorldEditorViewport(options: WorldEditorViewportOptions): W
     exteriorGroup = new Group();
     exteriorScene.add(exteriorGroup);
     exteriorScene.add(buildingLayer.group);
+    exteriorScene.add(outdoorPlacementLayer.group);
 
     interiorScene = new Scene();
     interiorScene.background = new Color('#0b0f19');
@@ -458,6 +556,7 @@ export function mountWorldEditorViewport(options: WorldEditorViewportOptions): W
     interiorScene.add(new HemisphereLight('#e2e8f0', '#3a2b1e', 1.4), intSun);
     interiorDynamicGroup = new Group();
     interiorScene.add(interiorDynamicGroup);
+    interiorScene.add(indoorPlacementLayer.group);
 
     renderer = new WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -481,6 +580,7 @@ export function mountWorldEditorViewport(options: WorldEditorViewportOptions): W
     // Load Valentine exterior ground map (reusing existing pipeline)
     const start = DEFAULT_VALENTINE_START_POINT.position;
     const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
     const loadTexture = (url: string) => texLoader.loadAsync(url);
     const assets = new ModelAssetCache(async asset => {
       const model = await loader.loadAsync(sceneAssetUrl(asset));
@@ -613,6 +713,13 @@ export function mountWorldEditorViewport(options: WorldEditorViewportOptions): W
       }
       if (orbit.isRightDragging && (activeOrbitPointer === undefined || p.pointerId === activeOrbitPointer)) {
         orbit.orbit(p.movementX, p.movementY);
+      } else if (!paused && !orbit.isRightDragging && camera) {
+        const pId = pickPlacementAt(p.clientX, p.clientY);
+        if (pId !== hoveredPlacementId) {
+          hoveredPlacementId = pId;
+          outdoorPlacementLayer.setHover(mode === 'exterior' ? pId : null);
+          indoorPlacementLayer.setHover(mode === 'interior-3d' ? pId : null);
+        }
       }
     });
 
@@ -638,6 +745,13 @@ export function mountWorldEditorViewport(options: WorldEditorViewportOptions): W
         const moved = Math.hypot(p.clientX - leftDownPos.x, p.clientY - leftDownPos.y);
         leftDownPos = null;
         if (moved < 5) {
+          const hitPlacementId = pickPlacementAt(p.clientX, p.clientY);
+          if (hitPlacementId) {
+            options.onSelectPlacement?.(hitPlacementId);
+            if (mode === 'exterior') options.onSelectBuilding?.(null);
+            return;
+          }
+          options.onSelectPlacement?.(null);
           if (mode === 'exterior') {
             const rec = hoveredBuildingId ? buildingLayer.byId.get(hoveredBuildingId) ?? null : null;
             options.onSelectBuilding?.(rec);
@@ -719,6 +833,14 @@ export function mountWorldEditorViewport(options: WorldEditorViewportOptions): W
       activeInteriorRooms = rooms;
       rebuildInteriorScene(layout, rooms, selectedRoomId, selectedSurface);
     },
+    syncPlacements(area, placements, selectedPlacementId) {
+      if (area === 'outdoor') {
+        outdoorPlacementLayer.sync(placements, selectedPlacementId);
+      } else {
+        indoorPlacementLayer.sync(placements, selectedPlacementId);
+      }
+    },
+    pickPlacementTargetAt,
     pickInteriorSurfaceAt,
     setPaused(nextPaused) {
       paused = nextPaused;
@@ -735,6 +857,8 @@ export function mountWorldEditorViewport(options: WorldEditorViewportOptions): W
       observer?.disconnect();
       world?.dispose();
       buildingLayer.dispose();
+      outdoorPlacementLayer.dispose();
+      indoorPlacementLayer.dispose();
       cleanup.forEach(fn => fn());
       if (renderer) {
         try { renderer.dispose(); } catch { /* noop */ }

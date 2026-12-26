@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-12-10",
+  "reviewIntervalDays": 14,
+  "tools": {
+    "codex": {
+      "name": "ChatGPT / Codex & OWL",
+      "version": "26.1201.41126",
+      "versionScope": "vorgegebene OWL-/Plugin-Basis, Desktop-App separat",
+      "models": [
+        "GPT-6.2 Sol",
+        "GPT-6.2 Astra",
+        "GPT-6.1 Terra",
+        "GPT-6.1 Sol",
+        "GPT-6 Astra",
+        "GPT-6 Sol",
+        "GPT-6 Luna",
+        "GPT-5.6 Luna"
+      ],
+      "efforts": [
+        "Low",
+        "Medium",
+        "High",
+        "Sehr hoch"
+      ],
+      "speed": "Standard",
+      "sources": [
+        "https://developers.openai.com/api/docs/guides/model-selection",
+        "https://learn.chatgpt.com/docs/agent-configuration/speed"
+      ]
+    },
+    "antigravity": {
+      "name": "Antigravity IDE",
+      "version": "2.10.0",
+      "models": [
+        "Gemini 4 Hydrogen"
+      ],
+      "efforts": [
+        "Low",
+        "Medium",
+        "High",
+        "Extra High"
+      ],
+      "sources": [
+        "https://antigravity.google/docs/models/"
+      ]
+    },
+    "cline": {
+      "name": "VS Code / Cline / DeepSeek",
+      "version": "4.1.28",
+      "hostVersion": "1.150.0",
+      "models": [
+        "deepseek-flash",
+        "deepseek-v4-flash",
+        "deepseek-v4-pro"
+      ],
+      "aliases": {
+        "deepseek-v4-flash": "deepseek-flash"
+      },
+      "efforts": [
+        "Off",
+        "Low",
+        "High",
+        "Max"
+      ],
+      "sources": [
+        "https://api-docs.deepseek.com/news/news261113/",
+        "https://api-docs.deepseek.com/guides/thinking_mode/",
+        "https://api-docs.deepseek.com/quick_start/pricing/"
+      ]
+    }
+  },
+  "profiles": {
+    "plan-architecture": {
+      "tool": "codex",
+      "model": "GPT-6.2 Astra",
+      "effort": "High",
+      "mode": "Plan",
+      "role": "Principal Systems Architect",
+      "fallback": "plan-feature"
+    },
+    "plan-feature": {
+      "tool": "codex",
+      "model": "GPT-6.2 Sol",
+      "effort": "High",
+      "mode": "Plan",
+      "role": "Gameplay & Multiplayer Engineer",
+      "fallback": "plan-feature-reserve"
+    },
+    "plan-feature-reserve": {
+      "tool": "codex",
+      "model": "GPT-6.1 Sol",
+      "effort": "High",
+      "mode": "Plan",
+      "role": "Gameplay & Multiplayer Engineer"
+    },
+    "act-crosscutting": {
+      "tool": "codex",
+      "model": "GPT-6.2 Sol",
+      "effort": "High",
+      "mode": "Act",
+      "role": "Senior Systems Engineer",
+      "fallback": "act-crosscutting-reserve"
+    },
+    "act-crosscutting-reserve": {
+      "tool": "codex",
+      "model": "GPT-6.2 Astra",
+      "effort": "High",
+      "mode": "Act",
+      "role": "Senior Systems Engineer"
+    },
+    "act-bounded": {
+      "tool": "cline",
+      "model": "deepseek-flash",
+      "effort": "Off",
+      "mode": "Act",
+      "role": "TypeScript Implementation Engineer",
+      "fallback": "act-bounded-reserve"
+    },
+    "act-bounded-reserve": {
+      "tool": "codex",
+      "model": "GPT-6.2 Sol",
+      "effort": "Low",
+      "mode": "Act",
+      "role": "TypeScript Implementation Engineer"
+    },
+    "act-deepseek-pro": {
+      "tool": "cline",
+      "model": "deepseek-v4-pro",
+      "effort": "High",
+      "mode": "Act",
+      "role": "Senior TypeScript Implementation Engineer",
+      "fallback": "act-deepseek-pro-reserve"
+    },
+    "act-deepseek-pro-reserve": {
+      "tool": "codex",
+      "model": "GPT-6.2 Sol",
+      "effort": "Medium",
+      "mode": "Act",
+      "role": "Senior TypeScript Implementation Engineer"
+    },
+    "audit-readonly": {
+      "tool": "codex",
+      "model": "GPT-6 Luna",
+      "effort": "Low",
+      "mode": "Plan",
+      "role": "Repository & Linear Auditor",
+      "fallback": "audit-readonly-reserve"
+    },
+    "audit-readonly-reserve": {
+      "tool": "codex",
+      "model": "GPT-5.6 Luna",
+      "effort": "Low",
+      "mode": "Plan",
+      "role": "Repository & Linear Auditor"
+    },
+    "act-docs": {
+      "tool": "codex",
+      "model": "GPT-6 Luna",
+      "effort": "Low",
+      "mode": "Act",
+      "role": "Technical Documentation & Evidence Steward",
+      "fallback": "act-docs-reserve"
+    },
+    "verify-visual": {
+      "tool": "codex",
+      "model": "GPT-6.1 Terra",
+      "effort": "Medium",
+      "mode": "Act",
+      "role": "3D/Gameplay QA Engineer",
+      "fallback": "verify-visual-reserve"
+    },
+    "verify-visual-reserve": {
+      "tool": "codex",
+      "model": "GPT-6.2 Sol",
+      "effort": "Medium",
+      "mode": "Act",
+      "role": "3D/Gameplay QA Engineer"
+    },
+    "plan-visual-review": {
+      "tool": "antigravity",
+      "model": "Gemini 4 Hydrogen",
+      "effort": "Medium",
+      "mode": "Plan",
+      "role": "3D/World Systems Reviewer",
+      "fallback": "plan-visual-review-reserve"
+    },
+    "plan-visual-review-reserve": {
+      "tool": "codex",
+      "model": "GPT-6.1 Terra",
+      "effort": "Medium",
+      "mode": "Plan",
+      "role": "3D/World Systems Reviewer"
+    },
+    "act-asset-pipeline": {
+      "tool": "codex",
+      "model": "GPT-6.2 Sol",
+      "effort": "Medium",
+      "mode": "Act",
+      "role": "Asset Pipeline & Rigging Engineer",
+      "fallback": "act-crosscutting"
+    },
+    "act-docs-reserve": {
+      "tool": "codex",
+      "model": "GPT-6.2 Sol",
+      "effort": "Low",
+      "mode": "Act",
+      "role": "Technical Documentation & Evidence Steward"
+    }
+  }
+}

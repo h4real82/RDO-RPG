@@ -378,6 +378,32 @@ describe('World-Editor Redesign (RDO-24 / RDO-42 / RDO-25)', () => {
     expect(r1SelectedSvg).not.toMatch(/<polygon[^>]*stroke-dasharray="8 5"/);
   });
 
+  it('validates roomDefinitionSchema with doorways and dual-sided wallTextures', () => {
+    const ok = roomDefinitionSchema.safeParse({
+      id: 'saloon-eg-room-2',
+      numericId: 2,
+      name: 'Lager',
+      category: 'service',
+      floorId: 'ground',
+      doorways: [{ edgeIndex: 1, tStart: 0.25, tEnd: 0.65 }],
+      wallTextures: {
+        '1:inside': { assetId: 'tex-in', url: '/textures/in.png', name: 'in.png', tileSize: 128 },
+        '1:outside': { assetId: 'tex-out', url: '/textures/out.png', name: 'out.png', tileSize: 96 },
+      },
+    });
+    expect(ok.success).toBe(true);
+
+    const badDoor = roomDefinitionSchema.safeParse({
+      id: 'saloon-eg-room-2',
+      numericId: 2,
+      name: 'Lager',
+      category: 'service',
+      floorId: 'ground',
+      doorways: [{ edgeIndex: 1, tStart: 0.7, tEnd: 0.3 }],
+    });
+    expect(badDoor.success).toBe(false);
+  });
+
   it('builds prepared Logic-Manager bridge payload without throwing', () => {
     const result = buildLogicManagerContext({
       targetId: 'valentine-main',

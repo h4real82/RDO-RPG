@@ -1,5 +1,6 @@
 import { renderAssetPickerHtml, type WorldEditorAssetPickerState } from './WorldEditorAssetPicker';
 import type { GizmoAxisPoint } from './WorldEditorOrbitCamera';
+import type { EditorPlacedObject } from './WorldEditorPlacementLayer';
 
 export interface EditorDoorway {
   edgeIndex: number;
@@ -58,6 +59,9 @@ export interface WorldEditorPanelState {
   selectedRoomId: string | null;
   pivotRoomId?: string | null;
   selectedSurface?: SelectedSurface | null;
+  placements?: EditorPlacedObject[];
+  selectedPlacementId?: string | null;
+  saveSource?: 'server' | 'local' | null;
   canUndo: boolean;
   canRedo: boolean;
   dirty: boolean;
@@ -241,16 +245,55 @@ export function renderPlusAssetButton(active: boolean): string {
   `;
 }
 
+function renderSelectedPlacementCard(state: WorldEditorPanelState): string {
+  const id = state.selectedPlacementId;
+  if (!id || !state.placements) return '';
+  const plc = state.placements.find(p => p.id === id);
+  if (!plc) return '';
+  const deg = Math.round((plc.rotationYaw * 180) / Math.PI);
+  return `
+    <section class="we-card" aria-label="Platziertes Objekt" data-we-placement-card>
+      <div class="we-card-title-row" style="cursor:default;">
+        <h2 class="we-card-title">Objekt</h2>
+        <button type="button" class="we-icon-btn" style="width:24px;height:24px;font-size:12px;" data-we-action="delete-placement" title="Objekt entfernen (Entf)" aria-label="Objekt entfernen">🗑</button>
+      </div>
+      <div class="we-meta-grid">
+        <div style="grid-column:span 2;">
+          <span class="we-meta-label">Name</span>
+          <span class="we-meta-value">${esc(plc.name)}</span>
+        </div>
+        <div>
+          <span class="we-meta-label">Fläche</span>
+          <span class="we-meta-value">${plc.surface === 'wall' ? 'Wand' : plc.surface === 'floor' ? 'Boden' : 'Gelände'}</span>
+        </div>
+        <div>
+          <span class="we-meta-label">Drehung</span>
+          <span class="we-meta-value">${deg}°</span>
+        </div>
+      </div>
+      <div class="we-room-actions" style="margin-top:6px;">
+        <button type="button" data-we-action="rotate-placement-left" aria-label="15 Grad links drehen">↺ −15°</button>
+        <button type="button" data-we-action="rotate-placement-right" aria-label="15 Grad rechts drehen">↻ +15°</button>
+      </div>
+    </section>
+  `;
+}
+
 export function renderRightDrawerHtml(state: WorldEditorPanelState): string {
   const showTextureSlider = state.area === 'interior' && state.assetPickerOpen && Boolean(state.picker.selectedAssetId);
   const hasExteriorSelection = state.area === 'outdoor' && Boolean(state.selectedBuildingId);
+  const sourceBadge = state.saveSource === 'server'
+    ? ' · Server'
+    : state.saveSource === 'local'
+      ? ' · Lokal'
+      : '';
 
   return `
     <aside id="editor-panel" class="we-drawer" aria-label="World Editor Werkzeugbereich">
       <header class="we-drawer-header">
         <div>
           <h1 class="we-drawer-title">World Editor</h1>
-          <p class="we-drawer-subtitle">Ausgewähltes Profil: ${esc(state.profileName)}</p>
+          <p class="we-drawer-subtitle">Ausgewähltes Profil: ${esc(state.profileName)}${sourceBadge}</p>
         </div>
         <button type="button" class="we-circle-btn" data-we-action="collapse-panel" aria-label="Bereich einklappen" title="Bereich einklappen">›</button>
       </header>
@@ -268,6 +311,8 @@ export function renderRightDrawerHtml(state: WorldEditorPanelState): string {
       </div>
 
       ${renderPositionCard(state)}
+
+      ${renderSelectedPlacementCard(state)}
 
       ${hasExteriorSelection ? `
         <button type="button" class="we-btn-primary" data-we-action="enter-interior">zur Innenansicht wechseln</button>

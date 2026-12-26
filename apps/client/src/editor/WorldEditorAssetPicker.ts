@@ -3,6 +3,13 @@ import { getEnvironmentRights, isTextureAsset } from '../app/AssetDetailInspecto
 
 export type WorldEditorArea = 'outdoor' | 'interior';
 
+/** Returns true when an approved asset points to a 3D GLB/glTF model rather than a surface texture. */
+export function isGlbAsset(asset: Pick<AdminAssetRecord, 'modelPath' | 'assetType' | 'category'> & Partial<Pick<AdminAssetRecord, 'textureMaps'>>): boolean {
+  if (isTextureAsset(asset as AdminAssetRecord)) return false;
+  const path = (asset.modelPath ?? '').toLowerCase();
+  return path.endsWith('.glb') || path.endsWith('.gltf');
+}
+
 export interface WorldEditorAssetPickerState {
   assets: AdminAssetRecord[];
   area: WorldEditorArea;

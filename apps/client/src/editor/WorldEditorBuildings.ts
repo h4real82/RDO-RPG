@@ -143,8 +143,22 @@ export function createBuildingPickLayer(records: readonly EditorBuildingRecord[]
   const selectBoxes = new Map<string, LineSegments>();
 
   const pickMat = new MeshBasicMaterial({ visible: false });
-  const hoverEdgeMat = new LineBasicMaterial({ color: '#60a5fa', transparent: true, opacity: 0.72 });
-  const selectEdgeMat = new LineBasicMaterial({ color: '#2563eb', transparent: true, opacity: 1.0 });
+  const hoverEdgeMat = new LineBasicMaterial({ color: '#93c5fd', transparent: true, opacity: 0.9 });
+  const selectEdgeMat = new LineBasicMaterial({ color: '#1d4ed8', transparent: true, opacity: 1.0 });
+  const hoverFillMat = new MeshBasicMaterial({
+    color: '#60a5fa',
+    transparent: true,
+    opacity: 0.08,
+    depthWrite: false,
+  });
+  const selectFillMat = new MeshBasicMaterial({
+    color: '#2563eb',
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+  });
+  const hoverFills = new Map<string, Mesh>();
+  const selectFills = new Map<string, Mesh>();
 
   for (const rec of records) {
     byId.set(rec.id, rec);
@@ -164,12 +178,28 @@ export function createBuildingPickLayer(records: readonly EditorBuildingRecord[]
     group.add(hoverWire);
     hoverBoxes.set(rec.id, hoverWire);
 
+    const hoverFill = new Mesh(geo, hoverFillMat);
+    hoverFill.position.copy(rec.center);
+    hoverFill.rotation.y = rec.yaw;
+    hoverFill.visible = false;
+    hoverFill.renderOrder = 2;
+    group.add(hoverFill);
+    hoverFills.set(rec.id, hoverFill);
+
     const selectWire = new LineSegments(edges, selectEdgeMat);
     selectWire.position.copy(rec.center);
     selectWire.rotation.y = rec.yaw;
     selectWire.visible = false;
     group.add(selectWire);
     selectBoxes.set(rec.id, selectWire);
+
+    const selectFill = new Mesh(geo, selectFillMat);
+    selectFill.position.copy(rec.center);
+    selectFill.rotation.y = rec.yaw;
+    selectFill.visible = false;
+    selectFill.renderOrder = 2;
+    group.add(selectFill);
+    selectFills.set(rec.id, selectFill);
   }
 
   let hoveredId: string | null = null;
@@ -177,10 +207,16 @@ export function createBuildingPickLayer(records: readonly EditorBuildingRecord[]
 
   const syncVisibility = () => {
     for (const [id, wire] of hoverBoxes) {
-      wire.visible = id === hoveredId && id !== selectedId;
+      const show = id === hoveredId && id !== selectedId;
+      wire.visible = show;
+      const fill = hoverFills.get(id);
+      if (fill) fill.visible = show;
     }
     for (const [id, wire] of selectBoxes) {
-      wire.visible = id === selectedId;
+      const show = id === selectedId;
+      wire.visible = show;
+      const fill = selectFills.get(id);
+      if (fill) fill.visible = show;
     }
   };
 
@@ -216,6 +252,8 @@ export function createBuildingPickLayer(records: readonly EditorBuildingRecord[]
       pickMat.dispose();
       hoverEdgeMat.dispose();
       selectEdgeMat.dispose();
+      hoverFillMat.dispose();
+      selectFillMat.dispose();
       group.clear();
     },
   };

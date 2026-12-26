@@ -38,6 +38,16 @@ export const roomFloorTextureSchema = z.object({
 
 export type RoomFloorTexture = z.infer<typeof roomFloorTextureSchema>;
 
+export const roomDoorwaySchema = z.object({
+  edgeIndex: z.number().int().min(0),
+  tStart: z.number().finite().min(0).max(1),
+  tEnd: z.number().finite().min(0).max(1),
+}).strict().refine(d => d.tEnd > d.tStart, {
+  message: 'doorway tEnd must be greater than tStart',
+});
+
+export type RoomDoorway = z.infer<typeof roomDoorwaySchema>;
+
 export const roomDefinitionSchema = z.object({
   id: z.string().min(1),
   numericId: z.number().int().positive(),
@@ -49,6 +59,8 @@ export const roomDefinitionSchema = z.object({
   polygon: z.array(z.tuple([z.number().finite(), z.number().finite()])).optional(),
   colorHint: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   floorTexture: roomFloorTextureSchema.optional(),
+  doorways: z.array(roomDoorwaySchema).optional(),
+  wallTextures: z.record(z.string().min(1), roomFloorTextureSchema).optional(),
 }).strict();
 
 export type RoomDefinition = z.infer<typeof roomDefinitionSchema>;

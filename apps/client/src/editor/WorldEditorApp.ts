@@ -2,7 +2,7 @@ import type { RoomLayout } from '../game/buildings/BuildingTypes';
 import { isEditableTarget } from '../game/input/InputTarget';
 import { buildLogicManagerContext } from './LogicManagerBridge';
 import { WorldEditor2DCamera } from './WorldEditor2DCamera';
-import { fetchApprovedEditorAssets } from './WorldEditorAssetPicker';
+import { fetchApprovedEditorAssets, isGlbAsset } from './WorldEditorAssetPicker';
 import type { EditorBuildingRecord } from './WorldEditorBuildings';
 import {
   renderCameraGizmoHtml,
@@ -12,6 +12,14 @@ import {
   type SelectedSurface,
   type WorldEditorPanelState,
 } from './WorldEditorPanel';
+import {
+  loadEditorDraft,
+  saveEditorDraft,
+} from './WorldEditorPersistence';
+import {
+  createPlacementRecord,
+  type EditorPlacedObject,
+} from './WorldEditorPlacementLayer';
 import {
   addDoorwayOnEdge,
   applyTextureToSurface,
@@ -47,8 +55,6 @@ export interface WorldEditorApp {
   getState(): WorldEditorPanelState;
 }
 
-const LOCAL_DRAFT_PREFIX = 'rdo_we_draft_';
-
 function cloneRooms(rooms: EditorRoomEntry[]): EditorRoomEntry[] {
   return JSON.parse(JSON.stringify(rooms)) as EditorRoomEntry[];
 }
@@ -59,7 +65,17 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
   const initialRooms = createInitialSaloonRooms();
   const camera2d = new WorldEditor2DCamera();
   const roomStoreByFloor = new Map<string, EditorRoomEntry[]>();
+  const placementsStoreByKey = new Map<string, EditorPlacedObject[]>();
+  let baseRevision = 'rev-0';
   const targetId = options.targetId || 'valentine-main';
+
+  interface HistorySnapshot {
+    rooms: EditorRoomEntry[];
+    placements: EditorPlacedObject[];
+  }
+
+  const clonePlacements = (items: readonly EditorPlacedObject[]): EditorPlacedObject[] =>
+    JSON.parse(JSON.stringify(items)) as EditorPlacedObject[];
 
   let toastTimer: number | undefined;
   let toastEl: HTMLElement | null = null;
@@ -154,6 +170,9 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
     selectedRoomId: initialRooms[0].id,
     pivotRoomId: initialRooms[0].id,
     selectedSurface: null,
+    placements: [],
+    selectedPlacementId: null,
+    saveSource: null,
     canUndo: false,
     canRedo: false,
     dirty: false,
@@ -171,8 +190,8 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
     },
   };
 
-  let undoStack: EditorRoomEntry[][] = [];
-  let redoStack: EditorRoomEntry[][] = [];
+  let undoStack: HistorySnapshot[] = [];
+  let redoStack: HistorySnapshot[] = [];
 
   const viewport: WorldEditorViewport = mountWorldEditorViewport({
     canvasHost,
@@ -197,9 +216,17 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
     },
     onSelectSurface: (surface) => {
       state.selectedSurface = surface;
+      state.selectedPlacementId = null;
       if (surface) state.selectedRoomId = surface.roomId;
       const layout = currentFloorLayout();
       if (layout) viewport.updateInterior(layout, state.rooms, state.selectedRoomId, state.selectedSurface);
+      syncActivePlacements();
+      render();
+    },
+    onSelectPlacement: (placementId) => {
+      state.selectedPlacementId = placementId;
+      if (placementId) state.selectedSurface = null;
+      syncActivePlacements();
       render();
     },
     onSelectBuilding: (building: EditorBuildingRecord | null) => {
@@ -220,12 +247,22 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
     return `${activeBuilding?.id ?? 'default'}:${state.activeFloorId}`;
   }
 
+  function activePlacementKey(): string {
+    return state.area === 'outdoor' ? 'outdoor' : activeFloorKey();
+  }
+
   function currentFloorLayout(): RoomLayout | undefined {
     return activeBuilding?.floors.find(f => f.id === state.activeFloorId)?.layout ?? activeBuilding?.floors[0]?.layout;
   }
 
+  function syncActivePlacements(): void {
+    const items = state.placements ?? [];
+    viewport.syncPlacements(state.area, items, state.selectedPlacementId ?? null);
+  }
+
   function saveRoomsForActiveFloor(): void {
     roomStoreByFloor.set(activeFloorKey(), cloneRooms(state.rooms));
+    placementsStoreByKey.set(activePlacementKey(), clonePlacements(state.placements ?? []));
   }
 
   function loadRoomsForActiveFloor(): void {
@@ -235,15 +272,22 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
     } else {
       state.rooms = createInitialSaloonRooms();
     }
+    const existingPlacements = placementsStoreByKey.get(activePlacementKey());
+    state.placements = existingPlacements ? clonePlacements(existingPlacements) : [];
+    state.selectedPlacementId = null;
     state.selectedRoomId = state.rooms[0]?.id ?? null;
     undoStack = [];
     redoStack = [];
     state.canUndo = false;
     state.canRedo = false;
+    syncActivePlacements();
   }
 
   function pushHistory(): void {
-    undoStack.push(cloneRooms(state.rooms));
+    undoStack.push({
+      rooms: cloneRooms(state.rooms),
+      placements: clonePlacements(state.placements ?? []),
+    });
     if (undoStack.length > 50) undoStack.shift();
     redoStack = [];
     state.canUndo = undoStack.length > 0;
@@ -299,23 +343,30 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
     state.roomToolOpen = false;
     state.roomEditMode = false;
     state.viewMode = '3d';
+    state.placements = clonePlacements(placementsStoreByKey.get('outdoor') ?? []);
+    state.selectedPlacementId = null;
     camera2d.clearInput();
     canvasHost.hidden = false;
     roomSvgHost.hidden = true;
     // Restore the exact previous exterior camera!
     viewport.enterExterior(true);
+    syncActivePlacements();
     syncExteriorCta();
     render();
   }
 
   function switchFloor(floorId: string): void {
     if (!activeBuilding || floorId === state.activeFloorId) return;
+    if (state.dirty && !window.confirm('Es gibt ungespeicherte Änderungen auf dieser Etage. Trotzdem wechseln?')) {
+      return;
+    }
     const nextFloor = activeBuilding.floors.find(f => f.id === floorId);
     if (!nextFloor) return;
     saveRoomsForActiveFloor();
     state.activeFloorId = nextFloor.id;
     state.floorLabel = nextFloor.label;
     state.roomEditMode = false;
+    state.dirty = false;
     loadRoomsForActiveFloor();
     camera2d.reset(0, 0, 1);
     if (state.viewMode === '2d') {
@@ -427,48 +478,111 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
     }
   }
 
-  function saveDraft(): void {
+  async function saveDraft(): Promise<void> {
     try {
       saveRoomsForActiveFloor();
-      const payload = {
-        targetId,
-        buildingId: activeBuilding?.id ?? null,
-        buildingName: state.buildingName,
-        floorId: state.activeFloorId,
-        rooms: state.rooms,
-        savedAt: new Date().toISOString(),
-      };
-      localStorage.setItem(`${LOCAL_DRAFT_PREFIX}${targetId}:${activeFloorKey()}`, JSON.stringify(payload));
+      const result = await saveEditorDraft(
+        {
+          targetId,
+          buildingId: state.area === 'outdoor' ? null : (activeBuilding?.id ?? null),
+          buildingName: state.buildingName,
+          floorId: state.area === 'outdoor' ? 'exterior' : state.activeFloorId,
+          rooms: state.rooms,
+          placements: state.placements ?? [],
+          savedAt: new Date().toISOString(),
+        },
+        activePlacementKey(),
+        baseRevision
+      );
+      baseRevision = result.revision;
+      state.saveSource = result.source;
       state.dirty = false;
       render();
-      showToast('Entwurf gespeichert.');
+      showToast(result.message);
     } catch {
       showToast('Speichern fehlgeschlagen.', true);
     }
   }
 
-  function openDraft(): void {
+  async function openDraft(): Promise<void> {
     try {
-      const raw = localStorage.getItem(`${LOCAL_DRAFT_PREFIX}${targetId}:${activeFloorKey()}`);
-      if (!raw) {
-        showToast('Kein gespeicherter Entwurf für diesen Bereich vorhanden.');
-        return;
-      }
-      const parsed = JSON.parse(raw) as { rooms?: EditorRoomEntry[] };
-      if (!Array.isArray(parsed.rooms) || parsed.rooms.length === 0) {
-        showToast('Entwurf enthält keine Räume.', true);
+      const result = await loadEditorDraft(
+        targetId,
+        state.area === 'outdoor' ? null : (activeBuilding?.id ?? null),
+        state.area === 'outdoor' ? 'exterior' : state.activeFloorId,
+        activePlacementKey()
+      );
+      if (!result.snapshot) {
+        showToast(result.message);
         return;
       }
       pushHistory();
-      state.rooms = parsed.rooms;
-      state.selectedRoomId = state.rooms[0].id;
+      baseRevision = result.revision;
+      state.saveSource = result.source;
+      state.rooms = result.snapshot.rooms;
+      state.placements = result.snapshot.placements;
+      state.selectedRoomId = state.rooms[0]?.id ?? null;
+      state.selectedPlacementId = null;
       state.dirty = false;
+      saveRoomsForActiveFloor();
+      syncActivePlacements();
       if (state.area === 'interior') syncInteriorViewMode();
       render();
-      showToast('Entwurf geladen.');
+      showToast(result.message);
     } catch {
       showToast('Entwurf konnte nicht gelesen werden.', true);
     }
+  }
+
+  function placeAssetAt(assetId: string, clientX?: number, clientY?: number): boolean {
+    const asset = state.picker.assets.find(a => a.id === assetId);
+    if (!asset || !isGlbAsset(asset)) return false;
+    const hit = viewport.pickPlacementTargetAt(clientX, clientY);
+    if (!hit) return false;
+    pushHistory();
+    const record = createPlacementRecord({
+      asset,
+      area: state.area,
+      targetKey: activePlacementKey(),
+      surface: hit.surface,
+      position: hit.position,
+      normal: hit.normal,
+      roomId: hit.roomId ?? state.pivotRoomId ?? state.selectedRoomId ?? undefined,
+    });
+    state.placements = [...(state.placements ?? []), record];
+    state.selectedPlacementId = record.id;
+    state.selectedSurface = null;
+    saveRoomsForActiveFloor();
+    syncActivePlacements();
+    render();
+    showToast(`„${asset.name}“ platziert.`);
+    return true;
+  }
+
+  function rotateSelectedPlacement(deltaRad: number): void {
+    const id = state.selectedPlacementId;
+    if (!id || !state.placements) return;
+    const target = state.placements.find(p => p.id === id);
+    if (!target) return;
+    pushHistory();
+    target.rotationYaw += deltaRad;
+    saveRoomsForActiveFloor();
+    syncActivePlacements();
+    render();
+  }
+
+  function deleteSelectedPlacement(): void {
+    const id = state.selectedPlacementId;
+    if (!id || !state.placements) return;
+    const target = state.placements.find(p => p.id === id);
+    if (!target) return;
+    pushHistory();
+    state.placements = state.placements.filter(p => p.id !== id);
+    state.selectedPlacementId = null;
+    saveRoomsForActiveFloor();
+    syncActivePlacements();
+    render();
+    showToast(`„${target.name}“ entfernt.`);
   }
 
   function handleAction(action: string): void {
@@ -560,6 +674,10 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
       case 'add-selected-asset': {
         const asset = state.picker.assets.find(a => a.id === state.picker.selectedAssetId);
         if (!asset) return;
+        if (isGlbAsset(asset)) {
+          placeAssetAt(asset.id);
+          return;
+        }
         const url = asset.textureMaps?.albedo || asset.thumbnailUrl || '';
         if (state.area === 'interior' && url) {
           // CRITICAL FIX: Target explicitly selected surface (floor or wall side),
@@ -586,21 +704,36 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
             showToast(`„${asset.name}“ auf ${where} angewendet.`);
           }
         } else {
-          showToast(`„${asset.name}“ für ${state.area === 'outdoor' ? 'Außenbereich' : 'Innenbereich'} vorgemerkt (GLB-Placement: WED-05).`);
+          showToast(`„${asset.name}“ ist eine Textur (bitte in der Innenansicht auf Boden oder Wand anwenden).`);
         }
         break;
       }
+      case 'rotate-placement-left':
+        rotateSelectedPlacement(-Math.PI / 12);
+        break;
+      case 'rotate-placement-right':
+        rotateSelectedPlacement(Math.PI / 12);
+        break;
+      case 'delete-placement':
+        deleteSelectedPlacement();
+        break;
       case 'undo': {
         const prev = undoStack.pop();
         if (!prev) return;
-        redoStack.push(cloneRooms(state.rooms));
-        state.rooms = prev;
+        redoStack.push({
+          rooms: cloneRooms(state.rooms),
+          placements: clonePlacements(state.placements ?? []),
+        });
+        state.rooms = prev.rooms;
+        state.placements = prev.placements;
+        state.selectedPlacementId = null;
         state.canUndo = undoStack.length > 0;
         state.canRedo = true;
         if (!state.rooms.some(r => r.id === state.selectedRoomId)) {
           state.selectedRoomId = state.rooms[0]?.id ?? null;
         }
         saveRoomsForActiveFloor();
+        syncActivePlacements();
         if (state.area === 'interior') {
           if (state.viewMode === '2d') renderRoomSvg();
           else syncInteriorViewMode();
@@ -611,11 +744,17 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
       case 'redo': {
         const next = redoStack.pop();
         if (!next) return;
-        undoStack.push(cloneRooms(state.rooms));
-        state.rooms = next;
+        undoStack.push({
+          rooms: cloneRooms(state.rooms),
+          placements: clonePlacements(state.placements ?? []),
+        });
+        state.rooms = next.rooms;
+        state.placements = next.placements;
+        state.selectedPlacementId = null;
         state.canUndo = true;
         state.canRedo = redoStack.length > 0;
         saveRoomsForActiveFloor();
+        syncActivePlacements();
         if (state.area === 'interior') {
           if (state.viewMode === '2d') renderRoomSvg();
           else syncInteriorViewMode();
@@ -624,10 +763,10 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
         break;
       }
       case 'save-draft':
-        saveDraft();
+        void saveDraft();
         break;
       case 'open-draft':
-        openDraft();
+        void openDraft();
         break;
       case 'open-logic-manager': {
         const result = buildLogicManagerContext({
@@ -1018,13 +1157,23 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
       if ((k.ctrlKey || k.metaKey) && k.key.toLowerCase() === 'z') {
         k.preventDefault();
         handleAction(k.shiftKey ? 'redo' : 'undo');
+      } else if ((k.ctrlKey || k.metaKey) && k.key.toLowerCase() === 'y') {
+        k.preventDefault();
+        handleAction('redo');
       } else if ((k.ctrlKey || k.metaKey) && k.key.toLowerCase() === 's') {
         k.preventDefault();
         handleAction('save-draft');
+      } else if ((k.key === 'Delete' || k.key === 'Backspace') && state.selectedPlacementId) {
+        k.preventDefault();
+        deleteSelectedPlacement();
       } else if (k.key === 'Escape') {
         // Strict Escape cascade per spec
         if (contextMenu) {
           closeContextMenu();
+        } else if (state.selectedPlacementId) {
+          state.selectedPlacementId = null;
+          syncActivePlacements();
+          render();
         } else if (state.roomEditMode) {
           state.roomEditMode = false;
           if (state.viewMode === '2d') renderRoomSvg();
@@ -1101,6 +1250,11 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
       if (!assetId) return;
       const asset = state.picker.assets.find(a => a.id === assetId);
       if (!asset) return;
+      if (isGlbAsset(asset)) {
+        d.preventDefault();
+        placeAssetAt(asset.id, d.clientX, d.clientY);
+        return;
+      }
       const url = asset.textureMaps?.albedo || asset.thumbnailUrl || '';
 
       let surface: SelectedSurface | null = null;
@@ -1155,6 +1309,16 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
     }
   };
 
+  const onBeforeUnload = (event: BeforeUnloadEvent): void => {
+    try {
+      if (!state.dirty) return;
+      event.preventDefault();
+      event.returnValue = '';
+    } catch {
+      // Defensive guard
+    }
+  };
+
   root.addEventListener('click', onClick);
   root.addEventListener('contextmenu', onContextMenu);
   root.addEventListener('input', onInput);
@@ -1167,6 +1331,7 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
   window.addEventListener('pointerup', onPointerUp);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('beforeunload', onBeforeUnload);
   document.addEventListener('visibilitychange', onVisibilityChange);
 
   syncExteriorCta();
@@ -1204,6 +1369,7 @@ export function mountWorldEditorApp(root: HTMLElement, options: WorldEditorAppOp
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       viewport.dispose();
     },
