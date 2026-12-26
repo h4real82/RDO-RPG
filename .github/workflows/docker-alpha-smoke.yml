@@ -94,16 +94,20 @@ jobs:
 
           ACCOUNT_SESSION_KEY="$(openssl rand -base64 32)"
           RDO_INITIAL_OWNER_PASSWORD="$(openssl rand -hex 24)"
-          printf '::add-mask::%s\n' "$ACCOUNT_SESSION_KEY" "$RDO_INITIAL_OWNER_PASSWORD"
+          RDO_LIVEOPS_INTERNAL_KEY="$(openssl rand -hex 32)"
+          RDO_LIVEOPS_ORIGIN=https://liveops-alpha.rdo-rpg.de
+          printf '::add-mask::%s\n' "$ACCOUNT_SESSION_KEY" "$RDO_INITIAL_OWNER_PASSWORD" "$RDO_LIVEOPS_INTERNAL_KEY"
           PUBLIC_ORIGIN=http://127.0.0.1:2567
-          export ACCOUNT_SESSION_KEY RDO_INITIAL_OWNER_PASSWORD PUBLIC_ORIGIN PGLITE_HOST_DIR
+          export ACCOUNT_SESSION_KEY RDO_INITIAL_OWNER_PASSWORD RDO_LIVEOPS_INTERNAL_KEY RDO_LIVEOPS_ORIGIN PUBLIC_ORIGIN PGLITE_HOST_DIR
 
           docker run --detach --name "$SMOKE_CONTAINER" --stop-timeout 20 \
             --publish 127.0.0.1:2567:2567 \
+            --publish 127.0.0.1:2568:2568 \
             --mount "type=bind,source=$PGLITE_HOST_DIR,target=/var/lib/rdo-accounts" \
             --env NODE_ENV=production --env PORT=2567 --env DATABASE_URL=pglite \
             --env PGLITE_DATA_DIR=/var/lib/rdo-accounts \
             --env ACCOUNT_SESSION_KEY --env RDO_INITIAL_OWNER_PASSWORD --env PUBLIC_ORIGIN \
+            --env RDO_LIVEOPS_ORIGIN --env RDO_LIVEOPS_INTERNAL_KEY --env RDO_LIVEOPS_WRITES=1 \
             "$SMOKE_IMAGE"
 
           node --input-type=module <<'JS'
@@ -171,18 +175,53 @@ jobs:
           assert.ok(player.data.profile.id, 'Registration must return a player profile ID');
           assert.equal(player.data.profile.role, 'user', 'The regular account must start as user');
 
+          const liveOpsOrigin = process.env.RDO_LIVEOPS_ORIGIN;
+          async function liveOpsRequest(path, expectedStatus, { method = 'POST', cookie, body } = {}) {
+            const headers = {
+              origin: liveOpsOrigin,
+              'x-rdo-request': '1',
+              'x-liveops-service': process.env.RDO_LIVEOPS_INTERNAL_KEY,
+            };
+            if (cookie) headers.cookie = cookie;
+            if (body !== undefined) headers['content-type'] = 'application/json';
+            const response = await fetch('http://127.0.0.1:2568' + path, {
+              method,
+              headers,
+              body: body === undefined ? undefined : JSON.stringify(body),
+              redirect: 'manual',
+              signal: AbortSignal.timeout(10_000),
+            });
+            assert.equal(response.status, expectedStatus, 'LiveOps ' + method + ' ' + path);
+            const session = response.headers.getSetCookie().find(value => value.startsWith('__Host-rdo_liveops='));
+            return { data: await response.json(), cookie: session?.split(';', 1)[0] };
+          }
+
           const owner = await login('h4real82', process.env.RDO_INITIAL_OWNER_PASSWORD);
           assert.ok(owner.cookie, 'Owner login must set a session cookie');
           assert.equal(owner.data.profile.isOwner, true, 'The bootstrap account must be Owner');
-          const roleAction = '/api/admin/live-ops/users/' + roleTestAccount.data.profile.id + '/action';
-          const setRole = role => request(roleAction, 200, {
-            cookie: owner.cookie,
-            body: { action: 'update_role', role },
+          const liveOpsOwner = await liveOpsRequest('/auth/login', 200, {
+            body: { identifier: 'h4real82', password: process.env.RDO_INITIAL_OWNER_PASSWORD, remember: true },
+          });
+          assert.ok(liveOpsOwner.cookie, 'LiveOps owner login must set __Host-rdo_liveops cookie');
+          const roleAction = '/data/users/' + roleTestAccount.data.profile.id + '/action';
+          const setRole = role => liveOpsRequest(roleAction, 200, {
+            cookie: liveOpsOwner.cookie,
+            body: { action: 'set_role', value: role },
           });
           await setRole('admin');
           const admin = await request('/api/admin/status', 200, { cookie: roleTestAccount.cookie });
           assert.equal(admin.data.user.accountId, roleTestAccount.data.profile.id, 'The role-test account must have admin access');
           await setRole('user');
+          const pruned = await liveOpsRequest('/data/maintenance/prune-sessions', 200, {
+            cookie: liveOpsOwner.cookie,
+            body: {},
+          });
+          assert.equal(pruned.data.ok, true, 'Session maintenance endpoint must succeed for owner');
+          const auditLogs = await liveOpsRequest('/data/audit-logs?toolSource=live_ops&limit=10', 200, {
+            method: 'GET',
+            cookie: liveOpsOwner.cookie,
+          });
+          assert.ok(auditLogs.data.total >= 2, 'Audit logs must persist LiveOps moderation and maintenance actions');
 
           for (const file of ['PG_VERSION', 'global/pg_control']) {
             console.log('Checking PGlite host file ' + file);
