@@ -2,13 +2,11 @@
   "schemaVersion": 1,
   "id": "archery",
   "name": "Red Dead Archery · Outlaw Duel",
-  "implementationStatus": "runtime-connected-isolated-practice",
+  "implementationStatus": "planned",
   "rulesVersion": "gemini-archery-outlaw-duel-2026-10-28",
-  "implementedModes": [
-    "local-practice"
-  ],
+  "implementedModes": [],
   "plannedModes": [],
-  "runtimeRegistryWired": true,
+  "runtimeRegistryWired": false,
   "variants": [
     {
       "id": "target-practice",

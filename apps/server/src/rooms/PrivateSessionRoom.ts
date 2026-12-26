@@ -1,4 +1,5 @@
 import { RoomSessionLifecycle } from './RoomSessionLifecycle';
+import { serverTelemetry } from '../admin/ServerTelemetry';
 import { TacticalRoomStreams } from './TacticalRoomStreams';
 import { TacticalNpcProjection } from './TacticalNpcProjection';
 import { TacticalActivityProjection } from './TacticalActivityProjection';
@@ -151,12 +152,14 @@ export class PrivateSessionRoom extends Room<PrivateSessionState> {
     }
 
     console.log(`[PrivateSessionRoom] Room created, capacity: ${this.state.capacity}`);
+    serverTelemetry.registerRoom(this.roomId, this.roomName || 'private_session', () => this.clients.length, null);
 
     this.registerHandlers();
     if (this.pairs && !this.activityId) return this.setPrivate();
   }
 
   onDispose(): void {
+    serverTelemetry.unregisterRoom(this.roomId);
     this.tacticalRaceAdmission?.dispose();
     this.tacticalActivities?.dispose();
     closeValentineAppearanceRoom(this.roomId);

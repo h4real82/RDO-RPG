@@ -1,3 +1,4 @@
+import { AccountError } from '../accounts/AccountStore';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -270,7 +271,7 @@ test('AdminStore LiveOps: getServerMetrics returns V8 health, CPU, Colyseus room
   assert.ok(typeof worldRoom?.errorRatePct === 'number');
 });
 
-test('AdminStore LiveOps: getGlobalUsers and moderation actions (role, ban, mute, kick, pw-reset)', async () => {
+test('AdminStore LiveOps: list preview users and reject moderation of absent accounts', async () => {
   const dummyDb: Database = {
     query: async () => ({ rows: [] }),
     transaction: async (fn) => fn(dummyDb)
@@ -289,24 +290,11 @@ test('AdminStore LiveOps: getGlobalUsers and moderation actions (role, ban, mute
   assert.equal(searchResults.length, 1);
   assert.equal(searchResults[0].displayName, 'ArthurMorgan');
 
-  // Update role and status
-  await store.updateUserRoleAndStatus('usr-player-004', {
+  await assert.rejects(() => store.updateUserRoleAndStatus('usr-player-004', {
     role: 'gamemaster',
     isMuted: true
-  });
-  const updatedList = await store.getGlobalUsers('Arthur');
-  assert.equal(updatedList[0].role, 'gamemaster');
-  assert.equal(updatedList[0].isMuted, true);
+  }), { code: 'account_not_found' });
 
-  // Force logout (session kick)
-  assert.ok(updatedList[0].activeSession !== undefined);
-  await store.forceLogoutUser('usr-player-004');
-  const kickedList = await store.getGlobalUsers('Arthur');
-  assert.equal(kickedList[0].activeSession, undefined);
-
-  // Trigger password reset
-  const reset = await store.triggerPasswordReset('usr-player-004');
-  assert.ok(reset.resetToken.startsWith('rst-'));
 });
 
 test('AdminStore Ads-Management: services, placements, campaign CRUD, and budget tracking', async () => {
@@ -329,47 +317,11 @@ test('AdminStore Ads-Management: services, placements, campaign CRUD, and budget
   assert.ok(placements.some(p => p.placementKind === 'saloon_table'));
   assert.ok(placements.some(p => p.placementKind === 'wanted_board'));
 
-  // Campaigns & Budget
-  const campaigns = await store.getCampaigns();
-  assert.ok(campaigns.length >= 4, 'Must have default campaigns');
-
-  const summary = await store.getAdMetricsSummary();
-  assert.ok(summary.totalCampaigns >= 4);
-  assert.ok(summary.totalBudget > 0);
-  assert.ok(summary.totalSpent > 0);
-  assert.ok(summary.remainingBudget >= 0);
-  assert.equal(summary.remainingBudget, summary.totalBudget - summary.totalSpent);
-  assert.ok(summary.burnRatePct.includes('%'));
-  assert.ok(summary.overallCtr.includes('%'));
-
-  // Create new campaign
-  const created = await store.upsertCampaign({
-    name: 'New Valentine Saloon Beer Card',
-    placement: 'saloon_table',
-    targetLocation: 'smithfields_saloon',
-    adMediaUrl: '/runtime/valentine/ads/saloon_beer.png',
-    status: 'active',
-    rotationWeight: 2,
-    budgetTotal: 250,
-    budgetSpent: 50
-  });
-  assert.ok(created.id);
-  assert.equal(created.name, 'New Valentine Saloon Beer Card');
-
-  // Patch campaign
-  const patched = await store.patchCampaign(created.id, {
-    budgetTotal: 400,
-    budgetSpent: 100,
-    status: 'paused'
-  });
-  assert.equal(patched.budgetTotal, 400);
-  assert.equal(patched.budgetSpent, 100);
-  assert.equal(patched.status, 'paused');
-
-  // Delete campaign
-  await store.deleteCampaign(created.id);
-  const afterDelete = await store.getCampaign(created.id);
-  assert.equal(afterDelete, null);
+  assert.deepEqual(await store.getCampaigns(), []);
+  assert.equal((await store.getAdMetricsSummary()).totalBudget, 0);
+  const unavailable = new AdminStore({ ...dummyDb, query: async () => { throw new Error('offline'); } });
+  await assert.rejects(() => unavailable.getCampaigns(), { code: 'ads_unavailable' });
+  await assert.rejects(() => unavailable.getAdMetricsSummary(), { code: 'ads_unavailable' });
 });
 
 test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 owner_required', async () => {
@@ -379,10 +331,6 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
   };
   const adminStore = new AdminStore(dummyDb);
 
-  // Mock AccountStore with three sessions:
-  // 1. Regular User: role = 'user', isOwner = false
-  // 2. Standard Admin: role = 'admin', isOwner = false
-  // 3. Owner Admin: role = 'admin', isOwner = true
   const tokenMap: Record<string, { accountId: string; role: any; isOwner: boolean; displayName: string }> = {
     'user-token-12345678901234567890123456789012': {
       accountId: 'acc-user',
@@ -406,17 +354,6 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
 
   const mockAccountStore: any = {
     db: dummyDb,
-    session: async (tokenHash: string) => {
-      for (const [rawToken, data] of Object.entries(tokenMap)) {
-        // Simple hash check simulator
-        const { createHash } = await import('node:crypto');
-        const h = createHash('sha256').update(rawToken).digest('hex');
-        if (h === tokenHash) {
-          return { account_id: data.accountId };
-        }
-      }
-      return null;
-    },
     profile: async (accountId: string) => {
       const found = Object.values(tokenMap).find(t => t.accountId === accountId);
       if (!found) return null;
@@ -432,7 +369,19 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
 
   const app = express();
   app.use(express.json());
-  app.use('/api/admin', createAdminRouter({ accountStore: mockAccountStore, adminStore }));
+  app.use('/api/admin', createAdminRouter({
+    accountStore: mockAccountStore,
+    adminStore,
+    requireSession: async req => {
+      const token = req.get('authorization')?.replace(/^Bearer /, '') ?? '';
+      const account = tokenMap[token];
+      if (!account) throw new AccountError('sign_in_required', 401);
+      return {
+        account_id: account.accountId, hash: '', recovery: false,
+        profile: await mockAccountStore.profile(account.accountId),
+      };
+    }
+  }));
 
   const server = createServer(app);
   await new Promise<void>((resolve) => server.listen(0, resolve));
@@ -463,16 +412,6 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
     assert.equal(statusJson.capabilities.liveOps, false);
     assert.equal(statusJson.capabilities.adsManager, false);
 
-    // Standard Admin is BLOCKED on Live Ops metrics
-    const adminLiveOpsRes = await fetch(`${baseUrl}/live-ops/metrics`, { headers: adminHeaders });
-    assert.equal(adminLiveOpsRes.status, 403);
-    const adminLiveOpsJson = await adminLiveOpsRes.json();
-    assert.equal(adminLiveOpsJson.error, 'owner_required');
-
-    // Standard Admin is BLOCKED on Live Ops users
-    const adminUsersRes = await fetch(`${baseUrl}/live-ops/users`, { headers: adminHeaders });
-    assert.equal(adminUsersRes.status, 403);
-
     // Standard Admin is BLOCKED on Ads services
     const adminAdsSrvRes = await fetch(`${baseUrl}/ads/services`, { headers: adminHeaders });
     assert.equal(adminAdsSrvRes.status, 403);
@@ -491,24 +430,10 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
       'Content-Type': 'application/json'
     };
 
-    const ownerLiveOpsRes = await fetch(`${baseUrl}/live-ops/metrics`, { headers: ownerHeaders });
-    assert.equal(ownerLiveOpsRes.status, 200);
-    const ownerLiveOpsJson = await ownerLiveOpsRes.json();
-    assert.ok(ownerLiveOpsJson.metrics);
-    assert.equal(ownerLiveOpsJson.metrics.targetTickRateHz, 20);
-
-    const ownerUsersRes = await fetch(`${baseUrl}/live-ops/users`, { headers: ownerHeaders });
-    assert.equal(ownerUsersRes.status, 200);
-    const ownerUsersJson = await ownerUsersRes.json();
-    assert.ok(Array.isArray(ownerUsersJson.users));
-
-    // Owner performs user action
-    const ownerActionRes = await fetch(`${baseUrl}/live-ops/users/usr-player-004/action`, {
-      method: 'POST',
-      headers: ownerHeaders,
-      body: JSON.stringify({ action: 'set_ban', isBanned: true })
-    });
-    assert.equal(ownerActionRes.status, 200);
+    for (const [path, method] of [['metrics', 'GET'], ['users', 'GET'], ['users/example/action', 'POST']]) {
+      const retired = await fetch(baseUrl + '/live-ops/' + path, { method, headers: ownerHeaders });
+      assert.equal(retired.status, 404);
+    }
 
     // Owner checks ads services & campaigns
     const ownerAdsSrvRes = await fetch(`${baseUrl}/ads/services`, { headers: ownerHeaders });
@@ -524,7 +449,7 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
     assert.equal(ownerAdsMetricsRes.status, 200);
     const ownerAdsMetricsJson = await ownerAdsMetricsRes.json();
     assert.ok(ownerAdsMetricsJson.summary);
-    assert.ok(ownerAdsMetricsJson.summary.totalBudget > 0);
+    assert.equal(ownerAdsMetricsJson.summary.totalBudget, 0);
   } finally {
     server.close();
   }

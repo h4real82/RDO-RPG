@@ -171,6 +171,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
 
   describe('Account Management & Moderation Actions', () => {
     beforeEach(() => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ ok: true }));
       dashboard = mountLiveOpsDashboard(container, {
         isOwner: true,
         initialTab: 'users'
@@ -240,13 +241,12 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
       expect(audit.some(log => log.action === 'update_role')).toBe(true);
     });
 
-    it('supports triggering password reset', async () => {
-      const targetUser = dashboard.getUsers()[0];
-      const resetSuccess = await dashboard.performUserAction(targetUser.accountId, 'reset_password');
-      expect(resetSuccess).toBe(true);
-
-      const audit = dashboard.getAuditLogs();
-      expect(audit.some(log => log.action === 'reset_password')).toBe(true);
+    it('leaves roles unchanged on a rejected mutation and omits password reset', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json({ error: 'owner_required' }, { status: 403 }));
+      const player = dashboard.getUsers().find(user => user.role === 'user')!;
+      expect(await dashboard.performUserAction(player.accountId, 'update_role', { role: 'admin' })).toBe(false);
+      expect(player.role).toBe('user');
+      expect(container.querySelector('[data-action="reset-pw"]')).toBeNull();
     });
   });
 
@@ -281,6 +281,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
     });
 
     it('does not duplicate event listeners or explode audit logs after repeated renders and auto-refreshes', async () => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ ok: true }));
       dashboard = mountLiveOpsDashboard(container, {
         isOwner: true
       });

@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   caddy:
     image: caddy:2.7-alpine
@@ -23,8 +21,19 @@ services:
     environment:
       - PORT=2567
       - NODE_ENV=production
-      - VITE_DISCORD_CLIENT_ID=${VITE_DISCORD_CLIENT_ID}
-      - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET}
+      - DISCORD_CLIENT_ID=${DISCORD_CLIENT_ID:-}
+      - VITE_DISCORD_CLIENT_ID=${VITE_DISCORD_CLIENT_ID:-}
+      - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET:-}
+      - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN:-}
+      - DATABASE_URL=${DATABASE_URL:-pglite}
+      - PGLITE_DATA_DIR=/var/lib/rdo-accounts
+      - ACCOUNT_SESSION_KEY=${ACCOUNT_SESSION_KEY:-}
+      - RDO_INITIAL_OWNER_PASSWORD=${RDO_INITIAL_OWNER_PASSWORD:-}
+      - PUBLIC_ORIGIN=${PUBLIC_ORIGIN:-http://127.0.0.1}
+      - RDO_TRUSTED_ORIGINS=${RDO_TRUSTED_ORIGINS:-}
+    volumes:
+      - account_data:/var/lib/rdo-accounts
+      - ../data/runtime/catalog:/app/data/runtime/catalog:ro
     ports:
       - "2567:2567"
 
@@ -33,9 +42,12 @@ services:
       context: ..
       dockerfile: infra/Dockerfile.client
     restart: unless-stopped
+    volumes:
+      - ../data/runtime:/app/data/runtime:ro
     ports:
       - "3000:3000"
 
 volumes:
+  account_data:
   caddy_data:
   caddy_config:

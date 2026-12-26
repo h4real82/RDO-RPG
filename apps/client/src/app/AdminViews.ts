@@ -105,7 +105,7 @@ export function resolveLogicManagerUrl(params?: {
   return `${base}${sep}${query}`;
 }
 
-export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles = '', activeProfileName = 'Standard', minigameCount = 15): string {
+export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles = '', activeProfileName = 'Standard', minigameCount = 15, liveOpsOrigin = '', adsAllowed = false): string {
   const user = UserSessionStore.getUser();
   const isOwner = Boolean(user?.isOwner ?? profile?.isOwner);
   const role = user?.role ?? profile?.role ?? 'user';
@@ -119,6 +119,8 @@ export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles 
         Kompakte Steuerung des aktiven Session-Profils. Angemeldet als <strong>${escapeAdmin(displayName)}</strong> (<code>${escapeAdmin(role)}</code>${isOwner ? ' · Owner' : ''}).
       </p>
 
+      ${isOwner && liveOpsOrigin ? `<p><a class="app-liveops-link" href="${escapeAdmin(liveOpsOrigin)}" target="_blank" rel="noopener noreferrer">Live-Dashboard ↗</a></p>` : ''}
+      ${isOwner && adsAllowed ? '<p><button type="button" class="app-liveops-link" data-action="admin-tool-ads">Ads-Management</button></p>' : ''}
       ${sessionProfiles}
 
       <div class="app-admin-kpis" aria-label="Profil-Kennzahlen">

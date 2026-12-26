@@ -8,6 +8,8 @@ import scenery from './scenery.json';
 import type{RaceSimulation}from'./RaceSimulation';
 import{prepareDrawableMaterialPreview}from'../../game/world/DrawableMaterialPreview';
 import{poseMountedRider}from'./MountedPose';
+import { activePlayerModels } from '../../game/player/ActivePlayerModels';
+import { applyPlayerClothingColor } from '../../game/player/PlayerClothingColor';
 import{tintRivalHorse}from'./RivalAppearance';
 import{OcclusionController}from'../../game/player/OcclusionController';
 import{prepareSourceRaycasts}from'../../game/world/SourceRaycasts';
@@ -25,7 +27,7 @@ export class RaceView{
  private target=new Vector3();private desired=new Vector3();private look=new Vector3();private initialized=false;
  private banner=document.createElement('canvas');private bannerTexture:CanvasTexture;private bannerGate=-1;
  private occluders:Group[]=[];private occlusion=new OcclusionController(this.occluders);private occlusionRay=new Raycaster();private playerTarget=new Vector3();
- constructor(private parent:HTMLElement,private sim:RaceSimulation,private reducedMotion:boolean){
+ constructor(private parent:HTMLElement,private sim:RaceSimulation,private reducedMotion:boolean,private playerCharacterId='cowboy-01',private playerHorseId='horse-01'){
   this.renderer=new WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.toneMapping=ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.canvas=this.renderer.domElement;this.canvas.setAttribute('aria-label','Dreidimensionale Valentine-Rennstrecke');parent.append(this.canvas);
   // Authored atmospheric backdrop; it does not represent surveyed terrain.
   const sky=document.createElement('canvas');sky.width=32;sky.height=512;const skyContext=sky.getContext('2d');if(skyContext){const gradient=skyContext.createLinearGradient(0,0,0,512);gradient.addColorStop(0,'#577b89');gradient.addColorStop(.48,'#a8c1bd');gradient.addColorStop(.8,'#ead0a1');gradient.addColorStop(1,'#f4ddba');skyContext.fillStyle=gradient;skyContext.fillRect(0,0,32,512);}this.skyTexture=new CanvasTexture(sky);this.skyTexture.colorSpace=SRGBColorSpace;this.scene.background=this.skyTexture;this.scene.fog=new FogExp2('#d4c4a5',.0045);this.scene.add(new HemisphereLight('#fff2da','#75664e',2.1));const sun=new DirectionalLight('#ffe1ae',3);sun.position.set(-100,250,100);this.scene.add(sun);
@@ -52,7 +54,7 @@ export class RaceView{
  private disposeObject(root:Object3D){const geometries=new Set<BufferGeometry>(),materials=new Set<MeshStandardMaterial>(),textures=new Set<Texture>();root.traverse(o=>{if(o instanceof Mesh||o instanceof Points){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){materials.add(m as MeshStandardMaterial);for(const v of Object.values(m))if(v instanceof Texture)textures.add(v);}}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}
  async load(onStatus:(message:string)=>void){
   const loader=new GLTFLoader();onStatus('Pferde satteln …');
-  const results=await Promise.allSettled([loader.loadAsync('/runtime/player-models/horses/horse-01/model.glb'),loader.loadAsync('/runtime/player-models/characters/cowboy-01/model.glb'),loader.loadAsync(sceneAssetUrl('minigames/race-course.glb'))]);
+  const results=await Promise.allSettled([loader.loadAsync(`/runtime/player-models/horses/${this.playerHorseId}/model.glb`),loader.loadAsync(`/runtime/player-models/characters/${this.playerCharacterId}/model.glb`),loader.loadAsync(sceneAssetUrl('minigames/race-course.glb'))]);
   if(this.disposed){for(const r of results)if(r.status==='fulfilled')this.disposeObject(r.value.scene);return;}
   if(results.some(r=>r.status==='rejected')){for(const r of results)if(r.status==='fulfilled')this.disposeObject(r.value.scene);throw new Error('Pferd, Reiter oder Rennstrecke konnte nicht geladen werden. Erneut öffnen.');}
   const [horse,rider,ground]=results.map(r=>(r as PromiseFulfilledResult<Awaited<ReturnType<typeof loader.loadAsync>>>).value);
@@ -65,6 +67,16 @@ export class RaceView{
    const actor=new Group(),h=clone(horseTemplate) as Group,r=clone(riderTemplate) as Group;r.position.set(0,.55,0);actor.add(h,r);this.scene.add(actor);this.actors.push(actor);
    const mixer=new AnimationMixer(h),gait=selectHorseGaitClip(horse.animations);if(gait)mixer.clipAction(gait).play();this.mixers.push(mixer);
    if(i)tintRivalHorse(h,new Color(i===1?'#b0a497':i===2?'#aab0b5':'#b5a286'));
+   else {
+    const color = activePlayerModels().clothingColor.hex;
+    if (color) {
+      r.traverse(node => {
+        if (node instanceof Mesh) node.material = Array.isArray(node.material)
+          ? node.material.map(material => material.clone()) : node.material.clone();
+      });
+      applyPlayerClothingColor(r, color);
+    }
+   }
   }
   this.models.push(horseTemplate,riderTemplate);onStatus('Strecke bereit');
   // Source landmarks arrive in the background; a closed overlay releases late loads.

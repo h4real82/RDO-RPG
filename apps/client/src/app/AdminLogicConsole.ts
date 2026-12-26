@@ -304,7 +304,7 @@ export class AdminLogicConsole {
     void fetch(`${this.apiBaseUrl}/objects/${objectId}`, {
       method: 'PATCH',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
       body: JSON.stringify({ properties: obj.properties })
     }).catch(() => null);
 
@@ -388,7 +388,7 @@ export class AdminLogicConsole {
     void fetch(`${this.apiBaseUrl}/snapshots`, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
       body: JSON.stringify({
         graphId: 'main_game_loop',
         versionTag,
@@ -415,7 +415,7 @@ export class AdminLogicConsole {
       void fetch(`${this.apiBaseUrl}/snapshots/${versionTag}/restore`, {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
         body: JSON.stringify({ graphId: 'main_game_loop' })
       }).catch(() => null);
 
@@ -436,7 +436,7 @@ export class AdminLogicConsole {
     void fetch(`${this.apiBaseUrl}/reset`, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
       body: JSON.stringify({ graphId: 'main_game_loop' })
     }).catch(() => null);
 

@@ -1,0 +1,5 @@
+data/runtime/valentine/pois.json text eol=lf
+data/runtime/valentine/verified-scene/rdo_world_manifest.json text eol=lf
+packages/world-contracts/schema/*.json text eol=lf
+infra/valentine-runtime.sha256 text eol=lf
+infra/valentine-pilot-assets.sha256 text eol=lf

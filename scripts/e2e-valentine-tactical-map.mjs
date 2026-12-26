@@ -12,8 +12,9 @@ const { values } = parseArgs({ options: {
   origin: { type: 'string', default: 'http://127.0.0.1:4318' },
   evidence: { type: 'string' },
   angle: { type: 'string', default: 'swiftshader' },
+  'runtime-root': { type: 'string' },
 } });
-assert.ok(['rendering', 'activity'].includes(values.scenario), 'Choose rendering or activity');
+assert.ok(['rendering', 'activity', 'routing', 'inspector'].includes(values.scenario), 'Choose rendering, activity, routing or inspector');
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', `--use-angle=${values.angle}`, '--disable-background-timer-throttling'] });
 const results = [];
 
@@ -297,9 +298,97 @@ async function checkActivities() {
   }
 }
 
+async function serveRuntimeFixtures(page) {
+  if (values['runtime-root']) {
+    const fixtureFiles = [
+      ['player-models/characters/cowboy-01/model.glb', 'model/gltf-binary'],
+      ['player-models/horses/horse-03/model.glb', 'model/gltf-binary'],
+      ['valentine/local-preview/ground-truth-traces.json', 'application/json'],
+    ];
+    for (const [file, contentType] of fixtureFiles) {
+      const path = join(values['runtime-root'], file);
+      await page.route('**/runtime/' + file, route => route.fulfill({ path, contentType }));
+    }
+  }
+}
+
+async function checkRouting() {
+  const page = await browser.newPage({ viewport: { width: 1300, height: 900 }, reducedMotion: 'reduce' });
+  const errors = [];
+  const diagnostics = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') diagnostics.push(message.text()); });
+  await page.addInitScript(() => {
+    localStorage.setItem('rdo-rpg:model-preview:guest:characters', 'cowboy-01');
+    localStorage.setItem('rdo-rpg:model-preview:guest:horses', 'horse-03');
+  });
+  try {
+    await serveSoloSession(page);
+    await serveRuntimeFixtures(page);
+    await page.goto(values.origin + '/?view=app-concept');
+    for (const action of ['modes', 'spawn-station-road', 'launch-solo']) {
+      await page.locator(`[data-action=${action}]`).click();
+    }
+    const open = page.locator('[data-tactical-open]');
+    await open.waitFor({ timeout: 120_000 });
+    console.log('Routing: station session loaded.');
+    await renderedFrames(page, 25);
+    await open.click();
+    await renderedFrames(page, 5);
+    const surface = page.locator('.tactical-map__surface');
+    const bank = await buildingPixel(page, surface, '11');
+    const briefing = page.locator('[data-tactical-route=briefing]');
+    const compact = page.locator('[data-tactical-route=compact]');
+    const hud = page.locator('[data-tactical-route=hud]');
+    const start = await page.evaluate(() => window.__rdoPreview.getState().player);
+    await page.mouse.click(bank.x, bank.y);
+    await page.locator('[data-route-selection]').click();
+    await page.waitForFunction(() => window.__rdoPreview.getTacticalRoute()?.status === 'active', null, { timeout: 20_000 })
+      .catch(async cause => { throw new Error('Station → bank: ' + await briefing.textContent(), { cause }); });
+    const planned = await page.evaluate(() => window.__rdoPreview.getTacticalRoute());
+    assert.match(await briefing.textContent(), /Bank · Eingang · \d+ m · Wegpunkt/);
+    const path = planned.legs.flat();
+    assert.ok(Math.hypot(path[0].x + 199.9033, path[0].z + 651.4024) < 15);
+    assert.ok(path.some(point => Math.hypot(point.x + 310.1441, point.z + 788.7001) < 24),
+      'The route reaches the main street');
+    assert.ok(planned.remaining > 100 && planned.waypoint);
+    assert.equal(await briefing.textContent(), await hud.textContent());
+    assert.equal(await compact.textContent(), await hud.textContent());
+    assert.deepEqual(await page.evaluate(() => window.__rdoPreview.getState().player), start);
+    if (values.evidence) await page.screenshot({ path: join(values.evidence, 'rdo-35-briefing.png') });
+    await page.keyboard.press('Escape');
+    await renderedFrames(page, 4);
+    assert.equal(await compact.textContent(), await hud.textContent());
+    if (values.evidence) await page.screenshot({ path: join(values.evidence, 'rdo-35-hud.png') });
+
+    await open.click();
+    await renderedFrames(page, 2);
+    await page.keyboard.press('r');
+    await page.waitForFunction(() => {
+      const target = window.__rdoPreview.getTacticalRoute()?.target;
+      return target && target.referenceId !== '11';
+    });
+    const box = await surface.boundingBox();
+    await page.mouse.click(box.x + 10, box.y + box.height * .45);
+    await page.waitForFunction(() => window.__rdoPreview.getTacticalRoute()?.target?.kind === 'unavailable'
+      && document.querySelector('[data-tactical-route=briefing]').dataset.routeStatus === 'unreachable');
+    assert.match(await briefing.textContent(), /nicht erreichbar/);
+    assert.equal(await briefing.textContent(), await hud.textContent());
+    await page.keyboard.press('Delete');
+    await page.waitForFunction(() => document.querySelector('[data-tactical-route=briefing]').dataset.routeStatus === 'idle');
+    assert.equal(await hud.textContent(), '');
+    assert.deepEqual(errors, []);
+    results.push({ fixture: 'routing', distance: planned.remaining, waypoint: planned.waypoint });
+  } catch (error) {
+    console.error('Routing diagnostics:', diagnostics.slice(-12), (await page.locator('body').innerText()).slice(-900));
+    throw error;
+  } finally { await page.close(); }
+}
+
 try {
   if (values.evidence) await mkdir(values.evidence, { recursive: true });
   if (values.scenario === 'activity') await checkActivities();
+  else if (values.scenario === 'routing') await checkRouting();
   else for (const fixture of [
     { name: 'desktop', width: 1100, height: 720, dpr: 1 },
     { name: 'embedded', width: 560, height: 710, dpr: 2 },
@@ -314,11 +403,17 @@ try {
     page.on('console', message => {
       if (/Could not update game frame|THREE\.WebGLProgram|Taktikkarten-Eingabe fehlgeschlagen/.test(message.text())) errors.push(message.text());
     });
+    await serveRuntimeFixtures(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('rdo-rpg:model-preview:guest:characters', 'cowboy-01');
+      localStorage.setItem('rdo-rpg:model-preview:guest:horses', 'horse-03');
+    });
+    await serveSoloSession(page);
     const origin = values.origin;
     if (fixture.name === 'embedded') {
       await page.route('**/blank-tactical-host', route => route.fulfill({
         contentType: 'text/html',
-        body: '<iframe title="Valentine" style="position:absolute;left:34px;top:45px;width:486px;height:610px;border:0" src="/map-preview.html"></iframe>',
+        body: '<iframe title="Valentine" style="position:absolute;left:34px;top:45px;width:486px;height:610px;border:0" src="/?view=app-concept"></iframe>',
       }));
       await page.goto(origin + '/blank-tactical-host');
     } else {
@@ -364,11 +459,13 @@ try {
       });
       await serveSoloSession(page);
       await page.goto(origin + '/?view=app-concept');
-      for (const action of ['modes', 'new-solo', 'launch-solo']) await page.locator(`[data-action=${action}]`).click();
     }
     const frame = fixture.name === 'embedded'
       ? await (await page.locator('iframe').elementHandle()).contentFrame()
       : page.mainFrame();
+    for (const action of ['modes', 'spawn-station-road', 'launch-solo']) {
+      await frame.locator(`[data-action=${action}]`).click();
+    }
     const open = frame.locator('[data-tactical-open]');
     const close = frame.locator('[data-tactical-close]');
     const map = frame.locator('.tactical-map');
@@ -383,12 +480,18 @@ try {
     assert.ok(compactImage.terrain > 100 && compactImage.gold > 4, JSON.stringify(compactImage));
     if (fixture.name === 'desktop') assert.equal(await frame.evaluate(() => window.tacticalShadeTreeDraws), 0);
     const baseline = await frame.evaluate(() => window.__rdoPreview.getTacticalRendererState());
+    const compactMetrics = await frame.evaluate(() => window.__rdoPreview.getTacticalRenderMetrics());
+    assert.equal(compactMetrics.drawCalls.bloomMask, 0);
 
     await open.focus();
     await (fixture.name === 'embedded' ? open.tap() : page.keyboard.press('l'));
     await close.waitFor();
     assert.equal(await close.evaluate(el => el === document.activeElement), true);
     await renderedFrames(frame, 3);
+    const briefingMetrics = await frame.evaluate(() => window.__rdoPreview.getTacticalRenderMetrics());
+    assert.ok(briefingMetrics.instances.grid > 1 && briefingMetrics.instances.edges > 1);
+    assert.ok(briefingMetrics.drawCalls.map > 0 && briefingMetrics.drawCalls.bloomMask > 0);
+    assert.equal(briefingMetrics.drawCalls.composite, 1);
     const surfaceBox = await surface.boundingBox();
     if (fixture.name === 'embedded') assert.equal(surfaceBox.x, 34);
     const station = await buildingPixel(frame, surface, '1');
@@ -396,15 +499,51 @@ try {
       const touch = await page.context().newCDPSession(page);
       const start = { x: 268, y: 310 };
       await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...start, x: start.x + 45 }] });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: start.x + 45, y: start.y - 100 }] });
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await renderedFrames(frame, 2);
-      await page.touchscreen.tap(station.x + 45, station.y);
+      await page.touchscreen.tap(station.x + 45, station.y - 100);
     } else {
       await page.mouse.click(station.x, station.y);
     }
     const selected = frame.locator('[data-tactical-selection]');
-    assert.equal(await selected.textContent(), '1 · Bahnhof');
+    assert.match(await selected.textContent(), /^1 · Bahnhof/);
+    if (values.scenario === 'inspector') {
+      assert.match(await selected.textContent(), /Geschosse: .+ · Eingänge: /);
+      const objects = frame.getByRole('combobox', { name: 'Kartenobjekt' });
+      assert.equal(await objects.inputValue(), 'building:1');
+      const buildings = frame.getByRole('checkbox', { name: 'Gebäude' });
+      await buildings.uncheck();
+      assert.equal(await selected.textContent(), '');
+      assert.equal(await objects.locator('option[value="building:1"]').count(), 0);
+      for (const selector of ['players', 'npcs', 'minigames', 'events']) {
+        await frame.locator(`[data-layer=${selector}]`).uncheck();
+      }
+      // With the proxy hidden, the same coordinate can resolve only terrain or a sector.
+      const x = station.x + (fixture.name === 'embedded' ? 45 : 0);
+      if (fixture.name === 'embedded') await page.touchscreen.tap(x, station.y - 100);
+      else await page.mouse.click(x, station.y);
+      assert.match(await objects.inputValue(), /^sector:/);
+      await objects.focus();
+      await objects.press('Home');
+      await objects.press('ArrowDown');
+      assert.match(await objects.inputValue(), /^sector:/);
+      assert.notEqual(await selected.textContent(), '');
+      await buildings.check();
+      const stationIndex = await objects.locator('option').evaluateAll(options =>
+        options.findIndex(option => option.value === 'building:1'));
+      assert.ok(stationIndex > 0);
+      await objects.focus();
+      await objects.press('Home');
+      for (let n = 0; n < stationIndex; n++) await objects.press('ArrowDown');
+      assert.equal(await objects.inputValue(), 'building:1');
+      assert.match(await selected.textContent(), /^1 · Bahnhof/);
+      const controls = await map.locator('.tactical-map__tools').boundingBox();
+      assert.ok(controls.x >= surfaceBox.x && controls.x + controls.width <= surfaceBox.x + surfaceBox.width);
+      assert.ok(controls.height < surfaceBox.height * .45);
+      if (values.evidence) await page.screenshot({ path: join(values.evidence, `rdo-36-${fixture.name}.png`) });
+    }
+    await close.focus();
     const briefingImage = await capture(page, frame, fixture.name + '-briefing', surfaceBox);
     assert.ok(briefingImage.terrain > 4000 && briefingImage.pale > 400 && briefingImage.dark > 1000, JSON.stringify(briefingImage));
     if (fixture.name === 'desktop') assert.ok(await frame.evaluate(() => window.tacticalShadeTreeDraws > 0));
@@ -500,7 +639,7 @@ try {
     if (fixture.name === 'desktop') assert.equal(await page.locator('.app-concept').getAttribute('data-session-state'), 'playing');
     await open.click();
     assert.equal(await frame.getByRole('checkbox', { name: 'Sektoren' }).isChecked(), false);
-    assert.equal(await selected.textContent(), '1 · Bahnhof');
+    assert.match(await selected.textContent(), /^1 · Bahnhof/);
 
     if (fixture.name === 'desktop' && values.evidence) {
       await page.keyboard.press('ArrowLeft');
@@ -542,7 +681,7 @@ try {
       assert.equal(await map.count(), 0);
     }
     assert.deepEqual(errors, []);
-    results.push({ fixture: fixture.name, compactImage, briefingImage });
+    results.push({ fixture: fixture.name, compactImage, briefingImage, compactMetrics, briefingMetrics });
     await page.close();
   }
   console.log(JSON.stringify(results));

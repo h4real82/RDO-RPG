@@ -10,7 +10,8 @@ export class SourceTraversal {
   constructor(private readonly ground: TerrainGround, private readonly collision: VisibleMeshCollision,
     private readonly boundary?: { allowsMove(from: BoundaryPoint, to: BoundaryPoint): boolean }) {}
 
-  resolve(from: PlayerPosition, candidate: PlayerPosition): boolean {
+  resolve(from: PlayerPosition, candidate: PlayerPosition, ready?: (point: PlayerPosition) => boolean,
+    inspect?: (point: PlayerPosition) => boolean): boolean {
     this.blockedReason = undefined;
     if (this.boundary && !this.boundary.allowsMove(from, candidate)) {
       this.blockedReason = 'boundary'; return false;
@@ -24,10 +25,12 @@ export class SourceTraversal {
     let previous = { ...from };
     for (let index = 1; index <= count; index++) {
       const next = { x: from.x + dx * index / count, y: previous.y, z: from.z + dz * index / count };
+      if (ready && !ready(next)) { this.blockedReason = 'terrain'; return false; }
       const height = this.ground.heightAlong(previous,next);
       if (height === undefined) { this.blockedReason = 'terrain'; return false; }
       next.y = height;
       if (this.collision.blocksTransition(previous, next)) { this.blockedReason = 'obstacle'; return false; }
+      if (inspect && !inspect(next)) { this.blockedReason = 'obstacle'; return false; }
       previous = next;
     }
     candidate.y = previous.y;

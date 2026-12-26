@@ -1,16 +1,14 @@
 {
   "schemaVersion": 1,
   "id": "schwimmen",
-  "name": "Schnautz / Schwimmen 31",
-  "implementationStatus": "local-prototype",
+  "name": "Schnautz 31",
+  "implementationStatus": "planned",
   "rulesVersion": "valentine-schwimmen-v2",
-  "implementedModes": [
-    "local-practice"
-  ],
+  "implementedModes": [],
   "plannedModes": [
     "private-session"
   ],
-  "runtimeRegistryWired": true,
+  "runtimeRegistryWired": false,
   "variants": [
     {
       "id": "schnautz-31",

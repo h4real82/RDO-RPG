@@ -1,7 +1,9 @@
+import type { PlayerSaveState } from '../game/ValentineRuntime';
 import type { RoadRecoveryResult } from '../game/player/RoadRecovery';
 
 export interface AppPlayableSession {
   ready: Promise<void>;
+  capturePlayerState?(): PlayerSaveState;
   dispose(): void;
   setPixelRatioCap?(cap: number): void;
   closeInteractionMenu?(): boolean;
@@ -36,6 +38,11 @@ export class AppSessionController {
       this.release();this.error=error instanceof Error ? error.message : String(error);
       this.state='error';this.notify();
     }
+  }
+  capturePlayerState(): PlayerSaveState {
+    if (!this.session?.capturePlayerState || this.recovering || !['playing', 'paused'].includes(this.state))
+      throw new Error('Die Sitzung ist nicht speicherbereit.');
+    return this.session.capturePlayerState();
   }
   closeInteractionMenu(): boolean { return this.session?.closeInteractionMenu?.() ?? false; }
   pause(): void { if(this.state==='playing') {this.closeInteractionMenu();this.state='paused';this.notify();} }

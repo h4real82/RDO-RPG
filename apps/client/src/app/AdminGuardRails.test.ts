@@ -1,8 +1,14 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { adminGatewayView, adminLiveOpsView, adminAdsView } from './AdminViews';
+import { adminGatewayView, adminAdsView } from './AdminViews';
 import { accountHeader } from './AccountViews';
 import { UserSessionStore } from './UserSessionStore';
 import { AccountController } from './AccountController';
+import type { PlayerAccount } from '@rdo-rpg/shared';
+
+const profile = (displayName: string, role: 'admin' | 'user', isOwner: boolean): PlayerAccount => ({
+  id: displayName, displayName, characterId: 'c1', coins: '5000',
+  role, isOwner, inventory: [], discord: null,
+});
 
 describe('Admin & Owner Guard Rails and Main Menu Login', () => {
   let controller: AccountController;
@@ -23,6 +29,8 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
     });
 
     it('displays username and quick Logout option when user is logged in', () => {
+      controller.state = 'authenticated';
+      controller.profile = profile('h4real', 'admin', true);
       UserSessionStore.setUser({
         id: 'u-123',
         username: 'h4real',
@@ -32,13 +40,15 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
 
       const html = accountHeader(controller);
       expect(html).toContain('h4real');
-      expect(html).toContain('ADMIN · OWNER');
+      expect(html).toContain('OWNER · ADMIN');
       expect(html).toContain('data-action="quick-logout"');
-      expect(html).toContain('Logout');
+      expect(html).toContain('Abmelden');
       expect(html).not.toContain('data-action="open-login-modal"');
     });
 
     it('displays username and Logout option for regular logged-in users', () => {
+      controller.state = 'authenticated';
+      controller.profile = profile('ArthurMorgan', 'user', false);
       UserSessionStore.setUser({
         id: 'u-456',
         username: 'ArthurMorgan',
@@ -54,7 +64,7 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
   });
 
   describe('Admin Gateway & Owner-Tier Tool Isolation', () => {
-    it('locks Live Ops and Ads-Management cards in adminGatewayView when isOwner is false', () => {
+    it('keeps unpublished Live Ops and Ads-Management out of the admin dashboard', () => {
       UserSessionStore.setUser({
         id: 'admin-1',
         username: 'AdminUser',
@@ -73,20 +83,13 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
         discord: null
       });
 
-      // Live Ops card is locked
-      expect(html).toContain('data-card="live-ops"');
-      expect(html).toContain('app-admin-card locked');
-      expect(html).toContain('OWNER REQUIRED');
-      expect(html).toContain('Gesperrt (Owner Tag nötig)');
+      expect(html).not.toContain('data-card="live-ops"');
       expect(html).not.toContain('data-action="admin-tool-liveops"');
 
-      // Ads card is locked
-      expect(html).toContain('data-card="ads-manager"');
-      expect(html).toContain('OWNER REQUIRED');
       expect(html).not.toContain('data-action="admin-tool-ads"');
     });
 
-    it('unlocks Live Ops and Ads-Management cards in adminGatewayView when isOwner is true', () => {
+    it('keeps unpublished Live Ops and Ads-Management out of the owner dashboard', () => {
       UserSessionStore.setUser({
         id: 'owner-1',
         username: 'h4real',
@@ -105,28 +108,17 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
         discord: null
       });
 
-      // Live Ops card is unlocked
-      expect(html).toContain('data-card="live-ops"');
-      expect(html).toContain('OWNER TIER');
-      expect(html).toContain('data-action="admin-tool-liveops"');
-      expect(html).toContain('Dashboard öffnen');
-
-      // Ads card is unlocked
-      expect(html).toContain('data-card="ads-manager"');
-      expect(html).toContain('OWNER TIER');
-      expect(html).toContain('data-action="admin-tool-ads"');
-      expect(html).toContain('Kampagnen öffnen');
+      expect(html).not.toContain('data-card="live-ops"');
+      expect(html).not.toContain('data-action="admin-tool-liveops"');
+      expect(html).not.toContain('data-action="admin-tool-ads"');
     });
 
-    it('adminLiveOpsView blocks non-owner with access denied banner', () => {
-      const lockedHtml = adminLiveOpsView(false);
-      expect(lockedHtml).toContain('[Zugriff verweigert] Owner-Tag erforderlich');
-      expect(lockedHtml).toContain('ausschließlich für Administratoren mit verifiziertem Owner-Tag freigegeben');
-
-      const activeHtml = adminLiveOpsView(true);
-      expect(activeHtml).toContain('Live Ops &amp; Telemetrie Dashboard');
-      expect(activeHtml).toContain('Game Loop Tick Rate');
-      expect(activeHtml).not.toContain('[Zugriff verweigert]');
+    it('links to LiveOps after server confirmation for an Owner', () => {
+      const origin = 'https://liveops-staging.rdo-rpg.de';
+      expect(adminGatewayView(null, '', 'Standard', 15, origin)).not.toContain('app-liveops-link');
+      UserSessionStore.setUser({ id: 'owner', username: 'Owner', role: 'ADMIN', isOwner: true });
+      expect(adminGatewayView(null)).not.toContain('app-liveops-link');
+      expect(adminGatewayView(null, '', 'Standard', 15, origin)).toContain('target="_blank" rel="noopener noreferrer"');
     });
 
     it('adminAdsView blocks non-owner with access denied banner', () => {
@@ -135,8 +127,8 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
       expect(lockedHtml).toContain('ausschließlich für Administratoren mit verifiziertem Owner-Tag freigegeben');
 
       const activeHtml = adminAdsView(true);
-      expect(activeHtml).toContain('Ads-Management &amp; Kampagnen-CMS');
-      expect(activeHtml).toContain('Aktive Kampagnen');
+      expect(activeHtml).toContain('Ads-Management');
+      expect(activeHtml).toContain('admin-ads-data');
       expect(activeHtml).not.toContain('[Zugriff verweigert]');
     });
   });

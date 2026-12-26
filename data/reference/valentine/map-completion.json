@@ -269,7 +269,7 @@
     "cemeteryStatue": {
       "id": "cemetery-statue-monument",
       "classification": "authored-gameplay",
-      "model": "interiors/church/friedhof-statue.glb",
+      "model": "models/authored/friedhof-statue.glb",
       "asset": "models/authored/friedhof-statue.glb",
       "position": {
         "x": -237.72,

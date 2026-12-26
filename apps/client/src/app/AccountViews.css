@@ -50,10 +50,18 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  background: rgba(20, 18, 16, 0.7);
-  padding: 0.3rem 0.6rem;
-  border: 1px solid var(--line);
+  min-height: 58px;
+  background: linear-gradient(145deg,#211a13ed,#120f0ded);
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #766043;
+  box-shadow: 0 5px 18px #0006;
 }
+
+.app-concept .app-account-avatar{display:grid;place-items:center;width:2.25rem;height:2.25rem;flex:none;border:1px solid var(--brass);border-radius:50%;background:radial-gradient(circle at 35% 25%,#806239,#342315 68%);color:#f3d39a;font:700 1rem/1 'Playfair Display',Georgia,serif}
+.app-concept .app-account-identity{display:grid;gap:.05rem;min-width:0}
+.app-concept .app-account-username{max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem;line-height:1.2}
+.app-concept .app-account-role{font:600 .57rem/1.4 'Playfair Display',Georgia,serif;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+.app-concept .app-account-badges{display:flex;gap:.3rem;align-items:center}
 
 .app-concept .app-account-username {
   font-family: 'Playfair Display', Georgia, serif;
@@ -76,14 +84,15 @@
   color: #ff9b9b;
   border-radius: 2px;
 }
+.app-concept .app-admin-pill.owner{background:#8b681c2b;border-color:#c69239;color:#f0cc7a}
 
 .app-concept .app-quick-logout-btn {
   background: transparent;
   border: 1px solid var(--brass);
   color: var(--brass);
   font-family: 'Playfair Display', Georgia, serif;
-  font-size: 0.78em;
-  padding: 0.25rem 0.55rem;
+  font-size: 0.62em;
+  padding: 0.25rem 0.45rem;
   cursor: pointer;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -110,120 +119,227 @@
   transition: all 0.2s ease;
 }
 
+/* Compact, layered identity card for the persistent ledger header. */
+.app-concept .app-account-header-group{gap:.55rem;max-width:min(100%,27rem)}
+.app-concept .app-account-logged-user{gap:.7rem;padding:.5rem .65rem;border-color:#8f7046;background:linear-gradient(135deg,#261c12f2,#15110ef2);box-shadow:0 4px 16px #0007,inset 0 1px #e7c37a22}
+.app-concept .app-account-avatar{width:2.55rem;height:2.55rem;font-size:1.15rem;box-shadow:0 0 0 2px #21170e,0 0 0 3px #a27b40}
+.app-concept .app-account-identity{gap:.16rem;text-align:left}
+.app-concept .app-account-username{max-width:10rem;font-size:.95rem;font-weight:700}
+.app-concept .app-account-role{font-size:.55rem;letter-spacing:.14em}
+.app-concept .app-account-badges{flex-wrap:wrap;justify-content:flex-start}
+.app-concept .app-admin-pill{border-radius:999px;padding:.18rem .5rem;font-size:.58rem;letter-spacing:.12em;box-shadow:inset 0 1px #fff2}
+.app-concept .app-quick-logout-btn{margin:0!important;padding:.48rem .7rem!important;border-radius:2px;font-size:.68em!important;white-space:nowrap}
+@media(max-width:700px){.app-concept .app-account-header-group{align-items:stretch;max-width:100%}.app-concept .app-account-logged-user{flex-wrap:wrap}.app-concept .app-account-username{max-width:calc(100vw - 12rem)}}
+
 .app-concept .app-login-trigger-btn:hover {
   background: var(--brass);
   color: #141210;
   box-shadow: 0 0 12px rgba(185, 150, 88, 0.5);
 }
 
-/* Western Auth Popup Modal */
-.app-concept .app-auth-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: rgba(10, 8, 6, 0.82);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-}
+/* Auth Modal styles live in AppShell.css (1:1 FigCraft 896px Ledger Modal) */
 
-.app-concept .app-auth-modal-card {
-  width: 100%;
-  max-width: 440px;
-  background: linear-gradient(180deg, #221a14 0%, #15110d 100%);
-  border: 2px solid var(--brass);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), inset 0 0 30px rgba(0, 0, 0, 0.6);
-  padding: 2rem;
-  position: relative;
-}
 
-.app-concept .app-auth-modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 0.5rem;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 0.75rem;
+/* Sleek Logged-In Account Chip (matches Page 1 Stitch Header) */
+.app-concept .app-account-logged-user {
+  min-height: 44px;
+  padding: .35rem .55rem .35rem .5rem;
+  gap: .55rem;
+  background: #1b1713d9;
+  border: 1px solid #51412d;
+  border-radius: 4px;
+  box-shadow: none;
+  transition: border-color .15s, background .15s;
 }
-
-.app-concept .app-auth-modal-header .app-ledger-title {
-  margin: 0.15em 0;
-  font-size: 1.5em;
-  text-align: left;
-}
-
-.app-concept .app-modal-close-btn {
-  background: transparent;
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 1.1rem;
-  line-height: 1;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
-}
-
-.app-concept .app-modal-close-btn:hover {
-  color: var(--ink);
+.app-concept .app-account-logged-user:hover {
+  background: #211d18e6;
   border-color: var(--brass);
 }
-
-.app-concept .app-auth-modal-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  margin-top: 1.25rem;
+.app-concept .app-account-avatar {
+  width: 1.7rem;
+  height: 1.7rem;
+  font-size: .82rem;
+  background: #5e1715;
+  border-color: var(--brass);
 }
-
-.app-concept .app-form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+.app-concept .app-account-username {
+  font-size: .82rem;
 }
-
-.app-concept .app-form-group label {
-  font-size: 0.82em;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+.app-concept .app-account-role {
+  font-size: .52rem;
   color: var(--brass);
 }
-
-.app-concept .app-form-group input {
-  padding: 0.75rem 0.9rem;
-  background: #0f0d0a;
-  border: 1px solid var(--line);
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 0.95em;
-  outline: none;
-  transition: border-color 0.2s;
+.app-concept .app-quick-logout-btn {
+  min-height: 28px;
+  padding: .25rem .55rem;
+  border: 0;
+  border-left: 1px solid #51412d;
+  color: var(--muted);
+  font-size: .72em;
+  text-transform: none;
 }
-
-.app-concept .app-form-group input:focus {
+.app-concept .app-quick-logout-btn:hover {
+  background: transparent;
+  color: #ffffff;
+}
+.app-concept button.app-model-slot {
+  background: #0d0b0999;
+  border: 2px solid transparent;
+  border-radius: 5px;
+}
+.app-concept button.app-model-slot:hover:not(:disabled) {
+  background: #141210e6;
+  border-color: #c6923966;
+}
+.app-concept button.app-model-slot[aria-pressed=true] {
+  background: #141210e6;
+  border-color: var(--red);
+}
+.app-concept .app-model-slots[data-model-kind="horses"] button.app-model-slot[aria-pressed=true] {
   border-color: var(--brass);
 }
-
-.app-concept .app-auth-modal-error {
-  background: rgba(166, 28, 28, 0.25);
-  border-left: 3px solid var(--red);
-  color: #ffb8b8;
-  padding: 0.65rem 0.85rem;
-  font-size: 0.85em;
-  line-height: 1.4;
+.app-concept .app-model-canvas,
+.app-concept .app-model-slot .app-model-preview {
+  background: transparent !important;
 }
 
-.app-concept .app-auth-modal-actions {
+/* Charakter Page 2 Design Parity (Randlos #14121099 + Turntable Stage Rechts) */
+.app-concept .app-character-directory {
+  grid-template-columns: minmax(0, 1.38fr) minmax(290px, 1fr);
+  gap: 1.25rem;
+  margin: 0;
+  align-items: start;
+}
+.app-concept .app-character-directory .app-account-card {
+  background: #14121099;
+  border: 0;
+  border-radius: 6px;
+  padding: 1.35rem;
+}
+.app-concept .app-customizer-section {
+  background: transparent;
+  border: 0;
+  padding: .85rem 0 0;
+  margin-top: .75rem;
+  border-top: 1px solid #322b2480;
+}
+.app-concept .app-customizer-section form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 156px;
+  gap: .75rem;
+  align-items: end;
+}
+.app-concept .app-character-section-head {
   display: flex;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .65rem;
+}
+.app-concept .app-character-section-head .app-eyebrow {
+  margin: 0;
+}
+.app-concept .app-character-section-head .app-model-motion {
+  margin: 0;
+  gap: .45rem;
+}
+.app-concept .app-character-section-head .app-model-motion button {
+  min-height: 30px;
+  padding: .25rem .65rem;
+  font-size: .72em;
+  border-radius: 3px;
+}
+.app-concept .app-customizer-field-label {
+  display: block;
+  margin-bottom: .4rem;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: .68em;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+.app-concept .app-customizer-section input {
+  width: 100%;
+  min-height: 42px;
+  padding: .55rem .8rem;
+  background: #0d0b09cc;
+  border: 1px solid #51412d;
+  border-radius: 3px;
+  color: var(--ink);
+}
+.app-concept .app-customizer-section form button {
+  min-height: 42px;
+  text-align: center;
+  border-radius: 3px;
+}
+.app-concept .app-turntable-stage {
+  position: relative;
+  min-height: 310px;
+  border-radius: 6px;
+  background: radial-gradient(circle at 50% 45%, #261b14cc, #0d0b09f2);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+.app-concept .app-turntable-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 215px;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+.app-concept .app-turntable-canvas-wrap canvas {
+  width: 100%;
+  height: 225px;
+  display: block;
+  background: transparent;
+}
+.app-concept .app-turntable-ring {
+  width: 170px;
+  height: 32px;
+  margin: auto auto 0;
+  border-radius: 50%;
+  background: #c692391a;
+  border: 1px solid #c6923980;
+}
+.app-concept .app-character-info-box {
+  padding: 1rem 1.1rem;
+  background: #0d0b0999;
+  border-radius: 4px;
+  margin-bottom: .85rem;
+}
+.app-concept .app-character-info-box h2,
+.app-concept .app-character-info-box h3 {
+  margin: .3rem 0 .35rem;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 1em;
+}
+.app-concept .app-character-info-box p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .85em;
+}
+.app-concept .app-character-portrait-thumb {
+  width: 44px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid var(--brass);
+  float: right;
+  margin: 0 0 .5rem .75rem;
+}
+@media (max-width: 1150px) {
+  .app-concept .app-character-directory { grid-template-columns: 1fr; }
+  .app-concept .app-character-summary { grid-row: 1; }
+  .app-concept .app-customizer-section form { grid-template-columns: minmax(0, 1fr); }
 }
 
-.app-concept .app-auth-modal-actions button {
-  flex: 1;
-  padding: 0.75rem 1rem;
-}
+.app-model-preview img { width: 100%; height: 100%; object-fit: contain; }
+.app-model-slot[data-live-preview="true"] .app-model-preview img { visibility: hidden; }

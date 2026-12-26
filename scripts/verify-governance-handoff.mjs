@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkCatalog } from './asset-catalog-audit.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -30,11 +31,13 @@ const allowedRootFiles = new Set([
   '.env.local',
   '.env.example',
   '.gitignore',
+  '.dockerignore', // Used by infra/docker-compose.yml (context: ..)
   'package.json',
   'pnpm-workspace.yaml',
   'pnpm-lock.yaml',
   'tsconfig.base.json',
   'AGENTS.md',
+  'CLAUDE.md', // Project instructions for Claude Code Desktop
   'GEMINI.md',
   'README.md',
   '.antigravityrules'
@@ -97,7 +100,7 @@ const forbiddenToolPatterns = [
 
 for (const pattern of forbiddenToolPatterns) {
   if (fs.existsSync(path.join(root, pattern))) {
-    fail(`Forbidden tool artifact found: ${pattern} (only Codex, Antigravity, and Cline-Deepseek are allowed)`);
+    fail(`Forbidden tool artifact found: ${pattern}`);
   }
 }
 pass('Tool restriction verified: no Cursor, Copilot, or Hermes artifacts detected');
@@ -139,7 +142,19 @@ if (!fs.existsSync(toolsReadmePath)) {
   pass('Tools taxonomy documented in tools/README.md');
 }
 
-// 7. Results summary
+// 7. Local GLB inventory and layout
+try {
+  const inventory = await checkCatalog(root);
+  if (inventory.catalogChanged || inventory.scanIncomplete) {
+    fail('Local GLB inventory differs from the filesystem or could not be fully scanned. Run pnpm assets:audit --report.');
+  } else {
+    pass(`Local GLB inventory: ${inventory.summary.catalogEntries} schema-validated paths; audit findings available via pnpm assets:audit --report`);
+  }
+} catch (error) {
+  fail(error.message);
+}
+
+// 8. Results summary
 console.log('\n----------------------------------------------------');
 if (errors.length > 0) {
   console.error(`\n[FAILED] Governance validation found ${errors.length} error(s):`);

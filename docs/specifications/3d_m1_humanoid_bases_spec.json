@@ -1,0 +1,436 @@
+{
+  "milestone": {
+    "id": "8fc9aeab-3f7b-4821-b7f6-f381f1da4611",
+    "name": "3D-M1: NPCs & Core Humanoid Bases",
+    "strategy": "Coin-Saver (Maximum Mesh Reuse, Zero-Clothing Base Dummies, Mixamo-Ready Rigging, Decoupled PBR Textures & Modular Props)"
+  },
+  "global_parameters": {
+    "model_type": "smart-topology",
+    "ai_model": "meshy-t2.5",
+    "pose_mode": "t-pose",
+    "origin_at": "bottom",
+    "topology": "triangle",
+    "target_formats": ["glb"],
+    "response_format": "json"
+  },
+  "tasks": [
+    {
+      "task_id": "3D-M1-TASK-01",
+      "linear_issue": {
+        "id": "H4R-185",
+        "uuid": "19a54852-0126-4d82-94c0-515061a9bc39",
+        "title": "3D-M1: Base-Rig 01 - Standard Male Humanoid (T-Pose)",
+        "git_branch": "h4real82/h4r-185-3d-m1-base-rig-01-standard-male-humanoid-t"
+      },
+      "asset_id": "base_male_standard",
+      "name": "Standard Male Humanoid Base Rig",
+      "target_file_path": "d:\\Projects\\RDO-RPG\\assets\\models\\humanoids\\base_male_standard.glb",
+      "relative_file_path": "assets/models/humanoids/base_male_standard.glb",
+      "meshy_api_call": {
+        "tool": "meshy_text_to_3d",
+        "arguments": {
+          "prompt": "A full-body 3D base mesh of an athletic adult male humanoid in a strict neutral T-pose, arms straight horizontally outward with palms facing down and fingers slightly spread, legs straight shoulder-width apart, neutral spine. Anatomically accurate male proportions, 8 heads tall. Completely bald, clean hairless head, neutral facial features. Completely nude with smooth, featureless surface, no clothes, no shoes, no accessories. Neutral matte grey clay material, untextured sculpting base. Clean edge flow and topology optimized for skeletal rigging and bone weighting in Mixamo and Three.js. Manifold geometry, symmetrical.",
+          "model_type": "smart-topology",
+          "ai_model": "meshy-t2.5",
+          "pose_mode": "t-pose",
+          "origin_at": "bottom",
+          "target_polycount": 10000,
+          "topology": "triangle",
+          "target_formats": ["glb"],
+          "response_format": "json"
+        }
+      },
+      "validation_criteria": {
+        "format": "GLB",
+        "pose": "T-Pose (horizontal arms, clearance at armpits and crotch)",
+        "bounding_box": "Height ~1.80m, origin at feet (Y=0, centered X/Z)",
+        "polycount_max": 12000,
+        "features": "Bald, hairless, nude, clay grey, no garments"
+      }
+    },
+    {
+      "task_id": "3D-M1-TASK-02",
+      "linear_issue": {
+        "id": "H4R-186",
+        "uuid": "f8a24c2d-b48d-4b43-be03-65eaf9abfdd4",
+        "title": "3D-M1: Base-Rig 02 - Standard Female Humanoid (T-Pose)",
+        "git_branch": "h4real82/h4r-186-3d-m1-base-rig-02-standard-female-humanoid"
+      },
+      "asset_id": "base_female_standard",
+      "name": "Standard Female Humanoid Base Rig",
+      "target_file_path": "d:\\Projects\\RDO-RPG\\assets\\models\\humanoids\\base_female_standard.glb",
+      "relative_file_path": "assets/models/humanoids/base_female_standard.glb",
+      "meshy_api_call": {
+        "tool": "meshy_text_to_3d",
+        "arguments": {
+          "prompt": "A full-body 3D base mesh of a slender adult female humanoid in a strict neutral T-pose, arms outstretched horizontally with palms facing down and straight fingers slightly spread, straight legs shoulder-width apart, upright posture. Balanced female anatomical proportions, 7.5 heads tall, neutral hip and chest silhouette. Completely bald, hairless scalp, neutral calm facial expression. Completely nude with smooth featureless mannequin surface, no clothing, no shoes, no accessories. Neutral matte clay grey material. Clean manifold geometry and edge loops optimized for skeletal animation and Mixamo auto-rigging in Three.js.",
+          "model_type": "smart-topology",
+          "ai_model": "meshy-t2.5",
+          "pose_mode": "t-pose",
+          "origin_at": "bottom",
+          "target_polycount": 10000,
+          "topology": "triangle",
+          "target_formats": ["glb"],
+          "response_format": "json"
+        }
+      },
+      "validation_criteria": {
+        "format": "GLB",
+        "pose": "T-Pose (horizontal arms, clearance at armpits and crotch)",
+        "bounding_box": "Height ~1.68m, origin at feet (Y=0, centered X/Z)",
+        "polycount_max": 12000,
+        "features": "Bald, hairless, nude, clay grey, no garments"
+      }
+    },
+    {
+      "task_id": "3D-M1-TASK-03",
+      "linear_issue": {
+        "id": "H4R-187",
+        "uuid": "123c2840-c154-4253-857a-3be4e16a7c48",
+        "title": "3D-M1: Base-Rig 03 - Heavy / Fat Male Humanoid (T-Pose)",
+        "git_branch": "h4real82/h4r-187-3d-m1-base-rig-03-heavy-fat-male-humanoid-t"
+      },
+      "asset_id": "base_male_heavy",
+      "name": "Heavy / Fat Male Humanoid Base Rig",
+      "target_file_path": "d:\\Projects\\RDO-RPG\\assets\\models\\humanoids\\base_male_heavy.glb",
+      "relative_file_path": "assets/models/humanoids/base_male_heavy.glb",
+      "meshy_api_call": {
+        "tool": "meshy_text_to_3d",
+        "arguments": {
+          "prompt": "A full-body 3D base mesh of a heavy-set corpulent adult male humanoid in a strict neutral T-pose, arms extended horizontally sideways with palms facing down and fingers spread, legs standing shoulder-width apart with clear separation between inner thighs. Heavy bulky build, large rounded belly, thick neck and heavy torso proportions. Completely bald, smooth facial features, no facial hair. Completely nude, featureless mannequin base, no clothing, no accessories. Solid matte grey clay material. Clean manifold topology with deep armpit and groin clearance, optimized for skeletal rigging and Mixamo weighting.",
+          "model_type": "smart-topology",
+          "ai_model": "meshy-t2.5",
+          "pose_mode": "t-pose",
+          "origin_at": "bottom",
+          "target_polycount": 12000,
+          "topology": "triangle",
+          "target_formats": ["glb"],
+          "response_format": "json"
+        }
+      },
+      "validation_criteria": {
+        "format": "GLB",
+        "pose": "T-Pose with wide stance and arm clearance (no inner thigh overlap)",
+        "bounding_box": "Height ~1.82m, broad width ~0.95m, origin at feet (Y=0)",
+        "polycount_max": 14000,
+        "features": "Bald, corpulent, nude, clay grey, no garments"
+      }
+    },
+    {
+      "task_id": "3D-M1-TASK-04",
+      "linear_issue": {
+        "id": "H4R-188",
+        "uuid": "dd8a226b-1693-4b4e-8b89-5a6c11b08835",
+        "title": "3D-M1: Base-Rig 04 - Skinny / Rundown Humanoid (T-Pose)",
+        "git_branch": "h4real82/h4r-188-3d-m1-base-rig-04-skinny-rundown-humanoid-t"
+      },
+      "asset_id": "base_male_skinny",
+      "name": "Skinny / Rundown Humanoid Base Rig",
+      "target_file_path": "d:\\Projects\\RDO-RPG\\assets\\models\\humanoids\\base_male_skinny.glb",
+      "relative_file_path": "assets/models/humanoids/base_male_skinny.glb",
+      "meshy_api_call": {
+        "tool": "meshy_text_to_3d",
+        "arguments": {
+          "prompt": "A full-body 3D base mesh of an emaciated skinny adult male humanoid in a strict neutral T-pose, arms held horizontally straight with palms facing downward and thin fingers spread, straight legs shoulder-width apart. Gaunt slender anatomy, lean torso showing subtle ribcage silhouette, slender limbs and neck, sunken facial planes. Completely bald, smooth hairless head, no clothes, no shoes, no accessories, completely nude mannequin base. Neutral monochrome matte grey clay finish. Clean manifold mesh topology with distinct joint loops for elbows and knees, optimized for Mixamo skeletal auto-rigging.",
+          "model_type": "smart-topology",
+          "ai_model": "meshy-t2.5",
+          "pose_mode": "t-pose",
+          "origin_at": "bottom",
+          "target_polycount": 9000,
+          "topology": "triangle",
+          "target_formats": ["glb"],
+          "response_format": "json"
+        }
+      },
+      "validation_criteria": {
+        "format": "GLB",
+        "pose": "T-Pose (horizontal arms, lean joints)",
+        "bounding_box": "Height ~1.78m, origin at feet (Y=0, centered X/Z)",
+        "polycount_max": 10000,
+        "features": "Bald, emaciated/slender, nude, clay grey, no garments"
+      }
+    },
+    {
+      "task_id": "3D-M1-TASK-05",
+      "linear_issue": {
+        "id": "H4R-189",
+        "uuid": "bd5dcfdb-3ebf-4c3c-872e-c2794f232560",
+        "title": "3D-M1: Base-Rig 05 - Dwarf / Child Humanoid (T-Pose)",
+        "git_branch": "h4real82/h4r-189-3d-m1-base-rig-05-dwarf-child-humanoid-t"
+      },
+      "asset_id": "base_humanoid_short",
+      "name": "Dwarf / Child Humanoid Base Rig",
+      "target_file_path": "d:\\Projects\\RDO-RPG\\assets\\models\\humanoids\\base_humanoid_short.glb",
+      "relative_file_path": "assets/models/humanoids/base_humanoid_short.glb",
+      "meshy_api_call": {
+        "tool": "meshy_text_to_3d",
+        "arguments": {
+          "prompt": "A full-body 3D base mesh of a short humanoid character with dwarf / child proportions in a strict neutral T-pose, arms spread horizontally outward with palms facing down and fingers straight, legs straight shoulder-width apart. Compact body stature, shorter limbs, 4.5 heads tall ratio, slightly larger head relative to torso. Completely bald, neutral facial features, no hair. Completely nude with smooth featureless surface, no clothing, no shoes, no props. Neutral matte grey clay material. Clean manifold topology with clear limb separation, fully optimized for Mixamo skeleton retargeting and Three.js.",
+          "model_type": "smart-topology",
+          "ai_model": "meshy-t2.5",
+          "pose_mode": "t-pose",
+          "origin_at": "bottom",
+          "target_polycount": 8000,
+          "topology": "triangle",
+          "target_formats": ["glb"],
+          "response_format": "json"
+        }
+      },
+      "validation_criteria": {
+        "format": "GLB",
+        "pose": "T-Pose (horizontal arms, compact proportion)",
+        "bounding_box": "Height ~1.10m - 1.25m, origin at feet (Y=0, centered X/Z)",
+        "polycount_max": 9000,
+        "features": "Bald, compact/child-dwarf ratio, nude, clay grey, no garments"
+      }
+    }
+  ],
+  "variation_matrix_h4r_190": {
+    "linear_issue": {
+      "id": "H4R-190",
+      "uuid": "e31aa1cd-1940-4900-bf06-9ed510bfb198",
+      "title": "3D-M1: Coin-Saver Textur- & Skin-Swap Pipeline (Variation Matrix)",
+      "git_branch": "h4real82/h4r-190-3d-m1-coin-saver-textur-skin-swap-pipeline"
+    },
+    "attachment_socket_nodes": [
+      { "name": "Socket_Head_Hat", "parent_bone": "Head", "offset": [0, 0.12, 0] },
+      { "name": "Socket_Face_Bandana", "parent_bone": "Head", "offset": [0, 0.02, 0.08] },
+      { "name": "Socket_Spine_Backpack", "parent_bone": "Spine2", "offset": [0, 0, -0.15] },
+      { "name": "Socket_Pelvis_Holster_R", "parent_bone": "Hips", "offset": [0.18, -0.05, 0] },
+      { "name": "Socket_Hand_R", "parent_bone": "RightHand", "offset": [0.05, 0, 0] },
+      { "name": "Socket_Hand_L", "parent_bone": "LeftHand", "offset": [-0.05, 0, 0] }
+    ],
+    "mappings": [
+      {
+        "base_mesh_id": "base_male_standard",
+        "base_issue": "H4R-185",
+        "character_variants": [
+          {
+            "variant_id": "npc_male_townsfolk_01",
+            "name": "Townsfolk Male (Civilian)",
+            "texture_albedo": "assets/textures/characters/m_townsfolk_01_diffuse.png",
+            "texture_normal": "assets/textures/characters/m_townsfolk_01_normal.png",
+            "texture_roughness": "assets/textures/characters/m_townsfolk_01_roughness.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/hat_bowler.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_male_sheriff",
+            "name": "Town Sheriff",
+            "texture_albedo": "assets/textures/characters/m_sheriff_diffuse.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/hat_cowboy_white.glb" },
+              { "socket": "Socket_Pelvis_Holster_R", "prop_model": "assets/models/props/holster_revolver.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_male_outlaw",
+            "name": "Bandit Outlaw",
+            "texture_albedo": "assets/textures/characters/m_outlaw_diffuse.png",
+            "props": [
+              { "socket": "Socket_Face_Bandana", "prop_model": "assets/models/props/bandana_black.glb" },
+              { "socket": "Socket_Hand_R", "prop_model": "assets/models/props/revolver_colt.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_male_station_master",
+            "name": "Valentine Station Conductor",
+            "texture_albedo": "assets/textures/characters/m_conductor_diffuse.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/cap_conductor.glb" },
+              { "socket": "Socket_Hand_L", "prop_model": "assets/models/props/pocket_watch.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_male_satire_captain_deutschland",
+            "name": "Pop-Culture: Captain Deutschland",
+            "texture_albedo": "assets/textures/characters/m_captain_deutschland_diffuse.png",
+            "props": [
+              { "socket": "Socket_Hand_L", "prop_model": "assets/models/props/shield_deutschland.glb" }
+            ]
+          }
+        ]
+      },
+      {
+        "base_mesh_id": "base_female_standard",
+        "base_issue": "H4R-186",
+        "character_variants": [
+          {
+            "variant_id": "npc_female_townsfolk_01",
+            "name": "Townsfolk Prairie Woman",
+            "texture_albedo": "assets/textures/characters/f_townsfolk_01_diffuse.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/bonnet_cloth.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_female_saloon_hostess",
+            "name": "Valentine Saloon Hostess",
+            "texture_albedo": "assets/textures/characters/f_hostess_corset_diffuse.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/hair_saloon_feather.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_female_nun",
+            "name": "Sister Church Nun",
+            "texture_albedo": "assets/textures/characters/f_nun_habit_diffuse.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/nun_veil.glb" },
+              { "socket": "Socket_Hand_R", "prop_model": "assets/models/props/rosary.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_female_bandit",
+            "name": "Wild West Female Bandit",
+            "texture_albedo": "assets/textures/characters/f_bandit_vest_diffuse.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/hat_cowboy_brown.glb" },
+              { "socket": "Socket_Pelvis_Holster_R", "prop_model": "assets/models/props/holster_revolver.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_female_wonder_woman",
+            "name": "Pop-Culture: Western Wonder Woman",
+            "texture_albedo": "assets/textures/characters/f_wonder_cowgirl_diffuse.png",
+            "props": [
+              { "socket": "Socket_Pelvis_Holster_R", "prop_model": "assets/models/props/lasso_glowing.glb" }
+            ]
+          }
+        ]
+      },
+      {
+        "base_mesh_id": "base_male_heavy",
+        "base_issue": "H4R-187",
+        "character_variants": [
+          {
+            "variant_id": "npc_heavy_saloon_bartender",
+            "name": "Smithfields Bartender",
+            "texture_albedo": "assets/textures/characters/h_bartender_apron_diffuse.png",
+            "props": [
+              { "socket": "Socket_Hand_L", "prop_model": "assets/models/props/beer_mug.glb" },
+              { "socket": "Socket_Hand_R", "prop_model": "assets/models/props/cleaning_rag.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_heavy_blacksmith",
+            "name": "Valentine Heavy Blacksmith",
+            "texture_albedo": "assets/textures/characters/h_blacksmith_leather_diffuse.png",
+            "props": [
+              { "socket": "Socket_Hand_R", "prop_model": "assets/models/props/forge_hammer.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_heavy_mafia_boss",
+            "name": "Al Capone Style Syndicate Boss",
+            "texture_albedo": "assets/textures/characters/h_pinstripe_suit_diffuse.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/hat_fedora.glb" },
+              { "socket": "Socket_Hand_R", "prop_model": "assets/models/props/cigar.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_heavy_fat_batman",
+            "name": "Pop-Culture: Fat Cowboy Batman",
+            "texture_albedo": "assets/textures/characters/h_fat_batman_diffuse.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/cowl_bat_cowboy.glb" },
+              { "socket": "Socket_Spine_Backpack", "prop_model": "assets/models/props/cape_tattered.glb" }
+            ]
+          }
+        ]
+      },
+      {
+        "base_mesh_id": "base_male_skinny",
+        "base_issue": "H4R-188",
+        "character_variants": [
+          {
+            "variant_id": "npc_skinny_town_drunk",
+            "name": "Valentine Town Drunk",
+            "texture_albedo": "assets/textures/characters/s_town_drunk_diffuse.png",
+            "props": [
+              { "socket": "Socket_Hand_R", "prop_model": "assets/models/props/whiskey_bottle_broken.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_skinny_crack_dealer",
+            "name": "Back-Alley Informant / Dealer",
+            "texture_albedo": "assets/textures/characters/s_tattered_jacket_diffuse.png",
+            "props": [
+              { "socket": "Socket_Spine_Backpack", "prop_model": "assets/models/props/slung_bag.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_skinny_rundown_joker",
+            "name": "Pop-Culture: Rundown Western Joker",
+            "texture_albedo": "assets/textures/characters/s_joker_purple_diffuse.png",
+            "props": [
+              { "socket": "Socket_Hand_R", "prop_model": "assets/models/props/playing_card_deck.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_skinny_station_cleaner",
+            "name": "Station Janitor",
+            "texture_albedo": "assets/textures/characters/s_janitor_overalls_diffuse.png",
+            "props": [
+              { "socket": "Socket_Hand_R", "prop_model": "assets/models/props/cleaning_mop.glb" },
+              { "socket": "Socket_Hand_L", "prop_model": "assets/models/props/bucket_metal.glb" }
+            ]
+          }
+        ]
+      },
+      {
+        "base_mesh_id": "base_humanoid_short",
+        "base_issue": "H4R-189",
+        "character_variants": [
+          {
+            "variant_id": "npc_short_town_child",
+            "name": "Valentine Newspaper Boy",
+            "texture_albedo": "assets/textures/characters/c_newsboy_suspenders_diffuse.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/flat_cap.glb" },
+              { "socket": "Socket_Hand_L", "prop_model": "assets/models/props/newspaper_bundle.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_short_prospector_dwarf",
+            "name": "Gold Prospector Dwarf",
+            "texture_albedo": "assets/textures/characters/c_miner_leather_diffuse.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/miner_helmet_candle.glb" },
+              { "socket": "Socket_Hand_R", "prop_model": "assets/models/props/small_pickaxe.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_short_schllumpf_dirty",
+            "name": "Pop-Culture: Western Schlumpf",
+            "texture_albedo": "assets/textures/characters/c_schlumpf_blue_diffuse.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/phrygian_cap_white.glb" }
+            ]
+          },
+          {
+            "variant_id": "npc_short_ewok_scout",
+            "name": "Pop-Culture: Ewok Scout",
+            "texture_albedo": "assets/textures/characters/c_ewok_fur_diffuse.png",
+            "props": [
+              { "socket": "Socket_Head_Hat", "prop_model": "assets/models/props/leather_hood.glb" },
+              { "socket": "Socket_Hand_R", "prop_model": "assets/models/props/primitive_spear.glb" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "execution_protocol_for_actor": [
+    "Step 1: Iterate over tasks 3D-M1-TASK-01 to 3D-M1-TASK-05 sequentially.",
+    "Step 2: For each task, call meshy_text_to_3d with the exact arguments from meshy_api_call.",
+    "Step 3: Receive task_id, wait / poll via meshy_get_task_status until status == 'SUCCEEDED'.",
+    "Step 4: Call meshy_download_model with the returned task_id and save directly to target_file_path.",
+    "Step 5: Verify GLB file existence and non-zero byte size on disk.",
+    "Step 6: Update corresponding Linear Issue (H4R-185..189) with GLB asset link, mark state as 'In Review' or 'Done'.",
+    "Step 7: For H4R-190, register the socket node hierarchy and JSON metadata in runtime catalog.",
+    "Step 8: Execute git status & commit: 'feat(assets): generate 5 core humanoid base rigs (H4R-185..H4R-189)'."
+  ]
+}

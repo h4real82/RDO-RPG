@@ -5,6 +5,34 @@
       "args": [
         "tools/obsidian-filesystem-mcp.mjs"
       ]
+    },
+    "meshy": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@meshy-ai/meshy-mcp-server"
+      ],
+      "env": {
+        "MESHY_API_KEY": "msy_6yWlTNxJLswwyx3R6nai0kfeWBXJnOmI4qX3"
+      }
+    },
+    "blender": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "uvx",
+        "--python",
+        "3.11",
+        "mcp-for-blender"
+      ],
+      "env": {
+        "BLENDER_HOST": "localhost",
+        "BLENDER_PORT": "9876",
+        "UV_PYTHON_PREFERENCE": "only-managed",
+        "DISABLE_TELEMETRY": "true"
+      }
     }
   }
 }

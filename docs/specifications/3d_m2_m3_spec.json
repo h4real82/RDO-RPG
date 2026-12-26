@@ -1,0 +1,359 @@
+{
+  "milestones": [
+    {
+      "id": "f0112de9-7152-4d43-b46f-404e6f53d271",
+      "name": "3D-M2: Gebäude & Interieur (Modular)",
+      "strategy": "Coin-Saver (Combined Modular Kits, Snappable Grid Alignment, Decoupled PBR Props, Instancing-Ready Child Nodes)"
+    },
+    {
+      "id": "6608aad9-906d-4bb9-b170-0dbac89904ae",
+      "name": "3D-M3: Tiere & Fauna",
+      "strategy": "Coin-Saver (Universal Quadruped Base Rig, Decoupled Equipment Sockets, PBR Fur/Coat Swap Matrix, Three.js Skeleton Compatibility)"
+    }
+  ],
+  "global_parameters": {
+    "model_type": "smart-topology",
+    "ai_model": "meshy-t2.5",
+    "origin_at": "bottom",
+    "topology": "triangle",
+    "target_formats": ["glb"],
+    "response_format": "json"
+  },
+  "tasks": [
+    {
+      "task_id": "3D-M3-TASK-01",
+      "linear_issue": {
+        "id": "H4R-193",
+        "uuid": "c416ced3-9dc4-47ad-a199-506cf482fad4",
+        "title": "3D-M3: Quadruped-Rig 01 - Western-Pferd (Reitpferd & Arbeitsrasse)",
+        "git_branch": "h4real82/h4r-193-3d-m3-quadruped-rig-01-western-pferd"
+      },
+      "asset_id": "horse_base_rig",
+      "name": "Western Horse Quadruped Base Rig",
+      "target_file_path": "d:\\Projects\\RDO-RPG\\assets\\models\\animals\\horse_base_rig.glb",
+      "relative_file_path": "assets/models/animals/horse_base_rig.glb",
+      "client_public_path": "apps/client/public/models/animals/horse_base_rig.glb",
+      "meshy_api_call": {
+        "tool": "meshy_text_to_3d",
+        "arguments": {
+          "prompt": "A full-body 3D base mesh of an athletic American Quarter Horse in a strict neutral quadruped bind pose. Four legs planted vertically straight with hooves flat on the ground plane, neck and head extended naturally forward and upright, spine straight, tail hanging vertically down. Clean equine anatomy, well-defined withers and muscular flanks. Completely bare mannequin model, smooth crest with no mane hair, short docked tail stub, completely unadorned without saddle, bridle, reins, harness, or horseshoes. Neutral matte grey sculpting clay finish. Clean manifold mesh with part-separated edge flow around shoulder, stifle, and hock joints, optimized for bone weighting and skeletal animation in Three.js.",
+          "model_type": "smart-topology",
+          "ai_model": "meshy-t2.5",
+          "pose_mode": "t-pose",
+          "origin_at": "bottom",
+          "target_polycount": 14000,
+          "topology": "triangle",
+          "target_formats": ["glb"],
+          "response_format": "json"
+        }
+      },
+      "rigging_and_sockets": {
+        "rig_type": "Quadruped Equine Skeleton (Pelvis, SpineChain, NeckChain, Head, Jaw, 4x LegChains with Shoulder/Stifle, Knee/Hock, Fetlock, Hoof)",
+        "attachment_socket_nodes": [
+          {
+            "name": "Socket_Back_Saddle",
+            "parent_bone": "Spine2_Withers",
+            "offset": [0.0, 1.45, -0.1],
+            "description": "Attachment point for Western saddle, blanket, and bedroll"
+          },
+          {
+            "name": "Socket_Head_Bridle",
+            "parent_bone": "Head",
+            "offset": [0.0, 1.75, 0.8],
+            "description": "Attachment point for headstall, browband, and throatlatch"
+          },
+          {
+            "name": "Socket_Mouth_Bit",
+            "parent_bone": "Jaw",
+            "offset": [0.0, 1.55, 0.95],
+            "description": "Attachment point for curb bit and rein anchors"
+          },
+          {
+            "name": "Socket_Chest_Breastplate",
+            "parent_bone": "Chest",
+            "offset": [0.0, 1.25, 0.65],
+            "description": "Attachment point for leather breastplate collar"
+          },
+          {
+            "name": "Socket_Flank_Saddlebag_L",
+            "parent_bone": "Pelvis",
+            "offset": [-0.42, 1.3, -0.55],
+            "description": "Left flank saddlebag / rifle scabbard socket"
+          },
+          {
+            "name": "Socket_Flank_Saddlebag_R",
+            "parent_bone": "Pelvis",
+            "offset": [0.42, 1.3, -0.55],
+            "description": "Right flank saddlebag / bedroll socket"
+          },
+          {
+            "name": "Socket_Stirrup_L",
+            "parent_bone": "Spine2_Withers",
+            "offset": [-0.48, 0.9, -0.1],
+            "description": "Left stirrup foot rest for rider ik target"
+          },
+          {
+            "name": "Socket_Stirrup_R",
+            "parent_bone": "Spine2_Withers",
+            "offset": [0.48, 0.9, -0.1],
+            "description": "Right stirrup foot rest for rider ik target"
+          }
+        ]
+      },
+      "validation_criteria": {
+        "format": "GLB",
+        "pose": "Quadruped Bind-Pose (four straight vertical legs, hooves level at Y=0, horizontal spine, neck neutral)",
+        "bounding_box": "Height ~1.65m at withers / ~2.10m at ears, Length ~2.40m, Width ~0.80m, origin at ground level (Y=0, centered X/Z)",
+        "polycount_max": 16000,
+        "features": "Bare equine mannequin, zero tack/saddlery, neutral clay grey material, clean manifold topology"
+      }
+    },
+    {
+      "task_id": "3D-M2-TASK-01",
+      "linear_issue": {
+        "id": "H4R-191",
+        "uuid": "e0568fd9-1223-4bab-8698-d33861fab80a",
+        "title": "3D-M2: Modulares Saloon- & Bar-Set (Tresen, Hocker, Tische, Regale)",
+        "git_branch": "h4real82/h4r-191-3d-m2-modulares-saloon-bar-set-tresen"
+      },
+      "asset_id": "saloon_modular_set",
+      "name": "Modular Saloon & Bar Interior Set",
+      "target_file_path": "d:\\Projects\\RDO-RPG\\assets\\models\\props\\saloon_modular_set.glb",
+      "relative_file_path": "assets/models/props/saloon_modular_set.glb",
+      "client_public_path": "apps/client/public/models/props/saloon_modular_set.glb",
+      "meshy_api_call": {
+        "tool": "meshy_text_to_3d",
+        "arguments": {
+          "prompt": "A modular 19th-century Wild West saloon interior prop kit arranged neatly on a grid. Includes a straight wooden bar counter segment with brass foot rail, a 90-degree corner counter module, a tall round barstool with swivel seat, a round rustic saloon poker table with dark varnished wood, a sturdy western saloon chair, and a tall multi-tier wall bottle shelf with ornate carved crest. Authentic 1899 frontier aesthetic, weathered dark oak and polished mahogany wood, brass fixtures, subtle edge wear. Game-ready modular PBR 3D asset, clean manifold geometry, optimized UV layout, origin at ground floor bottom.",
+          "model_type": "smart-topology",
+          "ai_model": "meshy-t2.5",
+          "origin_at": "bottom",
+          "target_polycount": 14000,
+          "topology": "triangle",
+          "target_formats": ["glb"],
+          "response_format": "json"
+        }
+      },
+      "modular_sub_elements": [
+        {
+          "name": "Saloon_Counter_Straight",
+          "dimensions_m": [2.0, 1.1, 0.7],
+          "grid_snapping_m": 1.0,
+          "description": "Standard straight bar counter section with brass footrail and service overhang"
+        },
+        {
+          "name": "Saloon_Counter_Corner_90",
+          "dimensions_m": [1.5, 1.1, 1.5],
+          "grid_snapping_m": 1.0,
+          "description": "90-degree L-shaped corner counter segment"
+        },
+        {
+          "name": "Saloon_Bar_Stool",
+          "dimensions_m": [0.45, 0.8, 0.45],
+          "description": "Tall wooden swivel barstool with brass foot ring, instanced along counter"
+        },
+        {
+          "name": "Saloon_Poker_Table",
+          "dimensions_m": [1.3, 0.75, 1.3],
+          "description": "Round 4-player poker and drinking table with central pedestal"
+        },
+        {
+          "name": "Saloon_Poker_Chair",
+          "dimensions_m": [0.5, 0.9, 0.5],
+          "description": "Rustic wooden dining and card-playing chair"
+        },
+        {
+          "name": "Saloon_Bottle_Backbar_Shelf",
+          "dimensions_m": [2.0, 2.4, 0.4],
+          "description": "Tall multi-tier wall shelving unit for whiskey bottles and saloon glassware"
+        }
+      ],
+      "validation_criteria": {
+        "format": "GLB",
+        "bounding_box": "Kit arranged on flat ground plane, bottom origin Y=0",
+        "polycount_max": 16000,
+        "features": "Clear mesh separation between counter modules, stool, table, chair, and shelf; PBR textures with aged wood and brass"
+      }
+    },
+    {
+      "task_id": "3D-M2-TASK-02",
+      "linear_issue": {
+        "id": "H4R-192",
+        "uuid": "d05aa500-b2ff-4f6c-9a57-d4e5032aa457",
+        "title": "3D-M2: Modulares Sheriff Office & Arrestzellen-Set",
+        "git_branch": "h4real82/h4r-192-3d-m2-modulares-sheriff-office-arrestzellen"
+      },
+      "asset_id": "jail_cells_modular_set",
+      "name": "Modular Sheriff Office & Jail Cells Set",
+      "target_file_path": "d:\\Projects\\RDO-RPG\\assets\\models\\props\\jail_cells_modular_set.glb",
+      "relative_file_path": "assets/models/props/jail_cells_modular_set.glb",
+      "client_public_path": "apps/client/public/models/props/jail_cells_modular_set.glb",
+      "meshy_api_call": {
+        "tool": "meshy_text_to_3d",
+        "arguments": {
+          "prompt": "A modular 19th-century Wild West Sheriff office and jail cell interior asset kit arranged on a grid. Includes a heavy wrought iron jail cell barred wall section, a separate hinged cell door with mechanical key lock and latch, a heavy rustic oak Sheriff office desk with brass drawer handles and inkwell, a tall locked wooden gun cabinet with iron wire mesh door revealing rifle silhouettes, a wooden bounty wanted poster board with pinned paper notices, and a simple iron cot bed. Realistic frontier lawman aesthetic, dark aged cast iron, worn rough-hewn pine and oak wood, game-ready PBR asset, clean manifold geometry, origin at bottom.",
+          "model_type": "smart-topology",
+          "ai_model": "meshy-t2.5",
+          "origin_at": "bottom",
+          "target_polycount": 14000,
+          "topology": "triangle",
+          "target_formats": ["glb"],
+          "response_format": "json"
+        }
+      },
+      "modular_sub_elements": [
+        {
+          "name": "Jail_Cell_Wall_Barred",
+          "dimensions_m": [2.0, 2.6, 0.15],
+          "grid_snapping_m": 1.0,
+          "description": "Modular wrought iron barred cell wall module"
+        },
+        {
+          "name": "Jail_Cell_Door_Hinged",
+          "dimensions_m": [0.9, 2.2, 0.12],
+          "pivot_offset": [-0.45, 0.0, 0.0],
+          "description": "Barred cell door with mechanical key lockbox; left-side hinge pivot for 90-degree opening"
+        },
+        {
+          "name": "Sheriff_Desk_Executive",
+          "dimensions_m": [1.8, 0.78, 0.9],
+          "description": "Heavy wooden sheriff desk with paperwork, inkwell, and interactive drawers"
+        },
+        {
+          "name": "Sheriff_Gun_Cabinet",
+          "dimensions_m": [1.2, 2.1, 0.45],
+          "description": "Lockable wooden gun rack cabinet with mesh door for Winchester rifles and shotguns"
+        },
+        {
+          "name": "Bounty_Notice_Board",
+          "dimensions_m": [1.4, 1.0, 0.08],
+          "description": "Wall-mounted cork and timber board with pinned bounty posters"
+        },
+        {
+          "name": "Prisoner_Iron_Cot",
+          "dimensions_m": [0.85, 0.55, 1.95],
+          "description": "Primitive iron bed frame with thin burlap mattress"
+        }
+      ],
+      "validation_criteria": {
+        "format": "GLB",
+        "bounding_box": "Kit arranged on flat ground plane, bottom origin Y=0",
+        "polycount_max": 16000,
+        "features": "Wrought iron bars with distinct rivets, hinged door module, weathered wood desk, locked gun cabinet, notice board, and cot"
+      }
+    }
+  ],
+  "variation_matrix": {
+    "horse_variants": [
+      {
+        "variant_id": "horse_bay_riding",
+        "breed_name": "American Quarter Horse (Bay / Brown)",
+        "base_mesh_id": "horse_base_rig",
+        "texture_albedo": "assets/textures/animals/horse_bay_diffuse.png",
+        "texture_normal": "assets/textures/animals/horse_bay_normal.png",
+        "texture_roughness": "assets/textures/animals/horse_bay_roughness.png",
+        "default_props": [
+          { "socket": "Socket_Back_Saddle", "prop_model": "assets/models/props/saddle_western_leather.glb" },
+          { "socket": "Socket_Head_Bridle", "prop_model": "assets/models/props/bridle_leather.glb" }
+        ]
+      },
+      {
+        "variant_id": "horse_black_outlaw",
+        "breed_name": "Raven Black Morgan Horse",
+        "base_mesh_id": "horse_base_rig",
+        "texture_albedo": "assets/textures/animals/horse_black_diffuse.png",
+        "texture_normal": "assets/textures/animals/horse_black_normal.png",
+        "texture_roughness": "assets/textures/animals/horse_black_roughness.png",
+        "default_props": [
+          { "socket": "Socket_Back_Saddle", "prop_model": "assets/models/props/saddle_outlaw_black.glb" },
+          { "socket": "Socket_Head_Bridle", "prop_model": "assets/models/props/bridle_leather.glb" },
+          { "socket": "Socket_Flank_Saddlebag_L", "prop_model": "assets/models/props/saddlebag_leather.glb" }
+        ]
+      },
+      {
+        "variant_id": "horse_white_arabian",
+        "breed_name": "Dapple Grey / White Arabian",
+        "base_mesh_id": "horse_base_rig",
+        "texture_albedo": "assets/textures/animals/horse_white_diffuse.png",
+        "texture_normal": "assets/textures/animals/horse_white_normal.png",
+        "texture_roughness": "assets/textures/animals/horse_white_roughness.png",
+        "default_props": [
+          { "socket": "Socket_Back_Saddle", "prop_model": "assets/models/props/saddle_noble_silver.glb" },
+          { "socket": "Socket_Head_Bridle", "prop_model": "assets/models/props/bridle_ornate.glb" }
+        ]
+      },
+      {
+        "variant_id": "horse_chestnut_workhorse",
+        "breed_name": "Belgian Draft / Chestnut Workhorse",
+        "base_mesh_id": "horse_base_rig",
+        "texture_albedo": "assets/textures/animals/horse_chestnut_diffuse.png",
+        "texture_normal": "assets/textures/animals/horse_chestnut_normal.png",
+        "texture_roughness": "assets/textures/animals/horse_chestnut_roughness.png",
+        "default_props": [
+          { "socket": "Socket_Chest_Breastplate", "prop_model": "assets/models/props/harness_carriage_draft.glb" }
+        ]
+      },
+      {
+        "variant_id": "horse_cavalry_armored",
+        "breed_name": "Pop-Culture: Armored Iron Cavalry Horse",
+        "base_mesh_id": "horse_base_rig",
+        "texture_albedo": "assets/textures/animals/horse_iron_diffuse.png",
+        "default_props": [
+          { "socket": "Socket_Head_Bridle", "prop_model": "assets/models/props/horse_chanfron_plate.glb" },
+          { "socket": "Socket_Back_Saddle", "prop_model": "assets/models/props/saddle_military_armored.glb" }
+        ]
+      }
+    ],
+    "modular_scene_presets": [
+      {
+        "preset_id": "interior_saloon_smithfields",
+        "scene_name": "Smithfields Saloon Main Bar",
+        "kit_id": "saloon_modular_set",
+        "instancing_config": {
+          "counters_straight_count": 4,
+          "counters_corner_count": 2,
+          "bar_stools_count": 8,
+          "poker_tables_count": 5,
+          "poker_chairs_count": 20,
+          "backbar_shelves_count": 2
+        }
+      },
+      {
+        "preset_id": "interior_saloon_keanes",
+        "scene_name": "Keanes Saloon Rough Bar",
+        "kit_id": "saloon_modular_set",
+        "instancing_config": {
+          "counters_straight_count": 2,
+          "counters_corner_count": 1,
+          "bar_stools_count": 4,
+          "poker_tables_count": 3,
+          "poker_chairs_count": 12,
+          "backbar_shelves_count": 1
+        }
+      },
+      {
+        "preset_id": "interior_sheriff_valentine",
+        "scene_name": "Valentine Town Sheriff Office & Holding Cells",
+        "kit_id": "jail_cells_modular_set",
+        "instancing_config": {
+          "cell_walls_count": 6,
+          "cell_doors_count": 2,
+          "sheriff_desks_count": 1,
+          "gun_cabinets_count": 2,
+          "notice_boards_count": 1,
+          "cots_count": 2
+        }
+      }
+    ]
+  },
+  "execution_protocol_for_actor": [
+    "Step 1: Iterate over tasks 3D-M3-TASK-01, 3D-M2-TASK-01, and 3D-M2-TASK-02 sequentially.",
+    "Step 2: For each task, invoke meshy_text_to_3d with the exact arguments from meshy_api_call.",
+    "Step 3: Track the generated task_id and poll via meshy_get_task_status until status == 'SUCCEEDED'.",
+    "Step 4: Invoke meshy_download_model with task_id and save directly to target_file_path (assets/models/...).",
+    "Step 5: Copy the downloaded GLB file to client_public_path (apps/client/public/models/...).",
+    "Step 6: Validate file existence and non-zero byte size for both target locations.",
+    "Step 7: Update the corresponding Linear issue (H4R-193, H4R-191, H4R-192) with generation metadata, Meshy task_id, and model dimensions, and update status to 'Done'.",
+    "Step 8: Execute git status & build check ('npx pnpm -r build') to satisfy the project Build Gate directive."
+  ]
+}

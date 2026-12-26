@@ -133,6 +133,12 @@ export class WorldChunkManager {
     return !this.disposed && [...this.getNeighbourhood(x, z)].every(id => this.completeChunks.has(id) && !this.failedChunks.has(id));
   }
 
+  isTraversalReady(x: number, z: number): boolean {
+    const id = getChunkId(x, z);
+    return this.isPositionReady(x, z) && this.completeChunks.has(id)
+      && (!this.placementsByChunk.has('global') || this.completeChunks.has('global'));
+  }
+
   isPositionReady(x: number, z: number): boolean {
     if (this.disposed) return false;
     const chunkId = getChunkId(x, z);

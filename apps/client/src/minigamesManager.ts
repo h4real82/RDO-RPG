@@ -1,4 +1,4 @@
-import { MINIGAMES } from './minigames/MinigameRegistry';
+import { isPlayableMinigame, MINIGAMES } from './minigames/MinigameRegistry';
 import { MinigameHost } from './minigames/MinigameHost';
 
 export type ValentineMinigameId =
@@ -13,7 +13,8 @@ export type ValentineMinigameId =
   | 'schwimmen'
   | 'wettsaufen'
   | 'darts'
-  | 'poker';
+  | 'poker'
+  | 'quake-valentine';
 
 export interface MinigameMeta {
   id: string;
@@ -22,11 +23,12 @@ export interface MinigameMeta {
   location: string;
   icon: string;
   desc: string;
+  planned: boolean;
 }
 
 const META_DEFAULTS: Record<string, { name: string; tagline: string; location: string; icon: string; desc: string }> = {
   'valentine-kart': {
-    name:'Valentine Kart',tagline:'Fünf Rundkurse auf der Valentine-Karte',location:'Valentine',icon:'🐎',
+    name:'Valentine Kart',tagline:'Fünf Rundkurse auf der Valentine-Karte',location:'Valentine',icon:'🏁',
     desc:'Deine markierten Strecken mit Strohballen, Power-ups, Boosts und Drift. Strecke 5 erlaubt die freie Verzweigung.',
   },
   duel: {
@@ -51,7 +53,7 @@ const META_DEFAULTS: Record<string, { name: string; tagline: string; location: s
     desc: 'Schnelle Jabs, krachende Haken und Doppeldeckung mit 80% Schadensabsorption. Wer geht zuerst zu Boden?',
   },
   schwimmen: {
-    name: 'Schnautz / Schwimmen 31',
+    name: 'Schnautz 31',
     tagline: 'Traditionelles 31-Karten-Duell',
     location: "Keane's Saloon (Kartentisch)",
     icon: '🃏',
@@ -99,11 +101,19 @@ const META_DEFAULTS: Record<string, { name: string; tagline: string; location: s
     icon: '♠️',
     desc: 'Setze Chips und schlage die Hände der Saloon-Gäste.',
   },
+  'quake-valentine': {
+    name: 'Quake Valentine Edition',
+    tagline: 'First-Person Arena Shooter in Sektor A + B',
+    location: 'Valentine Bank (Schalter)',
+    icon: '⚔️',
+    desc: 'Quake-3-Movement, 6 Waffen, 3 Jump-Pads, Quad Damage und Bots in Sektor A & B.',
+  },
 };
 
 export const VALENTINE_MINIGAMES: MinigameMeta[] = Object.entries(META_DEFAULTS).map(([id, meta]) => ({
   id,
   ...meta,
+  planned: !isPlayableMinigame(id),
 }));
 
 const DEFAULT_VARIANTS: Record<string, string> = {
@@ -118,6 +128,7 @@ const DEFAULT_VARIANTS: Record<string, string> = {
   'horse-race': 'circuit-sprint',
   'mini-golf': 'cross-golf',
   schwimmen: 'schnautz-31',
+  'quake-valentine': 'valentine-ffa',
 };
 
 class MinigamesManager {
@@ -128,18 +139,26 @@ class MinigamesManager {
   }
 
   public launch(id: string) {
-    this.close();
+    try {
+      this.close();
 
-    const normalizedId = id === 'golf' ? 'mini-golf' : id;
-    const parent = document.getElementById('game-container') || document.body;
-    const venue = { buildingId: 'valentine', floorId: 'ground', actionId: normalizedId };
-    const variantId = DEFAULT_VARIANTS[normalizedId] || [...(MINIGAMES.all.find(g => g.id === normalizedId)?.variants.keys() ?? [])][0] || 'default';
+      const normalizedId = id === 'golf' ? 'mini-golf' : id;
+      const variantId = DEFAULT_VARIANTS[normalizedId] || [...(MINIGAMES.all.find(g => g.id === normalizedId)?.variants.keys() ?? [])][0] || 'default';
+      if (!isPlayableMinigame(normalizedId, variantId)) {
+        console.warn(`Minigame "${normalizedId}" is still in preparation and cannot be launched.`);
+        return;
+      }
+      const parent = document.getElementById('game-container') || document.body;
+      const venue = { buildingId: 'valentine', floorId: 'ground', actionId: normalizedId };
 
-    this.host = new MinigameHost(parent, MINIGAMES, (error) => {
+      this.host = new MinigameHost(parent, MINIGAMES, (error) => {
+        console.warn('Minigame launch failed:', error);
+      });
+
+      void this.host.open(normalizedId, variantId, venue);
+    } catch (error) {
       console.warn('Minigame launch failed:', error);
-    });
-
-    void this.host.open(normalizedId, variantId, venue);
+    }
   }
 
   public close() {

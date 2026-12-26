@@ -1,4 +1,5 @@
 import { RoomSessionLifecycle } from './RoomSessionLifecycle';
+import { serverTelemetry, TARGET_TICK_HZ } from '../admin/ServerTelemetry';
 import { Room, Client, ServerError } from 'colyseus';
 import { closeValentineAppearanceRoom, openValentineAppearanceRoom } from './ValentineAppearanceRuntime';
 import {
@@ -69,6 +70,12 @@ export class WorldRoom extends Room<WorldState> {
     this.appearances = openValentineAppearanceRoom(this.roomId);
 
     console.log(`[WorldRoom] Initialized 20Hz continuous simulation loop (${TICK_INTERVAL_MS}ms).`);
+    serverTelemetry.registerRoom(
+      this.roomId,
+      this.roomName || 'world_room',
+      () => this.clients.length,
+      options?.skipSimulationInterval ? null : TARGET_TICK_HZ,
+    );
 
     // 20Hz Server Simulation Loop
     if (!options?.skipSimulationInterval) {
@@ -206,11 +213,13 @@ export class WorldRoom extends Room<WorldState> {
   }
 
   onDispose() {
+    serverTelemetry.unregisterRoom(this.roomId);
     closeValentineAppearanceRoom(this.roomId);
     console.log('[WorldRoom] Room disposed.');
   }
 
   private update(deltaTime: number) {
+    serverTelemetry.recordRoomTick(this.roomId, deltaTime);
     this.elapsedTickMs += deltaTime;
     // Delayed callbacks can cross several fixed simulation intervals.
     const elapsedTicks = Math.floor(this.elapsedTickMs / TICK_INTERVAL_MS);

@@ -1,11 +1,13 @@
 import { findPlayerModel, resolvePlayerPair, type PlayerModelKind, type PlayerPairSelection } from '@rdo-rpg/shared';
 
 const key = (scope: string, kind: PlayerModelKind) => `rdo-rpg:model-preview:${scope}:${kind}`;
+const temporaryChoices = new Map<string, string>();
 
 export function readPlayerModelSelection(
   storage: Pick<Storage, 'getItem'> | undefined, scope: string, profileCharacter?: string,
 ): PlayerPairSelection {
   const read = (name: string) => {
+    if (temporaryChoices.has(name)) return temporaryChoices.get(name);
     try { return storage?.getItem(name); } catch { return undefined; }
   };
   const characterId = findPlayerModel('characters', read(key(scope, 'characters')))?.id
@@ -18,6 +20,15 @@ export function readPlayerModelSelection(
 
 export function storePlayerModelSelection(
   storage: Pick<Storage, 'setItem'> | undefined, scope: string, model: { kind: PlayerModelKind; id: string },
-): void {
-  try { storage?.setItem(key(scope, model.kind), model.id); } catch { /* Storage can be unavailable. */ }
+): boolean {
+  const name = key(scope, model.kind);
+  if (storage) {
+    try {
+      storage.setItem(name, model.id);
+      temporaryChoices.delete(name);
+      return true;
+    } catch { /* Keep this selection for the current page. */ }
+  }
+  temporaryChoices.set(name, model.id);
+  return false;
 }

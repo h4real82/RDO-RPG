@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {MINIGAMES} from './MinigameRegistry';
+import {create} from './mini-golf/definition';
+import variant from './mini-golf/variants/cross-golf.json';
 
 beforeEach(()=>{
  // Frame navigation is disabled in happy-dom; unexpected errors must still fail.
@@ -11,11 +13,10 @@ beforeEach(()=>{
 });
 afterEach(()=>{vi.restoreAllMocks();});
 
-it('opens the delivered 19-hole Valentine game from the public Cross Golf entry',async()=>{
+it('keeps Cross Golf locked in preparation via MINIGAMES while preserving the delivered 19-hole module',()=>{
+ expect(()=>MINIGAMES.resolve('mini-golf','cross-golf')).toThrow(/Vorbereitung/);
  const parent=document.createElement('main');document.body.append(parent);
- const resolved=MINIGAMES.resolve('mini-golf','cross-golf');
- const module=await resolved.load();
- const game=module.create(parent,resolved.variant,{buildingId:'test',floorId:'test',actionId:'golf'});
+ const game=create(parent,variant,{buildingId:'test',floorId:'test',actionId:'golf'});
  try{
   game.open();
   const frame=parent.querySelector('iframe');

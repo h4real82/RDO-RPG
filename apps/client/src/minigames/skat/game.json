@@ -2,15 +2,13 @@
   "schemaVersion": 1,
   "id": "skat",
   "name": "Skat",
-  "implementationStatus": "playable",
+  "implementationStatus": "planned",
   "rulesVersion": "valentine-skat-v1",
-  "implementedModes": [
-    "local-practice"
-  ],
+  "implementedModes": [],
   "plannedModes": [
     "private-session"
   ],
-  "runtimeRegistryWired": true,
+  "runtimeRegistryWired": false,
   "variants": [
     {
       "id": "valentine-skat-table",

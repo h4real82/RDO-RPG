@@ -1,19 +1,19 @@
 import {
   BufferGeometry, CanvasTexture, Color, ConeGeometry, DoubleSide, EdgesGeometry, ExtrudeGeometry, Float32BufferAttribute, Group,
-  IcosahedronGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, Points, Shape, ShaderMaterial, Sprite, SpriteMaterial,
+  IcosahedronGeometry, InstancedBufferAttribute, InstancedBufferGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, Points, Shape, ShaderMaterial, Sprite, SpriteMaterial,
   SRGBColorSpace, Vector2, Vector3, WireframeGeometry, type Object3D,
 } from 'three';
 import type { TacticalAtlas } from '@rdo-rpg/world-contracts';
 import type { RoadTarget } from '../player/RoadRecovery';
 import { tacticalTerrainHeight, type resolveTacticalAtlas } from './TacticalAtlas';
-import { particleFragment, particleVertex, proxyFragment, proxyVertex, terrainFragment, terrainVertex } from './shaders/TacticalShaders';
+import { edgeFragment, edgeVertex, particleFragment, particleVertex, proxyFragment, proxyVertex, terrainFragment, terrainVertex } from './shaders/TacticalShaders';
 
 export type ResolvedAtlas = ReturnType<typeof resolveTacticalAtlas>;
 type Terrain = TacticalAtlas['terrain'];
 type XZ = readonly [number, number];
 export const HIGHLIGHT_LAYER = 1;
 
-export function makeTerrain(terrain: Terrain, radarRadius: { value: number }): Mesh {
+export function makeTerrain(terrain: Terrain): Mesh {
   const { columns, rows, origin, step, heights, cellMask } = terrain;
   const vertices = new Float32Array(columns * rows * 3);
   const indices: number[] = [];
@@ -27,9 +27,31 @@ export function makeTerrain(terrain: Terrain, radarRadius: { value: number }): M
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
   geometry.setIndex(indices);
+  const surface = new Mesh(geometry, new MeshBasicMaterial());
+  surface.visible = false;
+  return surface;
+}
+
+export function makeTerrainGrid(terrain: Terrain, radarRadius = { value: -1 }) {
+  const { columns, rows, origin, step, heights, cellMask } = terrain;
+  const origins: number[] = [];
+  const corners: number[] = [];
+  for (let cell = 0; cell < cellMask.length; cell++) {
+    if (cellMask[cell] !== '1') continue;
+    const column = cell % (columns - 1), row = Math.floor(cell / (columns - 1));
+    const top = row * columns + column, bottom = top + columns;
+    origins.push(origin[0] + column * step, origin[1] + row * step);
+    corners.push(heights[top] ?? 0, heights[top + 1] ?? 0, heights[bottom] ?? 0, heights[bottom + 1] ?? 0);
+  }
+  const geometry = new InstancedBufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute([0, 0, 0, step, 0, 0, 0, 0, step, step, 0, step], 3));
+  geometry.setIndex([0, 2, 1, 1, 2, 3]);
+  geometry.setAttribute('cellOrigin', new InstancedBufferAttribute(new Float32Array(origins), 2));
+  geometry.setAttribute('cellHeights', new InstancedBufferAttribute(new Float32Array(corners), 4));
+  geometry.instanceCount = origins.length / 2;
   const halfWidth = (columns - 1) * step / 2;
   const halfDepth = (rows - 1) * step / 2;
-  return new Mesh(geometry, new ShaderMaterial({
+  const grid = new Mesh(geometry, new ShaderMaterial({
     vertexShader: terrainVertex,
     fragmentShader: terrainFragment,
     uniforms: {
@@ -38,6 +60,9 @@ export function makeTerrain(terrain: Terrain, radarRadius: { value: number }): M
       radarExtent: { value: Math.hypot(halfWidth, halfDepth) + 22 },
     },
   }));
+  // The shared quad's bounds do not include the per-instance cell positions.
+  grid.frustumCulled = false;
+  return grid;
 }
 
 export function makeDataParticles(terrain: Terrain, particleClock: { value: number }): Points<BufferGeometry, ShaderMaterial> {
@@ -206,7 +231,8 @@ export function makeProxies(atlas: ResolvedAtlas) {
   selectionMarkerLayer.add(marker);
   group.add(selectionMarkerLayer);
   const meshes: Mesh[] = [];
-  const outlines = new Map<string, LineSegments>();
+  const placements = new Set<string>();
+  const starts: number[] = [], ends: number[] = [];
   const defaultCore = new ShaderMaterial({
     vertexShader: proxyVertex, fragmentShader: proxyFragment,
     uniforms: { core: { value: new Color(0x5ab6af) }, surfaceOpacity: { value: 1 } },
@@ -217,12 +243,12 @@ export function makeProxies(atlas: ResolvedAtlas) {
   glassCore.side = DoubleSide;
   glassCore.forceSinglePass = true;
   glassCore.uniforms.surfaceOpacity.value = 0.4;
-  const edgeMaterial = new LineBasicMaterial({ color: 0xc3faf1 });
   const selectedMaterial = new LineBasicMaterial({ color: 0xffe6a3, depthTest: false });
   for (const ref of atlas.references) {
     if (ref.availability !== 'available') continue;
     for (const proxy of ref.proxies) {
-      if (outlines.has(proxy.placementId)) continue;
+      if (placements.has(proxy.placementId)) continue;
+      placements.add(proxy.placementId);
       const { silhouette } = proxy;
       let geometry: BufferGeometry;
       if (silhouette) {
@@ -240,21 +266,42 @@ export function makeProxies(atlas: ResolvedAtlas) {
       box.userData.referenceId = ref.referenceId;
       box.userData.label = ref.label;
       const edges = new EdgesGeometry(geometry, 20);
-      box.add(new LineSegments(edges, edgeMaterial));
+      const positions = edges.getAttribute('position');
+      for (let index = 0; index < positions.count; index += 2) {
+        starts.push(positions.getX(index), positions.getY(index), positions.getZ(index));
+        ends.push(positions.getX(index + 1), positions.getY(index + 1), positions.getZ(index + 1));
+      }
       const selection = new LineSegments(edges, selectedMaterial);
       selection.visible = false;
       selection.renderOrder = 2;
       selection.layers.enable(HIGHLIGHT_LAYER);
       box.add(selection);
-      outlines.set(proxy.placementId, selection);
       meshes.push(box);
       group.add(box);
     }
   }
-  return { group, meshes, selectionMarkerLayer, select(id?: string) {
+  if (starts.length) {
+    const geometry = new InstancedBufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 1, 0, 0], 3));
+    geometry.setAttribute('edgeStart', new InstancedBufferAttribute(new Float32Array(starts), 3));
+    geometry.setAttribute('edgeEnd', new InstancedBufferAttribute(new Float32Array(ends), 3));
+    geometry.instanceCount = starts.length / 3;
+    const outlines = new LineSegments(geometry, new ShaderMaterial({
+      vertexShader: edgeVertex, fragmentShader: edgeFragment,
+      uniforms: { color: { value: new Color(0xc3faf1) } },
+    }));
+    // The positions used for GPU culling would describe only the shared unit segment.
+    outlines.frustumCulled = false;
+    group.add(outlines);
+  } else {
+    defaultCore.dispose();
+    selectedMaterial.dispose();
+    glassCore.dispose();
+  }
+  return { group, meshes, selectionMarkerLayer, edgeCount: starts.length / 3, select(id?: string) {
     let selectedMesh: Mesh | undefined;
     for (const box of meshes) {
-      const selection = box.children[1];
+      const selection = box.children[0];
       selection.visible = id != null && id === box.userData.referenceId;
       if (selection.visible) selectedMesh ??= box;
     }

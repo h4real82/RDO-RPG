@@ -1,23 +1,17 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { createHash } from 'node:crypto';
+import type { RequireSession } from '../accounts/AccountHttp';
 import { AccountStore, AccountError } from '../accounts/AccountStore.js';
 import { AdminStore, AdminError, findCyclePath } from './AdminStore.js';
 import type { UserRole, AdminAuditLogRecord } from '@rdo-rpg/shared';
+import { listValentineAppearanceRooms, readValentineVariants } from '../rooms/ValentineAppearanceRuntime';
+import { localVariantGenerationAvailable, startVariantGeneration, variantGenerationStatus } from './VariantGeneration';
 
-const hashToken = (value: string) => createHash('sha256').update(value).digest('hex');
-
-function extractToken(req: Request): string {
-  const cookieMatch = (req.headers.cookie ?? '').match(/(?:^|;\s*)rdo_session=([A-Za-z0-9_-]{43})(?:;|$)/);
-  if (cookieMatch?.[1]) return cookieMatch[1];
-  const authHeader = req.headers.authorization ?? '';
-  if (authHeader.startsWith('Bearer ')) {
-    return authHeader.slice(7).trim();
-  }
-  return '';
-}
+import { editorAssetCatalog } from './EditorAssetCatalog.js';
+import { variantRepositoryRoot } from '../rooms/ValentineAppearanceRuntime';
 
 export interface AdminHttpConfig {
   accountStore: AccountStore;
+  requireSession: RequireSession;
   adminStore?: AdminStore;
 }
 
@@ -41,13 +35,7 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
   // RBAC Middleware: Requires active session with role 'admin', 'gamemaster', or isOwner === true
   const requireAdmin = async (req: Request, _res: Response, next: NextFunction) => {
     try {
-      const token = extractToken(req);
-      if (!token) throw new AdminError('sign_in_required', 401);
-      const session = await accountStore.session(hashToken(token));
-      if (!session) throw new AdminError('sign_in_required', 401);
-
-      const profile = await accountStore.profile(session.account_id);
-      if (!profile) throw new AdminError('profile_unavailable', 401);
+      const { profile } = await config.requireSession(req);
 
       const isPrivileged = profile.role === 'admin' || profile.role === 'gamemaster' || profile.isOwner === true;
       if (!isPrivileged) {
@@ -87,7 +75,8 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
         worldeditor: true,
         assetManager: true,
         logicConsole: true,
-        liveOps: Boolean(user.isOwner),
+        liveOps: Boolean(user.isOwner) && Boolean(process.env.RDO_LIVEOPS_ORIGIN && process.env.RDO_LIVEOPS_INTERNAL_KEY),
+        ...(user.isOwner && process.env.RDO_LIVEOPS_INTERNAL_KEY ? { liveOpsOrigin: process.env.RDO_LIVEOPS_ORIGIN } : {}),
         adsManager: Boolean(user.isOwner)
       }
     });
@@ -127,6 +116,31 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
   // ==========================================
   // Tool 2: Asset-Manager (H4R-247)
   // ==========================================
+  router.get('/editor-assets', route(async (_req, res) => {
+    res.json({ assets: await editorAssetCatalog(variantRepositoryRoot) });
+  }));
+
+  router.post('/editor-assets/refresh', route(async (req, res) => {
+    if (!localVariantGenerationAvailable(req, true)) throw new AdminError('local_windows_required', 403);
+    res.json({ assets: await editorAssetCatalog(variantRepositoryRoot, 'refresh') });
+  }));
+
+  router.patch('/editor-assets/:id', route(async (req, res) => {
+    if (!localVariantGenerationAvailable(req, true)) throw new AdminError('local_windows_required', 403);
+    const environment = req.body?.environment;
+    const status = req.body?.status;
+    const confirmsEnvironment = environment === 'outdoor' || environment === 'indoor';
+    if (confirmsEnvironment ? status !== undefined : environment !== undefined || (status !== 'draft' && status !== 'approved')) {
+      throw new AdminError('invalid_status', 400);
+    }
+    const revision = req.body?.assetRevision;
+    if (typeof revision !== 'string' || !/^[a-f0-9]{64}$/.test(revision)) throw new AdminError('asset_revision_required', 400);
+    const [asset] = await editorAssetCatalog(variantRepositoryRoot, environment === 'outdoor' || environment === 'indoor'
+      ? { id: req.params.id, environment, revision }
+      : { id: req.params.id, status, revision });
+    res.json({ asset });
+  }));
+
   router.get('/assets', route(async (req, res) => {
     const category = typeof req.query.category === 'string' ? req.query.category : undefined;
     const status = typeof req.query.status === 'string' ? req.query.status : undefined;
@@ -135,6 +149,26 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
     const lodClass = typeof req.query.lodClass === 'string' ? req.query.lodClass : undefined;
     const assets = await adminStore.listAssets({ category, status, tag, search, lodClass });
     res.json({ assets });
+  }));
+
+  router.get('/assets/character-variants', route(async (req, res) => {
+    res.json({ variants: readValentineVariants(), instances: listValentineAppearanceRooms(),
+      canGenerate: localVariantGenerationAvailable(req), job: variantGenerationStatus() });
+  }));
+
+  router.post('/assets/character-variants/generate', route(async (req, res) => {
+    if (!localVariantGenerationAvailable(req, true)) throw new AdminError('local_windows_required', 403);
+    if (variantGenerationStatus()?.state === 'running') throw new AdminError('generation_already_running', 409);
+    const modelId = req.body?.modelId;
+    const count = req.body?.count ?? 1;
+    if (typeof modelId !== 'string' || !/^glb-[a-f0-9]{24}$/.test(modelId) || !Number.isInteger(count) || count < 1 || count > 6) {
+      throw new AdminError('invalid_character_variant_request', 400);
+    }
+    const variants = readValentineVariants().filter(variant => variant.baseModelId === modelId);
+    if (!variants.length) throw new AdminError('character_variant_base_not_found', 404);
+    if (variants.length + count > 6) throw new AdminError('character_variant_palette_exhausted', 409);
+    const job = startVariantGeneration(modelId, count);
+    res.status(202).json({ job });
   }));
 
   router.get('/assets/:id', route(async (req, res) => {
@@ -347,55 +381,6 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
       afterState: spawn
     });
     res.status(201).json({ spawn });
-  }));
-
-  // ==========================================
-  // Tool 4: Live Ops & Telemetry Dashboard (H4R-249 Part A) [OWNER ONLY]
-  // ==========================================
-  router.get('/live-ops/metrics', requireOwner, route(async (_req, res) => {
-    const metrics = adminStore.getServerMetrics();
-    res.json({ metrics });
-  }));
-
-  router.get('/live-ops/users', requireOwner, route(async (req, res) => {
-    const search = typeof req.query.search === 'string' ? req.query.search : '';
-    const limit = Math.min(Number(req.query.limit) || 50, 100);
-    const offset = Math.max(Number(req.query.offset) || 0, 0);
-    const users = await adminStore.getGlobalUsers(search, limit, offset);
-    res.json({ users, limit, offset });
-  }));
-
-  router.post('/live-ops/users/:id/action', requireOwner, route(async (req, res) => {
-    const owner = (req as any).adminUser;
-    const { id } = req.params;
-    const { action, role, isOwner, isBanned, isMuted } = req.body ?? {};
-
-    let resultPayload: Record<string, unknown> = {};
-
-    if (action === 'update_role') {
-      await adminStore.updateUserRoleAndStatus(id, { role, isOwner });
-    } else if (action === 'set_ban') {
-      await adminStore.updateUserRoleAndStatus(id, { isBanned: Boolean(isBanned) });
-    } else if (action === 'set_mute') {
-      await adminStore.updateUserRoleAndStatus(id, { isMuted: Boolean(isMuted) });
-    } else if (action === 'force_logout') {
-      await adminStore.forceLogoutUser(id);
-    } else if (action === 'reset_password') {
-      const resetResult = await adminStore.triggerPasswordReset(id);
-      resultPayload = resetResult;
-    } else {
-      throw new AdminError('invalid_action', 400);
-    }
-
-    await adminStore.recordAuditLog({
-      actorId: owner.accountId,
-      toolSource: 'live_ops',
-      action: `user_moderation:${action}`,
-      targetId: id,
-      afterState: { ...req.body, ...resultPayload }
-    });
-
-    res.json({ ok: true, action, targetId: id, ...resultPayload });
   }));
 
   // ==========================================

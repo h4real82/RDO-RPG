@@ -1,6 +1,5 @@
 import type { Database } from './AccountStore';
 import type { EditorRole } from '@rdo-rpg/world-contracts';
-import { ensureDatabaseSchema } from './InitialOwnerSeed';
 import { hashPassword } from './ScryptAuth';
 
 export interface DevSeedUser {
@@ -71,61 +70,41 @@ export const DEV_SEED_USERS: DevSeedUser[] = [
 ];
 
 export async function seedDevUsers(db: Database): Promise<void> {
-  await ensureDatabaseSchema(db);
   for (const user of DEV_SEED_USERS) {
-    const isOwner = user.role === 'owner' || user.role === 'server_admin';
-    const profileRole = user.role === 'server_admin' ? 'admin' : 'user';
+    await db.transaction(async tx => {
+      const created = await tx.query(
+        `insert into public.player_profiles (account_id, auth_user_id, display_name, role, is_owner)
+         values ($1, $2, $3, $4, $5) on conflict (account_id) do nothing returning account_id`,
+        [user.accountId, user.authUserId, user.displayName, user.role === 'server_admin' ? 'admin' : 'user', user.role === 'owner']
+      );
+      const profile = (await tx.query(
+        'select auth_user_id from public.player_profiles where account_id = $1 for update', [user.accountId]
+      )).rows[0];
+      if (profile.auth_user_id !== user.authUserId) throw new Error('Development fixture account identifier already in use.');
 
-    // 1. Player profile
-    await db.query(
-      `INSERT INTO public.player_profiles (account_id, auth_user_id, display_name, role, is_owner)
-       VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (account_id) DO UPDATE SET display_name = EXCLUDED.display_name, role = EXCLUDED.role, is_owner = EXCLUDED.is_owner`,
-      [user.accountId, user.authUserId, user.displayName, profileRole, isOwner]
-    );
-
-    // 2. User credentials (only seed password on first creation)
-    const passHash = await hashPassword(user.password);
-    await db.query(
-      `INSERT INTO public.user_credentials (account_id, email, email_normalized, password_hash, email_confirmed_at)
-       VALUES ($1, $2, $3, $4, now())
-       ON CONFLICT (account_id) DO NOTHING`,
-      [user.accountId, user.email, user.email.toLowerCase().trim(), passHash]
-    );
-
-    // 3. Character
-    await db.query(
-      `INSERT INTO public.characters (account_id, username)
-       VALUES ($1, $2)
-       ON CONFLICT (account_id) DO NOTHING`,
-      [user.accountId, user.displayName]
-    );
-
-    // 4. Coin account
-    await db.query(
-      `INSERT INTO public.coin_accounts (account_id, balance)
-       VALUES ($1, 5000)
-       ON CONFLICT (account_id) DO NOTHING`,
-      [user.accountId]
-    );
-
-    // 5. Editor assignments
-    if (user.targetIds.length > 0) {
-      for (const targetId of user.targetIds) {
-        await db.query(
-          `INSERT INTO public.editor_assignments (account_id, role, target_id)
-           VALUES ($1, $2, $3)
-           ON CONFLICT (account_id, role, target_id) DO NOTHING`,
-          [user.accountId, user.role, targetId]
+      const credentials = await tx.query('select 1 from public.user_credentials where account_id = $1', [user.accountId]);
+      if (!credentials.rows.length) {
+        await tx.query(
+          `insert into public.user_credentials (account_id, email, email_normalized, password_hash, email_confirmed_at)
+           values ($1, $2, lower($2), $3, now())`,
+          [user.accountId, user.email, await hashPassword(user.password)]
         );
       }
-    } else {
-      await db.query(
-        `INSERT INTO public.editor_assignments (account_id, role, target_id)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (account_id, role, target_id) DO NOTHING`,
-        [user.accountId, user.role, null]
+      await tx.query(
+        'insert into public.characters (account_id, username) values ($1, $2) on conflict (account_id) do nothing',
+        [user.accountId, user.displayName]
       );
-    }
+      await tx.query(
+        'insert into public.coin_accounts (account_id, balance) values ($1, 5000) on conflict (account_id) do nothing',
+        [user.accountId]
+      );
+      if (!created.rows.length) return;
+      for (const target of user.targetIds.length ? user.targetIds : [null]) {
+        await tx.query(
+          'insert into public.editor_assignments (account_id, role, target_id) values ($1, $2, $3)',
+          [user.accountId, user.role, target]
+        );
+      }
+    });
   }
 }

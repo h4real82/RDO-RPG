@@ -1,0 +1,395 @@
+{
+  "milestones": [
+    {
+      "id": "a22974d0-a985-4719-aa53-727d64c4c218",
+      "name": "3D-M4: Fahrzeuge & Maschinen",
+      "strategy": "Coin-Saver (Modular Vehicle Kits, Separated Rotatable Wheels, Decoupled Canopies & Accessories, Multi-Horse Hitch Sockets)"
+    },
+    {
+      "id": "61848d4b-d2f7-4876-9d08-ddd7f34d39f6",
+      "name": "3D-M5: Vegetation & Terrain",
+      "strategy": "Coin-Saver (Combined Multi-Flora Kit, Instancing-Ready Child Node Hierarchies, Alpha-Test Leaf/Spine Cards, Vertex-Displacement Wind Compatibility)"
+    },
+    {
+      "id": "f3e8a498-0460-4cd2-83ad-b089ff9c9173",
+      "name": "3D-M6: Fraktionen, Absurditäten & Pop-Culture",
+      "strategy": "Coin-Saver (Easter Egg Multi-Prop Kit, Decoupled Belly Patch & Texture Swaps, M1 Humanoid Rig Retargeting Compatibility, LoD-Friendly Silhouette Optimization)"
+    }
+  ],
+  "global_parameters": {
+    "model_type": "smart-topology",
+    "ai_model": "meshy-t2.5",
+    "origin_at": "bottom",
+    "topology": "triangle",
+    "target_formats": ["glb"],
+    "response_format": "json"
+  },
+  "tasks": [
+    {
+      "task_id": "3D-M4-TASK-01",
+      "milestone_id": "a22974d0-a985-4719-aa53-727d64c4c218",
+      "linear_issue": {
+        "id": "H4R-194",
+        "uuid": "d4803423-6743-4d4a-a451-8f9bccb0a0fb",
+        "title": "3D-M4: Western-Kutsche & Planwagen (Separate drehbare Räder)",
+        "git_branch": "h4real82/h4r-194-3d-m4-western-kutsche-planwagen-separate"
+      },
+      "asset_id": "stagecoach_modular",
+      "name": "Western Stagecoach & Prairie Covered Wagon Modular Kit",
+      "target_file_path": "d:\\Projects\\RDO-RPG\\assets\\models\\vehicles\\stagecoach_modular.glb",
+      "relative_file_path": "assets/models/vehicles/stagecoach_modular.glb",
+      "client_public_path": "apps/client/public/models/vehicles/stagecoach_modular.glb",
+      "meshy_api_call": {
+        "tool": "meshy_text_to_3d",
+        "arguments": {
+          "prompt": "A modular 1890s Wild West stagecoach and prairie covered wagon arranged in a clean assembly. Features a sturdy wooden carriage chassis with passenger cabin, elevated driver box seat, footrest, and long front hitch tongue for horse teams. Includes a detachable arched canvas canopy cover on top of the cargo bed. 4 classic wooden spoked wagon wheels with iron rims: 2 smaller front wheels and 2 larger rear wheels, separated with clear clearance around axles for independent rotation. Authentic frontier finish with weathered dark oak planks, wrought iron carriage springs, brass side lanterns, and aged canvas fabric. Game-ready modular PBR 3D asset, clean manifold geometry, origin at ground floor bottom.",
+          "model_type": "smart-topology",
+          "ai_model": "meshy-t2.5",
+          "origin_at": "bottom",
+          "target_polycount": 14000,
+          "topology": "triangle",
+          "target_formats": ["glb"],
+          "response_format": "json"
+        }
+      },
+      "modular_sub_elements": [
+        {
+          "name": "Carriage_Chassis_Main",
+          "dimensions_m": [1.8, 2.2, 3.4],
+          "description": "Main wooden carriage undercarriage, passenger cabin structure, elevated driver bench, leaf springs, brake levers, and rear baggage boot"
+        },
+        {
+          "name": "Wagon_Canvas_Canopy",
+          "dimensions_m": [1.85, 1.2, 3.2],
+          "description": "Removable arched canvas hood on steam-bent wooden hoops for converting stagecoach to covered wagon / Conestoga wagon"
+        },
+        {
+          "name": "Hitch_Tongue_Pole",
+          "dimensions_m": [0.15, 0.4, 2.6],
+          "description": "Extended central wooden drawbar pole with whiffletree crossbars for draft horse harnesses and reins"
+        },
+        {
+          "name": "Wheel_Front_Left",
+          "dimensions_m": [0.22, 0.9, 0.9],
+          "pivot_offset": [-0.85, 0.45, 1.25],
+          "description": "Front left wooden 12-spoke wheel with iron tire band and grease hubcap; local pivot centered at hub for X-axis spin and Y-axis steering"
+        },
+        {
+          "name": "Wheel_Front_Right",
+          "dimensions_m": [0.22, 0.9, 0.9],
+          "pivot_offset": [0.85, 0.45, 1.25],
+          "description": "Front right wooden 12-spoke wheel with iron tire band and grease hubcap; local pivot centered at hub for X-axis spin and Y-axis steering"
+        },
+        {
+          "name": "Wheel_Rear_Left",
+          "dimensions_m": [0.25, 1.24, 1.24],
+          "pivot_offset": [-0.92, 0.62, -1.15],
+          "description": "Rear left wooden 14-spoke heavy wheel with iron tire band; local pivot centered at hub for X-axis spin"
+        },
+        {
+          "name": "Wheel_Rear_Right",
+          "dimensions_m": [0.25, 1.24, 1.24],
+          "pivot_offset": [0.92, 0.62, -1.15],
+          "description": "Rear right wooden 14-spoke heavy wheel with iron tire band; local pivot centered at hub for X-axis spin"
+        }
+      ],
+      "attachment_socket_nodes": [
+        {
+          "name": "Socket_Driver_Seat",
+          "offset": [0.0, 1.75, 1.05],
+          "description": "Driver humanoid sitting pose socket with reins grip ik targets"
+        },
+        {
+          "name": "Socket_Shotgun_Passenger",
+          "offset": [0.55, 1.75, 1.05],
+          "description": "Shotgun messenger / guard sitting position beside driver"
+        },
+        {
+          "name": "Socket_Cabin_Passenger_L",
+          "offset": [-0.45, 1.15, -0.2],
+          "description": "Enclosed cabin forward-facing left passenger seat"
+        },
+        {
+          "name": "Socket_Cabin_Passenger_R",
+          "offset": [0.45, 1.15, -0.2],
+          "description": "Enclosed cabin forward-facing right passenger seat"
+        },
+        {
+          "name": "Socket_Hitch_Horse_Left",
+          "offset": [-0.75, 0.55, 3.2],
+          "description": "Left lead draft horse harness trace attachment anchor"
+        },
+        {
+          "name": "Socket_Hitch_Horse_Right",
+          "offset": [0.75, 0.55, 3.2],
+          "description": "Right lead draft horse harness trace attachment anchor"
+        },
+        {
+          "name": "Socket_Luggage_Trunk",
+          "offset": [0.0, 1.35, -1.9],
+          "description": "Rear cargo luggage rack for lockable strongboxes and mail sacks"
+        },
+        {
+          "name": "Socket_Lantern_L",
+          "offset": [-0.95, 1.85, 0.9],
+          "description": "Left brass kerosene coach lantern bracket"
+        },
+        {
+          "name": "Socket_Lantern_R",
+          "offset": [0.95, 1.85, 0.9],
+          "description": "Right brass kerosene coach lantern bracket"
+        }
+      ],
+      "rigging_and_physics": {
+        "kinematic_wheel_rules": {
+          "front_wheel_radius_m": 0.45,
+          "rear_wheel_radius_m": 0.62,
+          "rotation_axis": "local_x",
+          "steering_axis": "local_y",
+          "max_steer_angle_rad": 0.5236,
+          "angular_velocity_formula": "omega = vehicle_speed / wheel_radius"
+        },
+        "suspension_chassis_sway": {
+          "max_roll_rad": 0.08,
+          "max_pitch_rad": 0.06,
+          "spring_stiffness": 14.0,
+          "damping": 2.5
+        }
+      },
+      "validation_criteria": {
+        "format": "GLB",
+        "bounding_box": "Carriage assembly on ground plane, length ~5.2m (including hitch pole), width ~2.1m, height ~2.7m (with canopy), origin at ground level (Y=0, centered X/Z)",
+        "polycount_max": 16000,
+        "features": "Distinct separable wheels with independent hub origins, modular canopy node, clear PBR texture mapping (rough wood planks, iron hardware, weathered canvas)"
+      }
+    },
+    {
+      "task_id": "3D-M5-TASK-01",
+      "milestone_id": "61848d4b-d2f7-4876-9d08-ddd7f34d39f6",
+      "linear_issue": {
+        "id": "H4R-195",
+        "uuid": "38c86f86-6a43-49ab-a73c-1fecc96dc81b",
+        "title": "3D-M5: Alpha-Map Wüstenflora (3x Saguaro-Kakteen & Tumbleweed)",
+        "git_branch": "h4real82/h4r-195-3d-m5-alpha-map-wustenflora-3x-saguaro"
+      },
+      "asset_id": "desert_flora_set",
+      "name": "Desert Flora Vegetation Set (Saguaros, Prickly Pear, Tumbleweed)",
+      "target_file_path": "d:\\Projects\\RDO-RPG\\assets\\models\\vegetation\\desert_flora_set.glb",
+      "relative_file_path": "assets/models/vegetation/desert_flora_set.glb",
+      "client_public_path": "apps/client/public/models/vegetation/desert_flora_set.glb",
+      "meshy_api_call": {
+        "tool": "meshy_text_to_3d",
+        "arguments": {
+          "prompt": "A modular desert vegetation flora kit arranged neatly in a row on a grid plane. Includes five distinct Southwestern desert plants: 1 tall single-column Saguaro cactus with vertical fluted ribs; 1 classic large branched Saguaro cactus with curved upward arms; 1 clustered group of three young smaller columnar cacti; 1 sprawling Prickly Pear cactus with flat paddle pads and flower buds; and 1 spherical dry tangled tumbleweed ball bush. Realistic sun-bleached desert vegetation, rich sage and olive green waxy skin with subtle spine needle textures, dry brittle tumbleweed branches. Game-ready low-poly PBR 3D asset kit, clean manifold geometry, alpha-map ready, origin at ground floor bottom.",
+          "model_type": "smart-topology",
+          "ai_model": "meshy-t2.5",
+          "origin_at": "bottom",
+          "target_polycount": 12000,
+          "topology": "triangle",
+          "target_formats": ["glb"],
+          "response_format": "json"
+        }
+      },
+      "modular_sub_elements": [
+        {
+          "name": "Flora_Saguaro_Tall_Single",
+          "dimensions_m": [0.75, 4.6, 0.75],
+          "approx_polycount": 1800,
+          "description": "Mature single vertical columnar Saguaro cactus with pronounced fluted ribs and crowning blossom cluster; origin at base (Y=0)"
+        },
+        {
+          "name": "Flora_Saguaro_Branched_Arms",
+          "dimensions_m": [2.1, 5.4, 1.2],
+          "approx_polycount": 3200,
+          "description": "Iconic mature multi-branched Saguaro with 3 upward curved heavy arms; origin at base (Y=0)"
+        },
+        {
+          "name": "Flora_Saguaro_Cluster_Small",
+          "dimensions_m": [1.4, 2.2, 1.1],
+          "approx_polycount": 2600,
+          "description": "Dense natural cluster of three young Saguaro columns ranging from 1.2m to 2.2m height; origin at base (Y=0)"
+        },
+        {
+          "name": "Flora_Prickly_Pear_Bush",
+          "dimensions_m": [1.6, 0.95, 1.4],
+          "approx_polycount": 2400,
+          "description": "Low sprawling Beaver-tail / Prickly Pear cactus clump with overlapping flattened cladode pads and red tunas (fruits); origin at base (Y=0)"
+        },
+        {
+          "name": "Flora_Tumbleweed_Sphere",
+          "dimensions_m": [0.85, 0.85, 0.85],
+          "approx_polycount": 1800,
+          "description": "Spherical dry skeletal Russian thistle tumbleweed bush, center of mass pivot for rolling wind physics; alpha-tested branch mesh"
+        }
+      ],
+      "rendering_and_shaders": {
+        "instancing_support": "Compatible with THREE.InstancedMesh for New Austin & Rio Bravo biomes",
+        "shader_parameters": {
+          "alpha_test_cutoff": 0.5,
+          "transparent": false,
+          "depth_write": true,
+          "vertex_wind_sway": {
+            "enabled": true,
+            "sway_frequency": 1.2,
+            "sway_amplitude": 0.08,
+            "height_factor_exponent": 1.5,
+            "fixed_root_threshold_y": 0.2
+          }
+        },
+        "collision_profiles": {
+          "Flora_Saguaro_Tall_Single": { "type": "cylinder", "radius": 0.38, "height": 4.6 },
+          "Flora_Saguaro_Branched_Arms": { "type": "cylinder", "radius": 0.45, "height": 5.4 },
+          "Flora_Saguaro_Cluster_Small": { "type": "compound_capsule", "radius": 0.6, "height": 2.2 },
+          "Flora_Prickly_Pear_Bush": { "type": "low_box", "extents": [1.4, 0.8, 1.2] },
+          "Flora_Tumbleweed_Sphere": { "type": "sphere_dynamic_rigid_body", "radius": 0.42, "mass_kg": 1.2 }
+        }
+      },
+      "validation_criteria": {
+        "format": "GLB",
+        "bounding_box": "Kit arranged neatly on flat ground plane, bottom origin Y=0",
+        "polycount_max": 14000,
+        "features": "Clear mesh separation between 3 Saguaro types, Prickly Pear, and Tumbleweed; alpha-ready branches and spine cards; PBR materials with waxy desert plant albedo"
+      }
+    },
+    {
+      "task_id": "3D-M6-TASK-01",
+      "milestone_id": "f3e8a498-0460-4cd2-83ad-b089ff9c9173",
+      "linear_issue": {
+        "id": "H4R-196",
+        "uuid": "21568610-132e-4e2c-ba21-96995b0af33f",
+        "title": "3D-M6: Trash-Superhelden & Satire-Figuren (Iron Cowboy, Fat Batman, Glücksbärchis)",
+        "git_branch": "h4real82/h4r-196-3d-m6-trash-superhelden-satire-figuren-iron"
+      },
+      "asset_id": "popculture_trash_heroes",
+      "name": "Pop-Culture Satire Easter Eggs Set (Iron Cowboy, Fat Batman, Joker, Care Bear)",
+      "target_file_path": "d:\\Projects\\RDO-RPG\\assets\\models\\props\\easter_eggs\\popculture_trash_heroes.glb",
+      "relative_file_path": "assets/models/props/easter_eggs/popculture_trash_heroes.glb",
+      "client_public_path": "apps/client/public/models/props/easter_eggs/popculture_trash_heroes.glb",
+      "meshy_api_call": {
+        "tool": "meshy_text_to_3d",
+        "arguments": {
+          "prompt": "A hilarious satirical pop-culture easter egg character kit arranged on a grid in T-pose and display stances. Includes 4 humorous frontier parody figures: 1 'Iron Cowboy' in steampunk scrap-metal plate armor with a glowing chest furnace and welding goggles under a stetson; 1 'Fat Batman' heavyweight vigilante in a floppy bat-eared cowboy hat, bulging belly, utility belt, and tattered dark poncho cape; 1 'Rundown Frontier Joker' in a purple western frock coat and smudged clown greasepaint; and 1 chubby cartoonish teddy bear mascot with a western neckerchief. Grungy, whimsical 1899 parody aesthetic, stylized PBR textures, clean manifold geometry, origin at ground floor bottom.",
+          "model_type": "smart-topology",
+          "ai_model": "meshy-t2.5",
+          "origin_at": "bottom",
+          "target_polycount": 15000,
+          "topology": "triangle",
+          "target_formats": ["glb"],
+          "response_format": "json"
+        }
+      },
+      "modular_sub_elements": [
+        {
+          "name": "Hero_Iron_Cowboy",
+          "dimensions_m": [1.1, 1.88, 0.65],
+          "approx_polycount": 4200,
+          "rig_compatibility": "Humanoid Standard Rig (M1 Base)",
+          "description": "Frontier scrap-iron armored gunslinger with coal-stove breastplate, glowing circular hearth aperture, riveted elbow guards, tinted brass goggles, and weathered cowboy stetson"
+        },
+        {
+          "name": "Hero_Fat_Batman",
+          "dimensions_m": [1.2, 1.82, 0.75],
+          "approx_polycount": 4200,
+          "rig_compatibility": "Humanoid Heavy Rig (M1 Base)",
+          "description": "Obese frontier vigilante 'The Dark Steer' in wide-brim slouch hat with floppy stitched leather bat ears, crude bat emblem branded into leather jerkin, bulging belly, brass horseshoe utility belt, and scalloped cape"
+        },
+        {
+          "name": "Hero_Frontier_Joker",
+          "dimensions_m": [0.95, 1.85, 0.55],
+          "approx_polycount": 3800,
+          "rig_compatibility": "Humanoid Standard Rig (M1 Base)",
+          "description": "Manic western cardsharp clown with greasy smudged white lead makeup, carved red grimace, green bowler hat, frayed purple pinstripe frock coat, and yellow brocade waistcoat"
+        },
+        {
+          "name": "Mascot_Grungy_Care_Bear",
+          "dimensions_m": [0.65, 0.95, 0.55],
+          "approx_polycount": 2600,
+          "rig_compatibility": "Static Prop / Mascot Rig",
+          "description": "Chubby vintage plush bear with burlap patch stitching, bandito bandana, and circular embroidered belly felt pad designed for decoupled texture decal swaps"
+        }
+      ],
+      "easter_egg_variation_matrix": {
+        "bear_belly_decal_swaps": [
+          {
+            "variant_id": "badge_beer_stein",
+            "name": "Bier-Bär (Smithfields Saloon Mascot)",
+            "emblem_description": "Foaming amber beer mug with froth overflow",
+            "decal_texture": "assets/textures/props/badge_beer_stein.png"
+          },
+          {
+            "variant_id": "badge_dynamite_fuse",
+            "name": "Dynamit-Bär (Miners Explosive Mascot)",
+            "emblem_description": "Three red dynamite sticks bound with twine and glowing spark fuse",
+            "decal_texture": "assets/textures/props/badge_dynamite_fuse.png"
+          },
+          {
+            "variant_id": "badge_middle_finger",
+            "name": "Stinkefinger-Bär (Outlaw Cheeky Mascot)",
+            "emblem_description": "Satirical cartoon gloved hand flashing middle finger",
+            "decal_texture": "assets/textures/props/badge_middle_finger.png"
+          },
+          {
+            "variant_id": "badge_sheriff_star",
+            "name": "Stern-Bär (Valentine Deputy Mascot)",
+            "emblem_description": "Tarnished six-point brass sheriff star badge",
+            "decal_texture": "assets/textures/props/badge_sheriff_star.png"
+          }
+        ],
+        "world_placement_presets": [
+          {
+            "preset_id": "easter_egg_bat_cave",
+            "title": "The Bat Cave Secret Shaft",
+            "location": "Abandoned mining adit north of Valentine",
+            "model_node": "Hero_Fat_Batman",
+            "position": [-185.4, 12.0, -340.2],
+            "rotation": [0.0, 1.57, 0.0],
+            "interaction_hint": "Inspect the rotund silhouette hanging in the rafters"
+          },
+          {
+            "preset_id": "easter_egg_iron_workshop",
+            "title": "The Inventor's Steam Automaton",
+            "location": "Blacksmith back alley forge in Valentine",
+            "model_node": "Hero_Iron_Cowboy",
+            "position": [-45.0, 0.0, -112.5],
+            "rotation": [0.0, 3.14, 0.0],
+            "interaction_hint": "A peculiar steam-powered iron harness sits cooling by the forge"
+          },
+          {
+            "preset_id": "easter_egg_joker_table",
+            "title": "The Jester's Winning Hand",
+            "location": "Keanes Saloon upstairs private booth",
+            "model_node": "Hero_Frontier_Joker",
+            "position": [22.8, 4.2, 78.4],
+            "rotation": [0.0, -0.78, 0.0],
+            "interaction_hint": "Examine the grinning gentleman who never blinks"
+          },
+          {
+            "preset_id": "easter_egg_bandit_bear",
+            "title": "The Outlaw Mascot Stash",
+            "location": "Campsite tent east of Valentine railway station",
+            "model_node": "Mascot_Grungy_Care_Bear",
+            "position": [115.0, 1.2, 210.0],
+            "rotation": [0.0, 0.0, 0.0],
+            "interaction_hint": "A grubby stuffed bear guards an illicit dynamite stash"
+          }
+        ]
+      },
+      "validation_criteria": {
+        "format": "GLB",
+        "bounding_box": "Kit arranged on flat ground plane, bottom origin Y=0",
+        "polycount_max": 16000,
+        "features": "4 distinct characters/mascots cleanly separated into identifiable child meshes; hilarious detailed PBR textures; decoupled belly badge UV region for Care Bear"
+      }
+    }
+  ],
+  "execution_protocol_for_actor": [
+    "Step 1: Iterate sequentially through tasks 3D-M4-TASK-01, 3D-M5-TASK-01, and 3D-M6-TASK-01.",
+    "Step 2: For each task, call meshy_text_to_3d with the exact arguments provided in meshy_api_call.",
+    "Step 3: Poll meshy_get_task_status using the generated task_id until status == 'SUCCEEDED'.",
+    "Step 4: Download model via meshy_download_model directly to target_file_path (assets/models/...).",
+    "Step 5: Copy GLB model to client_public_path (apps/client/public/models/...).",
+    "Step 6: Validate file existence and non-zero byte size in both target locations.",
+    "Step 7: Update corresponding Linear issue (H4R-194, H4R-195, H4R-196) with generation metadata, Meshy task_id, and model dimensions, and update status to 'Done'.",
+    "Step 8: Execute git status & build check ('npx pnpm -r build') to satisfy the project Build Gate directive."
+  ]
+}

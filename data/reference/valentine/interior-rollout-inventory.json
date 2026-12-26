@@ -288,7 +288,7 @@
     },
     {
       "placementId": "valentine:02b94d3957f53059",
-      "asset": "models/valentine/val_04__em001.glb",
+      "asset": "models/valentine/val_04_em001.glb",
       "sourcePosition": {
         "x": -259.0177,
         "y": 120.1503,
@@ -659,7 +659,7 @@
     },
     {
       "placementId": "valentine:5c288eefbfd9e035",
-      "asset": "models/valentine/val_04__em003.glb",
+      "asset": "models/valentine/val_04_em003.glb",
       "sourcePosition": {
         "x": -266.6794,
         "y": 122.8988,
@@ -1115,7 +1115,7 @@
     },
     {
       "placementId": "valentine:c379e40415aba12c",
-      "asset": "models/valentine/val_02__em001.glb",
+      "asset": "models/valentine/val_02_em001.glb",
       "sourcePosition": {
         "x": -322.7087,
         "y": 121.7168,
@@ -1229,7 +1229,7 @@
     },
     {
       "placementId": "valentine:d60cb7ca455651c0",
-      "asset": "models/valentine/val_02__em003.glb",
+      "asset": "models/valentine/val_02_em003.glb",
       "sourcePosition": {
         "x": -279.6426,
         "y": 121.7859,
@@ -1315,7 +1315,7 @@
     },
     {
       "placementId": "valentine:de064691074f853e",
-      "asset": "models/valentine/val_02__em002.glb",
+      "asset": "models/valentine/val_02_em002.glb",
       "sourcePosition": {
         "x": -291.2156,
         "y": 122.5423,
@@ -1372,7 +1372,7 @@
     },
     {
       "placementId": "valentine:ed36103e4b695a6f",
-      "asset": "models/valentine/val_04__em002.glb",
+      "asset": "models/valentine/val_04_em002.glb",
       "sourcePosition": {
         "x": -242.4927,
         "y": 120.8063,
@@ -1415,7 +1415,7 @@
     },
     {
       "placementId": "valentine:f0e2149972acaa83",
-      "asset": "models/valentine/val_06__em001.glb",
+      "asset": "models/valentine/val_06_em001.glb",
       "sourcePosition": {
         "x": -381.8932,
         "y": 118.1481,

@@ -45,16 +45,28 @@
       "kind": "drinks",
       "label": "Bedienung · Getränke bestellen",
       "floorId": "ground",
-      "position": { "x": -244.92217879140047, "y": 118.55, "z": -770.5985184427528 },
-      "interactionPosition": { "x": -244.12217879140047, "y": 117, "z": -770.5985184427528 },
+      "position": {
+        "x": -244.92217879140047,
+        "y": 118.55,
+        "z": -770.5985184427528
+      },
+      "interactionPosition": {
+        "x": -244.12217879140047,
+        "y": 117,
+        "z": -770.5985184427528
+      },
       "radius": 1.35,
-      "camera": { "visibleHeight": 4.8, "yaw": 1.9198621771937625, "pitch": 0.45 },
+      "camera": {
+        "visibleHeight": 4.8,
+        "yaw": 1.9198621771937625,
+        "pitch": 0.45
+      },
       "anchorStatus": "authored-gameplay"
     },
     {
       "id": "schnautz-table",
       "kind": "game",
-      "label": "Schnautz31 · Kartentisch",
+      "label": "Schnautz 31 · Kartentisch",
       "gameId": "schwimmen",
       "variantId": "schnautz-31",
       "floorId": "ground",

@@ -69,6 +69,10 @@
     {
       "id": "valentine-kart",
       "file": "valentine-kart/game.json"
+    },
+    {
+      "id": "quake-valentine",
+      "file": "quake-valentine/game.json"
     }
   ]
 }

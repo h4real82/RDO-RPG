@@ -42,7 +42,13 @@ caddy_config/
 
 # RDO-RPG restart: generated local-only artifacts
 /data/raw/
-/data/runtime/
+/data/runtime/*
+!/data/runtime/valentine/
+/data/runtime/valentine/*
+!/data/runtime/valentine/pois.json
+!/data/runtime/valentine/verified-scene/
+/data/runtime/valentine/verified-scene/*
+!/data/runtime/valentine/verified-scene/rdo_world_manifest.json
 data/runtime/pgdata/
 data/runtime/**/cache/
 data/runtime/**/reference-renders/
@@ -64,7 +70,9 @@ data/runtime/valentine/terrain-uv-runtime/
 /apps/client/public/assets/textures/
 /apps/tools/
 tools/rdo_pipeline/.venv/
+.pytest_cache/
 __pycache__/
+*.py[cod]
 *.pyc
 *.egg-info/
 
@@ -73,3 +81,4 @@ __pycache__/
 .linear_key
 .tripo_key
 
+/capture/

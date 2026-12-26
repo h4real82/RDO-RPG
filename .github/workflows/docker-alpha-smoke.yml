@@ -1,0 +1,228 @@
+name: Docker Alpha Smoke
+
+'on':
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SMOKE_IMAGE: rdo-alpha-smoke:local
+      SMOKE_CONTAINER: rdo-alpha-smoke
+
+    steps:
+      # The server build does not use the external tool references.
+      - name: Check out the exact workflow commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          git init -q
+          git -c credential.helper= \
+            -c 'credential.helper=!f() { if [ "$1" = get ]; then printf "username=x-access-token\npassword=%s\n" "$GH_TOKEN"; fi; }; f' \
+            fetch --depth=1 --no-tags --no-recurse-submodules \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and load the production server image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/Dockerfile.server
+          tags: ${{ env.SMOKE_IMAGE }}
+          load: true
+          cache-from: type=gha,scope=docker-alpha-smoke
+          cache-to: type=gha,scope=docker-alpha-smoke,mode=max
+
+      - name: Verify Alpha Compose ports and named-volume ownership
+        shell: bash
+        run: |
+          set -euo pipefail
+          volume="rdo-alpha-volume-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          export RDO_ALPHA_ACCOUNT_VOLUME="$volume"
+          export RDO_ALPHA_PROXY_PORT=8080
+          export PUBLIC_ORIGIN=https://alpha.example.test
+          export ACCOUNT_SESSION_KEY
+          ACCOUNT_SESSION_KEY="$(openssl rand -base64 32)"
+          printf '::add-mask::%s\n' "$ACCOUNT_SESSION_KEY"
+
+          docker compose -f infra/docker-compose.yml -f infra/docker-compose.alpha.yml config --format json |
+            jq -e --arg volume "$volume" '
+              (.services.caddy.ports | length) == 1
+              and (.services.caddy.ports[0] | .host_ip == "127.0.0.1" and (.published | tostring) == "8080" and .target == 80)
+              and ((.services.server.ports // []) | length) == 0
+              and ((.services.client.ports // []) | length) == 0
+              and (.volumes.account_data | .external == true and .name == $volume)
+              and any(.services.server.volumes[]; .type == "volume" and .source == "account_data" and .target == "/var/lib/rdo-accounts")
+            ' >/dev/null
+          echo 'Verified Caddy loopback mapping, private server and client ports, and the external PGlite volume'
+
+          docker volume create "$volume" >/dev/null
+          trap 'docker volume rm "$volume"' EXIT
+          docker run --rm \
+            --mount "type=volume,source=$volume,target=/var/lib/rdo-accounts" \
+            --entrypoint sh "$SMOKE_IMAGE" -ec '
+              dir=/var/lib/rdo-accounts
+              node_uid=$(id -u node)
+              node_gid=$(id -g node)
+              test "$(id -u)" != 0
+              test "$(id -u):$(id -g)" = "$node_uid:$node_gid"
+              test "$(stat -c "%u:%g %a" "$dir")" = "$node_uid:$node_gid 700"
+              probe=$(mktemp "$dir/.ownership.XXXXXX")
+              rm "$probe"
+              printf "Verified named volume ownership %s:%s, mode 0700, and write access\n" "$node_uid" "$node_gid"
+            '
+
+      - name: Verify PGlite persistence and account roles across a restart
+        shell: bash
+        run: |
+          PGLITE_HOST_DIR="$(mktemp -d "$RUNNER_TEMP/rdo-alpha-pglite.XXXXXX")"
+          container_owner="$(docker run --rm --entrypoint node "$SMOKE_IMAGE" -p 'process.getuid() + ":" + process.getgid()')"
+          sudo chown "$container_owner" "$PGLITE_HOST_DIR"
+
+          ACCOUNT_SESSION_KEY="$(openssl rand -base64 32)"
+          RDO_INITIAL_OWNER_PASSWORD="$(openssl rand -hex 24)"
+          printf '::add-mask::%s\n' "$ACCOUNT_SESSION_KEY" "$RDO_INITIAL_OWNER_PASSWORD"
+          PUBLIC_ORIGIN=http://127.0.0.1:2567
+          export ACCOUNT_SESSION_KEY RDO_INITIAL_OWNER_PASSWORD PUBLIC_ORIGIN PGLITE_HOST_DIR
+
+          docker run --detach --name "$SMOKE_CONTAINER" --stop-timeout 20 \
+            --publish 127.0.0.1:2567:2567 \
+            --mount "type=bind,source=$PGLITE_HOST_DIR,target=/var/lib/rdo-accounts" \
+            --env NODE_ENV=production --env PORT=2567 --env DATABASE_URL=pglite \
+            --env PGLITE_DATA_DIR=/var/lib/rdo-accounts \
+            --env ACCOUNT_SESSION_KEY --env RDO_INITIAL_OWNER_PASSWORD --env PUBLIC_ORIGIN \
+            "$SMOKE_IMAGE"
+
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { execFileSync } from 'node:child_process';
+          import { randomBytes } from 'node:crypto';
+          import { join } from 'node:path';
+          import { setTimeout as delay } from 'node:timers/promises';
+
+          const origin = process.env.PUBLIC_ORIGIN;
+
+          async function waitForHealth() {
+            const deadline = Date.now() + 90_000;
+            let lastFailure;
+            while (Date.now() < deadline) {
+              try {
+                const response = await fetch(origin + '/health', { signal: AbortSignal.timeout(3_000) });
+                await response.body?.cancel();
+                if (response.status === 200) return;
+                lastFailure = 'HTTP ' + response.status;
+              } catch (error) {
+                lastFailure = error.cause?.code ?? error.message;
+              }
+              await delay(1_000);
+            }
+            throw new Error('GET /health never returned 200 (' + lastFailure + ')');
+          }
+
+          async function request(path, expectedStatus, { body, cookie } = {}) {
+            const method = body === undefined ? 'GET' : 'POST';
+            const headers = { origin };
+            if (body !== undefined) {
+              headers['content-type'] = 'application/json';
+              headers['x-rdo-request'] = '1';
+            }
+            if (cookie) headers.cookie = cookie;
+
+            const response = await fetch(origin + path, {
+              method,
+              headers,
+              body: body === undefined ? undefined : JSON.stringify(body),
+              redirect: 'manual',
+              signal: AbortSignal.timeout(10_000),
+            });
+            assert.equal(response.status, expectedStatus, method + ' ' + path);
+            const session = response.headers.getSetCookie().find(value => value.startsWith('rdo_session='));
+            return { data: await response.json(), cookie: session?.split(';', 1)[0] };
+          }
+
+          function register(email, displayName, password) {
+            return request('/api/auth/register', 201, { body: { email, displayName, password } });
+          }
+
+          function login(identifier, password, expectedStatus = 200) {
+            return request('/api/auth/login', expectedStatus, { body: { identifier, password, remember: true } });
+          }
+
+          await waitForHealth();
+          const playerEmail = 'alpha-smoke-player@example.test';
+          const playerPassword = randomBytes(24).toString('hex');
+          const player = await register(playerEmail, 'Alpha Smoke Player', playerPassword);
+          const roleTestAccount = await register('alpha-smoke-rbac@example.test', 'Alpha Smoke RBAC', randomBytes(24).toString('hex'));
+          assert.ok(player.cookie, 'Registration must set a player session cookie');
+          assert.ok(roleTestAccount.cookie, 'Registration must set a role-test session cookie');
+          assert.ok(player.data.profile.id, 'Registration must return a player profile ID');
+          assert.equal(player.data.profile.role, 'user', 'The regular account must start as user');
+
+          const owner = await login('h4real82', process.env.RDO_INITIAL_OWNER_PASSWORD);
+          assert.ok(owner.cookie, 'Owner login must set a session cookie');
+          assert.equal(owner.data.profile.isOwner, true, 'The bootstrap account must be Owner');
+          const roleAction = '/api/admin/live-ops/users/' + roleTestAccount.data.profile.id + '/action';
+          const setRole = role => request(roleAction, 200, {
+            cookie: owner.cookie,
+            body: { action: 'update_role', role },
+          });
+          await setRole('admin');
+          const admin = await request('/api/admin/status', 200, { cookie: roleTestAccount.cookie });
+          assert.equal(admin.data.user.accountId, roleTestAccount.data.profile.id, 'The role-test account must have admin access');
+          await setRole('user');
+
+          for (const file of ['PG_VERSION', 'global/pg_control']) {
+            console.log('Checking PGlite host file ' + file);
+            execFileSync('sudo', ['test', '-s', join(process.env.PGLITE_HOST_DIR, file)], { stdio: 'inherit' });
+          }
+          execFileSync('docker', ['restart', process.env.SMOKE_CONTAINER], { stdio: 'inherit' });
+          await waitForHealth();
+
+          const existingProfile = await request('/api/me', 200, { cookie: player.cookie });
+          assert.equal(existingProfile.data.profile.id, player.data.profile.id, 'The pre-restart player session must survive');
+
+          const invalidLogin = await login(playerEmail, 'wrong-password', 401);
+          assert.equal(invalidLogin.data.error, 'invalid_credentials');
+          const validLogin = await login(playerEmail, playerPassword);
+          assert.ok(validLogin.cookie, 'The new login must set a session cookie');
+          const profile = await request('/api/me', 200, { cookie: validLogin.cookie });
+          assert.equal(profile.data.profile.id, player.data.profile.id, 'The new login must resolve the original account');
+
+          const demoted = await request('/api/me', 200, { cookie: roleTestAccount.cookie });
+          assert.equal(demoted.data.profile.id, roleTestAccount.data.profile.id, 'The role-test session must still be valid');
+          assert.equal(demoted.data.profile.role, 'user', 'The demotion must survive the restart');
+          const denied = await request('/api/admin/status', 403, { cookie: roleTestAccount.cookie });
+          assert.equal(denied.data.error, 'admin_required');
+          console.log('Verified PG_VERSION and global/pg_control, then HTTP 200 on /health after docker restart');
+          console.log('Verified HTTP 200 on /api/me with both existing and reissued rdo_session and identical profile ID');
+          console.log('Verified HTTP 401 on /api/auth/login with invalid credentials and HTTP 403 on /api/admin/status after role removal');
+          JS
+
+      - name: Print server logs
+        if: failure()
+        shell: bash
+        run: |
+          if docker container inspect "$SMOKE_CONTAINER" >/dev/null 2>&1; then
+            docker logs "$SMOKE_CONTAINER"
+          fi
+
+      - name: Remove test container
+        if: always()
+        shell: bash
+        run: |
+          if docker container inspect "$SMOKE_CONTAINER" >/dev/null 2>&1; then
+            docker rm --force "$SMOKE_CONTAINER"
+          fi

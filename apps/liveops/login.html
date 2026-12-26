@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anmelden · Live-Dashboard</title><link rel="stylesheet" href="/dashboard.css"><script defer src="/dashboard.js"></script></head>
+<body><main class="login"><header><strong>RDO-RPG / Betrieb</strong></header>
+<h1>Live-Dashboard</h1><section class="accounts"><h2>Mit Betriebskonto anmelden</h2>
+<form id="login" method="post" action="/auth/login"><label for="identifier">E-Mail oder Anzeigename</label>
+<input id="identifier" name="identifier" autocomplete="username" required maxlength="254">
+<label for="password">Passwort</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+<button>Anmelden</button></form><p id="notice" role="status"></p></section></main></body></html>

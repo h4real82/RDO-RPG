@@ -1,0 +1,120 @@
+{
+  "milestone": {
+    "id": "6608aad9-906d-4bb9-b170-0dbac89904ae",
+    "name": "3D-M3: Tiere & Fauna",
+    "package": "Paket 1: Tiere & Reittiere & Wildnis"
+  },
+  "batches": [
+    {
+      "batch_id": "BATCH-01",
+      "linear_issue_id": "H4R-202",
+      "name": "Kamele, Stiere, Kühe & Schweine (Nutztiere & Wüstenreittiere)",
+      "tasks": [
+        {
+          "asset_id": "camel_desert",
+          "name": "Desert Camel (Dromedary Mount)",
+          "filename": "camel_desert.glb",
+          "target_path": "assets/models/animals/camel_desert.glb",
+          "public_path": "apps/client/public/models/animals/camel_desert.glb",
+          "prompt": "A game-ready full-body 3D base mesh of a desert dromedary camel standing in a clean, neutral quadruped bind pose. Four legs planted firmly on the ground plane, long elegant curved neck extended upright, head facing forward with alert ears and gentle face. Distinct single humped back with natural fatty curve. Sandy golden-beige short coat, tufts of hair on hump crest and throat. Clean manifold geometry, symmetric T-pose topology optimized for skeletal rigging and bone deformation in Three.js. Origin centered at ground bottom, realistic Western frontier scale.",
+          "target_polycount": 14000
+        },
+        {
+          "asset_id": "western_bull_longhorn",
+          "name": "Texas Longhorn Bull",
+          "filename": "western_bull_longhorn.glb",
+          "target_path": "assets/models/animals/western_bull_longhorn.glb",
+          "public_path": "apps/client/public/models/animals/western_bull_longhorn.glb",
+          "prompt": "A game-ready full-body 3D model of a massive Texas Longhorn bull in a solid quadruped neutral bind pose. Four legs squarely planted on the ground, wide muscular chest and shoulders, thick neck lowered slightly forward. Large, iconic curved long horns spanning outward with dark tips. Red-brown and white patched hide, heavy dewlap beneath throat. Manifold clean quad-dominant low-poly geometry, optimized edge loops around shoulder and stifle joints for Three.js skeletal animation. Origin at ground floor bottom.",
+          "target_polycount": 15000
+        },
+        {
+          "asset_id": "dairy_cow",
+          "name": "Holstein Dairy Cow",
+          "filename": "dairy_cow.glb",
+          "target_path": "assets/models/animals/dairy_cow.glb",
+          "public_path": "apps/client/public/models/animals/dairy_cow.glb",
+          "prompt": "A game-ready full-body 3D model of a domestic dairy cow in a relaxed neutral quadruped bind pose. Four sturdy legs standing on the ground, prominent hip bones and ribcage silhouette, gentle cow head with small blunt horns, pink snout and large dark eyes. Realistic swollen udder with four teats between hind legs. Classic high-contrast black and white Holstein spotted coat pattern. Clean manifold topology, smooth edge flow for Three.js rigging, origin at bottom.",
+          "target_polycount": 13000
+        },
+        {
+          "asset_id": "farm_pig",
+          "name": "Western Farm Pig",
+          "filename": "farm_pig.glb",
+          "target_path": "assets/models/animals/farm_pig.glb",
+          "public_path": "apps/client/public/models/animals/farm_pig.glb",
+          "prompt": "A game-ready full-body 3D model of a stout farm pig in a neutral quadruped stance. Four short, sturdy cloven-hoofed legs standing flat, round barrel-shaped torso, prominent snout with round nostrils, floppy triangular ears, and a cute curled corkscrew tail. Pale pink skin with realistic subtle mud spatters and sparse pale bristles. Clean manifold geometry, optimized low-poly wireframe for browser rendering in Three.js, origin at ground floor bottom.",
+          "target_polycount": 11000
+        }
+      ]
+    },
+    {
+      "batch_id": "BATCH-02",
+      "linear_issue_id": "H4R-203",
+      "name": "Lamas, Elche, Elefanten & Nilpferde (Großwild & Exoten)",
+      "tasks": [
+        {
+          "asset_id": "pack_llama",
+          "name": "Andean Pack Llama",
+          "filename": "pack_llama.glb",
+          "target_path": "assets/models/animals/pack_llama.glb",
+          "public_path": "apps/client/public/models/animals/pack_llama.glb",
+          "prompt": "A game-ready full-body 3D model of an Andean pack llama in a neutral quadruped bind pose. Slender legs standing straight, long graceful upright neck, expressive face with long banana-shaped ears and dark muzzle. Shaggy, thick textured wool fleece in warm cream and rusty brown patches. Manifold low-poly geometry with clean edge loops for quad rigging, origin at ground bottom.",
+          "target_polycount": 13000
+        },
+        {
+          "asset_id": "bull_moose_elk",
+          "name": "Bull Moose / Elk",
+          "filename": "bull_moose_elk.glb",
+          "target_path": "assets/models/animals/bull_moose_elk.glb",
+          "public_path": "apps/client/public/models/animals/bull_moose_elk.glb",
+          "prompt": "A majestic full-body 3D model of a giant North American Bull Moose in a neutral quadruped bind pose. Massive shoulder hump, long sturdy legs, heavy dark brown shaggy fur coat, distinct bell flap of skin hanging from throat. Enormous, wide palmate antler rack with multiple sharp tines extending horizontally and upward. Game-ready clean topology for Three.js, origin at ground bottom.",
+          "target_polycount": 16000
+        },
+        {
+          "asset_id": "circus_elephant",
+          "name": "Circus Elephant",
+          "filename": "circus_elephant.glb",
+          "target_path": "assets/models/animals/circus_elephant.glb",
+          "public_path": "apps/client/public/models/animals/circus_elephant.glb",
+          "prompt": "A game-ready full-body 3D model of a grand circus elephant standing in neutral quadruped stance. Four pillar-like heavy legs with flat round feet on the ground plane, broad wrinkled head, large flapped ears, two curved ivory tusks, and a long flexible trunk hanging naturally with tip curled slightly upward. Thick deeply-creased grey hide with realistic dry skin texturing. Clean manifold mesh, optimized polygon count for Three.js, origin at bottom.",
+          "target_polycount": 16000
+        },
+        {
+          "asset_id": "river_hippo",
+          "name": "River Hippopotamus",
+          "filename": "river_hippo.glb",
+          "target_path": "assets/models/animals/river_hippo.glb",
+          "public_path": "apps/client/public/models/animals/river_hippo.glb",
+          "prompt": "A game-ready full-body 3D model of an African river hippopotamus in a neutral quadruped stance. Broad barrel-shaped heavy body supported on four short thick legs. Massive wide snout, small elevated nostrils, eyes and ears positioned high on head. Smooth, thick slate-grey and pinkish-toned rubbery hide with subtle wet sheen. Clean manifold topology, origin at ground floor bottom.",
+          "target_polycount": 14000
+        }
+      ]
+    },
+    {
+      "batch_id": "BATCH-03",
+      "linear_issue_id": "H4R-204",
+      "name": "Adler & Kolkraben (Avian Wing-Rigs & Luftfauna)",
+      "tasks": [
+        {
+          "asset_id": "bald_eagle",
+          "name": "American Bald Eagle",
+          "filename": "bald_eagle.glb",
+          "target_path": "assets/models/animals/bald_eagle.glb",
+          "public_path": "apps/client/public/models/animals/bald_eagle.glb",
+          "prompt": "A game-ready full-body 3D model of a majestic American Bald Eagle in a neutral flight glideslope T-pose. Broad wings fully outstretched horizontally with visible layered primary flight feathers. Sharp hooked golden yellow beak, intense piercing yellow eyes, pure white feathered head and fan tail, rich dark chocolate brown body plumage. Powerful yellow talons held back neutrally. Clean manifold geometry, optimized for wing bone rigging and flap animations in Three.js, origin at bottom.",
+          "target_polycount": 10000
+        },
+        {
+          "asset_id": "common_raven",
+          "name": "Common Raven",
+          "filename": "common_raven.glb",
+          "target_path": "assets/models/animals/common_raven.glb",
+          "public_path": "apps/client/public/models/animals/common_raven.glb",
+          "prompt": "A game-ready full-body 3D model of an ominous Wild West common raven in a horizontal glide T-pose with wings spread open. Heavy stout black beak, throat hackles, glossy iridescent jet-black plumage with subtle blue-violet sheen. Wedge-shaped tail feathers extended, black claws poised. Clean manifold low-poly mesh, smooth edge loops for avian wing rigging in Three.js, origin at bottom.",
+          "target_polycount": 9000
+        }
+      ]
+    }
+  ]
+}

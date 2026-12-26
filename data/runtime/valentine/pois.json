@@ -94,5 +94,17 @@
     },
     "radius": 4.5,
     "category": "doctor_shed_garage_door"
+  },
+  {
+    "id": "valentine-quake-arena",
+    "name": "Quake Arena · Sektor A/B (First-Person)",
+    "manifestRef": "valentine:quake-arena-gate",
+    "position": {
+      "x": -306.0,
+      "y": 116.8,
+      "z": -742.0
+    },
+    "radius": 5.0,
+    "category": "quake-valentine"
   }
 ]

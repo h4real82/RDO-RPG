@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live-Dashboard · RDO-RPG</title>
+<link rel="stylesheet" href="/dashboard.css">
+<script defer src="/dashboard.js"></script>
+</head>
+<body class="command-center">
+<svg class="sr-only" aria-hidden="true">
+  <defs>
+    <linearGradient id="grad-cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e941b4"/>
+      <stop offset="50%" stop-color="#7b4ae2"/>
+      <stop offset="100%" stop-color="#09d4fb"/>
+    </linearGradient>
+    <linearGradient id="grad-cobalt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e941b4"/>
+      <stop offset="55%" stop-color="#4078e0"/>
+      <stop offset="100%" stop-color="#09d4fb"/>
+    </linearGradient>
+    <linearGradient id="grad-magenta" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09d4fb"/>
+      <stop offset="50%" stop-color="#7b4ae2"/>
+      <stop offset="100%" stop-color="#e941b4"/>
+    </linearGradient>
+    <linearGradient id="wave-a" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e941b4"/>
+      <stop offset="50%" stop-color="#7b4ae2"/>
+      <stop offset="100%" stop-color="#09d4fb"/>
+    </linearGradient>
+    <linearGradient id="wave-b" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#09d4fb"/>
+      <stop offset="50%" stop-color="#e941b4"/>
+      <stop offset="100%" stop-color="#88f0ff"/>
+    </linearGradient>
+  </defs>
+</svg>
+<div class="hud-backdrop" aria-hidden="true">
+  <span class="nebula nebula-a"></span>
+  <span class="nebula nebula-b"></span>
+  <span class="nebula nebula-c"></span>
+  <span class="orbit orbit-1"></span>
+  <span class="orbit orbit-2"></span>
+  <span class="dot-band"></span>
+</div>
+<main>
+  <header class="topbar">
+    <div class="topbar-title">
+      <h1 id="view-title">COMMAND CENTER · ÜBERSICHT</h1>
+      <p class="subtitle">REV: <span id="revision">Nicht erhoben</span> · <span id="sample-time">STAND: Nicht erhoben</span></p>
+    </div>
+    <div class="topbar-controls">
+      <span class="pill pill-cyan" id="environment">ENV: —</span>
+      <span class="pill pill-cyan" id="adapter">ADAPTER :2568 …</span>
+      <span class="pill pill-magenta" id="access-mode">—</span>
+      <label class="sr-only" for="interval">Aktualisierung</label>
+      <select id="interval" aria-label="Aktualisierungsintervall">
+        <option value="0">AUTO: Pause</option>
+        <option value="5000">AUTO: 5s</option>
+        <option value="10000" selected>AUTO: 10s</option>
+        <option value="30000">AUTO: 30s</option>
+      </select>
+      <button id="refresh" type="button">REFRESH</button>
+      <button id="logout" type="button">LOGOUT</button>
+    </div>
+  </header>
+
+  <details class="sidebar" id="navigation">
+    <summary>Menü</summary>
+    <div class="brand">
+      <strong>R D O - R P G</strong>
+      <span>LIVEOPS · HUD</span>
+      <div class="pill pill-cyan role-badge" id="role-pill">—</div>
+    </div>
+    <div class="pcb-rule" aria-hidden="true"><span></span></div>
+    <nav aria-label="LiveOps">
+      <a href="#overview" data-view="overview" class="active" aria-label="Übersicht"><span aria-hidden="true">01</span><span>OVERVIEW</span></a>
+      <a href="#server-health" data-view="server-health" data-operations hidden aria-label="Server-Health"><span aria-hidden="true">02</span><span>SERVER HEALTH</span></a>
+      <a href="#accounts" data-view="accounts" data-operations hidden aria-label="Spielerkonten"><span aria-hidden="true">03</span><span>USER MGMT</span></a>
+      <a href="#staging-access" data-view="staging-access" data-owner hidden aria-label="Staging-Zugang"><span aria-hidden="true">04</span><span>STAGING ZUGANG</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="pcb-rule" aria-hidden="true"><span></span></div>
+      <p class="port-line"><span class="port-reticle" aria-hidden="true"><span></span></span>PORT :3001 / :2568</p>
+      <p class="hud-meta">HUD 1920×1080 · RAIL ≤1024 · MOBILE &lt;768</p>
+    </div>
+  </details>
+
+  <p id="notice" role="status"></p>
+
+  <div class="workspace" id="workspace" hidden>
+    <!-- VIEW: OVERVIEW -->
+    <section class="view-pane" id="view-overview" aria-label="Übersicht">
+      <div class="hud-strip" data-operations hidden>
+        <span class="pill pill-magenta">ALARME · E1</span>
+        <span class="strip-text"><strong id="alerts-status">Nicht erhoben</strong> AKTIVE ALARME · TICK-DRIFT · V8-HEAP · SERVICES</span>
+        <span class="strip-port">PORT :2567 / :2568</span>
+      </div>
+
+      <div class="hud-grid gauge-grid">
+        <article class="hud-cluster gauge-card" data-operations hidden>
+          <div class="sat-dial" aria-hidden="true"><span></span></div>
+          <div class="card-head"><span>GAME LOOP · 20HZ</span><span class="card-tag">X.01</span></div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 136 136" class="radial-gauge" aria-hidden="true">
+              <defs>
+                <linearGradient id="grad-cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#e941b4"/>
+                  <stop offset="50%" stop-color="#7b4ae2"/>
+                  <stop offset="100%" stop-color="#09d4fb"/>
+                </linearGradient>
+              </defs>
+              <circle cx="68" cy="68" r="60" class="ring-orbit"/>
+              <circle cx="68" cy="68" r="52" class="ring-bg"/>
+              <circle cx="68" cy="68" r="52" class="ring-arc ring-grad-cyan" id="ring-srv"/>
+              <circle cx="68" cy="68" r="41" class="ring-ticks"/>
+            </svg>
+            <span class="gauge-sec" id="gauge-srv-drift">DRIFT —</span>
+            <div class="gauge-center"><strong id="gauge-srv-val">Nicht erhoben</strong></div>
+          </div>
+          <h2>SERVER HEALTH</h2>
+          <p class="card-sub">Status: <span id="server-status">Nicht erhoben</span></p>
+        </article>
+
+        <article class="hud-cluster gauge-card" id="database-panel" hidden>
+          <div class="sat-dial" aria-hidden="true"><span></span></div>
+          <div class="card-head"><span>OWNER-ONLY · DB</span><span class="card-tag">X.02</span></div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 136 136" class="radial-gauge" aria-hidden="true">
+              <defs>
+                <linearGradient id="grad-cobalt" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#e941b4"/>
+                  <stop offset="55%" stop-color="#4078e0"/>
+                  <stop offset="100%" stop-color="#09d4fb"/>
+                </linearGradient>
+              </defs>
+              <circle cx="68" cy="68" r="60" class="ring-orbit"/>
+              <circle cx="68" cy="68" r="52" class="ring-bg"/>
+              <circle cx="68" cy="68" r="52" class="ring-arc ring-grad-cobalt" id="ring-db"/>
+              <circle cx="68" cy="68" r="41" class="ring-ticks"/>
+            </svg>
+            <span class="gauge-sec">SELECT 1</span>
+            <div class="gauge-center"><strong id="database-status">Nicht erhoben</strong></div>
+          </div>
+          <h2>DATABASE HEALTH</h2>
+          <p class="card-sub">PGlite / PG · RDO-69</p>
+        </article>
+
+        <article class="hud-cluster gauge-card">
+          <div class="sat-dial" aria-hidden="true"><span></span></div>
+          <div class="card-head"><span>COLYSEUS &amp; SOLO</span><span class="card-tag">X.03</span></div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 136 136" class="radial-gauge" aria-hidden="true">
+              <circle cx="68" cy="68" r="60" class="ring-orbit"/>
+              <circle cx="68" cy="68" r="52" class="ring-bg"/>
+              <circle cx="68" cy="68" r="52" class="ring-arc ring-grad-cyan" id="ring-rooms"/>
+              <circle cx="68" cy="68" r="41" class="ring-ticks"/>
+            </svg>
+            <span class="gauge-sec">INSTANZEN</span>
+            <div class="gauge-center"><strong id="rooms">Nicht erhoben</strong></div>
+          </div>
+          <h2>AKTIVE RÄUME</h2>
+          <p class="card-sub">MP: <strong id="overview-mp-rooms">—</strong> · SP: <strong id="overview-singleplayer">Nicht erhoben</strong></p>
+        </article>
+
+        <article class="hud-cluster gauge-card">
+          <div class="sat-dial" aria-hidden="true"><span></span></div>
+          <div class="card-head"><span>ROOMS · CLIENTS</span><span class="card-tag">X.04</span></div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 136 136" class="radial-gauge" aria-hidden="true">
+              <defs>
+                <linearGradient id="grad-magenta" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#09d4fb"/>
+                  <stop offset="50%" stop-color="#7b4ae2"/>
+                  <stop offset="100%" stop-color="#e941b4"/>
+                </linearGradient>
+              </defs>
+              <circle cx="68" cy="68" r="60" class="ring-orbit"/>
+              <circle cx="68" cy="68" r="52" class="ring-bg"/>
+              <circle cx="68" cy="68" r="52" class="ring-arc ring-grad-magenta" id="ring-players"/>
+              <circle cx="68" cy="68" r="41" class="ring-ticks"/>
+            </svg>
+            <span class="gauge-sec">LIVE</span>
+            <div class="gauge-center"><strong id="players">Nicht erhoben</strong></div>
+          </div>
+          <h2>SPIELER IN RÄUMEN</h2>
+          <p class="card-sub">Aktive Client-Verbindungen</p>
+        </article>
+      </div>
+
+      <div class="pcb-bus" aria-hidden="true">
+        <span class="bus-left">R D O - R P G · T A S K &nbsp; M A N A G E R</span>
+        <svg viewBox="0 0 600 20" preserveAspectRatio="none" class="bus-svg">
+          <defs>
+            <linearGradient id="bus-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="50%" stop-color="#88f0ff"/>
+              <stop offset="100%" stop-color="#09d4fb"/>
+            </linearGradient>
+          </defs>
+          <path d="M 4 5 L 240 5 L 254 15 L 596 15" fill="none" stroke="url(#bus-grad)" stroke-width="1.3"/>
+          <circle cx="4" cy="5" r="3" fill="#020308" stroke="#ffffff" stroke-width="1.3"/>
+          <circle cx="596" cy="15" r="3" fill="#020308" stroke="#09d4fb" stroke-width="1.3"/>
+        </svg>
+        <span class="bus-right">TELEMETRY &amp; DIAGNOSTIC BUS</span>
+      </div>
+
+      <div class="hud-grid mid-grid">
+        <article class="hud-cluster span-7" data-operations hidden>
+          <div class="card-title-row">
+            <div><h2>E2 · SYSTEM-TELEMETRIE</h2><p class="card-sub">REALTIME MESSWERTE · OHNE BEISPIELDATEN</p></div>
+            <span class="pill pill-dim" id="ov-node-badge">Node —</span>
+          </div>
+          <div class="bar-row"><span>CPU LOAD · SRV2</span><div class="bar-track"><div class="bar-fill cyan" id="bar-cpu"></div></div><strong id="ov-cpu">Nicht erhoben</strong></div>
+          <div class="bar-row"><span>V8 RSS · SRV2</span><div class="bar-track"><div class="bar-fill cobalt" id="bar-rss"></div></div><strong id="ov-rss">Nicht erhoben</strong></div>
+          <div class="bar-row"><span>TICK DRIFT · SRV1</span><div class="bar-track"><div class="bar-fill magenta" id="bar-drift"></div></div><strong id="ov-drift">Nicht erhoben</strong></div>
+
+          <div class="eq-band" aria-hidden="true">
+            <div class="skew-pills">
+              <span class="skew-pill skew-cyan">SRV · 20HZ</span>
+              <span class="skew-pill skew-cobalt">V8 · NODE</span>
+              <span class="skew-pill skew-magenta">LIVE · BUS</span>
+            </div>
+            <div class="eq-cols">
+              <div class="eq-col eq-c1"><span>CPU</span><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="eq-col eq-c2"><span>RSS</span><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="eq-col eq-c3"><span>HEAP</span><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="eq-col eq-c4"><span>DRIFT</span><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="eq-col eq-c5"><span>WS</span><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="eq-col eq-c6"><span>HTTP</span><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+          <span class="card-tag">X.05</span>
+        </article>
+
+        <article class="glass-card span-5">
+          <div class="card-title-row">
+            <div><h2>G4 · ZUSTANDS-SEMANTIK</h2><p class="card-sub">STRIKTE TRENNUNG STATT FALLBACKS</p></div>
+            <span class="pill pill-cyan">RDO-68</span>
+          </div>
+          <div class="sem-box"><span class="pill pill-cyan">0 / LEER</span><span>Verbunden · 0 Zeilen / 0 Clients</span></div>
+          <div class="sem-box"><span class="pill pill-cobalt">NICHT ERHOBEN</span><span>Quelle nicht konfiguriert (N/E)</span></div>
+          <div class="sem-box"><span class="pill pill-magenta">NICHT ERREICHBAR</span><span>Timeout / HTTP 5xx (kein Dummy)</span></div>
+          <span class="card-tag">X.06</span>
+        </article>
+      </div>
+
+      <article class="hud-cluster decode-panel" data-operations hidden>
+        <div class="decode-row">
+          <span class="decode-label">COLYSEUS · DECODE</span>
+          <svg viewBox="0 0 900 32" preserveAspectRatio="none" class="decode-wave" aria-hidden="true">
+            <defs>
+              <linearGradient id="wave-a" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#e941b4"/>
+                <stop offset="50%" stop-color="#7b4ae2"/>
+                <stop offset="100%" stop-color="#09d4fb"/>
+              </linearGradient>
+              <linearGradient id="wave-b" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#09d4fb"/>
+                <stop offset="50%" stop-color="#e941b4"/>
+                <stop offset="100%" stop-color="#88f0ff"/>
+              </linearGradient>
+            </defs>
+            <line x1="0" y1="29" x2="900" y2="29" class="wave-base"/>
+            <path class="wave-strand-a" d="M0,16 C35,4 65,28 100,16 C135,4 165,28 200,16 C235,4 265,28 300,16 C335,4 365,28 400,16 C435,4 465,28 500,16 C535,4 565,28 600,16 C635,4 665,28 700,16 C735,4 765,28 800,16 C835,4 865,28 900,16" fill="none" stroke="url(#wave-a)" stroke-width="1.6"/>
+            <path class="wave-strand-b" d="M0,16 C35,28 65,4 100,16 C135,28 165,4 200,16 C235,28 265,4 300,16 C335,28 365,4 400,16 C435,28 465,4 500,16 C535,28 565,4 600,16 C635,28 665,4 700,16 C735,28 765,4 800,16 C835,28 865,4 900,16" fill="none" stroke="url(#wave-b)" stroke-width="1.2"/>
+          </svg>
+        </div>
+        <div class="card-title-row">
+          <div><h2>I1 · COLYSEUS ECHTZEIT-RÄUME</h2><p class="card-sub">world_room · valentine_source · private_session · discord_valentine · horse_race · quake_valentine</p></div>
+          <span class="pill pill-cyan">LIVE-SCHEMA</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ROOM_ID</th><th>RAUMKLASSE</th><th>CLIENTS</th><th>SOLL</th><th>TICK IST / DRIFT</th></tr></thead>
+            <tbody id="overview-rooms"></tbody>
+          </table>
+        </div>
+        <div class="wireframe-empty" id="overview-rooms-empty">0 AKTIVE RÄUME · ADAPTER :2568 BEREIT · KEIN DUMMY-FALLBACK</div>
+
+        <div class="card-title-row sp-title-row">
+          <div><h2>SINGLEPLAYER-INSTANZEN (LIVE)</h2><p class="card-sub">Gleichzeitig laufende Solo-Spiele (15s Heartbeat · 45s TTL)</p></div>
+          <span class="pill pill-cyan" id="overview-sp-badge">0 AKTIV</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>SPIELER</th><th>SESSION-ID</th><th>SAVE-ID</th><th>STATUS</th><th>GESTARTET</th><th>ZULETZT</th></tr></thead>
+            <tbody id="overview-singleplayer-list"></tbody>
+          </table>
+        </div>
+        <div class="wireframe-empty" id="overview-sp-empty">0 AKTIVE SINGLEPLAYER-SPIELE</div>
+      </article>
+    </section>
+
+    <!-- VIEW: SERVER-HEALTH (SRV1-SRV4) -->
+    <section class="view-pane" id="view-server-health" aria-label="Server-Health" data-operations hidden hidden-view>
+      <div class="hud-grid">
+        <article class="hud-cluster span-7">
+          <div class="card-title-row">
+            <div><h2>SRV1–SRV4 · SERVER-HEALTH</h2><p class="card-sub">20HZ SIMULATION · V8 NODE · HOST/DISK · WS/HTTP</p></div>
+            <span class="pill pill-cobalt">OWNER / ADMIN RO</span>
+          </div>
+          <ul class="kv-list">
+            <li><span>SRV1 · Target Tickrate / Gemessen</span><strong id="srv-tick-summary">20,0 Hz (50,0 ms) / Nicht erhoben</strong></li>
+            <li><span>SRV1 · Tick-Drift (Min / Avg / Max / p95)</span><strong id="srv-drift-summary">Nicht erhoben</strong></li>
+            <li><span>SRV2 · Server Uptime &amp; Node</span><strong id="uptime">Wird abgerufen …</strong></li>
+            <li><span>SRV2 · CPU-Auslastung (User / System)</span><strong id="cpu">Wird abgerufen …</strong></li>
+            <li><span>SRV2 · V8 Heap Used / Total</span><strong id="v8-heap">Wird abgerufen …</strong></li>
+            <li><span>SRV2 · Process RSS / External</span><strong id="memory">Wird abgerufen …</strong></li>
+            <li><span>SRV2 · Event-Loop-Lag (Mean / p95 / Max)</span><strong id="event-loop-lag">Wird abgerufen …</strong></li>
+            <li><span>SRV3 · Disk /var/lib/rdo-accounts &amp; Logs</span><strong id="host-disk">Wird abgerufen …</strong></li>
+            <li><span>SRV3 · Host-RAM &amp; Container (server/client/caddy/liveops)</span><strong id="host-ram">Nicht erhoben</strong></li>
+            <li><span>SRV4 · Colyseus WS offen / Disconnects / Reconnects</span><strong id="ws-connections">Wird abgerufen …</strong></li>
+            <li><span>SRV4 · HTTP 4xx / 5xx / 429 Rate-Limits</span><strong id="http-rates">Wird abgerufen …</strong></li>
+          </ul>
+          <span class="card-tag">X.32</span>
+        </article>
+
+        <article class="glass-card span-5">
+          <div class="card-title-row">
+            <div><h2>GAME-LOOP &amp; TICK-STABILITÄT</h2><p class="card-sub">SOLLWERT: 20.0 HZ (50.0 MS)</p></div>
+            <span class="pill pill-cobalt" id="rooms-tick-state">Wird abgerufen …</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Raum</th><th>Clients</th><th>Soll</th><th>Ist (Hz)</th><th>Drift Min/Avg/Max/p95</th></tr></thead>
+              <tbody id="room-ticks"></tbody>
+            </table>
+          </div>
+          <div class="wireframe-empty" id="room-ticks-empty" hidden>0 AKTIVE RÄUME</div>
+
+          <div class="card-title-row sp-title-row">
+            <div><h2>SINGLEPLAYER-SESSIONS</h2><p class="card-sub">GLEICHZEITIGE SOLO-INSTANZEN</p></div>
+            <span class="pill pill-cyan" id="srv-sp-state">0 AKTIV</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Spieler</th><th>Status</th><th>Save</th><th>Zuletzt</th></tr></thead>
+              <tbody id="srv-singleplayer-list"></tbody>
+            </table>
+          </div>
+          <div class="wireframe-empty" id="srv-sp-empty">0 AKTIVE SINGLEPLAYER-SPIELE</div>
+        </article>
+      </div>
+      <div class="hud-cluster decode-panel">
+        <div class="decode-row">
+          <span class="decode-label">BUS · PROBE</span>
+          <svg viewBox="0 0 900 32" preserveAspectRatio="none" class="decode-wave" aria-hidden="true">
+            <line x1="0" y1="29" x2="900" y2="29" class="wave-base"/>
+            <path class="wave-strand-a" d="M0,16 C35,4 65,28 100,16 C135,4 165,28 200,16 C235,4 265,28 300,16 C335,4 365,28 400,16 C435,4 465,28 500,16 C535,4 565,28 600,16 C635,4 665,28 700,16 C735,4 765,28 800,16 C835,4 865,28 900,16" fill="none" stroke="url(#wave-a)" stroke-width="1.6"/>
+            <path class="wave-strand-b" d="M0,16 C35,28 65,4 100,16 C135,28 165,4 200,16 C235,28 265,4 300,16 C335,28 365,4 400,16 C435,28 465,4 500,16 C535,28 565,4 600,16 C635,28 665,4 700,16 C735,28 765,4 800,16 C835,28 865,4 900,16" fill="none" stroke="url(#wave-b)" stroke-width="1.2"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: USER-MANAGEMENT (UM1-UM5) -->
+    <section class="view-pane accounts-layout" id="view-accounts" aria-label="Spielerkonten" data-operations hidden hidden-view>
+      <div class="hud-grid">
+        <div class="span-7 um-main">
+          <article class="glass-card accounts">
+            <div class="card-title-row">
+              <div><h2>UM1 · KONTO-REGISTER</h2><p class="card-sub">SUCHE · ROLLEN · DETAIL-INSPEKTOR · LÖSCHEN</p></div>
+              <span class="pill pill-cyan">LIVE-ABFRAGE</span>
+            </div>
+            <form id="search">
+              <label for="query">Anzeigename, E-Mail oder Konto-ID</label>
+              <div class="field-row"><input id="query" name="search" type="search" maxlength="100"><button>SUCHEN</button></div>
+            </form>
+            <p id="users-state" role="status"></p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Anzeigename</th><th>E-Mail</th><th>Rolle</th><th>Status</th><th id="action-heading" hidden>Aktionen</th></tr></thead>
+                <tbody id="users"></tbody>
+              </table>
+            </div>
+            <div class="pagination"><button id="previous" type="button" disabled>ZURÜCK</button><button id="next" type="button" disabled>WEITER</button></div>
+          </article>
+
+          <article class="hud-cluster um-subpanel" id="registrations-panel">
+            <div class="card-title-row">
+              <div><h2>OFFENE REGISTRIERUNGEN (PENDING_REGISTRATIONS)</h2><p class="card-sub">DIREKT AKTIVIEREN ODER VERWERFEN</p></div>
+              <span class="pill pill-cobalt" id="reg-count">0 OFFEN</span>
+            </div>
+            <p id="reg-result" role="status" class="reg-result"></p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Anzeigename</th><th>E-Mail</th><th>Gesendet</th><th>Ablauf</th><th>Aktion</th></tr></thead>
+                <tbody id="registrations-list"></tbody>
+              </table>
+            </div>
+            <div class="wireframe-empty" id="registrations-empty">0 OFFENE REGISTRIERUNGEN</div>
+          </article>
+        </div>
+
+        <aside class="glass-card span-5 account-inspector" id="account-inspector">
+          <div class="card-title-row">
+            <div><h2>UM2 · KONTO-INSPEKTOR</h2><p class="card-sub" id="inspector-subtitle">KONTO AUSWÄHLEN FÜR VOLLDATEN &amp; EDIT</p></div>
+            <button id="inspector-close" type="button" hidden>SCHLIESSEN</button>
+          </div>
+          <div id="inspector-empty" class="wireframe-empty">KEIN KONTO AUSGEWÄHLT · KLICKE AUF „INSPEKTOR“ IN DER TABELLE</div>
+          <div id="inspector-body" hidden>
+            <ul class="kv-list" id="inspector-kv"></ul>
+            <form id="inspector-edit-form" class="inspector-form" hidden>
+              <h3>KONTO EDITIEREN (WRITE-MODE)</h3>
+              <label for="edit-display-name">Anzeigename</label>
+              <input id="edit-display-name" name="displayName" type="text" maxlength="64" required>
+              <label for="edit-email">E-Mail</label>
+              <input id="edit-email" name="email" type="email" maxlength="254">
+              <label for="edit-coins">Singleplayer Coins</label>
+              <input id="edit-coins" name="coins" type="number" min="0" step="1">
+              <label class="check-row"><input id="edit-confirm-email" type="checkbox"> E-Mail direkt bestätigen</label>
+              <button type="submit">ÄNDERUNGEN SPEICHERN</button>
+            </form>
+            <div id="inspector-delete-box" class="delete-box" hidden>
+              <h3>KONTO LÖSCHEN (ZWEITBESTÄTIGUNG)</h3>
+              <button id="delete-arm-btn" type="button" class="btn-danger">ACCOUNT LÖSCHEN …</button>
+              <div id="delete-confirm-wrap" hidden>
+                <label for="delete-confirm-input">Zur Zweitbestätigung Anzeigenamen exakt eingeben:</label>
+                <input id="delete-confirm-input" type="text" maxlength="64" autocomplete="off">
+                <div class="field-row">
+                  <button id="delete-confirm-btn" type="button" class="btn-danger">ENDGÜLTIG LÖSCHEN</button>
+                  <button id="delete-cancel-btn" type="button">ABBRECHEN</button>
+                </div>
+              </div>
+            </div>
+            <p id="inspector-status" role="status"></p>
+            <h3>SAVES &amp; AUDIT-LOGS</h3>
+            <pre id="inspector-json" class="inspector-json"></pre>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW: STAGING ZUGANG (MAGIC-LINKS & FREIGEGEBENE IPs) -->
+    <section class="view-pane" id="view-staging-access" aria-label="Staging-Zugang" data-owner hidden hidden-view>
+      <div class="hud-grid">
+        <article class="glass-card span-5" id="staging-invites-panel">
+          <div class="card-title-row">
+            <div><h2>UM5 · MAGIC-LINK GENERATOR</h2><p class="card-sub">EINMAL-ZUGANGSLINKS FÜR MOBILE / TESTER (30 MIN TTL)</p></div>
+            <span class="pill pill-magenta">OWNER-ONLY</span>
+          </div>
+          <form id="invite-form" class="invite-form">
+            <label for="invite-note">Notiz / Gerät</label>
+            <div class="field-row">
+              <input id="invite-note" name="note" type="text" maxlength="120" placeholder="z. B. iPhone Safari / Tester">
+              <button id="invite-create" type="submit">MAGIC-LINK ERSTELLEN</button>
+            </div>
+          </form>
+          <div id="invite-output" class="invite-output" hidden>
+            <input id="invite-url" type="text" readonly aria-label="Generierter Magic-Link">
+            <button id="invite-copy" type="button">KOPIEREN</button>
+          </div>
+
+          <div class="pcb-rule" aria-hidden="true"><span></span></div>
+
+          <form id="invite-mail-form" class="invite-form">
+            <div class="card-title-row">
+              <div><h3>SEND TO MAIL (RESEND)</h3><p class="card-sub" id="invite-mail-hint">VERSAND EINES FRISCHEN MAGIC-LINKS PER E-MAIL</p></div>
+              <span class="pill pill-cyan" id="invite-mail-badge">RESEND</span>
+            </div>
+            <label for="invite-mail-email">Empfänger E-Mail</label>
+            <input id="invite-mail-email" name="email" type="email" maxlength="254" required placeholder="tester@example.com">
+            <label for="invite-mail-note">Optionale Notiz</label>
+            <div class="field-row">
+              <input id="invite-mail-note" name="note" type="text" maxlength="120" placeholder="z. B. Staging-Zugang">
+              <button id="invite-mail-send" type="submit">SEND TO MAIL</button>
+            </div>
+          </form>
+          <p id="invite-status" role="status"></p>
+        </article>
+
+        <article class="hud-cluster span-7">
+          <div class="card-title-row">
+            <div><h2>FREIGEGEBENE IPs &amp; INSIGHTS</h2><p class="card-sub">LIVE ONLINE/OFFLINE STATUS · USER-AGENT · WIDERRUF MIT ZWEITBESTÄTIGUNG</p></div>
+            <span class="pill pill-cyan" id="invites-online-badge">0 ONLINE</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Beitritts-IP</th><th>Zustand</th><th>Notiz / ID</th><th>Insights (Gerät · Aktivität · Mail)</th><th>Aktion</th></tr></thead>
+              <tbody id="invites-list"></tbody>
+            </table>
+          </div>
+          <div class="wireframe-empty" id="invites-empty">0 MAGIC-LINKS ODER FREIGEGEBENE IPs</div>
+        </article>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

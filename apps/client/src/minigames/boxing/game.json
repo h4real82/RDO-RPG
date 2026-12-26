@@ -2,13 +2,11 @@
   "schemaVersion": 1,
   "id": "boxing",
   "name": "Outlaw Brawlers · RDR2 Edition",
-  "implementationStatus": "runtime-connected-isolated-practice",
+  "implementationStatus": "planned",
   "rulesVersion": "gemini-outlaw-brawlers-2026-10-28",
-  "implementedModes": [
-    "local-practice"
-  ],
+  "implementedModes": [],
   "plannedModes": [],
-  "runtimeRegistryWired": true,
+  "runtimeRegistryWired": false,
   "variants": [
     {
       "id": "saloon-brawl",

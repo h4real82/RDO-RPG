@@ -1,6 +1,7 @@
 import { Room, Client } from 'colyseus';
 import { Schema, MapSchema, type } from '@colyseus/schema';
 import { advanceSourcePosition, SourceIntent, SourceBoundary } from './SourceBoundarySimulation';
+import { serverTelemetry, TARGET_TICK_HZ } from '../admin/ServerTelemetry';
 
 class SourcePlayer extends Schema {
   @type('number') x = -310.1441;
@@ -42,7 +43,9 @@ export class SourceBoundaryRoom extends Room<SourceState> {
     for (const name of ['move','travel','interact']) this.onMessage(name,(client)=> {
       client.send('movement_rejected',{reason:'intent-only',coordinateSpace:this.state.coordinateSpace});
     });
+    serverTelemetry.registerRoom(this.roomId, this.roomName || 'valentine_source', () => this.clients.length, TARGET_TICK_HZ);
     this.setSimulationInterval((deltaMs)=> {
+      serverTelemetry.recordRoomTick(this.roomId, deltaMs);
       this.state.tick++;
       for (const [id,player] of this.state.players) {
         const intent=this.intents.get(id);
@@ -63,6 +66,7 @@ export class SourceBoundaryRoom extends Room<SourceState> {
     if (!consented) {
       try {
         await this.allowReconnection(client, 30);
+        serverTelemetry.recordWsReconnect();
         return;
       } catch {
         // window expired
@@ -70,5 +74,8 @@ export class SourceBoundaryRoom extends Room<SourceState> {
     }
     this.intents.delete(client.sessionId);
     this.state.players.delete(client.sessionId);
+  }
+  onDispose() {
+    serverTelemetry.unregisterRoom(this.roomId);
   }
 }

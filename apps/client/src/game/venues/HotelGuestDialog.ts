@@ -258,7 +258,7 @@ export class HotelGuestDialog {
       <span class="rdo-guest-dialog__btn-icon">🎲</span>
       <div>
         <span class="rdo-guest-dialog__btn-text">„Ich will spielen, zeig mir wo ich hin muss!“</span>
-        <span class="rdo-guest-dialog__btn-sub">Lotse zu Poker, Blackjack, Darts & Pferderennen</span>
+        <span class="rdo-guest-dialog__btn-sub">Lotse zu Poker, Blackjack, Darts & Western UNO</span>
       </div>
     `;
     btnGames.addEventListener('click', () => this.renderMinigamesGuide(d));
@@ -365,9 +365,10 @@ export class HotelGuestDialog {
         <li>🃏 <b>Texas Hold'em Poker</b>: Smithfields Saloon (großer Rundtisch mit grünem Filz)</li>
         <li>♠️ <b>Blackjack (17 und 4)</b>: Smithfields Saloon (Halbkreistisch am Fenster)</li>
         <li>🎯 <b>Saloon-Darts (301)</b>: Smithfields Saloon (Südwand, geöffnete Flügeltüren)</li>
-        <li>🍺 <b>Wettsaufen</b>: Smithfields Saloon (direkt an der Bartheke)</li>
-        <li>🐎 <b>Pferderennen</b>: Valentine Livery-Stall am Ortsrand</li>
-        <li>🏹 <b>Bogenschießen</b>: Übungswiese hinter der Kirche</li>
+        <li>🎴 <b>Western UNO</b>: Smithfields &amp; Keane’s Saloon (Kartentisch)</li>
+        <li>🍺 <b>Wettsaufen (In Vorbereitung)</b>: Smithfields Saloon (direkt an der Bartheke)</li>
+        <li>🐎 <b>Pferderennen (In Vorbereitung)</b>: Valentine Livery-Stall am Ortsrand</li>
+        <li>🏹 <b>Bogenschießen (In Vorbereitung)</b>: Übungswiese hinter der Kirche</li>
         <li>🎥 <b>Wanderkino</b>: Magic-Lantern-Zelt am Westrand</li>
       </ul>
     `;
