@@ -67,7 +67,14 @@ export default defineConfig({
   },
   build: {
     target: 'esnext',
-    rollupOptions:{input:{app:resolve(__dirname,'index.html'),map:resolve(__dirname,'map-preview.html')}}
+    rollupOptions: {
+      input: {
+        app: resolve(__dirname, 'index.html'),
+        map: resolve(__dirname, 'map-preview.html'),
+        assets: resolve(__dirname, 'assets.html'),
+        worldEditor: resolve(__dirname, 'world-editor.html'),
+      }
+    }
   },
   preview: {
     proxy,
