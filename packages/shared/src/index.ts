@@ -4,6 +4,7 @@ export * from './types.js';
 export * from './account.js';
 export * from './moderation.js';
 export * from './admin.js';
+export * from './asset-folders.js';
 export * from './editor.js';
 export * from './simulation/types.js';
 export * from './simulation/constants.js';
