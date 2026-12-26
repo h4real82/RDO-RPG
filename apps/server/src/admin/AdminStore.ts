@@ -281,6 +281,15 @@ export class AdminStore {
   }
 
   private mapAssetRow(row: any): AdminAssetRecord {
+    const gp = row.gameplay_properties ?? {};
+    const texMaps = row.texture_maps ?? {};
+    const fallbackDef = DEFAULT_ADMIN_ASSETS.find(a => a.slug === row.slug);
+    const sha256 = typeof gp.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(gp.sha256)
+      ? gp.sha256.toLowerCase()
+      : fallbackDef?.sha256;
+    const thumbnailUrl = typeof gp.thumbnailUrl === 'string'
+      ? gp.thumbnailUrl
+      : (typeof texMaps.thumbnail === 'string' ? texMaps.thumbnail : fallbackDef?.thumbnailUrl);
     return {
       id: row.id,
       slug: row.slug,
@@ -289,13 +298,15 @@ export class AdminStore {
       tags: row.tags ?? [],
       lodClass: row.lod_class ?? 'high',
       modelPath: row.model_path,
-      textureMaps: row.texture_maps ?? {},
+      ...(thumbnailUrl ? { thumbnailUrl } : {}),
+      textureMaps: texMaps,
       vertexCount: Number(row.vertex_count ?? 0),
       polyCount: Number(row.poly_count ?? 0),
       boundingBox: row.bounding_box ?? { min: [0,0,0], max: [0,0,0], size: [0,0,0] },
       fileSizeBytes: Number(row.file_size_bytes ?? 0),
+      ...(sha256 ? { sha256 } : {}),
       status: row.status ?? 'draft',
-      gameplayProperties: row.gameplay_properties ?? {},
+      gameplayProperties: gp,
       createdAt: row.created_at ?? new Date().toISOString(),
       updatedAt: row.updated_at ?? new Date().toISOString()
     };
