@@ -454,3 +454,68 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
     server.close();
   }
 });
+
+test('AdminStore moderation guards, audit logs and auth state pruning', async () => {
+  const ownerId = '11111111-1111-4111-8111-111111111111';
+  const queries: string[] = [];
+  const fakeDb: Database = {
+    async query(sql: string) {
+      queries.push(sql);
+      if (sql.includes('count(*)::int as owners')) {
+        return { rows: [{ owners: 0 }] };
+      }
+      if (sql.includes('delete from public.app_sessions')) {
+        return { rows: [{ token_hash: 'expired-sess' }] };
+      }
+      if (sql.includes('delete from public.auth_tokens')) {
+        return { rows: [{ token_hash: 'expired-tok' }] };
+      }
+      if (sql.includes('delete from public.discord_link_flows')) {
+        return { rows: [{ state_hash: 'expired-flow' }] };
+      }
+      if (sql.includes('count(*)::int as total from public.admin_audit_logs')) {
+        return { rows: [{ total: 1 }] };
+      }
+      if (sql.includes('from public.admin_audit_logs l')) {
+        return {
+          rows: [{
+            id: 'log-1',
+            actor_id: ownerId,
+            actor_name: 'LoneOwner',
+            tool_source: 'live_ops',
+            action: 'prune_expired_auth_state',
+            target_id: 'auth_state',
+            before_state: null,
+            after_state: { prunedSessions: 1, prunedTokens: 1, prunedFlows: 1 },
+            created_at: '2026-12-26T18:00:00.000Z',
+          }],
+        };
+      }
+      return { rows: [] };
+    },
+    async transaction<T>(fn: (tx: Database) => Promise<T>): Promise<T> {
+      return fn(fakeDb);
+    },
+  };
+
+  const store = new AdminStore(fakeDb);
+
+  await assert.rejects(
+    () => store.updateUserRoleAndStatus(ownerId, { isBanned: true }, ownerId),
+    (err: unknown) => err instanceof AdminError && err.code === 'cannot_ban_self' && err.status === 400
+  );
+
+  await assert.rejects(
+    () => store.updateUserRoleAndStatus(ownerId, { isOwner: false }, ownerId),
+    (err: unknown) => err instanceof AdminError && err.code === 'last_owner_required' && err.status === 409
+  );
+
+  const pruned = await store.pruneExpiredAuthState();
+  assert.deepEqual(pruned, { prunedSessions: 1, prunedTokens: 1, prunedFlows: 1 });
+
+  const logs = await store.getAuditLogs({ toolSource: 'live_ops', limit: 10, offset: 0 });
+  assert.equal(logs.total, 1);
+  assert.equal(logs.logs[0].actorName, 'LoneOwner');
+  assert.equal(logs.logs[0].action, 'prune_expired_auth_state');
+  assert.ok(queries.some(q => q.includes('l.tool_source = $1')));
+});

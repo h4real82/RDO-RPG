@@ -766,16 +766,32 @@ export class AdminStore {
 
   async updateUserRoleAndStatus(
     accountId: string,
-    updates: { role?: UserRole; isOwner?: boolean; isBanned?: boolean; isMuted?: boolean }
+    updates: { role?: UserRole; isOwner?: boolean; isBanned?: boolean; isMuted?: boolean },
+    actorAccountId?: string
   ): Promise<void> {
-    const account = await this.db.query(
-      `update public.player_profiles
-       set role = coalesce($2, role), is_owner = coalesce($3, is_owner),
-           is_banned = coalesce($4, is_banned), is_muted = coalesce($5, is_muted), updated_at = now()
-       where account_id = $1 returning account_id`,
-      [accountId, updates.role ?? null, updates.isOwner ?? null, updates.isBanned ?? null, updates.isMuted ?? null]
-    );
-    if (!account.rows.length) throw new AdminError('account_not_found', 404);
+    if (updates.isBanned === true && actorAccountId && accountId === actorAccountId) {
+      throw new AdminError('cannot_ban_self', 400);
+    }
+
+    await this.db.transaction(async tx => {
+      if (updates.isOwner === false) {
+        const remainingOwners = await tx.query(
+          `select count(*)::int as owners from public.player_profiles where is_owner = true and account_id <> $1`,
+          [accountId]
+        );
+        if (Number(remainingOwners.rows[0]?.owners ?? 0) === 0) {
+          throw new AdminError('last_owner_required', 409);
+        }
+      }
+      const account = await tx.query(
+        `update public.player_profiles
+         set role = coalesce($2, role), is_owner = coalesce($3, is_owner),
+             is_banned = coalesce($4, is_banned), is_muted = coalesce($5, is_muted), updated_at = now()
+         where account_id = $1 returning account_id`,
+        [accountId, updates.role ?? null, updates.isOwner ?? null, updates.isBanned ?? null, updates.isMuted ?? null]
+      );
+      if (!account.rows.length) throw new AdminError('account_not_found', 404);
+    });
   }
 
   async forceLogoutUser(accountId: string): Promise<void> {
@@ -1004,6 +1020,84 @@ export class AdminStore {
   // ==========================================
   // Audit Trail
   // ==========================================
+  async getAuditLogs(options: {
+    toolSource?: AdminAuditLogRecord['toolSource'] | 'all';
+    limit?: number;
+    offset?: number;
+  } = {}): Promise<{ logs: (AdminAuditLogRecord & { actorName?: string })[]; total: number; limit: number; offset: number }> {
+    const toolSource = options.toolSource && options.toolSource !== 'all' ? options.toolSource : undefined;
+    const limit = Math.min(Math.max(Number(options.limit) || 50, 1), 100);
+    const offset = Math.max(Number(options.offset) || 0, 0);
+
+    const params: unknown[] = [];
+    let where = '1=1';
+    if (toolSource) {
+      params.push(toolSource);
+      where = `l.tool_source = $${params.length}`;
+    }
+
+    const countRes = await this.db.query(
+      `select count(*)::int as total from public.admin_audit_logs l where ${where}`,
+      params
+    );
+    const total = Number(countRes.rows[0]?.total ?? 0);
+
+    const listParams = [...params, limit, offset];
+    const res = await this.db.query(
+      `select l.id, l.actor_id, l.tool_source, l.action, l.target_id,
+              l.before_state, l.after_state, l.created_at,
+              p.display_name as actor_name
+       from public.admin_audit_logs l
+       left join public.player_profiles p on p.account_id = l.actor_id
+       where ${where}
+       order by l.created_at desc, l.id desc
+       limit $${listParams.length - 1} offset $${listParams.length}`,
+      listParams
+    );
+
+    return {
+      logs: res.rows.map(row => ({
+        id: row.id,
+        actorId: row.actor_id,
+        actorName: row.actor_name ?? undefined,
+        toolSource: row.tool_source,
+        action: row.action,
+        targetId: row.target_id ?? undefined,
+        beforeState: row.before_state ?? undefined,
+        afterState: row.after_state ?? undefined,
+        createdAt: row.created_at,
+      })),
+      total,
+      limit,
+      offset,
+    };
+  }
+
+  async pruneExpiredAuthState(): Promise<{ prunedSessions: number; prunedTokens: number; prunedFlows: number }> {
+    return this.db.transaction(async tx => {
+      const sessions = await tx.query(
+        'delete from public.app_sessions where expires_at <= now() or absolute_expires_at <= now() returning token_hash'
+      );
+      const tokens = await tx.query(
+        'delete from public.auth_tokens where expires_at <= now() returning token_hash'
+      );
+      let prunedFlows = 0;
+      try {
+        const flows = await tx.query(
+          'delete from public.discord_link_flows where expires_at <= now() returning state_hash'
+        );
+        prunedFlows = flows.rows.length;
+      } catch {
+        // Older test DB schemas without discord_link_flows can still prune sessions and tokens.
+      }
+      return {
+        prunedSessions: sessions.rows.length,
+        prunedTokens: tokens.rows.length,
+        prunedFlows,
+      };
+    });
+  }
+
   async recordAuditLog(log: {
     actorId: string;
     toolSource: AdminAuditLogRecord['toolSource'];
