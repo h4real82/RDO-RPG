@@ -13,14 +13,25 @@ import {
 import './StartPointPicker.css';
 import { isDetachedTarget } from '../game/input/InputTarget';
 import {
+  SHORTCUT_GROUPS,
+  formatShortcutLabel,
+  getEditableShortcutGroups,
+  getFixedShortcuts,
+  getReferenceShortcutGroups,
+  getShortcutsByGroup,
+  normalizeShortcutEvent,
+  resolveEffectiveBindings,
+  validateShortcutBinding,
+} from '@rdo-rpg/shared';
+import {
   loadAppSettings,
   normalizeAppSettings,
   normalizeHudMinimapSettings,
+  resetShortcutOverrides,
   saveAppSettings,
-  validateHudShortcut,
+  syncHudShortcutsFromOverrides,
   type AppSettings,
   type HudMinimapSettings,
-  type HudMinimapShortcuts,
 } from './AppSettings';
 import './AppShell.css';
 import { AccountController } from './AccountController';
@@ -265,7 +276,10 @@ export function startAppShell(root: HTMLElement): ()=>void {
     ));
   };
   let tacticalMapApi: { open(): boolean; close(): void; readonly isOpen: boolean } | undefined;
-  let hudShortcutError = '';
+  let settingsPanel: 'general' | 'shortcuts' = 'general';
+  let capturingShortcutId: string | null = null;
+  let fixedKeysOpen = false;
+  let shortcutFeedback: { tone: 'ok' | 'error' | 'warn'; text: string } | null = null;
   const updateHudMinimapSettings = (patch: Partial<HudMinimapSettings>): void => {
     settings = normalizeAppSettings({
       ...settings,
@@ -278,6 +292,146 @@ export function startAppShell(root: HTMLElement): ()=>void {
     applySettings();
     persist();
   };
+  const buildSettingsView = (): string => {
+    const hm = settings.hudMinimap;
+    const isShortcuts = settingsPanel === 'shortcuts';
+    const effective = resolveEffectiveBindings(settings.shortcutOverrides);
+    const editableGroups = getEditableShortcutGroups().map(group => {
+      const rows = getShortcutsByGroup(group.id).map(def => {
+        const binding = effective[def.id];
+        const isCapturing = capturingShortcutId === def.id;
+        const altNote = def.alternateKeys?.length
+          ? ` <small class="app-sc-alt">(auch: ${def.alternateKeys.map(k => escapeAccount(formatShortcutLabel({ key: k }))).join(', ')})</small>`
+          : '';
+        return `<div class="app-shortcut-row">
+          <div class="app-shortcut-meta">
+            <strong>${escapeAccount(def.label)}${altNote}</strong>
+            <span>${escapeAccount(def.description)}${def.hint ? ` <em>${escapeAccount(def.hint)}</em>` : ''}</span>
+          </div>
+          <div class="app-shortcut-actions">
+            <button type="button" class="app-shortcut-keybtn${isCapturing ? ' is-capturing' : ''}" data-action="capture-shortcut" data-shortcut-capture="${escapeAccount(def.id)}" aria-pressed="${isCapturing}" aria-label="${escapeAccount(def.label)}: ${isCapturing ? 'Taste drücken' : formatShortcutLabel(binding)}">${isCapturing ? 'Taste drücken …' : `<kbd>${escapeAccount(formatShortcutLabel(binding))}</kbd>`}</button>
+          </div>
+        </div>`;
+      }).join('');
+      return `<section class="app-shortcut-group" aria-labelledby="sc-group-${escapeAccount(group.id)}">
+        <div class="app-shortcut-group-head">
+          <h3 id="sc-group-${escapeAccount(group.id)}">${escapeAccount(group.label)}</h3>
+          <span class="app-shortcut-scope">${escapeAccount(group.scope === 'global' ? 'Global' : group.scope === 'world' ? 'Welt' : 'Fahrzeug')}</span>
+        </div>
+        <p class="app-shortcut-group-desc">${escapeAccount(group.description)}</p>
+        <div class="app-shortcut-list">${rows}</div>
+      </section>`;
+    }).join('');
+    const refGroups = getReferenceShortcutGroups().map(group => {
+      const rows = getShortcutsByGroup(group.id).map(def => {
+        const altNote = def.alternateKeys?.length
+          ? ` / ${def.alternateKeys.map(k => escapeAccount(formatShortcutLabel({ key: k }))).join(' / ')}`
+          : '';
+        return `<div class="app-shortcut-row is-readonly">
+          <div class="app-shortcut-meta">
+            <strong>${def.badge ? `<span class="app-shortcut-badge">${escapeAccount(def.badge)}</span> ` : ''}${escapeAccount(def.label)}</strong>
+            <span>${escapeAccount(def.description)}</span>
+          </div>
+          <div class="app-shortcut-actions"><kbd class="app-shortcut-readonly-key">${escapeAccount(formatShortcutLabel(def.defaultBinding))}${altNote}</kbd></div>
+        </div>`;
+      }).join('');
+      return `<details class="app-shortcut-ref">
+        <summary><span>${escapeAccount(group.label)}</span><span class="app-shortcut-scope">Nur Lesen</span></summary>
+        <p class="app-shortcut-group-desc">${escapeAccount(group.description)}</p>
+        <div class="app-shortcut-list">${rows}</div>
+      </details>`;
+    }).join('');
+    const fixedItems = getFixedShortcuts().map(def => `<div class="app-fixed-key-item">
+      <kbd>${escapeAccount(formatShortcutLabel(def.defaultBinding))}</kbd>
+      <div><strong>${escapeAccount(def.label)}</strong><span>${escapeAccount(def.description)}</span></div>
+    </div>`).join('');
+    const fixedGroup = SHORTCUT_GROUPS.find(g => g.id === 'fixed');
+    return `<div class="app-settings-head">
+        <div>
+          <div class="app-eyebrow">Dein Gerät, deine Ansicht</div>
+          <h1 data-screen-heading tabindex="-1">Einstellungen</h1>
+        </div>
+      </div>
+      <div class="app-settings-stage" data-panel="${settingsPanel}">
+        <div class="app-settings-track">
+          <div class="app-settings-panel app-settings-panel--general" aria-hidden="${isShortcuts}"${isShortcuts ? ' inert' : ''}>
+            <div class="app-settings-card">
+              <div class="app-settings-card-top">
+                <h2>Allgemein &amp; Ansicht</h2>
+                <button type="button" class="app-shortcuts-trigger" data-action="open-shortcuts">Shortcuts <span aria-hidden="true">&gt;</span></button>
+              </div>
+              <div class="app-settings">
+                <label for="app-text-scale">Textgröße <output id="app-scale-value">${settings.uiScale}%</output></label>
+                <input id="app-text-scale" data-setting="uiScale" type="range" min="100" max="150" step="25" value="${settings.uiScale}">
+                <label for="app-mouse-sensitivity">Maus- und Touchempfindlichkeit <output id="app-mouse-value">${settings.mouseSensitivity}%</output></label>
+                <input id="app-mouse-sensitivity" data-setting="mouseSensitivity" type="range" min="50" max="150" step="25" value="${settings.mouseSensitivity}">
+                <label for="app-scroll-sensitivity">Scrollgeschwindigkeit der Kamera <output id="app-scroll-value">${settings.scrollSensitivity}%</output></label>
+                <input id="app-scroll-sensitivity" data-setting="scrollSensitivity" type="range" min="50" max="150" step="25" value="${settings.scrollSensitivity}">
+                <label for="app-pixel-ratio">Render-Auflösung: maximaler Gerätefaktor</label>
+                <select id="app-pixel-ratio" data-setting="pixelRatioCap">${[1,1.5,2].map(v=>`<option value="${v}"${settings.pixelRatioCap===v?' selected':''}>${v}×${v===2?' · Standard':''}</option>`).join('')}</select>
+                <label class="app-check"><input data-setting="reducedMotion" type="checkbox"${settings.reducedMotion?' checked':''}>Kamera- und Menüanimationen reduzieren</label>
+                <hr>
+                <h2>Taktikkarte &amp; HUD-Minikarte</h2>
+                <label class="app-check"><input data-hud-setting="enabled" type="checkbox"${hm.enabled?' checked':''}>HUD-Minikarte im Spiel anzeigen (Opt-in)</label>
+                <label for="hud-opacity">Deckkraft der Minikarte <output id="hud-opacity-value">${hm.opacity}%</output></label>
+                <input id="hud-opacity" data-hud-setting="opacity" type="range" min="20" max="90" step="5" value="${hm.opacity}">
+                <label for="hud-shape">Form der Minikarte</label>
+                <select id="hud-shape" data-hud-setting="shape"><option value="rounded-rect"${hm.shape==='rounded-rect'?' selected':''}>Abgerundetes Rechteck · Standard</option><option value="circle"${hm.shape==='circle'?' selected':''}>Kreis</option><option value="chamfer"${hm.shape==='chamfer'?' selected':''}>Abgeschrägter Rahmen</option></select>
+                <label for="hud-position">Position auf dem Bildschirm</label>
+                <select id="hud-position" data-hud-setting="position"><option value="bottom-left"${hm.position==='bottom-left'?' selected':''}>Unten links · Standard</option><option value="bottom-right"${hm.position==='bottom-right'?' selected':''}>Unten rechts</option><option value="top-left"${hm.position==='top-left'?' selected':''}>Oben links</option><option value="top-right"${hm.position==='top-right'?' selected':''}>Oben rechts</option></select>
+                <label for="hud-size">Größe der Minikarte <output id="hud-size-value">${hm.size}%</output></label>
+                <input id="hud-size" data-hud-setting="size" type="range" min="70" max="160" step="10" value="${hm.size}">
+                <label for="hud-zoom">Zoomlevel (Sichtbereich) <output id="hud-zoom-value">${hm.zoomLevel} m</output></label>
+                <input id="hud-zoom" data-hud-setting="zoomLevel" type="range" min="60" max="240" step="20" value="${hm.zoomLevel}">
+                <label for="hud-display-mode">Anzeigemodus</label>
+                <select id="hud-display-mode" data-hud-setting="displayMode"><option value="minimal"${hm.displayMode==='minimal'?' selected':''}>Minimal</option><option value="navigation"${hm.displayMode==='navigation'?' selected':''}>Navigation · Standard</option><option value="full"${hm.displayMode==='full'?' selected':''}>Vollständig</option></select>
+                <label for="hud-orientation">Kartenausrichtung</label>
+                <select id="hud-orientation" data-hud-setting="orientation"><option value="north-up"${hm.orientation==='north-up'?' selected':''}>Nord oben</option><option value="heading-up"${hm.orientation==='heading-up'?' selected':''}>Blickrichtung oben</option></select>
+                <label class="app-check"><input data-hud-setting="showPlayers" type="checkbox"${hm.showPlayers?' checked':''}>Spieler auf HUD anzeigen</label>
+                <label class="app-check"><input data-hud-setting="showNpcs" type="checkbox"${hm.showNpcs?' checked':''}>NPCs auf HUD anzeigen</label>
+                <label class="app-check"><input data-hud-setting="showActivities" type="checkbox"${hm.showActivities?' checked':''}>Minigames &amp; Ereignisse auf HUD anzeigen</label>
+                <label class="app-check"><input data-hud-setting="showEditorObjects" type="checkbox"${hm.showEditorObjects?' checked':''}>World-Editor-Objekte auf HUD anzeigen</label>
+                <p data-save-state role="status">${persisted?'Auf diesem Gerät gespeichert.':'Nur für diese Sitzung: Browser-Speicher nicht verfügbar.'}</p>
+                ${button('reset-settings','Einstellungen zurücksetzen')}
+              </div>
+            </div>
+          </div>
+          <div class="app-settings-panel app-settings-panel--shortcuts" aria-hidden="${!isShortcuts}"${!isShortcuts ? ' inert' : ''}>
+            <div class="app-settings-card app-shortcuts-card">
+              <div class="app-shortcuts-header">
+                <div>
+                  <div class="app-eyebrow">Zentrale Tastenbelegung · Konfliktgeprüft</div>
+                  <h2>Shortcuts</h2>
+                </div>
+                <button type="button" class="app-shortcuts-back" data-action="close-shortcuts" aria-label="Zurück zu Einstellungen" title="Zurück zu Einstellungen">&lt;</button>
+              </div>
+              <div class="app-shortcuts-toolbar">
+                <button type="button" data-action="toggle-fixed-keys" aria-expanded="${fixedKeysOpen}">Feste Spieltasten</button>
+                <button type="button" data-action="reset-shortcuts">Shortcuts zurücksetzen</button>
+              </div>
+              ${fixedKeysOpen ? `<section class="app-fixed-keys-panel" aria-label="Feste Spieltasten">
+                <div class="app-fixed-keys-head">
+                  <div>
+                    <h3>${escapeAccount(fixedGroup?.label ?? 'Feste Spieltasten')}</h3>
+                    <p>${escapeAccount(fixedGroup?.description ?? '')}</p>
+                  </div>
+                  <button type="button" data-action="toggle-fixed-keys" aria-label="Feste Spieltasten schließen">Schließen</button>
+                </div>
+                <div class="app-fixed-keys-grid">${fixedItems}</div>
+              </section>` : ''}
+              ${shortcutFeedback ? `<p class="app-shortcut-feedback is-${shortcutFeedback.tone}" role="${shortcutFeedback.tone === 'error' ? 'alert' : 'status'}">${escapeAccount(shortcutFeedback.text)}</p>` : ''}
+              <p class="app-shortcut-hint">Klicke auf eine Taste, um sie neu zu belegen. <kbd>Esc</kbd> bricht ab · <kbd>Entf</kbd> hebt optionale Belegungen auf.</p>
+              ${editableGroups}
+              <div class="app-shortcut-ref-wrap">
+                <div class="app-eyebrow">Kontext- und Referenzgruppen</div>
+                ${refGroups}
+              </div>
+              <p data-save-state role="status">${persisted?'Auf diesem Gerät gespeichert.':'Nur für diese Sitzung: Browser-Speicher nicht verfügbar.'}</p>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  };
   const controller: AppSessionController=new AppSessionController(()=>{
     const prof=accounts.state==='authenticated'?accounts.profile:undefined;
     const modelSelection = readPlayerModelSelection(storage, prof?.id ?? 'guest',
@@ -287,6 +441,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
       onRestoreNotice:(notice)=>{saveMessage=notice;},onAccountChanged:()=>{void accounts.load();},
       isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion,
       readHudMinimapSettings:()=>settings.hudMinimap,
+      readShortcutOverrides:()=>settings.shortcutOverrides,
       updateHudMinimapSettings,
       onTacticalMapReady:(api)=>{tacticalMapApi=api;},
       mouseSensitivity:()=>settings.mouseSensitivity/100,scrollSensitivity:()=>settings.scrollSensitivity/100,
@@ -752,10 +907,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
         case 'spawn': content=ledgerFrame(`<h2>Startpunkt wählen</h2>${startPointPicker()}`);break;
         case 'system': content=`${title('Du bist in Valentine','Systemmenü','Die lokale Bewegung und Kamerasteuerung ruhen, solange dieses Menü geöffnet ist.')}<nav class="app-system-nav" aria-label="Systemmenü"><div class="app-system-nav-top"><div>${controller.recovering?'<button type="button" disabled>Fortsetzen</button>':button('resume','Fortsetzen',true)}${controller.recovering?'<button type="button" disabled>Straßenpunkt wird geprüft …</button>':button('recover','Zur Straße zurücksetzen')}</div><button type="button" class="app-fullscreen-btn app-system-fullscreen-btn" data-action="toggle-fullscreen" aria-label="Vollbild umschalten" title="Vollbild umschalten"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/></svg></button></div>${accounts.state==='authenticated'&&activeSessionOwnerId===accounts.profile?.id?button('save-game',saveBusy?'Speichert …':'Spielstand speichern',true):accounts.state==='authenticated'?'':'<p>Gastspiel: Speichern ist nur mit Konto verfügbar.</p>'}${button('open-tactical-map','Taktikkarte')}${button('activities','Anleitung & Minigames')}${button('settings','Einstellungen')}${button('status','Projektstand')}${button('leave','Solo-Vorschau beenden')}</nav><p data-save-message role="status">${escapeAccount(saveMessage)}</p><p data-recovery-status role="status"></p>`;break;
         case 'settings': {
-          const hm = settings.hudMinimap;
-          const shortcutRow = (key: keyof HudMinimapShortcuts, label: string) =>
-            `<label for="hud-sc-${key}">${label}</label><input id="hud-sc-${key}" data-hud-shortcut="${key}" type="text" maxlength="3" value="${escapeAccount(hm.shortcuts[key].toUpperCase())}" placeholder="—">`;
-          content=ledgerFrame(`<div class="app-eyebrow">Dein Gerät, deine Ansicht</div><h1>Einstellungen</h1><div class="app-settings-card"><div class="app-settings"><label for="app-text-scale">Textgröße <output id="app-scale-value">${settings.uiScale}%</output></label><input id="app-text-scale" data-setting="uiScale" type="range" min="100" max="150" step="25" value="${settings.uiScale}"><label for="app-mouse-sensitivity">Maus- und Touchempfindlichkeit <output id="app-mouse-value">${settings.mouseSensitivity}%</output></label><input id="app-mouse-sensitivity" data-setting="mouseSensitivity" type="range" min="50" max="150" step="25" value="${settings.mouseSensitivity}"><label for="app-scroll-sensitivity">Scrollgeschwindigkeit der Kamera <output id="app-scroll-value">${settings.scrollSensitivity}%</output></label><input id="app-scroll-sensitivity" data-setting="scrollSensitivity" type="range" min="50" max="150" step="25" value="${settings.scrollSensitivity}"><label for="app-pixel-ratio">Render-Auflösung: maximaler Gerätefaktor</label><select id="app-pixel-ratio" data-setting="pixelRatioCap">${[1,1.5,2].map(v=>`<option value="${v}"${settings.pixelRatioCap===v?' selected':''}>${v}×${v===2?' · Standard':''}</option>`).join('')}</select><label class="app-check"><input data-setting="reducedMotion" type="checkbox"${settings.reducedMotion?' checked':''}>Kamera- und Menüanimationen reduzieren</label><hr><h2>Taktikkarte &amp; HUD-Minikarte</h2><label class="app-check"><input data-hud-setting="enabled" type="checkbox"${hm.enabled?' checked':''}>HUD-Minikarte im Spiel anzeigen (Opt-in)</label><label for="hud-opacity">Deckkraft der Minikarte <output id="hud-opacity-value">${hm.opacity}%</output></label><input id="hud-opacity" data-hud-setting="opacity" type="range" min="20" max="90" step="5" value="${hm.opacity}"><label for="hud-shape">Form der Minikarte</label><select id="hud-shape" data-hud-setting="shape"><option value="rounded-rect"${hm.shape==='rounded-rect'?' selected':''}>Abgerundetes Rechteck · Standard</option><option value="circle"${hm.shape==='circle'?' selected':''}>Kreis</option><option value="chamfer"${hm.shape==='chamfer'?' selected':''}>Abgeschrägter Rahmen</option></select><label for="hud-position">Position auf dem Bildschirm</label><select id="hud-position" data-hud-setting="position"><option value="bottom-left"${hm.position==='bottom-left'?' selected':''}>Unten links · Standard</option><option value="bottom-right"${hm.position==='bottom-right'?' selected':''}>Unten rechts</option><option value="top-left"${hm.position==='top-left'?' selected':''}>Oben links</option><option value="top-right"${hm.position==='top-right'?' selected':''}>Oben rechts</option></select><label for="hud-size">Größe der Minikarte <output id="hud-size-value">${hm.size}%</output></label><input id="hud-size" data-hud-setting="size" type="range" min="70" max="160" step="10" value="${hm.size}"><label for="hud-zoom">Zoomlevel (Sichtbereich) <output id="hud-zoom-value">${hm.zoomLevel} m</output></label><input id="hud-zoom" data-hud-setting="zoomLevel" type="range" min="60" max="240" step="20" value="${hm.zoomLevel}"><label for="hud-display-mode">Anzeigemodus</label><select id="hud-display-mode" data-hud-setting="displayMode"><option value="minimal"${hm.displayMode==='minimal'?' selected':''}>Minimal</option><option value="navigation"${hm.displayMode==='navigation'?' selected':''}>Navigation · Standard</option><option value="full"${hm.displayMode==='full'?' selected':''}>Vollständig</option></select><label for="hud-orientation">Kartenausrichtung</label><select id="hud-orientation" data-hud-setting="orientation"><option value="north-up"${hm.orientation==='north-up'?' selected':''}>Nord oben</option><option value="heading-up"${hm.orientation==='heading-up'?' selected':''}>Blickrichtung oben</option></select><label class="app-check"><input data-hud-setting="showPlayers" type="checkbox"${hm.showPlayers?' checked':''}>Spieler auf HUD anzeigen</label><label class="app-check"><input data-hud-setting="showNpcs" type="checkbox"${hm.showNpcs?' checked':''}>NPCs auf HUD anzeigen</label><label class="app-check"><input data-hud-setting="showActivities" type="checkbox"${hm.showActivities?' checked':''}>Minigames &amp; Ereignisse auf HUD anzeigen</label><label class="app-check"><input data-hud-setting="showEditorObjects" type="checkbox"${hm.showEditorObjects?' checked':''}>World-Editor-Objekte auf HUD anzeigen</label><h3>Shortcut-Tasten (Taktikkarte &amp; HUD)</h3>${shortcutRow('openBriefing','Taktikkarte öffnen/schließen')}${shortcutRow('toggleHud','HUD-Minikarte an/aus')}${shortcutRow('cycleHudDisplay','HUD-Anzeigemodus wechseln')}${shortcutRow('hudZoomIn','HUD heranzoomen')}${shortcutRow('hudZoomOut','HUD herauszoomen')}${hudShortcutError?`<p role="alert" style="color:#ff9a8a">${escapeAccount(hudShortcutError)}</p>`:''}<p data-save-state role="status">${persisted?'Auf diesem Gerät gespeichert.':'Nur für diese Sitzung: Browser-Speicher nicht verfügbar.'}</p>${button('reset-settings','Einstellungen zurücksetzen')}</div></div>`);
+          content=ledgerFrame(buildSettingsView());
           break;
         }
         case 'activities': content=ledgerFrame(buildActivitiesView(selectedMinigameId));break;
@@ -1141,7 +1293,39 @@ export function startAppShell(root: HTMLElement): ()=>void {
       render();
       window.setTimeout(() => { tacticalMapApi?.open(); }, 0);
     }
-    else if(action==='reset-settings') {hudShortcutError='';settings=normalizeAppSettings(null,systemReducedMotion);persist();applySettings();render();}
+    else if(action==='open-shortcuts') {
+      settingsPanel='shortcuts';
+      capturingShortcutId=null;
+      shortcutFeedback=null;
+      nextFocusAction='close-shortcuts';
+      render();
+    }
+    else if(action==='close-shortcuts') {
+      settingsPanel='general';
+      capturingShortcutId=null;
+      fixedKeysOpen=false;
+      shortcutFeedback=null;
+      nextFocusAction='open-shortcuts';
+      render();
+    }
+    else if(action==='toggle-fixed-keys') {
+      fixedKeysOpen=!fixedKeysOpen;
+      capturingShortcutId=null;
+      render();
+    }
+    else if(action==='capture-shortcut' && target.dataset.shortcutCapture) {
+      const id=target.dataset.shortcutCapture;
+      capturingShortcutId=capturingShortcutId===id?null:id;
+      shortcutFeedback=capturingShortcutId?{tone:'ok',text:'Drücke die gewünschte Taste … (Esc zum Abbrechen, Entf zum Lösen)'}:null;
+      render();
+    }
+    else if(action==='reset-shortcuts') {
+      capturingShortcutId=null;
+      settings=resetShortcutOverrides(settings);
+      shortcutFeedback={tone:'ok',text:'Alle Shortcuts wurden auf die Standardwerte zurückgesetzt.'};
+      applySettings();persist();render();
+    }
+    else if(action==='reset-settings') {capturingShortcutId=null;fixedKeysOpen=false;shortcutFeedback=null;settings=normalizeAppSettings(null,systemReducedMotion);persist();applySettings();render();}
   });
   async function accountAction(path:string,body:unknown,navigate=false,method='POST'):Promise<void>{
     try{
@@ -1321,20 +1505,6 @@ export function startAppShell(root: HTMLElement): ()=>void {
       return;
     }
     if(target instanceof HTMLSelectElement && target.dataset.adminProfileSelect) {selectedProfileId=target.value;render();return;}
-    const hudShortcutKey = target.dataset.hudShortcut as keyof HudMinimapShortcuts | undefined;
-    if (hudShortcutKey && target instanceof HTMLInputElement) {
-      const check = validateHudShortcut(target.value, hudShortcutKey, settings.hudMinimap.shortcuts);
-      if (check.ok) {
-        hudShortcutError = '';
-        updateHudMinimapSettings({ shortcuts: { ...settings.hudMinimap.shortcuts, [hudShortcutKey]: check.key } });
-        target.value = check.key.toUpperCase();
-      } else {
-        hudShortcutError = check.reason;
-        target.value = settings.hudMinimap.shortcuts[hudShortcutKey].toUpperCase();
-      }
-      render();
-      return;
-    }
     const hudKey = target.dataset.hudSetting as keyof HudMinimapSettings | undefined;
     if (hudKey) {
       const val = target instanceof HTMLInputElement && target.type === 'checkbox'
@@ -1383,10 +1553,51 @@ export function startAppShell(root: HTMLElement): ()=>void {
   },true);
   listen(window,'keydown',(event)=> {
     const key=event as KeyboardEvent;
+    if (screen === 'settings' && settingsPanel === 'shortcuts' && capturingShortcutId) {
+      if (key.isComposing || key.ctrlKey || key.metaKey || key.altKey || key.key === 'Process') return;
+      if (key.key === 'Shift' || key.key === 'Control' || key.key === 'Meta' || key.key === 'Alt' || key.key === 'AltGraph') return;
+      key.preventDefault();
+      key.stopPropagation();
+      const actionId = capturingShortcutId;
+      capturingShortcutId = null;
+      if (key.key === 'Escape') {
+        shortcutFeedback = { tone: 'ok', text: 'Tastenaufnahme abgebrochen.' };
+        render();
+        return;
+      }
+      const candidate = (key.key === 'Delete' || key.key === 'Backspace') ? null : normalizeShortcutEvent(key);
+      if (candidate === undefined) {
+        shortcutFeedback = { tone: 'error', text: 'Diese Taste wird nicht unterstützt. Bitte eine einzelne Taste oder F1–F12 wählen.' };
+        render();
+        return;
+      }
+      const check = validateShortcutBinding(actionId, candidate, settings.shortcutOverrides);
+      if (!check.ok || check.binding === undefined) {
+        shortcutFeedback = { tone: 'error', text: check.reason ?? 'Taste konnte nicht übernommen werden.' };
+        render();
+        return;
+      }
+      const nextOverrides = { ...settings.shortcutOverrides, [actionId]: check.binding };
+      settings = {
+        ...settings,
+        shortcutOverrides: nextOverrides,
+        hudMinimap: {
+          ...settings.hudMinimap,
+          shortcuts: syncHudShortcutsFromOverrides(nextOverrides),
+        },
+      };
+      shortcutFeedback = check.warning
+        ? { tone: 'warn', text: `Gespeichert. ${check.warning}` }
+        : { tone: 'ok', text: check.binding === null ? 'Belegung aufgehoben.' : `Taste „${formatShortcutLabel(check.binding)}“ gespeichert.` };
+      applySettings();persist();render();
+      return;
+    }
     if(key.isComposing || key.ctrlKey || key.metaKey || key.altKey || key.key==='Process') return;
     if(key.key===FOOT_KEYS.menu && !key.repeat) {
       key.preventDefault();
       if(controller.state==='loading') controller.leave();
+      else if(screen==='settings' && fixedKeysOpen) {fixedKeysOpen=false;nextFocusAction='toggle-fixed-keys';render();}
+      else if(screen==='settings' && settingsPanel==='shortcuts') {settingsPanel='general';shortcutFeedback=null;nextFocusAction='open-shortcuts';render();}
       else if(screen==='spawn') {nextFocusAction='start';open('modes');}
       else if(screen==='game') {if(!controller.closeInteractionMenu()) controller.pause();}
       else if(screen==='system' && !pairNetworkStatus) controller.resume();

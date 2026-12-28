@@ -18,3 +18,4 @@ export * from './characterVariants.js';
 export * from './mountWaste.js';
 export * from './quakeSchema.js';
 export * from './tactical-map.js';
+export * from './shortcuts.js';

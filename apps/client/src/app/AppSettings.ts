@@ -1,3 +1,11 @@
+import {
+  normalizeShortcutKeyToken,
+  resolveEffectiveBindings,
+  validateShortcutBinding,
+  type ShortcutBinding,
+  type ShortcutOverrides,
+} from '@rdo-rpg/shared';
+
 export type HudMinimapShape = 'rounded-rect' | 'circle' | 'chamfer';
 export type HudMinimapPosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
 export type HudMinimapDisplayMode = 'minimal' | 'navigation' | 'full';
@@ -35,13 +43,18 @@ export interface AppSettings {
   mouseSensitivity: number;
   scrollSensitivity: number;
   hudMinimap: HudMinimapSettings;
+  shortcutOverrides: ShortcutOverrides;
 }
 
 export const APP_SETTINGS_KEY = 'rdo-rpg:app-settings:v1';
 
-const RESERVED_GAME_KEYS = new Set([
-  'w', 'a', 's', 'd', 'shift', 'q', 'e', '+', '=', '-', '0', 'home', 'f', 'h', 'escape', 'tab', 'enter', ' ',
-]);
+const HUD_ACTION_MAP: Readonly<Record<keyof HudMinimapShortcuts, string>> = {
+  openBriefing: 'tactical.openBriefing',
+  toggleHud: 'tactical.toggleHud',
+  cycleHudDisplay: 'tactical.cycleHudDisplay',
+  hudZoomIn: 'tactical.hudZoomIn',
+  hudZoomOut: 'tactical.hudZoomOut',
+};
 
 const VALID_SHAPES: readonly HudMinimapShape[] = ['rounded-rect', 'circle', 'chamfer'];
 const VALID_POSITIONS: readonly HudMinimapPosition[] = ['bottom-left', 'bottom-right', 'top-left', 'top-right'];
@@ -78,25 +91,84 @@ export function normalizeShortcutKey(value: unknown, fallback: string): string {
   return fallback;
 }
 
+export function syncHudShortcutsFromOverrides(overrides: ShortcutOverrides): HudMinimapShortcuts {
+  const resolved = resolveEffectiveBindings(overrides);
+  const d = DEFAULT_HUD_MINIMAP_SETTINGS.shortcuts;
+  return {
+    openBriefing: resolved[HUD_ACTION_MAP.openBriefing]?.key ?? (overrides[HUD_ACTION_MAP.openBriefing] === null ? '' : d.openBriefing),
+    toggleHud: resolved[HUD_ACTION_MAP.toggleHud]?.key ?? (overrides[HUD_ACTION_MAP.toggleHud] === null ? '' : d.toggleHud),
+    cycleHudDisplay: resolved[HUD_ACTION_MAP.cycleHudDisplay]?.key ?? (overrides[HUD_ACTION_MAP.cycleHudDisplay] === null ? '' : d.cycleHudDisplay),
+    hudZoomIn: resolved[HUD_ACTION_MAP.hudZoomIn]?.key ?? (overrides[HUD_ACTION_MAP.hudZoomIn] === null ? '' : d.hudZoomIn),
+    hudZoomOut: resolved[HUD_ACTION_MAP.hudZoomOut]?.key ?? (overrides[HUD_ACTION_MAP.hudZoomOut] === null ? '' : d.hudZoomOut),
+  };
+}
+
+function hudShortcutsToOverrides(shortcuts: HudMinimapShortcuts): ShortcutOverrides {
+  const d = DEFAULT_HUD_MINIMAP_SETTINGS.shortcuts;
+  const result: ShortcutOverrides = {};
+  for (const key of Object.keys(HUD_ACTION_MAP) as (keyof HudMinimapShortcuts)[]) {
+    const actionId = HUD_ACTION_MAP[key];
+    if (shortcuts[key] === '') {
+      result[actionId] = null;
+    } else if (shortcuts[key] !== d[key]) {
+      result[actionId] = { key: shortcuts[key] };
+    }
+  }
+  return result;
+}
+
+export function normalizeShortcutOverrides(rawOverrides: unknown, legacyHudShortcuts?: HudMinimapShortcuts): ShortcutOverrides {
+  const base: ShortcutOverrides = legacyHudShortcuts ? hudShortcutsToOverrides(legacyHudShortcuts) : {};
+  if (!rawOverrides || typeof rawOverrides !== 'object') {
+    return base;
+  }
+  const source = rawOverrides as Record<string, unknown>;
+  const accepted: ShortcutOverrides = { ...base };
+  for (const [actionId, value] of Object.entries(source)) {
+    if (value === null) {
+      const check = validateShortcutBinding(actionId, null, accepted);
+      if (check.ok) accepted[actionId] = null;
+      continue;
+    }
+    if (!value || typeof value !== 'object') continue;
+    const raw = value as Record<string, unknown>;
+    const token = normalizeShortcutKeyToken(raw.key);
+    if (!token) continue;
+    const binding: ShortcutBinding = typeof raw.code === 'string' && raw.code
+      ? { key: token, code: raw.code }
+      : { key: token };
+    const check = validateShortcutBinding(actionId, binding, accepted);
+    if (check.ok && check.binding !== undefined) {
+      accepted[actionId] = check.binding;
+    }
+  }
+  return accepted;
+}
+
 export function validateHudShortcut(
   key: string,
   action: keyof HudMinimapShortcuts,
   current: HudMinimapShortcuts,
 ): { ok: true; key: string } | { ok: false; reason: string } {
-  const normalized = normalizeShortcutKey(key, '__invalid__');
-  if (normalized === '__invalid__') {
-    return { ok: false, reason: 'Bitte eine einzelne Taste oder F1–F12 wählen.' };
+  const actionId = HUD_ACTION_MAP[action];
+  const currentOverrides = hudShortcutsToOverrides(current);
+  const check = validateShortcutBinding(actionId, key, currentOverrides);
+  if (!check.ok) {
+    return { ok: false, reason: check.reason ?? 'Taste nicht zulässig.' };
   }
-  if (normalized === '') return { ok: true, key: '' };
-  if (RESERVED_GAME_KEYS.has(normalized)) {
-    return { ok: false, reason: `Taste „${normalized.toUpperCase()}“ ist bereits durch die Spielsteuerung belegt.` };
-  }
-  for (const [otherAction, otherKey] of Object.entries(current)) {
-    if (otherAction !== action && otherKey && otherKey.toLowerCase() === normalized) {
-      return { ok: false, reason: `Taste „${normalized.toUpperCase()}“ wird bereits von einer anderen Kartenfunktion genutzt.` };
-    }
-  }
-  return { ok: true, key: normalized };
+  return { ok: true, key: check.binding?.key ?? '' };
+}
+
+export function resetShortcutOverrides(settings: AppSettings): AppSettings {
+  const shortcutOverrides: ShortcutOverrides = {};
+  return {
+    ...settings,
+    shortcutOverrides,
+    hudMinimap: {
+      ...settings.hudMinimap,
+      shortcuts: { ...DEFAULT_HUD_MINIMAP_SETTINGS.shortcuts },
+    },
+  };
 }
 
 function clampRounded(value: unknown, min: number, max: number, step: number, fallback: number): number {
@@ -147,9 +219,12 @@ export function normalizeAppSettings(value: unknown, systemReducedMotion = false
     mouseSensitivity: 100,
     scrollSensitivity: 100,
     hudMinimap: { ...DEFAULT_HUD_MINIMAP_SETTINGS, shortcuts: { ...DEFAULT_HUD_MINIMAP_SETTINGS.shortcuts } },
+    shortcutOverrides: {},
   };
   if (!value || typeof value !== 'object' || (value as Record<string, unknown>).version !== 1) return defaults;
   const data = value as Record<string, unknown>;
+  const hudMinimap = normalizeHudMinimapSettings(data.hudMinimap);
+  const shortcutOverrides = normalizeShortcutOverrides(data.shortcutOverrides, hudMinimap.shortcuts);
   return {
     version: 1,
     uiScale: typeof data.uiScale === 'number' && Number.isFinite(data.uiScale) ? Math.max(100, Math.min(150, Math.round(data.uiScale))) : 100,
@@ -157,7 +232,11 @@ export function normalizeAppSettings(value: unknown, systemReducedMotion = false
     reducedMotion: typeof data.reducedMotion === 'boolean' ? data.reducedMotion : defaults.reducedMotion,
     mouseSensitivity: typeof data.mouseSensitivity === 'number' && Number.isFinite(data.mouseSensitivity) ? Math.max(50, Math.min(150, Math.round(data.mouseSensitivity / 25) * 25)) : 100,
     scrollSensitivity: typeof data.scrollSensitivity === 'number' && Number.isFinite(data.scrollSensitivity) ? Math.max(50, Math.min(150, Math.round(data.scrollSensitivity / 25) * 25)) : 100,
-    hudMinimap: normalizeHudMinimapSettings(data.hudMinimap),
+    hudMinimap: {
+      ...hudMinimap,
+      shortcuts: syncHudShortcutsFromOverrides(shortcutOverrides),
+    },
+    shortcutOverrides,
   };
 }
 

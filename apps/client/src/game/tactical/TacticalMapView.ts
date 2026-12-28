@@ -1,3 +1,4 @@
+import { matchesShortcut } from '@rdo-rpg/shared';
 import { isDetachedTarget, isEditableTarget } from '../input/InputTarget';
 import type { HudMinimapSettings } from '../../app/AppSettings';
 import {
@@ -379,29 +380,29 @@ export class TacticalMapView {
 
   private keyDown(event: KeyboardEvent): void {
     if (event.defaultPrevented || isDetachedTarget(event) || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
-    const key = event.key.toLowerCase();
     const shortcuts = this.actions.readHudSettings?.()?.shortcuts;
     const openKey = (shortcuts?.openBriefing ?? 'm').toLowerCase();
     const toggleHudKey = (shortcuts?.toggleHud ?? 'k').toLowerCase();
     const cycleHudKey = (shortcuts?.cycleHudDisplay ?? 'v').toLowerCase();
     const zoomInKey = (shortcuts?.hudZoomIn ?? ']').toLowerCase();
     const zoomOutKey = (shortcuts?.hudZoomOut ?? '[').toLowerCase();
+    const matchBinding = (token: string) => token ? matchesShortcut(event, { key: token, code: token === '´' ? 'Equal' : undefined }) : false;
 
     if (!this.isOpen) {
       if (isEditableTarget(event.target) || isEditableTarget(document.activeElement) || event.repeat) return;
-      if (openKey && key === openKey && this.open()) {
+      if (matchBinding(openKey) && this.open()) {
         event.preventDefault();
         event.stopImmediatePropagation();
-      } else if (toggleHudKey && key === toggleHudKey) {
+      } else if (matchBinding(toggleHudKey)) {
         this.actions.toggleHudEnabled?.();
         event.preventDefault();
-      } else if (cycleHudKey && key === cycleHudKey) {
+      } else if (matchBinding(cycleHudKey)) {
         this.actions.cycleHudDisplayMode?.();
         event.preventDefault();
-      } else if (zoomInKey && key === zoomInKey) {
+      } else if (matchBinding(zoomInKey)) {
         this.actions.adjustHudZoom?.(-20);
         event.preventDefault();
-      } else if (zoomOutKey && key === zoomOutKey) {
+      } else if (matchBinding(zoomOutKey)) {
         this.actions.adjustHudZoom?.(20);
         event.preventDefault();
       }
@@ -412,7 +413,7 @@ export class TacticalMapView {
     if (event.target === this.objects || event.target === this.searchInput) {
       if (!['Tab', 'Escape'].includes(event.key)) return;
     }
-    if (openKey && key === openKey && !event.repeat) {
+    if (matchBinding(openKey) && !event.repeat) {
       this.close();
       event.preventDefault();
       return;

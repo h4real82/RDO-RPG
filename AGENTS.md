@@ -65,3 +65,6 @@
 
 ## Linear-Abschlussdokumentation
 - Dokumentiere sichtbare Änderungen (UI, 3D, Welt, Karte) beim Abschluss in Linear immer mit Screenshots (bei rein internen Code-/Backend-Fixes kurz begründen).
+
+## Zentrale Shortcuts-Konfiguration (Konfliktschutz)
+- Neue Shortcuts in Planung, Linear oder Code müssen vor der Implementierung im zentralen Register `packages/shared/src/shortcuts.ts` in der passenden Gruppe angemeldet und über `npx pnpm shortcuts:check` konfliktgeprüft werden (`docs/runbooks/shortcuts-governance.md`). Doppelbelegungen in überlappenden Scopes und das Überschreiben fester Spieltasten (`WASD`, `Leertaste`, `Shift`, `Escape`, `Tab`, `Enter`, Pfeiltasten) sind unzulässig.

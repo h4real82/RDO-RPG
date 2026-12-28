@@ -1,3 +1,4 @@
+import { matchesShortcut, resolveEffectiveBindings, type ShortcutOverrides } from '@rdo-rpg/shared';
 import { FOOT_KEYS, keyLabel } from './input/FootControls';
 import { HotelScene, findHotelWalk, hotelBedMarks, type HotelAction } from './venues/HotelScene';
 import type { Position } from './buildings/BuildingTypes';
@@ -380,6 +381,7 @@ export interface ValentineRuntimeOptions {
   isInputCaptured?: () => boolean;
   reducedMotion?: () => boolean;
   readHudMinimapSettings?: () => HudMinimapSettings;
+  readShortcutOverrides?: () => ShortcutOverrides;
   updateHudMinimapSettings?: (patch: Partial<HudMinimapSettings>) => void;
   onTacticalMapReady?: (api: { open(): boolean; close(): void; readonly isOpen: boolean }) => void;
   mouseSensitivity?: () => number;
@@ -1970,33 +1972,33 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
       // A key held across a captured field/menu needs a fresh press to re-enter gameplay.
       if (event.repeat && !pressed.has(event.key.toLowerCase())) return;
       if (mazdaController.isDriving) {
-        const k = event.key.toLowerCase();
-        if (k === 'h') {
+        const activeBindings = resolveEffectiveBindings(options.readShortcutOverrides?.());
+        if (matchesShortcut(event, activeBindings['vehicle.horn'])) {
           event.preventDefault();
           void venues.mazdaVehicle.audio.playHorn();
           return;
         }
-        if (k === 'r') {
+        if (matchesShortcut(event, activeBindings['vehicle.headlights'])) {
           event.preventDefault();
           mazdaController.toggleHeadlights();
           return;
         }
-        if (k === 'm') {
+        if (matchesShortcut(event, activeBindings['vehicle.radioNext'])) {
           event.preventDefault();
           mazdaController.nextRadioStation();
           return;
         }
-        if (k === 'v' || k === 'c') {
+        if (matchesShortcut(event, activeBindings['vehicle.camOverhead']) || matchesShortcut(event, activeBindings['vehicle.camChase'])) {
           event.preventDefault();
-          mazdaController.toggleCameraMode(k === 'v' ? 'overhead' : 'chase');
+          mazdaController.toggleCameraMode(matchesShortcut(event, activeBindings['vehicle.camOverhead']) ? 'overhead' : 'chase');
           return;
         }
-        if (k === 'g') {
+        if (matchesShortcut(event, activeBindings['vehicle.escort'])) {
           event.preventDefault();
           mazdaController.triggerEscortAction();
           return;
         }
-        if (k === 'f') {
+        if (matchesShortcut(event, activeBindings['vehicle.exit'])) {
           event.preventDefault();
           // A discovered invitation takes the key; otherwise F leaves the car.
           if (mazdaController.triggerEscortAction()) return;
