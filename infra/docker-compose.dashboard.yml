@@ -1,0 +1,30 @@
+# Apply to the existing environment's Compose files.
+services:
+  server:
+    environment:
+      RDO_DASHBOARD_ORIGIN: "${RDO_DASHBOARD_ORIGIN:?Set the dashboard HTTPS origin}"
+      RDO_DASHBOARD_INTERNAL_KEY: "${RDO_DASHBOARD_INTERNAL_KEY:?Set an independent 32-byte hex key}"
+      RDO_IMAGE_REVISION: "${RDO_IMAGE_REVISION:-}"
+      RDO_DASHBOARD_WRITES: "${RDO_DASHBOARD_WRITES:-0}"
+    networks:
+      default:
+      dashboard_internal:
+  dashboard:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.dashboard
+      labels:
+        org.opencontainers.image.revision: "${RDO_IMAGE_REVISION:-}"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${RDO_DASHBOARD_PORT:?Set the private dashboard port}:3001"
+    environment:
+      RDO_DASHBOARD_ORIGIN: "${RDO_DASHBOARD_ORIGIN:?Set the dashboard HTTPS origin}"
+      RDO_DASHBOARD_INTERNAL_KEY: "${RDO_DASHBOARD_INTERNAL_KEY:?Set an independent 32-byte hex key}"
+    networks:
+      - dashboard_internal
+      - dashboard_edge
+networks:
+  dashboard_edge:
+  dashboard_internal:
+    internal: true

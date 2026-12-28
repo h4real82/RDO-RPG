@@ -173,7 +173,7 @@
   flex-grow: 1;
 }
 
-.app-liveops-link {
+.app-dashboard-link {
   display: inline-block;
   padding: .55rem .85rem;
   color: #f0c482;
@@ -1767,14 +1767,14 @@ button.text-btn:hover {
   font-size: 1.25rem;
 }
 
-.app-liveops-controls,
+.app-dashboard-controls,
 .app-ads-controls {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.app-liveops-update-time {
+.app-dashboard-update-time {
   font-size: 0.8rem;
   color: #a89f91;
   font-family: var(--font-western-mono, monospace);

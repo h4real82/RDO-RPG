@@ -70,9 +70,9 @@ export function createStagingGate(db: Database | undefined, env: NodeJS.ProcessE
   const inviteKey = stagingKey(env.RDO_STAGING_INVITE_KEY, 'RDO_STAGING_INVITE_KEY');
   const cookieKey = stagingKey(env.RDO_STAGING_COOKIE_KEY, 'RDO_STAGING_COOKIE_KEY');
   if (inviteKey.equals(cookieKey)) throw new Error('The staging gate requires separate signing keys.');
-  const liveOpsOrigin = 'https://liveops-staging.rdo-rpg.de';
+  const dashboardOrigin = 'https://dashboard-staging.rdo-rpg.de';
   const allowedOrigins = [STAGING_ORIGIN];
-  if (env.RDO_LIVEOPS_ORIGIN === liveOpsOrigin) allowedOrigins.push(liveOpsOrigin);
+  if (env.RDO_DASHBOARD_ORIGIN === dashboardOrigin) allowedOrigins.push(dashboardOrigin);
   const trustProxy = exactProxyPeers(env.RDO_APP_TRUSTED_PROXIES);
   const parseForm = urlencoded({ extended: false, limit: '1kb', parameterLimit: 2 });
   const lastSeenTouchMs = new Map<string, number>();
@@ -96,7 +96,7 @@ export function createStagingGate(db: Database | undefined, env: NodeJS.ProcessE
     privateResponse(res);
     const requestOrigin = req.get('Origin');
     if (!requestOrigin || !allowedOrigins.includes(requestOrigin) ||
-        (requestOrigin === liveOpsOrigin && req.get('Host') !== 'liveops-staging.rdo-rpg.de') ||
+        (requestOrigin === dashboardOrigin && req.get('Host') !== 'dashboard-staging.rdo-rpg.de') ||
         !req.is('application/x-www-form-urlencoded')) {
       res.sendStatus(403);
       return;

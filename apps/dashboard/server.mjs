@@ -1,12 +1,12 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 
-const origin = process.env.RDO_LIVEOPS_ORIGIN;
-const key = process.env.RDO_LIVEOPS_INTERNAL_KEY;
-const upstream = process.env.RDO_LIVEOPS_UPSTREAM ?? 'http://server:2568';
+const origin = process.env.RDO_DASHBOARD_ORIGIN;
+const key = process.env.RDO_DASHBOARD_INTERNAL_KEY;
+const upstream = process.env.RDO_DASHBOARD_UPSTREAM ?? 'http://server:2568';
 if (!origin || new URL(origin).origin !== origin || !origin.startsWith('https://') ||
     !/^[a-f0-9]{64}$/.test(key ?? '')) {
-  throw new Error('Invalid LiveOps service configuration');
+  throw new Error('Invalid Dashboard service configuration');
 }
 
 const assets = new Map(await Promise.all([
@@ -41,8 +41,8 @@ async function requestBody(req) {
 }
 
 function adapter(req, path, body) {
-  const headers = { 'x-liveops-service': key };
-  const cookie = (req.headers.cookie ?? '').match(/(?:^|;\s*)(__Host-rdo_liveops=[A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
+  const headers = { 'x-dashboard-service': key };
+  const cookie = (req.headers.cookie ?? '').match(/(?:^|;\s*)(__Host-rdo_dashboard=[A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
   if (cookie) headers.cookie = cookie;
   if (body) {
     headers.origin = origin;
@@ -65,7 +65,7 @@ createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/') {
       const session = await adapter(req, '/data/session');
       await session.body?.cancel();
-      if (![200, 401, 403].includes(session.status)) return reply(res, 503, 'liveops_unavailable');
+      if (![200, 401, 403].includes(session.status)) return reply(res, 503, 'dashboard_unavailable');
       res.writeHead(session.status === 403 ? 403 : 200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(session.ok ? shell : login);
     }
@@ -93,6 +93,6 @@ createServer(async (req, res) => {
     res.writeHead(response.status, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(responseBody);
   } catch {
-    reply(res, 503, 'liveops_unavailable');
+    reply(res, 503, 'dashboard_unavailable');
   }
 }).listen(3001, '0.0.0.0');

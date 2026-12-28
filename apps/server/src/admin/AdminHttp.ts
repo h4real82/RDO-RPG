@@ -75,8 +75,8 @@ export function createAdminRouter(config: AdminHttpConfig): Router {
         worldeditor: true,
         assetManager: true,
         logicConsole: true,
-        liveOps: Boolean(user.isOwner) && Boolean(process.env.RDO_LIVEOPS_ORIGIN && process.env.RDO_LIVEOPS_INTERNAL_KEY),
-        ...(user.isOwner && process.env.RDO_LIVEOPS_INTERNAL_KEY ? { liveOpsOrigin: process.env.RDO_LIVEOPS_ORIGIN } : {}),
+        dashboard: Boolean(user.isOwner) && Boolean(process.env.RDO_DASHBOARD_ORIGIN && process.env.RDO_DASHBOARD_INTERNAL_KEY),
+        ...(user.isOwner && process.env.RDO_DASHBOARD_INTERNAL_KEY ? { dashboardOrigin: process.env.RDO_DASHBOARD_ORIGIN } : {}),
         adsManager: Boolean(user.isOwner)
       }
     });

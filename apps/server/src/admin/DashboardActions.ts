@@ -47,7 +47,7 @@ export async function applyAccountAction(
       }
       await tx.query(`insert into public.admin_audit_logs
         (actor_id, tool_source, action, target_id, before_state, after_state)
-        values ($1, 'live_ops', 'user_moderation:delete_account', $2, $3::jsonb, $4::jsonb)`,
+        values ($1, 'dashboard', 'user_moderation:delete_account', $2, $3::jsonb, $4::jsonb)`,
       [actor.account_id, targetId, JSON.stringify({
         display_name: target.display_name, role: target.role, is_owner: target.is_owner,
       }), JSON.stringify({ deleted: true })]);
@@ -101,7 +101,7 @@ export async function applyAccountAction(
       if (Object.keys(after).length === 0) return;
       await tx.query(`insert into public.admin_audit_logs
         (actor_id, tool_source, action, target_id, before_state, after_state)
-        values ($1, 'live_ops', 'user_moderation:update_profile', $2, $3::jsonb, $4::jsonb)`,
+        values ($1, 'dashboard', 'user_moderation:update_profile', $2, $3::jsonb, $4::jsonb)`,
       [actor.account_id, targetId, JSON.stringify(before), JSON.stringify(after)]);
       return;
     }
@@ -118,7 +118,7 @@ export async function applyAccountAction(
     if ('revokedSessions' in after && after.revokedSessions === 0) return;
     await tx.query(`insert into public.admin_audit_logs
       (actor_id, tool_source, action, target_id, before_state, after_state)
-      values ($1, 'live_ops', $2, $3, $4::jsonb, $5::jsonb)`,
+      values ($1, 'dashboard', $2, $3, $4::jsonb, $5::jsonb)`,
     [actor.account_id, 'user_moderation:' + action, targetId, before ? JSON.stringify(before) : null, JSON.stringify(after)]);
   });
 }
@@ -177,7 +177,7 @@ export async function activatePendingRegistration(
     await tx.query('delete from public.pending_registrations where email_normalized=$1', [normalized]);
     await tx.query(
       `insert into public.admin_audit_logs (actor_id, tool_source, action, target_id, before_state, after_state)
-       values ($1, 'live_ops', 'registration:activate', $2, $3::jsonb, $4::jsonb)`,
+       values ($1, 'dashboard', 'registration:activate', $2, $3::jsonb, $4::jsonb)`,
       [actor.account_id, accountId, JSON.stringify({ email: pending.email }), JSON.stringify({ activated: true })]
     );
     return { accountId, email: String(pending.email), displayName: String(pending.display_name), temporaryPassword };
@@ -204,7 +204,7 @@ export async function deletePendingRegistration(
     if (!rows.length) throw new AccountError('registration_not_found', 404);
     await tx.query(
       `insert into public.admin_audit_logs (actor_id, tool_source, action, before_state, after_state)
-       values ($1, 'live_ops', 'registration:delete', $2::jsonb, $3::jsonb)`,
+       values ($1, 'dashboard', 'registration:delete', $2::jsonb, $3::jsonb)`,
       [actor.account_id, JSON.stringify({ email: rows[0].email }), JSON.stringify({ deleted: true })]
     );
   });

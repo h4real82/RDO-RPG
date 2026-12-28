@@ -1,8 +1,8 @@
-liveops-alpha.rdo-rpg.de {
+dashboard-alpha.rdo-rpg.de {
 	# Set the same operator addresses as the active Alpha host.
-	@operator remote_ip {$RDO_LIVEOPS_ALPHA_OPERATOR_IPS}
+	@operator remote_ip {$RDO_DASHBOARD_ALPHA_OPERATOR_IPS}
 	handle @operator {
-		reverse_proxy 127.0.0.1:{$RDO_LIVEOPS_ALPHA_PORT} {
+		reverse_proxy 127.0.0.1:{$RDO_DASHBOARD_ALPHA_PORT} {
 			header_up -Connection
 			header_up -Upgrade
 		}

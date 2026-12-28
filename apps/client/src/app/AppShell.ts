@@ -215,7 +215,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
   let adminBusy = false;
   let soloLoadKey = '';
   let adminLoadKey = '';
-  let liveOpsOrigin = '';
+  let dashboardOrigin = '';
   let adsAllowed = false;
   let launchName = '';
   let launchRevision: SessionProfile['revision'] | undefined;
@@ -437,19 +437,19 @@ export function startAppShell(root: HTMLElement): ()=>void {
       if (!disposed) soloError = explainServiceError(error);
     } finally { soloLoading = false; if (!disposed) render(); }
   }
-  async function confirmLiveOpsAccess(accountId: string): Promise<void> {
+  async function confirmDashboardAccess(accountId: string): Promise<void> {
     try {
       const response = await fetch('/api/admin/status', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(6000) });
       if (!response.ok) return;
       const data = await response.json();
       if (disposed || screen !== 'admin' || accounts.profile?.id !== accountId || !canAccessAdmin()) return;
       adsAllowed = data.user?.accountId === accountId && data.user?.isOwner === true && data.capabilities?.adsManager === true;
-      const origin = data.capabilities?.liveOpsOrigin;
-      if (data.user?.accountId === accountId && data.user?.isOwner === true && data.capabilities?.liveOps === true &&
-          (origin === 'https://liveops-alpha.rdo-rpg.de' || origin === 'https://liveops-staging.rdo-rpg.de')) {
-        liveOpsOrigin = origin;
+      const origin = data.capabilities?.dashboardOrigin;
+      if (data.user?.accountId === accountId && data.user?.isOwner === true && data.capabilities?.dashboard === true &&
+          (origin === 'https://dashboard-alpha.rdo-rpg.de' || origin === 'https://dashboard-staging.rdo-rpg.de')) {
+        dashboardOrigin = origin;
       }
-      if (adsAllowed || liveOpsOrigin) render();
+      if (adsAllowed || dashboardOrigin) render();
     } catch { /* Leave the protected entries hidden. */ }
   }
   async function refreshAdminProfiles(): Promise<void> {
@@ -720,9 +720,9 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if (screen === 'modes' && soloLoadKey !== accountKey) { soloLoadKey = accountKey; void refreshSoloData(); }
     if (screen === 'admin' && canAccessAdmin() && adminLoadKey !== accountKey) {
       adminLoadKey = accountKey;
-      liveOpsOrigin = '';
+      dashboardOrigin = '';
       adsAllowed = false;
-      void confirmLiveOpsAccess(accountKey);
+      void confirmDashboardAccess(accountKey);
       void refreshAdminProfiles();
     }
     if (screen.startsWith('admin') && !canAccessAdmin()) screen = 'directory';
@@ -764,7 +764,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
         case 'roadmap': content=ledgerFrame(roadmapView());break;
         case 'admin': {
           const activeProf = adminProfiles.find(p => p.id === selectedProfileId) ?? adminProfiles.find(p => p.id === adminDefaults?.singleplayer);
-          content=ledgerFrame(adminGatewayView(accounts.profile,adminProfilePanel(),activeProf?.name ?? 'Standard', MINIGAMES.all.length, liveOpsOrigin, adsAllowed));
+          content=ledgerFrame(adminGatewayView(accounts.profile,adminProfilePanel(),activeProf?.name ?? 'Standard', MINIGAMES.all.length, dashboardOrigin, adsAllowed));
           break;
         }
         case 'admin-worldeditor': {
@@ -1436,7 +1436,7 @@ export function startAppShell(root: HTMLElement): ()=>void {
     if(disposed)return;
     const identity=accounts.state==='authenticated'?accounts.profile?.id??null:null;
     if(identity!==lastAccountIdentity){
-      lastAccountIdentity=identity;soloSaves=[];soloProfile=undefined;soloLoadKey='';adminProfiles=[];adminDefaults=undefined;adminLoadKey='';liveOpsOrigin='';adsAllowed=false;
+      lastAccountIdentity=identity;soloSaves=[];soloProfile=undefined;soloLoadKey='';adminProfiles=[];adminDefaults=undefined;adminLoadKey='';dashboardOrigin='';adsAllowed=false;
     }
     if(controller.hasSession&&identity!==activeSessionOwnerId){
       controller.leave();activeSave=undefined;pendingCreateRequest=undefined;pendingUpdateRequest=undefined;activeSessionOwnerId=null;

@@ -249,7 +249,7 @@ test('AdminStore snapshots: create snapshot and restore', async () => {
   assert.equal(restored.length, initialNodes.length);
 });
 
-test('AdminStore LiveOps: getServerMetrics returns V8 health, CPU, Colyseus room statistics', () => {
+test('AdminStore Dashboard: getServerMetrics returns V8 health, CPU, Colyseus room statistics', () => {
   const dummyDb: Database = {
     query: async () => ({ rows: [] }),
     transaction: async (fn) => fn(dummyDb)
@@ -271,7 +271,7 @@ test('AdminStore LiveOps: getServerMetrics returns V8 health, CPU, Colyseus room
   assert.ok(typeof worldRoom?.errorRatePct === 'number');
 });
 
-test('AdminStore LiveOps: list preview users and reject moderation of absent accounts', async () => {
+test('AdminStore Dashboard: list preview users and reject moderation of absent accounts', async () => {
   const dummyDb: Database = {
     query: async () => ({ rows: [] }),
     transaction: async (fn) => fn(dummyDb)
@@ -391,11 +391,11 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
 
   try {
     // 1. Unauthenticated -> 401
-    const unauthRes = await fetch(`${baseUrl}/live-ops/metrics`);
+    const unauthRes = await fetch(`${baseUrl}/dashboard/metrics`);
     assert.equal(unauthRes.status, 401);
 
     // 2. Regular User -> 403 admin_required
-    const userRes = await fetch(`${baseUrl}/live-ops/metrics`, {
+    const userRes = await fetch(`${baseUrl}/dashboard/metrics`, {
       headers: { Authorization: 'Bearer user-token-12345678901234567890123456789012' }
     });
     assert.equal(userRes.status, 403);
@@ -409,7 +409,7 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
     const statusRes = await fetch(`${baseUrl}/status`, { headers: adminHeaders });
     assert.equal(statusRes.status, 200);
     const statusJson = await statusRes.json();
-    assert.equal(statusJson.capabilities.liveOps, false);
+    assert.equal(statusJson.capabilities.dashboard, false);
     assert.equal(statusJson.capabilities.adsManager, false);
 
     // Standard Admin is BLOCKED on Ads services
@@ -431,7 +431,7 @@ test('HTTP Admin RBAC & Owner Isolation: strictly blocks non-owners with 403 own
     };
 
     for (const [path, method] of [['metrics', 'GET'], ['users', 'GET'], ['users/example/action', 'POST']]) {
-      const retired = await fetch(baseUrl + '/live-ops/' + path, { method, headers: ownerHeaders });
+      const retired = await fetch(baseUrl + '/dashboard/' + path, { method, headers: ownerHeaders });
       assert.equal(retired.status, 404);
     }
 
@@ -482,7 +482,7 @@ test('AdminStore moderation guards, audit logs and auth state pruning', async ()
             id: 'log-1',
             actor_id: ownerId,
             actor_name: 'LoneOwner',
-            tool_source: 'live_ops',
+            tool_source: 'dashboard',
             action: 'prune_expired_auth_state',
             target_id: 'auth_state',
             before_state: null,
@@ -513,7 +513,7 @@ test('AdminStore moderation guards, audit logs and auth state pruning', async ()
   const pruned = await store.pruneExpiredAuthState();
   assert.deepEqual(pruned, { prunedSessions: 1, prunedTokens: 1, prunedFlows: 1 });
 
-  const logs = await store.getAuditLogs({ toolSource: 'live_ops', limit: 10, offset: 0 });
+  const logs = await store.getAuditLogs({ toolSource: 'dashboard', limit: 10, offset: 0 });
   assert.equal(logs.total, 1);
   assert.equal(logs.logs[0].actorName, 'LoneOwner');
   assert.equal(logs.logs[0].action, 'prune_expired_auth_state');

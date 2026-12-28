@@ -155,9 +155,9 @@ try {
     headers, data: { identifier: INITIAL_OWNER_CONFIG.username, password: ownerPassword, remember: true }
   }), 200);
   assert.equal(owner.profile.isOwner, true);
-  await expectStatus(await ownerContext.request.get(web + '/api/admin/live-ops/metrics'), 200);
+  await expectStatus(await ownerContext.request.get(web + '/api/admin/dashboard/metrics'), 200);
 
-  const moderation = web + '/api/admin/live-ops/users/' + registration.profile.id + '/action';
+  const moderation = web + '/api/admin/dashboard/users/' + registration.profile.id + '/action';
   const setRole = role => ownerContext.request.post(moderation, { headers, data: { action: 'update_role', role } });
   await expectStatus(await setRole('admin'), 200);
   await page.reload();
@@ -170,7 +170,7 @@ try {
   await adminButton.click();
   await page.getByRole('heading', { name: 'Admin Dashboard' }).waitFor();
   await expectStatus(await page.request.get(web + '/api/admin/assets/character-variants'), 200);
-  await expectStatus(await page.request.get(web + '/api/admin/live-ops/metrics'), 403);
+  await expectStatus(await page.request.get(web + '/api/admin/dashboard/metrics'), 403);
   await page.screenshot({ path: join(output, 'alpha-admin.png') });
 
   await stop(server);

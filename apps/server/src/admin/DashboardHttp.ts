@@ -1,14 +1,14 @@
 import express from 'express';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { AccountRuntimeResult } from '../accounts/AccountRuntime';
-import { liveOpsRole } from '../accounts/AccountHttp';
+import { dashboardRole } from '../accounts/AccountHttp';
 import { AccountError } from '../accounts/AccountStore';
 import { AdminError, AdminStore } from './AdminStore';
 import {
   activatePendingRegistration,
   applyAccountAction,
   deletePendingRegistration,
-} from './LiveOpsActions';
+} from './DashboardActions';
 import { serverTelemetry, type ServerTelemetry } from './ServerTelemetry';
 import {
   INVITE_PATH,
@@ -23,21 +23,21 @@ const uuidRe = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 
 type RoomTotals = () => Promise<{ rooms: number; players: number }>;
 
-export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string, key: string,
+export function createDashboardApp(accounts: AccountRuntimeResult, origin: string, key: string,
   roomTotals?: RoomTotals, telemetry: ServerTelemetry = serverTelemetry,
   pgliteDataDir: string | undefined = process.env.PGLITE_DATA_DIR): express.Express {
-  if ((origin !== 'https://liveops-staging.rdo-rpg.de' && origin !== 'https://liveops-alpha.rdo-rpg.de') || !key || !/^[a-f0-9]{64}$/.test(key) || !accounts.db) {
-    throw new Error('Invalid LiveOps listener configuration');
+  if ((origin !== 'https://dashboard-staging.rdo-rpg.de' && origin !== 'https://dashboard-alpha.rdo-rpg.de') || !key || !/^[a-f0-9]{64}$/.test(key) || !accounts.db) {
+    throw new Error('Invalid Dashboard listener configuration');
   }
   const database = accounts.db;
   const adminStore = new AdminStore(database);
   const expectedKey = digest(key);
-  const auth = accounts.createLiveOpsRouter(origin);
+  const auth = accounts.createDashboardRouter(origin);
   const app = express();
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    if (!timingSafeEqual(expectedKey, digest(req.get('x-liveops-service') ?? ''))) {
+    if (!timingSafeEqual(expectedKey, digest(req.get('x-dashboard-service') ?? ''))) {
       return res.status(403).json({ error: 'service_required' });
     }
     next();
@@ -51,12 +51,12 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
   });
 
   const requireWritableOwner = async (req: express.Request) => {
-    if (process.env.RDO_LIVEOPS_WRITES !== '1') throw new AccountError('not_found', 404);
+    if (process.env.RDO_DASHBOARD_WRITES !== '1') throw new AccountError('not_found', 404);
     if (req.get('origin') !== origin || req.get('x-rdo-request') !== '1' || !req.is('application/json')) {
       throw new AccountError('untrusted_request', 403);
     }
     const actor = await auth.requireSession(req);
-    if (liveOpsRole(actor.profile) !== 'owner') throw new AccountError('owner_required', 403);
+    if (dashboardRole(actor.profile) !== 'owner') throw new AccountError('owner_required', 403);
     return actor;
   };
 
@@ -71,8 +71,8 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
   app.get('/data/users/:id', (req, res, next) => {
     void (async () => {
       const { profile } = await auth.requireSession(req);
-      const role = liveOpsRole(profile);
-      if (role !== 'owner' && role !== 'admin') throw new AccountError('liveops_forbidden', 403);
+      const role = dashboardRole(profile);
+      if (role !== 'owner' && role !== 'admin') throw new AccountError('dashboard_forbidden', 403);
       if (!uuidRe.test(req.params.id)) throw new AccountError('invalid_account_id', 400);
       const targetId = req.params.id.toLowerCase();
 
@@ -96,7 +96,7 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
       ]);
 
       return res.json({
-        writable: role === 'owner' && process.env.RDO_LIVEOPS_WRITES === '1',
+        writable: role === 'owner' && process.env.RDO_DASHBOARD_WRITES === '1',
         profile: profRows[0],
         credentials: credRes.rows[0] ?? null,
         sessions: sessRes.rows,
@@ -146,7 +146,7 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
       );
       await database.query(
         `insert into public.admin_audit_logs (actor_id, tool_source, action, after_state)
-         values ($1, 'live_ops', 'staging_invite:create', $2::jsonb)`,
+         values ($1, 'dashboard', 'staging_invite:create', $2::jsonb)`,
         [actor.account_id, JSON.stringify({ inviteId: verified.id, note })]
       );
       const url = new URL(INVITE_PATH, STAGING_ORIGIN);
@@ -199,7 +199,7 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
       );
       await database.query(
         `insert into public.admin_audit_logs (actor_id, tool_source, action, after_state)
-         values ($1, 'live_ops', 'staging_invite:send_mail', $2::jsonb)`,
+         values ($1, 'dashboard', 'staging_invite:send_mail', $2::jsonb)`,
         [actor.account_id, JSON.stringify({ inviteId: verified.id, note, emailSentTo: email })]
       );
       return res.status(201).json({
@@ -229,7 +229,7 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
       if (rows.length !== 1) throw new AccountError('invite_not_found', 404);
       await database.query(
         `insert into public.admin_audit_logs (actor_id, tool_source, action, after_state)
-         values ($1, 'live_ops', 'staging_invite:revoke', $2::jsonb)`,
+         values ($1, 'dashboard', 'staging_invite:revoke', $2::jsonb)`,
         [actor.account_id, JSON.stringify({ inviteId, redeemedIp: rows[0].redeemed_ip, note: rows[0].note })]
       );
       return res.json({ ok: true, inviteId, redeemedIp: rows[0].redeemed_ip });
@@ -242,7 +242,7 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
       const result = await adminStore.pruneExpiredAuthState();
       await adminStore.recordAuditLog({
         actorId: actor.account_id,
-        toolSource: 'live_ops',
+        toolSource: 'dashboard',
         action: 'prune_expired_auth_state',
         targetId: 'auth_state',
         afterState: result,
@@ -254,16 +254,16 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
   app.get('/data/audit-logs', (req, res, next) => {
     void (async () => {
       const { profile } = await auth.requireSession(req);
-      if (liveOpsRole(profile) !== 'owner') throw new AccountError('owner_required', 403);
+      if (dashboardRole(profile) !== 'owner') throw new AccountError('owner_required', 403);
       const rawSource = typeof req.query.toolSource === 'string' ? req.query.toolSource : 'all';
-      const validSources = new Set(['all', 'worldeditor', 'asset_manager', 'logic_console', 'live_ops', 'ads_manager']);
+      const validSources = new Set(['all', 'worldeditor', 'asset_manager', 'logic_console', 'dashboard', 'ads_manager']);
       if (!validSources.has(rawSource)) {
         throw new AccountError('invalid_tool_source', 400);
       }
       const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
       const offset = Math.max(Number(req.query.offset) || 0, 0);
       const result = await adminStore.getAuditLogs({
-        toolSource: rawSource as 'all' | 'worldeditor' | 'asset_manager' | 'logic_console' | 'live_ops' | 'ads_manager',
+        toolSource: rawSource as 'all' | 'worldeditor' | 'asset_manager' | 'logic_console' | 'dashboard' | 'ads_manager',
         limit,
         offset,
       });
@@ -274,13 +274,13 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
   app.get('/data/:view', (req, res, next) => {
     void (async () => {
       const { profile } = await auth.requireSession(req);
-      const role = liveOpsRole(profile);
+      const role = dashboardRole(profile);
       const canViewOperations = role === 'owner' || role === 'admin';
-      const writable = role === 'owner' && process.env.RDO_LIVEOPS_WRITES === '1';
+      const writable = role === 'owner' && process.env.RDO_DASHBOARD_WRITES === '1';
       switch (req.params.view) {
         case 'session':
           return res.json({ role, writable, canViewOperations,
-            environment: origin.startsWith('https://liveops-alpha.') ? 'Alpha' : 'Staging',
+            environment: origin.startsWith('https://dashboard-alpha.') ? 'Alpha' : 'Staging',
             revision: process.env.RDO_IMAGE_REVISION ?? null });
         case 'overview': {
           let multiplayerRooms: number | null = null;
@@ -318,11 +318,11 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
           });
         }
         case 'metrics': {
-          if (!canViewOperations) throw new AccountError('liveops_forbidden', 403);
+          if (!canViewOperations) throw new AccountError('dashboard_forbidden', 403);
           return res.json(await telemetry.snapshot(pgliteDataDir));
         }
         case 'users': {
-          if (!canViewOperations) throw new AccountError('liveops_forbidden', 403);
+          if (!canViewOperations) throw new AccountError('dashboard_forbidden', 403);
           const query = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
           const page = Number(req.query.page ?? 0);
           if (!Number.isInteger(page) || page < 0 || page > 10000) {
@@ -344,7 +344,7 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
           })), more: rows.length > 50 });
         }
         case 'registrations': {
-          if (!canViewOperations) throw new AccountError('liveops_forbidden', 403);
+          if (!canViewOperations) throw new AccountError('dashboard_forbidden', 403);
           const { rows } = await database.query(
             `select email_normalized, email, display_name, sent_at, token_expires_at, expires_at
              from public.pending_registrations
@@ -385,16 +385,16 @@ export function createLiveOpsApp(accounts: AccountRuntimeResult, origin: string,
     if (err instanceof AccountError) return res.status(err.status).json({ error: err.message });
     if (err instanceof AdminError) return res.status(err.status).json({ error: err.code });
     if (err instanceof SyntaxError) return res.status(400).json({ error: 'invalid_body' });
-    res.status(503).json({ error: 'liveops_unavailable' });
+    res.status(503).json({ error: 'dashboard_unavailable' });
   });
   return app;
 }
 
-export function startLiveOpsListener(accounts: AccountRuntimeResult, roomTotals: RoomTotals): (() => Promise<void>) | undefined {
-  const { RDO_LIVEOPS_ORIGIN: origin, RDO_LIVEOPS_INTERNAL_KEY: key } = process.env;
+export function startDashboardListener(accounts: AccountRuntimeResult, roomTotals: RoomTotals): (() => Promise<void>) | undefined {
+  const { RDO_DASHBOARD_ORIGIN: origin, RDO_DASHBOARD_INTERNAL_KEY: key } = process.env;
   if (!origin && !key) return;
-  const app = createLiveOpsApp(accounts, origin ?? '', key ?? '', roomTotals);
+  const app = createDashboardApp(accounts, origin ?? '', key ?? '', roomTotals);
   const listener = app.listen(2568, '0.0.0.0');
-  listener.on('error', () => console.error('[LiveOps] Private listener unavailable.'));
+  listener.on('error', () => console.error('[Dashboard] Private listener unavailable.'));
   return () => new Promise<void>(resolve => listener.close(() => resolve()));
 }

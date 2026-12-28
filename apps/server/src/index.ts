@@ -11,7 +11,7 @@ import { QuakeValentineRoom } from './rooms/QuakeValentineRoom';
 import { config } from './config';
 import { accountRuntime } from './accounts/AccountRuntime';
 import { createAdminRouter } from './admin/AdminHttp';
-import { startLiveOpsListener } from './admin/LiveOpsHttp';
+import { startDashboardListener } from './admin/DashboardHttp';
 import { serverTelemetry } from './admin/ServerTelemetry';
 import { EditorStore } from './editor/EditorStore';
 import { createEditorRouter } from './editor/EditorHttp';
@@ -32,7 +32,7 @@ process.on('uncaughtException', (err) => {
 
 const app = express();
 const accounts = accountRuntime();
-let stopLiveOps: ReturnType<typeof startLiveOpsListener>;
+let stopDashboard: ReturnType<typeof startDashboardListener>;
 const publicOrigin = process.env.PUBLIC_ORIGIN ?? 'http://127.0.0.1:4180';
 const externalBudget = createAuthBudget();
 const trustProxy = exactProxyPeers(process.env.RDO_APP_TRUSTED_PROXIES);
@@ -212,7 +212,7 @@ const gameServer = new GameServer({ transport });
 
 gameServer.onShutdown(async () => {
   serverTelemetry.close();
-  await stopLiveOps?.();
+  await stopDashboard?.();
   await accounts.close?.();
 });
 
@@ -233,7 +233,7 @@ gameServer.define('quake_valentine', QuakeValentineRoom);
 // Start server
 void accounts.ready
   .then(async () => {
-    stopLiveOps = startLiveOpsListener(accounts, async () => {
+    stopDashboard = startDashboardListener(accounts, async () => {
       const rooms = await matchMaker.query({});
       return { rooms: rooms.length, players: rooms.reduce((total, room) => total + room.clients, 0) };
     });

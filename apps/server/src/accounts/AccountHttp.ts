@@ -7,7 +7,7 @@ import { economyMode, registerSessionRoutes } from './SessionHttp';
 import type { AccountMail } from './AccountMail';
 import { accountBudgetGroup, allowedOrigin, createAuthBudget, type createRegistrationChallenge } from './AuthPolicy';
 
-export function liveOpsRole(profile: Pick<AccountProfile, 'role' | 'isOwner'>) {
+export function dashboardRole(profile: Pick<AccountProfile, 'role' | 'isOwner'>) {
   if (profile.isOwner === true) return 'owner';
   if (profile.role === 'admin' || profile.role === 'gamemaster') return profile.role;
   return null;
@@ -40,7 +40,7 @@ export interface AccountConfig {
   challengeRequired?: boolean;
   registrationChallenge?: ReturnType<typeof createRegistrationChallenge>;
   discordSessions?: boolean;
-  liveOpsSession?: boolean;
+  dashboardSession?: boolean;
 }
 
 interface AccountSession {
@@ -52,13 +52,13 @@ interface AccountSession {
 
 export type RequireSession = (req: Request, allowRecovery?: boolean) => Promise<AccountSession>;
 
-function accountToken(req: Request, liveOpsSession: boolean): string {
-  const pattern = liveOpsSession
-    ? /(?:^|;\s*)__Host-rdo_liveops=([A-Za-z0-9_-]{43})(?:;|$)/
+function accountToken(req: Request, dashboardSession: boolean): string {
+  const pattern = dashboardSession
+    ? /(?:^|;\s*)__Host-rdo_dashboard=([A-Za-z0-9_-]{43})(?:;|$)/
     : /(?:^|;\s*)rdo_session=([A-Za-z0-9_-]{43})(?:;|$)/;
   const m = (req.headers.cookie ?? '').match(pattern);
   if (m?.[1]) return m[1];
-  if (liveOpsSession) return '';
+  if (dashboardSession) return '';
   const authHeader = req.headers.authorization ?? '';
   if (authHeader.startsWith('Bearer ')) {
     return authHeader.slice(7).trim();
@@ -100,10 +100,10 @@ function email(value: unknown): string {
 export function createAccountRouter(config: AccountConfig): Router & { requireSession: RequireSession } {
   const router = Router(), store = config.store, key = config.encryptionKey;
   const accountsAvailable = Boolean(store);
-  const liveOpsSession = config.liveOpsSession === true;
-  const cookieName = liveOpsSession ? '__Host-rdo_liveops' : 'rdo_session';
-  const token = (req: Request) => accountToken(req, liveOpsSession);
-  const sessionHash = (value: string) => hashToken(liveOpsSession ? `liveops:${value}` : value);
+  const dashboardSession = config.dashboardSession === true;
+  const cookieName = dashboardSession ? '__Host-rdo_dashboard' : 'rdo_session';
+  const token = (req: Request) => accountToken(req, dashboardSession);
+  const sessionHash = (value: string) => hashToken(dashboardSession ? `dashboard:${value}` : value);
   const publicOriginSecure = new URL(config.origin).protocol === 'https:';
   const cookieSecure = (req: Request) => {
     const origin = req.get('origin');
@@ -120,7 +120,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
     }
   };
   const sessionCookieOptions = (req: Request) => {
-    if (liveOpsSession) return { httpOnly: true, secure: true, sameSite: 'strict' as const, path: '/' };
+    if (dashboardSession) return { httpOnly: true, secure: true, sameSite: 'strict' as const, path: '/' };
     const embeddedActivity = discordActivityOrigin(req);
     return {
       httpOnly: true,
@@ -139,7 +139,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Referrer-Policy', 'no-referrer');
     const hasHeader = req.get('x-rdo-request') === '1' || process.env.NODE_ENV !== 'production';
-    const validOrigin = liveOpsSession ? req.get('origin') === config.origin : isTrustedOrigin(req, config.origin);
+    const validOrigin = dashboardSession ? req.get('origin') === config.origin : isTrustedOrigin(req, config.origin);
     if (!['GET', 'HEAD'].includes(req.method) && (!validOrigin || !hasHeader)) {
       return res.status(403).json({ error: 'untrusted_request' });
     }
@@ -204,7 +204,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
 
     const profile = await store!.profile(row.account_id);
     if (profile.isBanned) throw new AccountError('account_banned', 403);
-    if (liveOpsSession && !liveOpsRole(profile)) throw new AccountError('liveops_forbidden', 403);
+    if (dashboardSession && !dashboardRole(profile)) throw new AccountError('dashboard_forbidden', 403);
     return { account_id: row.account_id, hash, recovery: row.recovery, profile };
   }
 
@@ -263,12 +263,12 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
     const match = await verifyPassword(pass, credRow?.password_hash ?? ABSENT_ACCOUNT_HASH);
     if (!credRow || !match) throw new AccountError('invalid_credentials', 401);
 
-    const persistent = !liveOpsSession && req.body?.remember === true;
+    const persistent = !dashboardSession && req.body?.remember === true;
     const profile = await store!.profile(credRow.account_id);
     if (profile.isBanned) throw new AccountError('account_banned', 403);
-    if (liveOpsSession && !liveOpsRole(profile)) throw new AccountError('liveops_forbidden', 403);
+    if (dashboardSession && !dashboardRole(profile)) throw new AccountError('dashboard_forbidden', 403);
     const tokenVal = await issueNativeSession(req, res, profile.id, credRow.email, persistent, false, credRow.password_hash);
-    if (liveOpsSession) return res.json({ ok: true });
+    if (dashboardSession) return res.json({ ok: true });
 
     return res.json({
       profile,
@@ -349,7 +349,7 @@ export function createAccountRouter(config: AccountConfig): Router & { requireSe
   for (const all of [false, true]) {
     router.post(all ? '/auth/logout-all' : '/auth/logout', route(async (req, res) => {
       if (all) await requireSession(req, true);
-      if (token(req)) await store!.revoke(sessionHash(token(req)), !liveOpsSession && all);
+      if (token(req)) await store!.revoke(sessionHash(token(req)), !dashboardSession && all);
       clear(req, res);
       res.json({ state: 'signed-out' });
     }));

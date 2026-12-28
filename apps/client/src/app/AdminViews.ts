@@ -105,7 +105,7 @@ export function resolveLogicManagerUrl(params?: {
   return `${base}${sep}${query}`;
 }
 
-export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles = '', activeProfileName = 'Standard', minigameCount = 15, liveOpsOrigin = '', adsAllowed = false): string {
+export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles = '', activeProfileName = 'Standard', minigameCount = 15, dashboardOrigin = '', adsAllowed = false): string {
   const user = UserSessionStore.getUser();
   const isOwner = Boolean(user?.isOwner ?? profile?.isOwner);
   const role = user?.role ?? profile?.role ?? 'user';
@@ -119,8 +119,8 @@ export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles 
         Kompakte Steuerung des aktiven Session-Profils. Angemeldet als <strong>${escapeAdmin(displayName)}</strong> (<code>${escapeAdmin(role)}</code>${isOwner ? ' · Owner' : ''}).
       </p>
 
-      ${isOwner && liveOpsOrigin ? `<p><a class="app-liveops-link" href="${escapeAdmin(liveOpsOrigin)}" target="_blank" rel="noopener noreferrer">Live-Dashboard ↗</a></p>` : ''}
-      ${isOwner && adsAllowed ? '<p><button type="button" class="app-liveops-link" data-action="admin-tool-ads">Ads-Management</button></p>' : ''}
+      ${isOwner && dashboardOrigin ? `<p><a class="app-dashboard-link" href="${escapeAdmin(dashboardOrigin)}" target="_blank" rel="noopener noreferrer">Dashboard ↗</a></p>` : ''}
+      ${isOwner && adsAllowed ? '<p><button type="button" class="app-dashboard-link" data-action="admin-tool-ads">Ads-Management</button></p>' : ''}
       ${sessionProfiles}
 
       <div class="app-admin-kpis" aria-label="Profil-Kennzahlen">
@@ -253,7 +253,7 @@ export function adminWorldEditorView(): string {
   </div>`;
 }
 
-export function adminLiveOpsView(isOwner: boolean): string {
+export function adminDashboardView(isOwner: boolean): string {
   if (!isOwner) {
     return `
       <div class="app-admin-subview">
@@ -268,7 +268,7 @@ export function adminLiveOpsView(isOwner: boolean): string {
     `;
   }
 
-  return `<div class="app-admin-subview"><div class="app-admin-subview-nav"><button type="button" data-action="admin">← Zurück zur Administration</button><span class="app-admin-badge owner">OWNER</span></div><h2>Live-Ops &amp; Telemetrie</h2><p class="app-lead">Hier sollen laufende Sessions beobachtet und Owner-Datenbankwerkzeuge bereitgestellt werden.</p><p role="status">Die Live-Daten und Datenbankbearbeitung sind noch nicht angeschlossen. Es werden keine Beispielmetriken angezeigt.</p></div>`;
+  return `<div class="app-admin-subview"><div class="app-admin-subview-nav"><button type="button" data-action="admin">← Zurück zur Administration</button><span class="app-admin-badge owner">OWNER</span></div><h2>Dashboard &amp; Telemetrie</h2><p class="app-lead">Hier sollen laufende Sessions beobachtet und Owner-Datenbankwerkzeuge bereitgestellt werden.</p><p role="status">Die Live-Daten und Datenbankbearbeitung sind noch nicht angeschlossen. Es werden keine Beispielmetriken angezeigt.</p></div>`;
 }
 
 export function adminAdsView(isOwner: boolean): string {

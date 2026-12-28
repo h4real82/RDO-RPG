@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Live-Dashboard · RDO-RPG</title>
+<title>Dashboard · RDO-RPG</title>
 <link rel="stylesheet" href="/dashboard.css">
 <script defer src="/dashboard.js"></script>
 </head>
@@ -71,11 +71,11 @@
     <summary>Menü</summary>
     <div class="brand">
       <strong>R D O - R P G</strong>
-      <span>LIVEOPS · HUD</span>
+      <span>DASHBOARD · HUD</span>
       <div class="pill pill-cyan role-badge" id="role-pill">—</div>
     </div>
     <div class="pcb-rule" aria-hidden="true"><span></span></div>
-    <nav aria-label="LiveOps">
+    <nav aria-label="Dashboard">
       <a href="#overview" data-view="overview" class="active" aria-label="Übersicht"><span aria-hidden="true">01</span><span>OVERVIEW</span></a>
       <a href="#server-health" data-view="server-health" data-operations hidden aria-label="Server-Health"><span aria-hidden="true">02</span><span>SERVER HEALTH</span></a>
       <a href="#accounts" data-view="accounts" data-operations hidden aria-label="Spielerkonten"><span aria-hidden="true">03</span><span>USER MGMT</span></a>
@@ -311,7 +311,7 @@
             <li><span>SRV2 · Process RSS / External</span><strong id="memory">Wird abgerufen …</strong></li>
             <li><span>SRV2 · Event-Loop-Lag (Mean / p95 / Max)</span><strong id="event-loop-lag">Wird abgerufen …</strong></li>
             <li><span>SRV3 · Disk /var/lib/rdo-accounts &amp; Logs</span><strong id="host-disk">Wird abgerufen …</strong></li>
-            <li><span>SRV3 · Host-RAM &amp; Container (server/client/caddy/liveops)</span><strong id="host-ram">Nicht erhoben</strong></li>
+            <li><span>SRV3 · Host-RAM &amp; Container (server/client/caddy/dashboard)</span><strong id="host-ram">Nicht erhoben</strong></li>
             <li><span>SRV4 · Colyseus WS offen / Disconnects / Reconnects</span><strong id="ws-connections">Wird abgerufen …</strong></li>
             <li><span>SRV4 · HTTP 4xx / 5xx / 429 Rate-Limits</span><strong id="http-rates">Wird abgerufen …</strong></li>
           </ul>

@@ -1,5 +1,5 @@
 import {
-  type LiveOpsServerMetrics,
+  type DashboardServerMetrics,
   type GlobalUserRecord,
   type UserRole,
   DEFAULT_GLOBAL_USERS
@@ -16,14 +16,14 @@ export function escapeHtml(str: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
-export type LiveOpsTab = 'telemetry' | 'users' | 'audit';
+export type DashboardTab = 'telemetry' | 'users' | 'audit';
 
-export interface AdminLiveOpsDashboardOptions {
+export interface AdminDashboardOptions {
   onNavigate?: (screen: string, params?: Record<string, string>) => void;
   apiBaseUrl?: string;
-  initialMetrics?: LiveOpsServerMetrics;
+  initialMetrics?: DashboardServerMetrics;
   initialUsers?: GlobalUserRecord[];
-  initialTab?: LiveOpsTab;
+  initialTab?: DashboardTab;
   pollingIntervalMs?: number;
   isOwner?: boolean;
 }
@@ -37,13 +37,13 @@ export interface ModerationLogEntry {
   details: string;
 }
 
-export class AdminLiveOpsDashboard {
+export class AdminDashboard {
   private container: HTMLElement;
-  private options: AdminLiveOpsDashboardOptions;
+  private options: AdminDashboardOptions;
   private isOwner: boolean;
-  private activeTab: LiveOpsTab = 'telemetry';
+  private activeTab: DashboardTab = 'telemetry';
 
-  private metrics: LiveOpsServerMetrics | null = null;
+  private metrics: DashboardServerMetrics | null = null;
   private users: GlobalUserRecord[] = [];
   private searchQuery: string = '';
   private roleFilter: string = 'all';
@@ -59,7 +59,7 @@ export class AdminLiveOpsDashboard {
   private disposed: boolean = false;
   private cleanupFns: Array<() => void> = [];
 
-  constructor(container: HTMLElement, options: AdminLiveOpsDashboardOptions = {}) {
+  constructor(container: HTMLElement, options: AdminDashboardOptions = {}) {
     this.container = container;
     this.options = options;
     this.activeTab = options.initialTab ?? 'telemetry';
@@ -98,14 +98,14 @@ export class AdminLiveOpsDashboard {
       try {
         fn();
       } catch (err) {
-        console.error('[AdminLiveOpsDashboard] Cleanup error:', err);
+        console.error('[AdminDashboard] Cleanup error:', err);
       }
     }
     this.cleanupFns = [];
     this.container.innerHTML = '';
   }
 
-  public getMetrics(): LiveOpsServerMetrics | null {
+  public getMetrics(): DashboardServerMetrics | null {
     return this.metrics;
   }
 
@@ -145,11 +145,11 @@ export class AdminLiveOpsDashboard {
     return this.isAutoRefresh;
   }
 
-  public getActiveTab(): LiveOpsTab {
+  public getActiveTab(): DashboardTab {
     return this.activeTab;
   }
 
-  public setActiveTab(tab: LiveOpsTab): void {
+  public setActiveTab(tab: DashboardTab): void {
     this.activeTab = tab;
     this.render();
   }
@@ -190,7 +190,7 @@ export class AdminLiveOpsDashboard {
 
     try {
       // 1. Fetch Metrics
-      const mRes = await fetch(`${base}/live-ops/metrics`, {
+      const mRes = await fetch(`${base}/dashboard/metrics`, {
         credentials: 'same-origin',
         headers: { 'Cache-Control': 'no-cache' }
       });
@@ -204,7 +204,7 @@ export class AdminLiveOpsDashboard {
       }
 
       // 2. Fetch Users
-      const uRes = await fetch(`${base}/live-ops/users?search=${encodeURIComponent(this.searchQuery)}`, {
+      const uRes = await fetch(`${base}/dashboard/users?search=${encodeURIComponent(this.searchQuery)}`, {
         credentials: 'same-origin',
         headers: { 'Cache-Control': 'no-cache' }
       });
@@ -227,7 +227,7 @@ export class AdminLiveOpsDashboard {
     }
   }
 
-  private createFallbackMetrics(): LiveOpsServerMetrics {
+  private createFallbackMetrics(): DashboardServerMetrics {
     return {
       serverTime: new Date().toISOString(),
       uptimeSeconds: 14200,
@@ -267,7 +267,7 @@ export class AdminLiveOpsDashboard {
     const targetName = target ? target.displayName : accountId;
 
     try {
-      const res = await fetch(`${base}/live-ops/users/${encodeURIComponent(accountId)}/action`, {
+      const res = await fetch(`${base}/dashboard/users/${encodeURIComponent(accountId)}/action`, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'X-RDO-Request': '1' },
@@ -360,7 +360,7 @@ export class AdminLiveOpsDashboard {
     });
 
     this.container.innerHTML = `
-      <div class="app-admin-subview app-admin-liveops">
+      <div class="app-admin-subview app-admin-dashboard">
         <!-- Top Nav & Header -->
         <div class="app-admin-subview-nav">
           <button type="button" data-action="admin">← Zurück zur Administration</button>
@@ -368,8 +368,8 @@ export class AdminLiveOpsDashboard {
           <span class="app-admin-badge">TOOL-OPS-01</span>
           <span class="app-admin-status-chip implemented">H4R-249</span>
           <div class="app-admin-nav-spacer"></div>
-          <div class="app-liveops-controls">
-            <span class="app-liveops-update-time">${this.lastUpdated ? `Stand: ${this.lastUpdated}` : 'Live'}</span>
+          <div class="app-dashboard-controls">
+            <span class="app-dashboard-update-time">${this.lastUpdated ? `Stand: ${this.lastUpdated}` : 'Live'}</span>
             <button type="button" class="app-btn-secondary" data-action="toggle-autorefresh">
               ${this.isAutoRefresh ? '■ Auto-Refresh Stopp' : '▶ Auto-Refresh (5s)'}
             </button>
@@ -670,7 +670,7 @@ export class AdminLiveOpsDashboard {
         if (!target || target.disabled) return;
 
         const action = target.dataset.action;
-        const tab = target.dataset.tab as LiveOpsTab | undefined;
+        const tab = target.dataset.tab as DashboardTab | undefined;
 
         if (tab) {
           e.preventDefault();
@@ -718,7 +718,7 @@ export class AdminLiveOpsDashboard {
           }
         }
       } catch (err) {
-        console.error('[AdminLiveOpsDashboard] Click handler exception:', err);
+        console.error('[AdminDashboard] Click handler exception:', err);
       }
     };
 
@@ -739,7 +739,7 @@ export class AdminLiveOpsDashboard {
           this.render();
         }
       } catch (err) {
-        console.error('[AdminLiveOpsDashboard] Change handler exception:', err);
+        console.error('[AdminDashboard] Change handler exception:', err);
       }
     };
 
@@ -752,7 +752,7 @@ export class AdminLiveOpsDashboard {
           this.render();
         }
       } catch (err) {
-        console.error('[AdminLiveOpsDashboard] Input handler exception:', err);
+        console.error('[AdminDashboard] Input handler exception:', err);
       }
     };
 
@@ -768,9 +768,9 @@ export class AdminLiveOpsDashboard {
   }
 }
 
-export function mountLiveOpsDashboard(
+export function mountDashboard(
   container: HTMLElement,
-  options?: AdminLiveOpsDashboardOptions
-): AdminLiveOpsDashboard {
-  return new AdminLiveOpsDashboard(container, options);
+  options?: AdminDashboardOptions
+): AdminDashboard {
+  return new AdminDashboard(container, options);
 }

@@ -67,7 +67,7 @@ export interface ServerMetricsSnapshot {
       server: null;
       client: null;
       caddy: null;
-      liveops: null;
+      dashboard: null;
     };
   };
   network: {
@@ -295,7 +295,7 @@ export class ServerTelemetry {
           server: null,
           client: null,
           caddy: null,
-          liveops: null,
+          dashboard: null,
         },
       },
       network: {

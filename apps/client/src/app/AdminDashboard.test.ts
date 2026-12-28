@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  AdminLiveOpsDashboard,
-  mountLiveOpsDashboard
-} from './AdminLiveOpsDashboard';
+  AdminDashboard,
+  mountDashboard
+} from './AdminDashboard';
 import { UserSessionStore } from './UserSessionStore';
-import { DEFAULT_GLOBAL_USERS, type LiveOpsServerMetrics } from '@rdo-rpg/shared';
+import { DEFAULT_GLOBAL_USERS, type DashboardServerMetrics } from '@rdo-rpg/shared';
 
-describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
+describe('AdminDashboard (H4R-249 Dashboard & Telemetry)', () => {
   let container: HTMLElement;
-  let dashboard: AdminLiveOpsDashboard;
+  let dashboard: AdminDashboard;
 
   beforeEach(() => {
     container = document.createElement('div');
@@ -25,7 +25,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
 
   describe('Strict Owner-Only Access Control', () => {
     it('blocks non-owner users and displays access denied banner', () => {
-      dashboard = mountLiveOpsDashboard(container, {
+      dashboard = mountDashboard(container, {
         isOwner: false
       });
 
@@ -36,7 +36,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
     });
 
     it('denies user actions when user is not owner', async () => {
-      dashboard = mountLiveOpsDashboard(container, {
+      dashboard = mountDashboard(container, {
         isOwner: false
       });
 
@@ -45,7 +45,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
     });
 
     it('renders full operational dashboard when user has verified owner role', () => {
-      dashboard = mountLiveOpsDashboard(container, {
+      dashboard = mountDashboard(container, {
         isOwner: true
       });
 
@@ -58,7 +58,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
   });
 
   describe('Telemetry & Colyseus Room Inspection', () => {
-    const customMetrics: LiveOpsServerMetrics = {
+    const customMetrics: DashboardServerMetrics = {
       serverTime: '2026-11-19T18:00:00.000Z',
       uptimeSeconds: 7200,
       targetTickRateHz: 20,
@@ -93,7 +93,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
     };
 
     it('renders 20Hz game loop, tick jitter and V8 memory metrics correctly', () => {
-      dashboard = mountLiveOpsDashboard(container, {
+      dashboard = mountDashboard(container, {
         isOwner: true,
         initialMetrics: customMetrics
       });
@@ -113,7 +113,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
     });
 
     it('falls back to mock-safe offline telemetry when network is unavailable', () => {
-      dashboard = mountLiveOpsDashboard(container, {
+      dashboard = mountDashboard(container, {
         isOwner: true
       });
 
@@ -126,7 +126,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
 
   describe('Global User Directory & Search Filtering', () => {
     beforeEach(() => {
-      dashboard = mountLiveOpsDashboard(container, {
+      dashboard = mountDashboard(container, {
         isOwner: true,
         initialTab: 'users'
       });
@@ -172,7 +172,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
   describe('Account Management & Moderation Actions', () => {
     beforeEach(() => {
       vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ ok: true }));
-      dashboard = mountLiveOpsDashboard(container, {
+      dashboard = mountDashboard(container, {
         isOwner: true,
         initialTab: 'users'
       });
@@ -252,7 +252,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
 
   describe('Tabs and Navigation', () => {
     it('switches between telemetry, users, and audit tabs', () => {
-      dashboard = mountLiveOpsDashboard(container, {
+      dashboard = mountDashboard(container, {
         isOwner: true
       });
 
@@ -269,7 +269,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
     });
 
     it('controls auto-refresh polling interval', () => {
-      dashboard = mountLiveOpsDashboard(container, {
+      dashboard = mountDashboard(container, {
         isOwner: true
       });
 
@@ -282,7 +282,7 @@ describe('AdminLiveOpsDashboard (H4R-249 Live Ops & Telemetry)', () => {
 
     it('does not duplicate event listeners or explode audit logs after repeated renders and auto-refreshes', async () => {
       vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ ok: true }));
-      dashboard = mountLiveOpsDashboard(container, {
+      dashboard = mountDashboard(container, {
         isOwner: true
       });
 

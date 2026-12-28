@@ -1,4 +1,4 @@
-liveops-staging.rdo-rpg.de {
+dashboard-staging.rdo-rpg.de {
 	@invite {
 		path /api/staging-gate/invite
 		method GET POST
@@ -21,7 +21,7 @@ liveops-staging.rdo-rpg.de {
 			header_up -Connection
 			header_up -Upgrade
 		}
-		reverse_proxy 127.0.0.1:{$RDO_LIVEOPS_STAGING_PORT} {
+		reverse_proxy 127.0.0.1:{$RDO_DASHBOARD_STAGING_PORT} {
 			header_up -Connection
 			header_up -Upgrade
 		}

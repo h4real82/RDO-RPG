@@ -83,8 +83,8 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
         discord: null
       });
 
-      expect(html).not.toContain('data-card="live-ops"');
-      expect(html).not.toContain('data-action="admin-tool-liveops"');
+      expect(html).not.toContain('data-card="dashboard"');
+      expect(html).not.toContain('data-action="admin-tool-dashboard"');
 
       expect(html).not.toContain('data-action="admin-tool-ads"');
     });
@@ -108,16 +108,16 @@ describe('Admin & Owner Guard Rails and Main Menu Login', () => {
         discord: null
       });
 
-      expect(html).not.toContain('data-card="live-ops"');
-      expect(html).not.toContain('data-action="admin-tool-liveops"');
+      expect(html).not.toContain('data-card="dashboard"');
+      expect(html).not.toContain('data-action="admin-tool-dashboard"');
       expect(html).not.toContain('data-action="admin-tool-ads"');
     });
 
-    it('links to LiveOps after server confirmation for an Owner', () => {
-      const origin = 'https://liveops-staging.rdo-rpg.de';
-      expect(adminGatewayView(null, '', 'Standard', 15, origin)).not.toContain('app-liveops-link');
+    it('links to Dashboard after server confirmation for an Owner', () => {
+      const origin = 'https://dashboard-staging.rdo-rpg.de';
+      expect(adminGatewayView(null, '', 'Standard', 15, origin)).not.toContain('app-dashboard-link');
       UserSessionStore.setUser({ id: 'owner', username: 'Owner', role: 'ADMIN', isOwner: true });
-      expect(adminGatewayView(null)).not.toContain('app-liveops-link');
+      expect(adminGatewayView(null)).not.toContain('app-dashboard-link');
       expect(adminGatewayView(null, '', 'Standard', 15, origin)).toContain('target="_blank" rel="noopener noreferrer"');
     });
 

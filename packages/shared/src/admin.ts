@@ -1471,7 +1471,7 @@ export const DEFAULT_NPC_SPAWNS: NpcSpawnConfig[] = [
   }
 ];
 
-export interface LiveOpsServerMetrics {
+export interface DashboardServerMetrics {
   serverTime: string;
   uptimeSeconds: number;
   targetTickRateHz: number;
@@ -1566,7 +1566,7 @@ export interface AdCampaignRecord {
 export interface AdminAuditLogRecord {
   id: string;
   actorId: string;
-  toolSource: 'worldeditor' | 'asset_manager' | 'logic_console' | 'live_ops' | 'ads_manager';
+  toolSource: 'worldeditor' | 'asset_manager' | 'logic_console' | 'dashboard' | 'ads_manager';
   action: string;
   targetId?: string;
   beforeState?: unknown;

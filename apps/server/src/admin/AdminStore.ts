@@ -10,7 +10,7 @@ import {
   DEFAULT_GAME_OBJECTS,
   DEFAULT_GAME_LOGIC_NODES,
   DEFAULT_NPC_SPAWNS,
-  type LiveOpsServerMetrics,
+  type DashboardServerMetrics,
   type GlobalUserRecord,
   type AdCampaignRecord,
   type AdminAuditLogRecord,
@@ -692,7 +692,7 @@ export class AdminStore {
   }
 
   // ==========================================
-  // Tool 4: Live Ops & Telemetry Dashboard (H4R-249 Part A) [OWNER ONLY]
+  // Tool 4: Dashboard & Telemetry Dashboard (H4R-249 Part A) [OWNER ONLY]
   // ==========================================
   async getGlobalUsers(search = '', limit = 50, offset = 0): Promise<GlobalUserRecord[]> {
     try {
@@ -798,7 +798,7 @@ export class AdminStore {
     await this.db.query('delete from public.app_sessions where account_id = $1', [accountId]);
   }
 
-  getServerMetrics(): LiveOpsServerMetrics {
+  getServerMetrics(): DashboardServerMetrics {
     const mem = process.memoryUsage();
     const now = Date.now();
     let cpuPercent = 4.2;

@@ -5,16 +5,16 @@ import { randomBytes } from 'node:crypto';
 import { accountRuntime } from '../accounts/AccountRuntime';
 import { hashPassword } from '../accounts/ScryptAuth';
 import { hashToken } from '../accounts/AccountHttp';
-import { createLiveOpsApp } from './LiveOpsHttp';
+import { createDashboardApp } from './DashboardHttp';
 import { ServerTelemetry } from './ServerTelemetry';
 
-test('private LiveOps uses current owner access and separate revocable sessions', async () => {
+test('private Dashboard uses current owner access and separate revocable sessions', async () => {
   const priorDatabase = process.env.DATABASE_URL;
   process.env.DATABASE_URL = 'memory';
   const accounts = accountRuntime();
   if (priorDatabase === undefined) delete process.env.DATABASE_URL;
   else process.env.DATABASE_URL = priorDatabase;
-  const origin = 'https://liveops-staging.rdo-rpg.de';
+  const origin = 'https://dashboard-staging.rdo-rpg.de';
   const key = randomBytes(32).toString('hex');
   const password = randomBytes(20).toString('hex');
   await accounts.ready;
@@ -24,11 +24,11 @@ test('private LiveOps uses current owner access and separate revocable sessions'
   const player = await accounts.store!.registerNative({
     email: 'player@example.test', displayName: 'Spieler', passwordHash: await hashPassword(password),
   });
-  const priorWrites = process.env.RDO_LIVEOPS_WRITES;
-  delete process.env.RDO_LIVEOPS_WRITES;
+  const priorWrites = process.env.RDO_DASHBOARD_WRITES;
+  delete process.env.RDO_DASHBOARD_WRITES;
   const telemetry = new ServerTelemetry();
   telemetry.recordSingleplayerHeartbeat({ sessionId: 'sp-test-1', displayName: 'SoloTest', saveId: null });
-  const listener = createLiveOpsApp(
+  const listener = createDashboardApp(
     accounts,
     origin,
     key,
@@ -41,11 +41,11 @@ test('private LiveOps uses current owner access and separate revocable sessions'
   const url = 'http://127.0.0.1:' + address.port;
   const login = (requestOrigin: string, identifier = 'owner@example.test') => fetch(url + '/auth/login', {
     method: 'POST',
-    headers: { 'x-liveops-service': key, 'content-type': 'application/json',
+    headers: { 'x-dashboard-service': key, 'content-type': 'application/json',
       origin: requestOrigin, 'x-rdo-request': '1' },
     body: JSON.stringify({ identifier, password }),
   });
-  const get = (path: string, cookie: string) => fetch(url + path, { headers: { 'x-liveops-service': key, cookie } });
+  const get = (path: string, cookie: string) => fetch(url + path, { headers: { 'x-dashboard-service': key, cookie } });
   try {
     assert.equal((await fetch(url + '/data/session')).status, 403);
     assert.equal((await get('/data/users', '')).status, 401);
@@ -56,7 +56,7 @@ test('private LiveOps uses current owner access and separate revocable sessions'
     assert.equal(signedIn.status, 200);
     assert.deepEqual(await signedIn.json(), { ok: true });
     const setCookie = signedIn.headers.get('set-cookie') ?? '';
-    assert.match(setCookie, /^__Host-rdo_liveops=.+; Path=\/; HttpOnly; Secure; SameSite=Strict$/);
+    assert.match(setCookie, /^__Host-rdo_dashboard=.+; Path=\/; HttpOnly; Secure; SameSite=Strict$/);
     const cookie = setCookie.split(';')[0];
     const raw = cookie.slice(cookie.indexOf('=') + 1);
     assert.equal(await accounts.store!.session(hashToken(raw)), null);
@@ -71,17 +71,17 @@ test('private LiveOps uses current owner access and separate revocable sessions'
     const metricsPayload = await metricsRes.json();
     assert.equal(metricsPayload.targetTickHz, 20);
     assert.equal(metricsPayload.host.ramBytes, null);
-    assert.deepEqual(metricsPayload.host.containers, { server: null, client: null, caddy: null, liveops: null });
+    assert.deepEqual(metricsPayload.host.containers, { server: null, client: null, caddy: null, dashboard: null });
     assert.ok(Array.isArray(metricsPayload.rooms));
     assert.equal(typeof metricsPayload.process.nodeVersion, 'string');
     const mutate = (requestOrigin: string) => fetch(url + '/data/users/' + player.id + '/action', {
       method: 'POST',
-      headers: { 'x-liveops-service': key, 'content-type': 'application/json',
+      headers: { 'x-dashboard-service': key, 'content-type': 'application/json',
         origin: requestOrigin, 'x-rdo-request': '1', cookie },
       body: JSON.stringify({ action: 'set_mute', value: true }),
     });
     assert.equal((await mutate(origin)).status, 404);
-    process.env.RDO_LIVEOPS_WRITES = '1';
+    process.env.RDO_DASHBOARD_WRITES = '1';
     assert.equal((await mutate('https://staging.rdo-rpg.de')).status, 403);
     assert.equal((await mutate(origin)).status, 200);
     assert.equal((await mutate(origin)).status, 200);
@@ -103,7 +103,7 @@ test('private LiveOps uses current owner access and separate revocable sessions'
       assert.equal((await get('/data/metrics', roleCookie)).status, role === 'admin' ? 200 : 403);
       assert.equal((await get('/data/users', roleCookie)).status, role === 'admin' ? 200 : 403);
       const denied = await fetch(url + '/data/users/' + player.id + '/action', {
-        method: 'POST', headers: { 'x-liveops-service': key, 'content-type': 'application/json',
+        method: 'POST', headers: { 'x-dashboard-service': key, 'content-type': 'application/json',
           origin, 'x-rdo-request': '1', cookie: roleCookie },
         body: JSON.stringify({ action: 'set_mute', value: false }),
       });
@@ -123,7 +123,7 @@ test('private LiveOps uses current owner access and separate revocable sessions'
     assert.equal(detail.credentials.email, 'player@example.test');
 
     const postLive = (path: string, body: unknown) => fetch(url + path, {
-      method: 'POST', headers: { 'x-liveops-service': key, 'content-type': 'application/json',
+      method: 'POST', headers: { 'x-dashboard-service': key, 'content-type': 'application/json',
         origin, 'x-rdo-request': '1', cookie },
       body: JSON.stringify(body),
     });
@@ -160,7 +160,7 @@ test('private LiveOps uses current owner access and separate revocable sessions'
     await accounts.db!.query("update public.player_profiles set role='admin' where account_id=$1", [actJson.accountId]);
     const activatedLogin = await fetch(url + '/auth/login', {
       method: 'POST',
-      headers: { 'x-liveops-service': key, 'content-type': 'application/json', origin, 'x-rdo-request': '1' },
+      headers: { 'x-dashboard-service': key, 'content-type': 'application/json', origin, 'x-rdo-request': '1' },
       body: JSON.stringify({ identifier: 'pending@example.test', password: actJson.temporaryPassword }),
     });
     assert.equal(activatedLogin.status, 200);
@@ -217,12 +217,12 @@ test('private LiveOps uses current owner access and separate revocable sessions'
       else process.env.RDO_MAIL_FROM = priorMailFrom;
     }
 
-    await accounts.store!.revoke(hashToken('liveops:' + raw));
+    await accounts.store!.revoke(hashToken('dashboard:' + raw));
     assert.equal((await get('/data/metrics', cookie)).status, 401);
   } finally {
     await new Promise<void>(resolve => listener.close(() => resolve()));
     await accounts.close?.();
-    if (priorWrites === undefined) delete process.env.RDO_LIVEOPS_WRITES;
-    else process.env.RDO_LIVEOPS_WRITES = priorWrites;
+    if (priorWrites === undefined) delete process.env.RDO_DASHBOARD_WRITES;
+    else process.env.RDO_DASHBOARD_WRITES = priorWrites;
   }
 });

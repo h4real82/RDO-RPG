@@ -34,7 +34,7 @@ test('ServerTelemetry measures SRV1-SRV4 without guessed host fallbacks', async 
       server: null,
       client: null,
       caddy: null,
-      liveops: null,
+      dashboard: null,
     });
 
     const withDisk = await telemetry.snapshot(tempDir);

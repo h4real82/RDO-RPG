@@ -5,7 +5,7 @@
 }
 
 :80, :443 {
-  handle /api/admin/live-ops/* {
+  handle /api/admin/dashboard/* {
     respond 404
   }
 

@@ -131,12 +131,12 @@ test('alpha HTTP account flow on disk-backed PGlite across a server restart', { 
     const player = await login(playerEmail.toUpperCase(), playerPassword);
     assert.ok(player.cookie);
     await request('/api/admin/assets/character-variants', 403, undefined, player.cookie);
-    await request('/api/admin/live-ops/metrics', 403, undefined, player.cookie);
+    await request('/api/admin/dashboard/metrics', 403, undefined, player.cookie);
     await request('/api/editor/permissions', 401);
     assert.equal((await request('/api/editor/permissions', 200, undefined, player.cookie)).result.highestRole, 'guest');
     assert.equal((await request('/api/auth/password-reset', 503, { email: playerEmail })).result.error, 'password_reset_unavailable');
 
-    const moderation = '/api/admin/live-ops/users/' + id + '/action';
+    const moderation = '/api/admin/dashboard/users/' + id + '/action';
     await request(moderation, 200, { action: 'update_role', role: 'admin' }, owner.cookie);
     assert.equal((await request('/api/me', 200, undefined, player.cookie)).result.profile.role, 'admin');
     const admin = await login(playerEmail, playerPassword);
@@ -144,9 +144,9 @@ test('alpha HTTP account flow on disk-backed PGlite across a server restart', { 
     assert.equal(admin.result.profile.isOwner, false);
     await request('/api/admin/assets/character-variants', 200, undefined, admin.cookie);
     await request('/api/admin/ads/services', 403, undefined, admin.cookie);
-    await request('/api/admin/live-ops/metrics', 403, undefined, admin.cookie);
+    await request('/api/admin/dashboard/metrics', 403, undefined, admin.cookie);
     await request('/api/admin/ads/services', 200, undefined, owner.cookie);
-    await request('/api/admin/live-ops/metrics', 200, undefined, owner.cookie);
+    await request('/api/admin/dashboard/metrics', 200, undefined, owner.cookie);
     await request(moderation, 400, { action: 'update_role', role: 'unknown' }, owner.cookie);
     await request(moderation, 503, { action: 'reset_password' }, owner.cookie);
     await request('/api/me', 200, undefined, admin.cookie);
@@ -173,14 +173,14 @@ test('alpha HTTP account flow on disk-backed PGlite across a server restart', { 
     await request(moderation, 200, { action: 'update_role', role: 'admin', isOwner: true }, owner.cookie);
     const replacementOwner = await login(playerEmail, playerPassword);
     assert.equal(replacementOwner.result.profile.isOwner, true);
-    const changeFormerOwner = '/api/admin/live-ops/users/' + owner.result.profile.id + '/action';
+    const changeFormerOwner = '/api/admin/dashboard/users/' + owner.result.profile.id + '/action';
     await request(changeFormerOwner, 200, { action: 'update_role', role: 'user', isOwner: false }, replacementOwner.cookie);
     await stop(runtime.child);
     runtime = await start(dir);
     assert.equal((await request('/api/me', 200, undefined, owner.cookie)).result.profile.isOwner, false);
     await request('/api/admin/status', 403, undefined, owner.cookie);
     assert.equal((await request('/api/editor/permissions', 200, undefined, owner.cookie)).result.highestRole, 'guest');
-    await request('/api/admin/live-ops/metrics', 200, undefined, replacementOwner.cookie);
+    await request('/api/admin/dashboard/metrics', 200, undefined, replacementOwner.cookie);
   } finally {
     try {
       if (runtime) await stop(runtime.child);

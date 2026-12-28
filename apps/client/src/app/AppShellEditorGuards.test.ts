@@ -153,8 +153,8 @@ describe('AppShell Editor Navigation Guards', () => {
     expect(root.querySelector('[data-card="worldeditor"] [data-action="admin-tool-worldeditor"]')).not.toBeNull();
     expect(root.querySelector('[data-card="asset-manager"] [data-action="admin-tool-assets"]')).not.toBeNull();
     expect(root.querySelector('[data-card="logic-console"] [data-action="admin-tool-logic"]')).not.toBeNull();
-    expect(root.querySelector('[data-card="live-ops"] [data-action="admin-tool-liveops"]')).toBeNull();
-    expect(root.querySelector('[data-card="logic-console"] [data-action="admin-tool-liveops"]')).toBeNull();
+    expect(root.querySelector('[data-card="dashboard"] [data-action="admin-tool-dashboard"]')).toBeNull();
+    expect(root.querySelector('[data-card="logic-console"] [data-action="admin-tool-dashboard"]')).toBeNull();
     expect(root.querySelector('[data-card="logic-console"] [data-action="admin-tool-assets-live"]')).toBeNull();
   });
 
