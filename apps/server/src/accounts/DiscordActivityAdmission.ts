@@ -43,6 +43,14 @@ export class DiscordActivityAdmission {
     this.tickets.delete(ticket);
     return record.user;
   }
+
+  activeTicketCount(): number {
+    const now = Date.now();
+    for (const [key, entry] of this.tickets.entries()) {
+      if (now >= entry.expires) this.tickets.delete(key);
+    }
+    return this.tickets.size;
+  }
 }
 
 export const discordActivityAdmission = new DiscordActivityAdmission();

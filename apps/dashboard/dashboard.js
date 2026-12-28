@@ -85,9 +85,13 @@ if (login && notice) {
   let selectedAccountName = '';
   const viewTitles = {
     overview: 'COMMAND CENTER · ÜBERSICHT',
+    insights: 'APP-INSIGHTS (I1–I7)',
     'server-health': 'SERVER-HEALTH MODUL (SRV1–SRV4)',
+    'database-health': 'DATABASE-HEALTH MODUL (DB1–DB5)',
+    'service-health': 'SERVICE-HEALTH MODUL (SVC1–SVC6)',
     accounts: 'USER-MANAGEMENT (UM1–UM5)',
     'staging-access': 'STAGING-ZUGANG · MAGIC-LINKS & FREIGEGEBENE IPs',
+    audit: 'AUDIT-TRAIL-EXPLORER (G5)',
   };
   let activeView = 'overview';
   let canOperate = false;
@@ -119,8 +123,9 @@ if (login && notice) {
 
   function setView(viewName) {
     const allowed = viewName === 'overview'
-      || (canOperate && (viewName === 'server-health' || viewName === 'accounts'))
-      || (currentRole === 'owner' && viewName === 'staging-access');
+      || viewName === 'insights'
+      || (canOperate && (viewName === 'server-health' || viewName === 'service-health' || viewName === 'accounts' || viewName === 'audit'))
+      || (currentRole === 'owner' && (viewName === 'database-health' || viewName === 'staging-access'));
     activeView = allowed ? viewName : 'overview';
     setText('view-title', viewTitles[activeView] || viewTitles.overview);
     document.querySelectorAll('.view-pane').forEach((pane) => {
@@ -130,8 +135,16 @@ if (login && notice) {
     document.querySelectorAll('.sidebar nav a[data-view]').forEach((link) => {
       link.classList.toggle('active', link.getAttribute('data-view') === activeView);
     });
-    if (activeView === 'staging-access' && currentRole === 'owner') {
+    if (activeView === 'insights') {
+      void updateInsights();
+    } else if (activeView === 'audit' && canOperate) {
+      void updateAudit();
+    } else if (activeView === 'staging-access' && currentRole === 'owner') {
       void updateStagingInvites();
+    } else if (activeView === 'database-health' && currentRole === 'owner') {
+      void updateDatabaseHealth();
+    } else if (activeView === 'service-health' && canOperate) {
+      void updateServiceHealth();
     }
   }
 
@@ -175,6 +188,30 @@ if (login && notice) {
         const row = roomTicks.insertRow();
         for (const value of [`${room.roomName} (${room.roomId})`, String(room.clients), soll, ist, drift]) {
           row.insertCell().textContent = value;
+        }
+        const ctrlCell = row.insertCell();
+        ctrlCell.className = 'row-actions';
+        if (currentRole === 'owner') {
+          const noticeBtn = document.createElement('button');
+          noticeBtn.type = 'button';
+          noticeBtn.textContent = 'Hinweis';
+          noticeBtn.addEventListener('click', async () => {
+            const msg = prompt(`Systemhinweis an Raum ${room.roomId}:`);
+            if (!msg) return;
+            await post('/data/rooms/' + encodeURIComponent(room.roomId) + '/control', { action: 'broadcast', message: msg });
+          });
+          const closeBtn = document.createElement('button');
+          closeBtn.type = 'button';
+          closeBtn.className = 'btn-danger';
+          closeBtn.textContent = 'Schließen';
+          closeBtn.addEventListener('click', async () => {
+            if (!confirm(`Raum ${room.roomId} wirklich schließen?`)) return;
+            await post('/data/rooms/' + encodeURIComponent(room.roomId) + '/control', { action: 'disconnect' });
+            await updateMetrics();
+          });
+          ctrlCell.append(noticeBtn, closeBtn);
+        } else {
+          ctrlCell.textContent = 'RO';
         }
       }
       if (overviewRooms) {
@@ -250,6 +287,7 @@ if (login && notice) {
 
       renderRoomsTables(rooms, targetHz);
       renderSingleplayerTables(Array.isArray(data.singleplayer) ? data.singleplayer : []);
+      renderSparklines(Array.isArray(data.history) ? data.history : []);
     } catch {
       for (const id of metricIds) setText(id, 'Nicht erreichbar');
       if (roomsTickState) roomsTickState.textContent = 'Nicht erreichbar';
@@ -290,6 +328,8 @@ if (login && notice) {
       [user.banned ? 'Entsperren' : 'Sperren', { action: 'set_ban', value: !user.banned }],
       [user.muted ? 'Stummschaltung aufheben' : 'Stummschalten', { action: 'set_mute', value: !user.muted }],
       ['Sitzungen widerrufen', { action: 'force_logout' }],
+      ['Lease freigeben', { action: 'unlock_lease' }],
+      ['Passwort-Reset senden', { action: 'trigger_password_reset' }],
       [user.owner ? 'Owner-Tag entziehen' : 'Owner-Tag vergeben', { action: 'set_owner', value: !user.owner }],
       ['Rolle Spieler', { action: 'set_role', value: 'user' }],
       ['Rolle Admin', { action: 'set_role', value: 'admin' }],
@@ -659,10 +699,30 @@ if (login && notice) {
       if (initial) {
         const hashView = location.hash.replace('#', '');
         setView(hashView || 'overview');
+        void updateInsights();
+        if (session.publicOrigin) {
+          const ql = el('quick-links');
+          if (ql && !ql.children.length) {
+            for (const [label, path] of [['WORLD-EDITOR', '/?tool=worldeditor'], ['ASSET-MANAGER', '/?tool=asset_manager'], ['ADS-MANAGER', '/?tool=ads_manager']]) {
+              const a = document.createElement('a');
+              a.className = 'pill pill-cyan';
+              a.href = session.publicOrigin + path;
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+              a.textContent = label;
+              ql.append(a);
+            }
+          }
+        }
         if (canOperate) {
           void updateUsers();
           void updateRegistrations();
-          if (currentRole === 'owner') void updateStagingInvites();
+          void updateServiceHealth();
+          void updateAudit();
+          if (currentRole === 'owner') {
+            void updateDatabaseHealth();
+            void updateStagingInvites();
+          }
         }
       } else {
         setView(activeView);
@@ -691,8 +751,22 @@ if (login && notice) {
       setText('server-status', data.serverAvailable ? 'Erreichbar' : 'Nicht erhoben');
       setText('database-status', data.databaseAvailable === true ? 'Erreichbar'
         : data.databaseAvailable === false ? 'Nicht erreichbar' : 'Nicht erhoben');
+      setText('database-latency', typeof data.databaseLatencyMs === 'number'
+        ? `SELECT 1 · ${formatMs(data.databaseLatencyMs)}` : 'SELECT 1');
       setRing('ring-db', data.databaseAvailable === true ? 0.85 : 0.2);
-      setText('alerts-status', data.alerts === null || data.alerts === undefined ? 'Nicht erhoben' : String(data.alerts));
+      setText('alerts-status', data.alerts && typeof data.alerts.total === 'number'
+        ? `${data.alerts.total} (${data.alerts.critical} Krit. / ${data.alerts.warning} Warn.)`
+        : 'Nicht erhoben');
+      const pills = el('alerts-pills');
+      if (pills) {
+        pills.replaceChildren();
+        for (const item of data.alerts?.items ?? []) {
+          const span = document.createElement('span');
+          span.className = 'pill ' + (item.severity === 'critical' ? 'pill-magenta' : 'pill-cobalt');
+          span.textContent = `${item.label}: ${item.value}`;
+          pills.append(span);
+        }
+      }
     } catch {
       for (const id of ids) setText(id, 'Nicht erreichbar');
     }
@@ -707,8 +781,12 @@ if (login && notice) {
       if (session) {
         await Promise.all([
           updateOverview(),
+          activeView === 'insights' && updateInsights(),
           session.canViewOperations && updateMetrics(),
           session.canViewOperations && activeView === 'accounts' && typeof updateRegistrations === 'function' && updateRegistrations(),
+          session.canViewOperations && activeView === 'service-health' && updateServiceHealth(),
+          session.canViewOperations && activeView === 'audit' && updateAudit(),
+          session.role === 'owner' && activeView === 'database-health' && updateDatabaseHealth(),
           session.role === 'owner' && activeView === 'staging-access' && updateStagingInvites(),
         ]);
       }
@@ -812,6 +890,360 @@ if (login && notice) {
       if (inviteStatus) inviteStatus.textContent = 'E-Mail-Versand fehlgeschlagen (Resend-Konfiguration prüfen).';
     }
   });
+
+  const dbCleanupBtn = el('db-cleanup-btn');
+  const dbCleanupStatus = el('db-cleanup-status');
+  const dbTablesBody = el('db-tables');
+  const dbTablesEmpty = el('db-tables-empty');
+
+  function renderKvRows(listId, rows) {
+    const list = el(listId);
+    if (!list) return;
+    list.replaceChildren();
+    for (const [label, value] of rows) {
+      const li = document.createElement('li');
+      const span = document.createElement('span');
+      span.textContent = label;
+      const strong = document.createElement('strong');
+      strong.textContent = value;
+      li.append(span, strong);
+      list.append(li);
+    }
+  }
+
+  function setStatusPill(id, label, tone) {
+    const node = el(id);
+    if (!node) return;
+    node.textContent = label;
+    node.className = 'pill ' + (tone === 'ok' ? 'pill-cyan' : tone === 'warn' ? 'pill-cobalt' : 'pill-magenta');
+  }
+
+  async function updateDatabaseHealth() {
+    if (currentRole !== 'owner') return;
+    const ids = ['db-engine', 'db-latency', 'db-storage', 'db-migrations', 'db-rls', 'db-backup', 'db-hygiene'];
+    try {
+      const data = await get('/data/database-health');
+      if (!data || stopped) return;
+      const eng = data.engine ?? {};
+      setText('db-engine', `${eng.type === 'postgresql' ? 'PostgreSQL' : 'PGlite'} (${eng.mode ?? '—'}) · ${eng.reachable ? 'Erreichbar' : 'Nicht erreichbar'}`);
+      const poolText = eng.pool ? ` · Pool ${eng.pool.idleCount}/${eng.pool.totalCount} (Wait ${eng.pool.waitingCount})` : '';
+      setText('db-latency', `${eng.latencyMs !== null ? formatMs(eng.latencyMs) : 'Nicht erreichbar'}${poolText}`);
+
+      const st = eng.storage ?? {};
+      if (st.status === 'not_collected') setText('db-storage', 'Nicht erhoben');
+      else if (st.status === 'unreachable') setText('db-storage', `Nicht erreichbar${st.path ? ` (${st.path})` : ''}`);
+      else {
+        const sizeText = typeof st.bytes === 'number' ? `${(st.bytes / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 2 })} MiB` : '0 MiB';
+        const pgFiles = st.pgVersionFile !== null ? ` · PG_VERSION:${st.pgVersionFile ? 'OK' : 'FEHLT'} · pg_control:${st.pgControlFile ? 'OK' : 'FEHLT'}` : '';
+        setText('db-storage', `${sizeText}${pgFiles}`);
+      }
+
+      const mig = data.migrations ?? {};
+      setText('db-migrations', mig.status === 'unreachable'
+        ? 'Nicht erreichbar'
+        : `${mig.appliedCount} / ${mig.expectedCount} (${mig.status === 'ok' ? 'Synchron' : `Drift: ${mig.pendingVersions?.length ?? 0} offen`})`);
+
+      const rls = data.rls;
+      setText('db-rls', rls
+        ? `${rls.rlsEnabledCount} / ${rls.totalTables} Tabellen aktiv${rls.rlsDisabledTables?.length ? ` (ohne: ${rls.rlsDisabledTables.join(', ')})` : ''}`
+        : 'Nicht erhoben');
+
+      const bk = data.backup ?? {};
+      setText('db-backup', bk.status === 'not_collected' ? 'Nicht erhoben'
+        : bk.status === 'unreachable' ? 'Nicht erreichbar'
+          : `${new Date(bk.lastVerifiedAt).toLocaleString('de-DE')} · ${bk.sha256 ? bk.sha256.slice(0, 12) + '…' : '—'}`);
+
+      const hyg = data.hygiene;
+      setText('db-hygiene', hyg
+        ? `${hyg.totalExpired} gesamt (Sess: ${hyg.expiredSessions} · Tok: ${hyg.expiredAuthTokens} · Lease: ${hyg.expiredLeases} · Reg: ${hyg.expiredPendingRegistrations})`
+        : 'Nicht erreichbar');
+
+      const session = await get('/data/session');
+      if (dbCleanupBtn) dbCleanupBtn.hidden = !(session?.writable && hyg);
+
+      if (dbTablesBody) {
+        dbTablesBody.replaceChildren();
+        const rows = Array.isArray(data.tables) ? data.tables : [];
+        if (dbTablesEmpty) dbTablesEmpty.hidden = rows.length > 0;
+        for (const t of rows) {
+          const row = dbTablesBody.insertRow();
+          row.insertCell().textContent = t.name;
+          row.insertCell().textContent = t.rowCount !== null ? String(t.rowCount) : 'Nicht erreichbar';
+        }
+      }
+    } catch {
+      for (const id of ids) setText(id, 'Nicht erreichbar');
+      if (dbTablesEmpty) dbTablesEmpty.hidden = false;
+    }
+  }
+
+  dbCleanupBtn?.addEventListener('click', async () => {
+    if (!confirm('Abgelaufene Sessions, Auth-Tokens, Leases und Registrierungen jetzt bereinigen?')) return;
+    dbCleanupBtn.disabled = true;
+    try {
+      const resp = await post('/data/database-health/cleanup', {});
+      const resJson = await resp.json();
+      if (!resp.ok) throw new Error(resJson.error || 'cleanup_failed');
+      if (dbCleanupStatus) dbCleanupStatus.textContent = `Bereinigt: ${resJson.deleted?.totalDeleted ?? 0} Einträge entfernt.`;
+      await updateDatabaseHealth();
+    } catch {
+      if (dbCleanupStatus) dbCleanupStatus.textContent = 'Bereinigung fehlgeschlagen.';
+    } finally {
+      dbCleanupBtn.disabled = false;
+    }
+  });
+
+  async function updateServiceHealth() {
+    if (!canOperate) return;
+    try {
+      const data = await get('/data/service-health');
+      if (!data || stopped) return;
+
+      const s1 = data.svc1Edge ?? {};
+      setStatusPill('svc1-badge', s1.status === 'reachable' ? 'ERREICHBAR' : s1.status === 'degraded' ? 'TEILWEISE' : s1.status === 'not_configured' ? 'N/E' : 'FEHLER',
+        s1.status === 'reachable' ? 'ok' : s1.status === 'degraded' ? 'warn' : 'err');
+      const s1Rows = [
+        ['TLS Restlaufzeit', typeof s1.tlsDaysRemaining === 'number' ? `${s1.tlsDaysRemaining} Tage` : 'Nicht erhoben'],
+        ['Staging-Gate', s1.stagingGate?.status === 'active' ? 'Aktiv' : 'Nicht konfiguriert'],
+      ];
+      if (data.roleScope === 'owner') {
+        s1Rows.push(['Public Origin', s1.publicOrigin?.origin ? `${s1.publicOrigin.origin} (${s1.publicOrigin.status})` : 'Nicht erhoben']);
+        s1Rows.push(['Dashboard Origin', s1.dashboardOrigin?.origin ? `${s1.dashboardOrigin.origin} (${s1.dashboardOrigin.status})` : 'Nicht erhoben']);
+        if (s1.stagingGate?.status === 'active') {
+          s1Rows.push(['Staging-Invites', `${s1.stagingGate.activeInvites ?? 0} offen · ${s1.stagingGate.redeemedInvites ?? 0} aktiv · ${s1.stagingGate.revokedInvites ?? 0} widerrufen`]);
+        }
+      }
+      renderKvRows('svc1-kv', s1Rows);
+
+      const s2 = data.svc2Matchmaker ?? {};
+      setStatusPill('svc2-badge', s2.status === 'reachable' ? 'ERREICHBAR' : s2.status === 'degraded' ? 'TEILWEISE' : 'FEHLER',
+        s2.status === 'reachable' ? 'ok' : s2.status === 'degraded' ? 'warn' : 'err');
+      renderKvRows('svc2-kv', [
+        ['/health (:2567)', s2.serverHealthStatus === 'reachable' ? 'Erreichbar' : 'Nicht erreichbar'],
+        ['Adapter (:2568)', 'Erreichbar'],
+        ['Raumtypen', `${(s2.registeredRoomTypes ?? []).length} / ${(s2.expectedRoomTypes ?? []).length}`],
+        ['Fehlend', (s2.missingRoomTypes ?? []).length ? s2.missingRoomTypes.join(', ') : '0'],
+      ]);
+
+      const s3 = data.svc3Discord ?? {};
+      setStatusPill('svc3-badge', s3.status === 'configured' ? 'AKTIV' : s3.status === 'partial' ? 'TEILWEISE' : 'N/E',
+        s3.status === 'configured' ? 'ok' : s3.status === 'partial' ? 'warn' : 'err');
+      renderKvRows('svc3-kv', [
+        ['OAuth / Bot', `${s3.oauthConfigured ? 'OAuth OK' : 'OAuth N/E'} · ${s3.botConfigured ? 'Bot OK' : 'Bot N/E'}`],
+        ['Activity-Tickets', String(s3.activeActivityTickets ?? 0)],
+        ['Discord Gateway', s3.gatewayStatus === 'reachable' ? 'Erreichbar' : s3.gatewayStatus === 'not_collected' ? 'Nicht erhoben' : 'Nicht erreichbar'],
+      ]);
+
+      const s4 = data.svc4Mail ?? {};
+      setStatusPill('svc4-badge', s4.status === 'configured' ? 'KONFIGURIERT' : 'N/E', s4.status === 'configured' ? 'ok' : 'warn');
+      renderKvRows('svc4-kv', [
+        ['DOI-Pflicht', s4.emailAuthRequired ? 'Aktiv' : 'Aus'],
+        ['Gesendet / Fehler', `${s4.sentCount ?? 0} / ${s4.failedCount ?? 0}`],
+        ['Letzter Versand', s4.lastSentAt ? new Date(s4.lastSentAt).toLocaleTimeString('de-DE') : '0'],
+      ]);
+
+      const s5 = data.svc5Runtime ?? {};
+      setStatusPill('svc5-badge', s5.status === 'ok' ? 'VERIFIZIERT' : s5.status === 'not_collected' ? 'N/E' : 'DRIFT',
+        s5.status === 'ok' ? 'ok' : s5.status === 'not_collected' ? 'warn' : 'err');
+      renderKvRows('svc5-kv', [
+        ['Integrität', s5.status === 'ok' ? 'SHA-256 OK' : s5.status === 'not_collected' ? 'Nicht erhoben' : 'Abweichung'],
+        ['Dateien geprüft', `${s5.verifiedFiles ?? 0} / ${s5.totalFiles ?? 0}`],
+        ['Mismatch / Fehlend', `${s5.mismatchFiles ?? 0} / ${s5.missingFiles ?? 0}`],
+      ]);
+
+      const s6 = data.svc6Ads ?? {};
+      const s6Label = s6.status === 'reachable' ? 'ERREICHBAR' : s6.status === 'unconfigured' ? 'NICHT KONFIGURIERT' : 'FEHLER';
+      setStatusPill('svc6-badge', s6Label, s6.status === 'reachable' ? 'ok' : s6.status === 'unconfigured' ? 'warn' : 'err');
+      const s6Rows = [['Betriebsstatus', s6.status === 'reachable' ? 'Erreichbar' : s6.status === 'unconfigured' ? 'Nicht konfiguriert' : 'Fehler']];
+      if (data.roleScope === 'owner' && s6.status === 'reachable') {
+        s6Rows.push(['Kampagnen (Aktiv/Gesamt)', `${s6.activeCampaigns ?? 0} / ${s6.totalCampaigns ?? 0}`]);
+        s6Rows.push(['Platzierungen', (s6.activePlacements ?? []).join(', ') || '0']);
+        s6Rows.push(['Impressions / Clicks', `${s6.impressions ?? 0} / ${s6.clicks ?? 0}`]);
+      }
+      renderKvRows('svc6-kv', s6Rows);
+    } catch {
+      for (const id of ['svc1-badge', 'svc2-badge', 'svc3-badge', 'svc4-badge', 'svc5-badge', 'svc6-badge']) {
+        setStatusPill(id, 'FEHLER', 'err');
+      }
+    }
+  }
+
+  async function updateInsights() {
+    try {
+      const [data, session] = await Promise.all([get('/data/insights'), get('/data/session')]);
+      if (!data || stopped) return;
+      const writable = Boolean(session?.writable);
+
+      const i1 = data.i1Rooms ?? {};
+      const mpRooms = Array.isArray(i1.multiplayerRooms) ? i1.multiplayerRooms : [];
+      setStatusPill('i1-badge', `${mpRooms.length} MP · ${i1.singleplayerCount ?? 0} SP`, 'ok');
+      const i1Rows = [
+        ['Multiplayer-Räume', String(mpRooms.length)],
+        ['Singleplayer-Instanzen', String(i1.singleplayerCount ?? 0)],
+        ['Appearance-Pool belegt', String(i1.totalAppearanceOccupied ?? 0)],
+      ];
+      for (const r of mpRooms.slice(0, 5)) {
+        const cap = r.maxClients !== null ? `${r.clients}/${r.maxClients}` : String(r.clients);
+        i1Rows.push([`${r.roomName} (${r.roomId.slice(0, 6)})`, `${cap}${r.locked ? ' · LOCKED' : ''} · Pool ${r.appearanceOccupied}`]);
+      }
+      renderKvRows('i1-kv', i1Rows);
+
+      const i5 = data.i5Moderation ?? {};
+      setStatusPill('i5-badge', `${i5.openReports ?? 0} OFFEN`, (i5.openReports ?? 0) > 0 ? 'err' : 'ok');
+      const reportsBody = el('i5-reports');
+      const reportsEmpty = el('i5-reports-empty');
+      const i5Status = el('i5-status');
+      if (reportsBody) {
+        reportsBody.replaceChildren();
+        const list = Array.isArray(i5.reports) ? i5.reports : [];
+        if (reportsEmpty) reportsEmpty.hidden = list.length > 0;
+        for (const rep of list) {
+          const row = reportsBody.insertRow();
+          row.insertCell().textContent = rep.roomId.slice(0, 8);
+          row.insertCell().textContent = rep.targetUsername;
+          row.insertCell().textContent = rep.reporterUsername;
+          row.insertCell().textContent = rep.reason;
+          row.insertCell().textContent = rep.status;
+          const actCell = row.insertCell();
+          actCell.className = 'row-actions';
+          if (rep.status === 'open' && writable) {
+            const resolveBtn = document.createElement('button');
+            resolveBtn.type = 'button';
+            resolveBtn.textContent = 'Lösen';
+            resolveBtn.addEventListener('click', async () => {
+              const resp = await post('/data/insights/reports/' + encodeURIComponent(rep.id) + '/resolve', { status: 'resolved' });
+              if (i5Status) i5Status.textContent = resp.ok ? 'Meldung als gelöst markiert.' : 'Aktualisierung fehlgeschlagen.';
+              if (resp.ok) await updateInsights();
+            });
+            const dismissBtn = document.createElement('button');
+            dismissBtn.type = 'button';
+            dismissBtn.className = 'btn-danger';
+            dismissBtn.textContent = 'Verwerfen';
+            dismissBtn.addEventListener('click', async () => {
+              const resp = await post('/data/insights/reports/' + encodeURIComponent(rep.id) + '/resolve', { status: 'dismissed' });
+              if (i5Status) i5Status.textContent = resp.ok ? 'Meldung verworfen.' : 'Aktualisierung fehlgeschlagen.';
+              if (resp.ok) await updateInsights();
+            });
+            actCell.append(resolveBtn, dismissBtn);
+          } else {
+            actCell.textContent = rep.status === 'open' ? 'Read-Only' : 'Erledigt';
+          }
+        }
+      }
+
+      if (data.i2Auth) {
+        const i2 = data.i2Auth;
+        renderKvRows('i2-kv', [
+          ['Sessions (Aktiv / Rec / Abg.)', `${i2.activeSessions} / ${i2.recoverySessions} / ${i2.expiredSessions}`],
+          ['Offene DOI-Registrierungen', String(i2.openPendingRegistrations)],
+          ['Staging-Invites (Offen / Aktiv / Wid.)', `${i2.stagingInvitesOpen} / ${i2.stagingInvitesRedeemed} / ${i2.stagingInvitesRevoked}`],
+          ['HTTP 429 Rate-Limits', String(i2.rateLimits429)],
+        ]);
+      }
+      if (data.i3LeasesSaves) {
+        const i3 = data.i3LeasesSaves;
+        renderKvRows('i3-kv', [
+          ['Leases (Aktiv / Abgelaufen)', `${i3.activeLeases} / ${i3.expiredLeases}`],
+          ['Game Saves gesamt', String(i3.totalSaves)],
+          ['Saves je Modus', i3.savesByMode.map(m => `${m.mode}: ${m.count}`).join(' · ') || '0'],
+          ['Mount-Waste (Aktiv / Entfernt)', `${i3.mountWasteActive} / ${i3.mountWasteRemoved}`],
+        ]);
+      }
+      if (data.i4Economy) {
+        const i4 = data.i4Economy;
+        renderKvRows('i4-kv', [
+          ['Singleplayer Wallets / Umlauf', `${i4.singleplayerWallets} / ${i4.singleplayerCirculation}`],
+          ['SP Entries / Events', `${i4.singleplayerEntries} / ${i4.singleplayerEvents}`],
+          ['Mode Wallets', i4.modeWallets.map(m => `${m.mode}: ${m.circulation}`).join(' · ') || '0'],
+          ['Mode Entries / Events', `${i4.modeEntries} / ${i4.modeEvents}`],
+        ]);
+      }
+      if (data.i6Minigames) {
+        const i6 = data.i6Minigames;
+        renderKvRows('i6-kv', [
+          ['Spiele-Katalog (registry.json)', i6.catalogCount !== null ? String(i6.catalogCount) : 'Nicht erhoben'],
+          ['Aktive Räume (Horse / Quake)', `${i6.activeHorseRaceRooms} / ${i6.activeQuakeRooms}`],
+          ['HorseRace (Start / Ende / Ret.)', `${i6.matches.horse_race.started} / ${i6.matches.horse_race.completed} / ${i6.matches.horse_race.retired}`],
+          ['Quake (Start / Ende / Ret.)', `${i6.matches.quake_valentine.started} / ${i6.matches.quake_valentine.completed} / ${i6.matches.quake_valentine.retired}`],
+        ]);
+      }
+      if (data.i7CreatorAds) {
+        const i7 = data.i7CreatorAds;
+        const rows = [
+          ['Offene Editor-Bewerbungen', String(i7.pendingEditorApplications)],
+          ['Aktive Draft-Leases', String(i7.activeDraftLeases)],
+          ['Admin-Assets', i7.assetsByStatus.map(a => `${a.status}: ${a.count}`).join(' · ') || '0'],
+          ['Layout-Diffs / Logic-Snapshots', `${i7.worldLayoutDiffs} / ${i7.logicSnapshots}`],
+        ];
+        if (i7.ads) {
+          rows.push(['Ads (Aktiv / Gesamt)', `${i7.ads.activeCampaigns} / ${i7.ads.totalCampaigns} · Imp ${i7.ads.impressions} · Click ${i7.ads.clicks}`]);
+        }
+        renderKvRows('i7-kv', rows);
+      }
+    } catch { /* non-blocking */ }
+  }
+
+  function renderSparklines(history) {
+    const draw = (id, values) => {
+      const poly = el(id);
+      if (!poly) return;
+      const valid = values.filter((v) => typeof v === 'number' && Number.isFinite(v));
+      if (valid.length < 2) { poly.setAttribute('points', ''); return; }
+      const min = Math.min(...valid);
+      const max = Math.max(...valid);
+      const span = max - min || 1;
+      const pts = valid.map((v, idx) => {
+        const x = ((idx / (valid.length - 1)) * 180).toFixed(1);
+        const y = (30 - ((v - min) / span) * 26).toFixed(1);
+        return `${x},${y}`;
+      }).join(' ');
+      poly.setAttribute('points', pts);
+    };
+    draw('spark-cpu', history.map((p) => p.cpuPercent));
+    draw('spark-rss', history.map((p) => p.rssMiB));
+    draw('spark-lag', history.map((p) => p.eventLoopLagP95Ms));
+  }
+
+  let auditPage = 0;
+  const auditRows = el('audit-rows');
+  const auditEmpty = el('audit-empty');
+  const auditPrev = el('audit-prev');
+  const auditNext = el('audit-next');
+  const auditSource = el('audit-source');
+  const auditSearch = el('audit-search');
+  const auditFilter = el('audit-filter');
+
+  async function updateAudit() {
+    if (!canOperate || !auditRows) return;
+    try {
+      const params = new URLSearchParams({
+        source: auditSource?.value ?? '',
+        search: auditSearch?.value ?? '',
+        page: String(auditPage),
+      });
+      const data = await get('/data/audit?' + params.toString());
+      if (!data || stopped) return;
+      setText('audit-scope-badge', data.roleScope === 'owner' ? 'OWNER VOLL' : 'ADMIN OHNE PII');
+      auditRows.replaceChildren();
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      if (auditEmpty) auditEmpty.hidden = entries.length > 0;
+      for (const e of entries) {
+        const row = auditRows.insertRow();
+        row.insertCell().textContent = new Date(e.createdAt).toLocaleString('de-DE');
+        row.insertCell().textContent = e.actorName ?? e.actorId?.slice(0, 8) ?? '—';
+        row.insertCell().textContent = e.toolSource;
+        row.insertCell().textContent = e.action;
+        row.insertCell().textContent = e.targetName ?? e.targetId?.slice(0, 8) ?? '—';
+        row.insertCell().textContent = `${e.beforeState ? JSON.stringify(e.beforeState) : '—'} → ${e.afterState ? JSON.stringify(e.afterState) : '—'}`;
+      }
+      if (auditPrev) auditPrev.disabled = auditPage === 0;
+      if (auditNext) auditNext.disabled = !data.more;
+    } catch { /* non-blocking */ }
+  }
+
+  auditFilter?.addEventListener('submit', (event) => { event.preventDefault(); auditPage = 0; void updateAudit(); });
+  auditPrev?.addEventListener('click', () => { if (auditPage > 0) { auditPage -= 1; void updateAudit(); } });
+  auditNext?.addEventListener('click', () => { auditPage += 1; void updateAudit(); });
 
   refresh.addEventListener('click', () => { void refreshNow(); });
   interval.addEventListener('change', () => {

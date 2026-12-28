@@ -261,6 +261,7 @@ export class HorseRaceRoom extends Room<HorseRaceRoomState> {
         clearInterval(this.countdownTimer);
         this.countdownTimer = null;
         this.state.phase = 'racing';
+        serverTelemetry.recordMatchEvent('horse_race', 'started');
         this.state.raceStartTimeServerMs = Date.now();
         this.tacticalRound?.start(10 * 60_000);
         this.broadcast('race_started', { startTime: this.state.raceStartTimeServerMs });
@@ -342,6 +343,7 @@ export class HorseRaceRoom extends Room<HorseRaceRoomState> {
         this.countdownTimer = null;
       }
       this.state.phase = 'finished';
+      serverTelemetry.recordMatchEvent('horse_race', 'completed');
       this.tacticalRound?.finish('unavailable');
       this.broadcast('race_completed', {
         results: Array.from(this.state.participants.values()).map(r => ({

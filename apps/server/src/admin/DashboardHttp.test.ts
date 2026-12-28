@@ -101,11 +101,36 @@ test('private Dashboard uses current owner access and separate revocable session
       const overview = await (await get('/data/overview', roleCookie)).json();
       assert.equal(overview.databaseAvailable, role === 'admin' ? null : undefined);
       assert.equal((await get('/data/metrics', roleCookie)).status, role === 'admin' ? 200 : 403);
-      assert.equal((await get('/data/users', roleCookie)).status, role === 'admin' ? 200 : 403);
+      assert.equal((await get('/data/users', roleCookie)).status, 200);
+      assert.equal((await get('/data/database-health', roleCookie)).status, 403);
+      assert.equal((await get('/data/audit', roleCookie)).status, role === 'admin' ? 200 : 403);
+      assert.equal((await get('/data/export?format=json', roleCookie)).status, 403);
+      if (role === 'gamemaster') {
+        const gmUsers = await (await get('/data/users', roleCookie)).json();
+        assert.equal(gmUsers.users[0]?.email, null);
+      }
+      const svcRoleRes = await get('/data/service-health', roleCookie);
+      assert.equal(svcRoleRes.status, role === 'admin' ? 200 : 403);
+      if (role === 'admin') {
+        const svcAdminJson = await svcRoleRes.json();
+        assert.equal(svcAdminJson.roleScope, 'admin');
+        assert.deepEqual(svcAdminJson.svc6Ads, { status: 'reachable' });
+        assert.equal(svcAdminJson.svc1Edge.publicOrigin.origin, null);
+      }
+      const insRoleRes = await get('/data/insights', roleCookie);
+      assert.equal(insRoleRes.status, 200);
+      const insRoleJson = await insRoleRes.json();
+      assert.equal(insRoleJson.roleScope, role);
+      if (role === 'gamemaster') {
+        assert.equal(insRoleJson.i2Auth, null);
+        assert.equal(insRoleJson.i7CreatorAds, null);
+      } else {
+        assert.equal(insRoleJson.i7CreatorAds.ads, null);
+      }
       const denied = await fetch(url + '/data/users/' + player.id + '/action', {
         method: 'POST', headers: { 'x-dashboard-service': key, 'content-type': 'application/json',
           origin, 'x-rdo-request': '1', cookie: roleCookie },
-        body: JSON.stringify({ action: 'set_mute', value: false }),
+        body: JSON.stringify({ action: 'set_owner', value: true }),
       });
       assert.equal(denied.status, 403);
       await accounts.db!.query("update public.player_profiles set role='user' where account_id=$1", [fixture.id]);
@@ -113,7 +138,60 @@ test('private Dashboard uses current owner access and separate revocable session
     }
     await accounts.db!.query('update public.player_profiles set is_owner=false where account_id=$1', [owner.id]);
     assert.equal((await get('/data/users', cookie)).status, 403);
+    assert.equal((await get('/data/database-health', cookie)).status, 403);
     await accounts.db!.query('update public.player_profiles set is_owner=true where account_id=$1', [owner.id]);
+
+    const dbHealthResp = await get('/data/database-health', cookie);
+    assert.equal(dbHealthResp.status, 200);
+    const dbHealthJson = await dbHealthResp.json();
+    assert.equal(dbHealthJson.engine.reachable, true);
+    assert.equal(dbHealthJson.migrations.status, 'ok');
+
+    const cleanupResp = await fetch(url + '/data/database-health/cleanup', {
+      method: 'POST',
+      headers: { 'x-dashboard-service': key, 'content-type': 'application/json', origin, 'x-rdo-request': '1', cookie },
+      body: JSON.stringify({}),
+    });
+    assert.equal(cleanupResp.status, 200);
+
+    const svcOwnerResp = await get('/data/service-health', cookie);
+    assert.equal(svcOwnerResp.status, 200);
+    const svcOwnerJson = await svcOwnerResp.json();
+    assert.equal(svcOwnerJson.roleScope, 'owner');
+    assert.equal(typeof svcOwnerJson.svc6Ads.totalCampaigns, 'number');
+
+    const auditResp = await get('/data/audit?source=dashboard', cookie);
+    assert.equal(auditResp.status, 200);
+    const auditJson = await auditResp.json();
+    assert.equal(auditJson.roleScope, 'owner');
+    assert.ok(auditJson.entries.length >= 1);
+
+    const exportJsonResp = await get('/data/export?format=json', cookie);
+    assert.equal(exportJsonResp.status, 200);
+    const exportCsvResp = await get('/data/export?format=csv', cookie);
+    assert.equal(exportCsvResp.status, 200);
+    assert.match(exportCsvResp.headers.get('content-type') ?? '', /^text\/csv/);
+
+    await accounts.db!.query(
+      `insert into public.gameplay_leases (account_id, session_id, expires_at)
+       values ($1, 'lease-sess-1', now() + interval '30 seconds')
+       on conflict (account_id) do update set session_id = excluded.session_id, expires_at = excluded.expires_at`,
+      [player.id]
+    );
+    const unlockResp = await fetch(url + '/data/users/' + player.id + '/action', {
+      method: 'POST',
+      headers: { 'x-dashboard-service': key, 'content-type': 'application/json', origin, 'x-rdo-request': '1', cookie },
+      body: JSON.stringify({ action: 'unlock_lease' }),
+    });
+    assert.equal(unlockResp.status, 200);
+    assert.equal((await unlockResp.json()).unlockedLease, true);
+
+    const resetResp = await fetch(url + '/data/users/' + player.id + '/action', {
+      method: 'POST',
+      headers: { 'x-dashboard-service': key, 'content-type': 'application/json', origin, 'x-rdo-request': '1', cookie },
+      body: JSON.stringify({ action: 'trigger_password_reset' }),
+    });
+    assert.equal(resetResp.status, 200);
 
     // Account detail, edit, pending registration activation, staging invite & delete with double confirmation
     const detailResp = await get('/data/users/' + player.id, cookie);

@@ -62,6 +62,16 @@ export class WorldRoom extends Room<WorldState> {
   private mutedPlayers = new Map<string, number>(); // sessionId -> muteExpiryTimestamp
   private chatMessages = new Map<string, StoredChatMessage>(); // messageId -> message
   public moderationReports: ModerationReportPayload[] = [];
+  public static persistModerationReport?: (entry: {
+    roomId: string;
+    reporterSessionId: string;
+    reporterUsername: string;
+    targetSessionId: string;
+    targetUsername: string;
+    reason: string;
+    messageId?: string;
+    details?: string;
+  }) => Promise<void>;
 
   onCreate(options: any) {
     this.autoDispose = false;
@@ -296,6 +306,7 @@ export class WorldRoom extends Room<WorldState> {
         this.chatRateLimits.set(client.sessionId, rateCheck.activeTimestamps);
 
         if (!rateCheck.allowed) {
+          serverTelemetry.recordChatRateLimit();
           client.send(RoomMessage.CHAT_ERROR, {
             code: 'RATE_LIMITED',
             message: 'Chat rate limit reached. Please wait before sending another message.',
@@ -553,11 +564,32 @@ export class WorldRoom extends Room<WorldState> {
         };
 
         this.moderationReports.push(record);
+        const reportId = `rep_${Date.now()}`;
+        serverTelemetry.recordModerationReport({
+          id: reportId,
+          roomId: this.roomId || 'world_room',
+          reporterSessionId: client.sessionId,
+          reporterUsername: reporter.username || 'Unknown',
+          targetSessionId: record.targetSessionId,
+          targetUsername: record.targetUsername || 'Unknown',
+          reason: record.reason,
+          details: record.details,
+        });
+        void WorldRoom.persistModerationReport?.({
+          roomId: this.roomId || 'world_room',
+          reporterSessionId: client.sessionId,
+          reporterUsername: reporter.username || 'Unknown',
+          targetSessionId: record.targetSessionId,
+          targetUsername: record.targetUsername || 'Unknown',
+          reason: record.reason,
+          messageId: record.messageId,
+          details: record.details,
+        }).catch(() => console.warn('[WorldRoom] Failed to persist moderation report.'));
         console.log(`[WorldRoom] Moderation report received from ${reporter.username}: target ${record.targetUsername} (${record.reason})`);
 
         client.send(RoomMessage.REPORT_PLAYER, {
           success: true,
-          reportId: `rep_${Date.now()}`
+          reportId
         });
       } catch (err) {
         console.error('[WorldRoom] Error handling REPORT_PLAYER:', err);

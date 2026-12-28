@@ -39,6 +39,21 @@ export interface DiskTelemetrySnapshot {
   usedPercent: number | null;
 }
 
+export interface MetricHistoryPoint {
+  sampledAt: string;
+  cpuPercent: number | null;
+  rssMiB: number;
+  eventLoopLagP95Ms: number | null;
+  tickDriftP95Ms: number | null;
+}
+
+export interface TelemetryAlertItem {
+  code: string;
+  severity: 'warning' | 'critical';
+  label: string;
+  value: string;
+}
+
 export interface ServerMetricsSnapshot {
   sampledAt: string;
   targetTickHz: number;
@@ -85,6 +100,13 @@ export interface ServerMetricsSnapshot {
       rate5xxPercent: number | null;
     };
   };
+  history: MetricHistoryPoint[];
+  alerts: {
+    total: number;
+    critical: number;
+    warning: number;
+    items: TelemetryAlertItem[];
+  };
 }
 
 interface TrackedRoom {
@@ -109,6 +131,28 @@ export class ServerTelemetry {
   private http4xx = 0;
   private http5xx = 0;
   private http429 = 0;
+  private mailSent = 0;
+  private mailFailed = 0;
+  private mailLastSentAt: string | null = null;
+  private mailLastErrorAt: string | null = null;
+  private chatRateLimitsHit = 0;
+  private readonly liveReports: Array<{
+    id: string;
+    roomId: string;
+    reporterSessionId: string;
+    reporterUsername: string;
+    targetSessionId: string;
+    targetUsername: string;
+    reason: string;
+    details: string | null;
+    createdAt: string;
+  }> = [];
+  private matchStats = {
+    horse_race: { started: 0, completed: 0, retired: 0 },
+    quake_valentine: { started: 0, completed: 0, retired: 0 },
+  };
+  private readonly historyBuffer: MetricHistoryPoint[] = [];
+  private lastHistorySampleMs = 0;
 
   constructor() {
     this.loopDelay = monitorEventLoopDelay({ resolution: 20 });
@@ -163,6 +207,86 @@ export class ServerTelemetry {
     if (statusCode >= 400 && statusCode < 500) this.http4xx += 1;
     else if (statusCode >= 500 && statusCode < 600) this.http5xx += 1;
     if (statusCode === 429) this.http429 += 1;
+  }
+
+  recordMailAttempt(_channel: 'account' | 'staging_invite', ok: boolean): void {
+    const now = new Date().toISOString();
+    if (ok) {
+      this.mailSent += 1;
+      this.mailLastSentAt = now;
+    } else {
+      this.mailFailed += 1;
+      this.mailLastErrorAt = now;
+    }
+  }
+
+  mailSummary(): { sentCount: number; failedCount: number; lastSentAt: string | null; lastErrorAt: string | null } {
+    return {
+      sentCount: this.mailSent,
+      failedCount: this.mailFailed,
+      lastSentAt: this.mailLastSentAt,
+      lastErrorAt: this.mailLastErrorAt,
+    };
+  }
+
+  recordChatRateLimit(): void {
+    this.chatRateLimitsHit += 1;
+  }
+
+  recordModerationReport(report: {
+    id: string;
+    roomId: string;
+    reporterSessionId: string;
+    reporterUsername: string;
+    targetSessionId: string;
+    targetUsername: string;
+    reason: string;
+    details?: string | null;
+    createdAt?: string;
+  }): void {
+    this.liveReports.unshift({
+      id: report.id,
+      roomId: report.roomId,
+      reporterSessionId: report.reporterSessionId,
+      reporterUsername: report.reporterUsername,
+      targetSessionId: report.targetSessionId,
+      targetUsername: report.targetUsername,
+      reason: report.reason,
+      details: report.details ?? null,
+      createdAt: report.createdAt ?? new Date().toISOString(),
+    });
+    if (this.liveReports.length > 100) this.liveReports.length = 100;
+  }
+
+  moderationSummary(): { chatRateLimitsHit: number; recentReports: Array<{
+    id: string;
+    roomId: string;
+    reporterSessionId: string;
+    reporterUsername: string;
+    targetSessionId: string;
+    targetUsername: string;
+    reason: string;
+    details: string | null;
+    createdAt: string;
+  }> } {
+    return {
+      chatRateLimitsHit: this.chatRateLimitsHit,
+      recentReports: [...this.liveReports],
+    };
+  }
+
+  recordMatchEvent(roomType: 'horse_race' | 'quake_valentine', event: 'started' | 'completed' | 'retired'): void {
+    this.matchStats[roomType][event] += 1;
+  }
+
+  matchSummary(): {
+    horse_race: { started: number; completed: number; retired: number };
+    quake_valentine: { started: number; completed: number; retired: number };
+  } {
+    return {
+      horse_race: { ...this.matchStats.horse_race },
+      quake_valentine: { ...this.matchStats.quake_valentine },
+    };
   }
 
   recordSingleplayerHeartbeat(input: { sessionId: string; displayName?: string; saveId?: string | null; state?: 'loading' | 'playing' | 'paused' }): void {
@@ -266,9 +390,48 @@ export class ServerTelemetry {
     }
 
     const disk = await readDiskUsage(pgliteDataDir);
+    const sampledAt = new Date().toISOString();
+    const tickDrifts = rooms.map((r) => r.driftMs?.p95).filter((v): v is number => typeof v === 'number');
+    const maxTickDriftP95 = tickDrifts.length > 0 ? Math.max(...tickDrifts) : null;
+    const nowMs = Date.now();
+    if (nowMs - this.lastHistorySampleMs >= 5000) {
+      this.lastHistorySampleMs = nowMs;
+      this.historyBuffer.push({
+        sampledAt,
+        cpuPercent: cpuTotalPercent !== null ? Number(cpuTotalPercent.toFixed(1)) : null,
+        rssMiB: Math.round(mem.rss / 1048576),
+        eventLoopLagP95Ms: eventLoopLagMs ? Number(eventLoopLagMs.p95.toFixed(1)) : null,
+        tickDriftP95Ms: maxTickDriftP95 !== null ? Number(maxTickDriftP95.toFixed(1)) : null,
+      });
+      if (this.historyBuffer.length > 120) this.historyBuffer.shift();
+    }
+
+    const alerts: TelemetryAlertItem[] = [];
+    if (maxTickDriftP95 !== null && maxTickDriftP95 > 25) {
+      alerts.push({ code: 'tick_drift', severity: 'critical', label: 'Tick-Drift p95', value: `${maxTickDriftP95.toFixed(1)} ms` });
+    } else if (maxTickDriftP95 !== null && maxTickDriftP95 > 10) {
+      alerts.push({ code: 'tick_drift', severity: 'warning', label: 'Tick-Drift p95', value: `${maxTickDriftP95.toFixed(1)} ms` });
+    }
+    if (eventLoopLagMs && eventLoopLagMs.p95 > 50) {
+      alerts.push({ code: 'event_loop_lag', severity: 'critical', label: 'Event-Loop-Lag p95', value: `${eventLoopLagMs.p95.toFixed(1)} ms` });
+    } else if (eventLoopLagMs && eventLoopLagMs.p95 > 20) {
+      alerts.push({ code: 'event_loop_lag', severity: 'warning', label: 'Event-Loop-Lag p95', value: `${eventLoopLagMs.p95.toFixed(1)} ms` });
+    }
+    const heapPct = mem.heapTotal > 0 ? (mem.heapUsed / mem.heapTotal) * 100 : 0;
+    if (heapPct > 95) {
+      alerts.push({ code: 'v8_heap', severity: 'critical', label: 'V8 Heap', value: `${heapPct.toFixed(1)} %` });
+    } else if (heapPct > 85) {
+      alerts.push({ code: 'v8_heap', severity: 'warning', label: 'V8 Heap', value: `${heapPct.toFixed(1)} %` });
+    }
+    if (disk?.status === 'unreachable') {
+      alerts.push({ code: 'disk_unreachable', severity: 'critical', label: 'Disk', value: 'Nicht erreichbar' });
+    } else if (disk?.usedPercent !== null && disk?.usedPercent !== undefined) {
+      if (disk.usedPercent > 90) alerts.push({ code: 'disk_usage', severity: 'critical', label: 'Disk', value: `${disk.usedPercent.toFixed(1)} %` });
+      else if (disk.usedPercent > 80) alerts.push({ code: 'disk_usage', severity: 'warning', label: 'Disk', value: `${disk.usedPercent.toFixed(1)} %` });
+    }
 
     return {
-      sampledAt: new Date().toISOString(),
+      sampledAt,
       targetTickHz: TARGET_TICK_HZ,
       targetTickMs: TARGET_TICK_MS,
       uptimeSeconds,
@@ -312,6 +475,13 @@ export class ServerTelemetry {
           rate4xxPercent: this.httpTotal > 0 ? (this.http4xx / this.httpTotal) * 100 : null,
           rate5xxPercent: this.httpTotal > 0 ? (this.http5xx / this.httpTotal) * 100 : null,
         },
+      },
+      history: [...this.historyBuffer],
+      alerts: {
+        total: alerts.length,
+        critical: alerts.filter((a) => a.severity === 'critical').length,
+        warning: alerts.filter((a) => a.severity === 'warning').length,
+        items: alerts,
       },
     };
   }

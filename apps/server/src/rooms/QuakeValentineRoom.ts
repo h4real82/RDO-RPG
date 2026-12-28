@@ -146,6 +146,7 @@ export class QuakeValentineRoom extends Room<QuakeArenaState> {
         if (attacker.id !== victim.id) attacker.frags += 1;
         if (this.state.phase === 'ACTIVE' && attacker.frags >= this.state.fragLimit) {
           this.state.phase = 'POST_MATCH';
+        serverTelemetry.recordMatchEvent('quake_valentine', 'completed');
           this.state.postMatchRemainingSec = 10;
           this.state.winnerName = attacker.username;
         }
@@ -175,6 +176,7 @@ export class QuakeValentineRoom extends Room<QuakeArenaState> {
       this.state.countdown = Math.max(0, this.state.countdown - dt);
       if (this.state.countdown <= 0) {
         this.state.phase = 'ACTIVE';
+      serverTelemetry.recordMatchEvent('quake_valentine', 'started');
         this.state.timeRemainingSec = 600;
       }
       return;
@@ -200,6 +202,7 @@ export class QuakeValentineRoom extends Room<QuakeArenaState> {
           }
         });
         this.state.phase = 'POST_MATCH';
+        serverTelemetry.recordMatchEvent('quake_valentine', 'completed');
         this.state.postMatchRemainingSec = 10;
         this.state.winnerName = winner;
         return;

@@ -1,3 +1,5 @@
+import { serverTelemetry } from '../admin/ServerTelemetry';
+
 export type AccountMail = (address: string, purpose: 'email' | 'recovery', token: string) => Promise<void>;
 
 export function createAccountMail(origin: string, env: NodeJS.ProcessEnv = process.env): AccountMail | undefined {
@@ -7,12 +9,20 @@ export function createAccountMail(origin: string, env: NodeJS.ProcessEnv = proce
     const url = new URL('/', origin);
     url.hash = new URLSearchParams({ type: purpose, token_hash: token }).toString();
     const subject = purpose === 'email' ? 'RDO-RPG · E-Mail bestätigen' : 'RDO-RPG · Passwort zurücksetzen';
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(8000),
-      body: JSON.stringify({ from, to: [address], subject, text: subject + '\n\n' + url.href }),
-    });
-    if (!response.ok) throw new Error('mail_delivery_failed');
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({ from, to: [address], subject, text: subject + '\n\n' + url.href }),
+      });
+      serverTelemetry.recordMailAttempt('account', response.ok);
+      if (!response.ok) throw new Error('mail_delivery_failed');
+    } catch (error) {
+      if (!(error instanceof Error && error.message === 'mail_delivery_failed')) {
+        serverTelemetry.recordMailAttempt('account', false);
+      }
+      throw error;
+    }
   };
 }

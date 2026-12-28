@@ -18,6 +18,9 @@ const login = await readFile(new URL('./login.html', import.meta.url));
 const allowed = new Set([
   'POST /auth/login', 'POST /auth/logout',
   'GET /data/session', 'GET /data/overview', 'GET /data/metrics',
+  'GET /data/database-health', 'POST /data/database-health/cleanup',
+  'GET /data/service-health', 'GET /data/insights',
+  'GET /data/audit', 'GET /data/export',
   'GET /data/users', 'GET /data/registrations',
   'POST /data/registrations/activate', 'POST /data/registrations/delete',
   'GET /data/staging-invites', 'POST /data/staging-invites',
@@ -76,7 +79,11 @@ createServer(async (req, res) => {
     }
     const accountAction = req.method === 'POST' && /^\/data\/users\/[a-f\d-]{36}\/action$/i.test(path);
     const accountDetail = req.method === 'GET' && /^\/data\/users\/[a-f\d-]{36}$/i.test(path);
-    if (!accountAction && !accountDetail && !allowed.has(req.method + ' ' + path)) return reply(res, 404, 'not_found');
+    const reportResolve = req.method === 'POST' && /^\/data\/insights\/reports\/[a-f\d-]{36}\/resolve$/i.test(path);
+    const roomControl = req.method === 'POST' && /^\/data\/rooms\/[A-Za-z0-9_-]{1,64}\/control$/.test(path);
+    if (!accountAction && !accountDetail && !reportResolve && !roomControl && !allowed.has(req.method + ' ' + path)) {
+      return reply(res, 404, 'not_found');
+    }
     let body;
     if (req.method === 'POST') {
       if (req.headers.origin !== origin || req.headers['x-rdo-request'] !== '1' ||
@@ -90,7 +97,10 @@ createServer(async (req, res) => {
     const responseBody = await response.text();
     const cookie = response.headers.getSetCookie();
     if (cookie.length) res.setHeader('Set-Cookie', cookie);
-    res.writeHead(response.status, { 'Content-Type': 'application/json; charset=utf-8' });
+    const headers = { 'Content-Type': response.headers.get('content-type') ?? 'application/json; charset=utf-8' };
+    const disposition = response.headers.get('content-disposition');
+    if (disposition) headers['Content-Disposition'] = disposition;
+    res.writeHead(response.status, headers);
     res.end(responseBody);
   } catch {
     reply(res, 503, 'dashboard_unavailable');

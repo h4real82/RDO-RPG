@@ -217,26 +217,69 @@ gameServer.onShutdown(async () => {
 });
 
 // Define Rooms
+WorldRoom.persistModerationReport = accounts.db ? async (entry) => {
+  await accounts.db!.query(
+    `insert into public.moderation_reports
+       (room_id, reporter_session_id, reporter_username, target_session_id, target_username, reason, message_id, details)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      entry.roomId,
+      entry.reporterSessionId,
+      entry.reporterUsername,
+      entry.targetSessionId,
+      entry.targetUsername,
+      entry.reason,
+      entry.messageId ?? null,
+      entry.details ?? null,
+    ]
+  );
+} : undefined;
 PrivateSessionRoom.wasteStore = accounts.db ? new MountWasteStore(accounts.db) : undefined;
 const sessionProfiles = accounts.db ? new SessionStore(accounts.db) : undefined;
 PrivateSessionRoom.loadProfileRevision = async mode => {
   if (!sessionProfiles) throw new Error('Session profiles unavailable.');
   return (await sessionProfiles.getDefault(mode)).revision;
 };
-gameServer.define('world_room', WorldRoom);
-gameServer.define('valentine_source', SourceBoundaryRoom);
-gameServer.define('private_session', PrivateSessionRoom);
-gameServer.define('discord_valentine', PrivateSessionRoom, { pairedJoin: true }).filterBy(['activityId']);
-gameServer.define('horse_race', HorseRaceRoom);
-gameServer.define('quake_valentine', QuakeValentineRoom);
+const definedRoomTypes: string[] = [];
+const registerRoomType = (name: string, roomClass: any, options?: any) => {
+  definedRoomTypes.push(name);
+  return options ? gameServer.define(name, roomClass, options) : gameServer.define(name, roomClass);
+};
+registerRoomType('world_room', WorldRoom);
+registerRoomType('valentine_source', SourceBoundaryRoom);
+registerRoomType('private_session', PrivateSessionRoom);
+registerRoomType('discord_valentine', PrivateSessionRoom, { pairedJoin: true }).filterBy(['activityId']);
+registerRoomType('horse_race', HorseRaceRoom);
+registerRoomType('quake_valentine', QuakeValentineRoom);
 
 // Start server
 void accounts.ready
   .then(async () => {
-    stopDashboard = startDashboardListener(accounts, async () => {
-      const rooms = await matchMaker.query({});
-      return { rooms: rooms.length, players: rooms.reduce((total, room) => total + room.clients, 0) };
-    });
+    stopDashboard = startDashboardListener(
+      accounts,
+      async () => {
+        const rooms = await matchMaker.query({});
+        return { rooms: rooms.length, players: rooms.reduce((total, room) => total + room.clients, 0) };
+      },
+      () => [...definedRoomTypes],
+      async () => {
+        const rooms = await matchMaker.query({});
+        return rooms.map((room) => ({
+          roomId: room.roomId,
+          name: room.name,
+          clients: room.clients,
+          maxClients: typeof room.maxClients === 'number' ? room.maxClients : null,
+          locked: typeof room.locked === 'boolean' ? room.locked : null,
+        }));
+      },
+      async (roomId, action, message) => {
+        if (action === 'disconnect') {
+          await matchMaker.remoteRoomCall(roomId, 'disconnect');
+        } else if (action === 'broadcast' && message) {
+          await matchMaker.remoteRoomCall(roomId, 'broadcast', ['dashboard_notice', { message }]);
+        }
+      },
+    );
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(config.port, process.env.RDO_SERVER_HOST || '0.0.0.0', () => {

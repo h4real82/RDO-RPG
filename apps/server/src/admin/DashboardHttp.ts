@@ -10,6 +10,14 @@ import {
   deletePendingRegistration,
 } from './DashboardActions';
 import { serverTelemetry, type ServerTelemetry } from './ServerTelemetry';
+import { readDatabaseHealth, runDatabaseHygieneCleanup } from './DatabaseHealth';
+import { projectServiceHealthForRole, readServiceHealth } from './ServiceHealth';
+import {
+  projectAppInsightsForRole,
+  readAppInsights,
+  resolveModerationReport,
+  type MatchmakerRoomDetail,
+} from './AppInsights';
 import {
   INVITE_PATH,
   issueStagingToken,
@@ -22,10 +30,32 @@ const digest = (value: string) => createHash('sha256').update(value).digest();
 const uuidRe = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 
 type RoomTotals = () => Promise<{ rooms: number; players: number }>;
+type RoomControlHandler = (roomId: string, action: 'broadcast' | 'disconnect', message?: string) => Promise<void>;
+
+const PII_KEYS = new Set(['email', 'emailsentto', 'redeemedip', 'user_agent', 'ip']);
+
+function redactAuditPii(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redactAuditPii);
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (PII_KEYS.has(k.toLowerCase())) {
+        out[k] = '[REDACTED]';
+      } else {
+        out[k] = redactAuditPii(v);
+      }
+    }
+    return out;
+  }
+  return value;
+}
 
 export function createDashboardApp(accounts: AccountRuntimeResult, origin: string, key: string,
   roomTotals?: RoomTotals, telemetry: ServerTelemetry = serverTelemetry,
-  pgliteDataDir: string | undefined = process.env.PGLITE_DATA_DIR): express.Express {
+  pgliteDataDir: string | undefined = process.env.PGLITE_DATA_DIR,
+  registeredRoomTypes?: () => string[],
+  matchMakerRooms?: () => Promise<MatchmakerRoomDetail[]>,
+  roomControl?: RoomControlHandler): express.Express {
   if ((origin !== 'https://dashboard-staging.rdo-rpg.de' && origin !== 'https://dashboard-alpha.rdo-rpg.de') || !key || !/^[a-f0-9]{64}$/.test(key) || !accounts.db) {
     throw new Error('Invalid Dashboard listener configuration');
   }
@@ -62,9 +92,29 @@ export function createDashboardApp(accounts: AccountRuntimeResult, origin: strin
 
   app.post('/data/users/:id/action', (req, res, next) => {
     void (async () => {
+      const actor = await requireWritableModerator(req);
+      const outcome = await applyAccountAction(database, actor, req.params.id, req.body);
+      return res.json({ ok: true, ...outcome });
+    })().catch(next);
+  });
+
+  app.post('/data/rooms/:roomId/control', (req, res, next) => {
+    void (async () => {
       const actor = await requireWritableOwner(req);
-      await applyAccountAction(database, actor, req.params.id, req.body);
-      return res.json({ ok: true });
+      const roomId = req.params.roomId.trim();
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId)) throw new AccountError('invalid_room_id', 400);
+      const action = req.body?.action === 'broadcast' || req.body?.action === 'disconnect' ? req.body.action : null;
+      if (!action) throw new AccountError('invalid_action', 400);
+      const message = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 240) : undefined;
+      if (action === 'broadcast' && !message) throw new AccountError('message_required', 400);
+      if (!roomControl) throw new AccountError('room_control_unavailable', 503);
+      await roomControl(roomId, action, message);
+      await database.query(
+        `insert into public.admin_audit_logs (actor_id, tool_source, action, after_state)
+         values ($1, 'dashboard', $2, $3::jsonb)`,
+        [actor.account_id, `room_control:${action}`, JSON.stringify({ roomId, message: message ?? null })]
+      );
+      return res.json({ ok: true, roomId, action });
     })().catch(next);
   });
 
@@ -184,12 +234,19 @@ export function createDashboardApp(accounts: AccountRuntimeResult, origin: strin
       const noteLine = note ? `\nHinweis: ${note}` : '';
       const text = `${subject}${noteLine}\n\nDieser Link ist 30 Minuten gültig (einmalig einlösbar):\n${url.href}`;
 
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + mailKey, 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({ from: mailFrom, to: [email], subject, text }),
-      });
+      let response: Response;
+      try {
+        response = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + mailKey, 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({ from: mailFrom, to: [email], subject, text }),
+        });
+      } catch {
+        telemetry.recordMailAttempt('staging_invite', false);
+        throw new AccountError('mail_delivery_failed', 502);
+      }
+      telemetry.recordMailAttempt('staging_invite', response.ok);
       if (!response.ok) throw new AccountError('mail_delivery_failed', 502);
 
       await database.query(
@@ -210,6 +267,32 @@ export function createDashboardApp(accounts: AccountRuntimeResult, origin: strin
         expiresAt: new Date(verified.expiresAt * 1000).toISOString(),
         note,
       });
+    })().catch(next);
+  });
+
+  const requireWritableModerator = async (req: express.Request) => {
+    if (process.env.RDO_DASHBOARD_WRITES !== '1') throw new AccountError('not_found', 404);
+    if (req.get('origin') !== origin || req.get('x-rdo-request') !== '1' || !req.is('application/json')) {
+      throw new AccountError('untrusted_request', 403);
+    }
+    return auth.requireSession(req);
+  };
+
+  app.post('/data/insights/reports/:id/resolve', (req, res, next) => {
+    void (async () => {
+      const actor = await requireWritableModerator(req);
+      const nextStatus = req.body?.status === 'dismissed' ? 'dismissed' : req.body?.status === 'resolved' ? 'resolved' : null;
+      if (!nextStatus) throw new AccountError('invalid_status', 400);
+      await resolveModerationReport(database, actor, req.params.id, nextStatus);
+      return res.json({ ok: true });
+    })().catch(next);
+  });
+
+  app.post('/data/database-health/cleanup', (req, res, next) => {
+    void (async () => {
+      const actor = await requireWritableOwner(req);
+      const deleted = await runDatabaseHygieneCleanup(database, actor);
+      return res.json({ ok: true, deleted });
     })().catch(next);
   });
 
@@ -281,7 +364,8 @@ export function createDashboardApp(accounts: AccountRuntimeResult, origin: strin
         case 'session':
           return res.json({ role, writable, canViewOperations,
             environment: origin.startsWith('https://dashboard-alpha.') ? 'Alpha' : 'Staging',
-            revision: process.env.RDO_IMAGE_REVISION ?? null });
+            revision: process.env.RDO_IMAGE_REVISION ?? null,
+            publicOrigin: process.env.PUBLIC_ORIGIN ?? null });
         case 'overview': {
           let multiplayerRooms: number | null = null;
           let multiplayerPlayers: number | null = null;
@@ -301,28 +385,67 @@ export function createDashboardApp(accounts: AccountRuntimeResult, origin: strin
             return res.json({ rooms, players, multiplayerRooms, multiplayerPlayers, singleplayer, roomProbeFailed });
           }
           let databaseAvailable: boolean | null = null;
+          let databaseLatencyMs: number | null = null;
           if (role === 'owner') {
-            try { await database.query('select 1'); databaseAvailable = true; }
-            catch { databaseAvailable = false; }
+            const dbStart = performance.now();
+            try {
+              await database.query('select 1');
+              databaseAvailable = true;
+              databaseLatencyMs = Number((performance.now() - dbStart).toFixed(2));
+            } catch {
+              databaseAvailable = false;
+            }
           }
+          const metricsSnap = await telemetry.snapshot(pgliteDataDir);
           return res.json({
             serverAvailable: true,
             databaseAvailable,
+            databaseLatencyMs,
             rooms,
             players,
             multiplayerRooms,
             multiplayerPlayers,
             singleplayer,
             roomProbeFailed,
-            alerts: null,
+            alerts: metricsSnap.alerts,
           });
         }
         case 'metrics': {
           if (!canViewOperations) throw new AccountError('dashboard_forbidden', 403);
           return res.json(await telemetry.snapshot(pgliteDataDir));
         }
-        case 'users': {
+        case 'database-health': {
+          if (role !== 'owner') throw new AccountError('owner_required', 403);
+          return res.json(await readDatabaseHealth({
+            db: database,
+            pool: accounts.pool,
+            pgliteDataDir,
+          }));
+        }
+        case 'service-health': {
           if (!canViewOperations) throw new AccountError('dashboard_forbidden', 403);
+          const full = await readServiceHealth({
+            db: database,
+            telemetry,
+            registeredRoomTypes,
+          });
+          return res.json(projectServiceHealthForRole(full, role === 'owner' ? 'owner' : 'admin'));
+        }
+        case 'insights': {
+          const full = await readAppInsights({
+            db: database,
+            telemetry,
+            matchMakerRooms,
+          });
+          return res.json(projectAppInsightsForRole(
+            full,
+            role === 'owner' ? 'owner' : role === 'admin' ? 'admin' : 'gamemaster',
+          ));
+        }
+        case 'users': {
+          if (role !== 'owner' && role !== 'admin' && role !== 'gamemaster') {
+            throw new AccountError('dashboard_forbidden', 403);
+          }
           const query = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
           const page = Number(req.query.page ?? 0);
           if (!Number.isInteger(page) || page < 0 || page > 10000) {
@@ -333,15 +456,104 @@ export function createDashboardApp(accounts: AccountRuntimeResult, origin: strin
             from public.player_profiles p
             left join public.user_credentials c on c.account_id = p.account_id
             where strpos(lower(p.display_name), lower($1)) > 0
-               or strpos(lower(coalesce(c.email, '')), lower($1)) > 0
+               or ($3 and strpos(lower(coalesce(c.email, '')), lower($1)) > 0)
                or $1 = ''
                or p.account_id::text = $1
-            order by p.created_at desc, p.account_id limit 51 offset $2`, [query, page * 50]);
-          return res.json({ writable, users: rows.slice(0, 50).map(row => ({
-            id: row.account_id, name: row.display_name, email: row.email ?? null,
-            emailConfirmed: Boolean(row.email_confirmed_at),
-            role: row.role, owner: row.is_owner, banned: row.is_banned, muted: row.is_muted,
-          })), more: rows.length > 50 });
+            order by p.created_at desc, p.account_id limit 51 offset $2`, [query, page * 50, role !== 'gamemaster']);
+          return res.json({ writable: writable || (process.env.RDO_DASHBOARD_WRITES === '1' && (role === 'admin' || role === 'gamemaster')),
+            users: rows.slice(0, 50).map(row => ({
+              id: row.account_id,
+              name: row.display_name,
+              email: role === 'gamemaster' ? null : (row.email ?? null),
+              emailConfirmed: role === 'gamemaster' ? false : Boolean(row.email_confirmed_at),
+              role: row.role,
+              owner: row.is_owner,
+              banned: row.is_banned,
+              muted: row.is_muted,
+            })), more: rows.length > 50 });
+        }
+        case 'audit': {
+          if (!canViewOperations) throw new AccountError('dashboard_forbidden', 403);
+          const source = typeof req.query.source === 'string' ? req.query.source.trim().slice(0, 40) : '';
+          const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
+          const page = Number(req.query.page ?? 0);
+          if (!Number.isInteger(page) || page < 0 || page > 10000) throw new AccountError('invalid_page', 400);
+          const { rows } = await database.query(
+            `select l.id, l.actor_id, actor.display_name as actor_name, l.tool_source, l.action,
+                    l.target_id, target.display_name as target_name, l.before_state, l.after_state, l.created_at
+             from public.admin_audit_logs l
+             left join public.player_profiles actor on actor.account_id = l.actor_id
+             left join public.player_profiles target on target.account_id::text = l.target_id
+             where ($1 = '' or l.tool_source = $1)
+               and ($2 = '' or strpos(lower(coalesce(l.action, '')), lower($2)) > 0
+                    or strpos(lower(coalesce(actor.display_name, '')), lower($2)) > 0
+                    or strpos(lower(coalesce(target.display_name, '')), lower($2)) > 0
+                    or coalesce(l.target_id, '') = $2)
+             order by l.created_at desc, l.id desc
+             limit 51 offset $3`,
+            [source, search, page * 50]
+          );
+          return res.json({
+            roleScope: role === 'owner' ? 'owner' : 'admin',
+            entries: rows.slice(0, 50).map((row) => ({
+              id: row.id,
+              actorId: row.actor_id,
+              actorName: row.actor_name ?? null,
+              toolSource: row.tool_source,
+              action: row.action,
+              targetId: row.target_id ?? null,
+              targetName: row.target_name ?? null,
+              beforeState: role === 'owner' ? row.before_state : redactAuditPii(row.before_state),
+              afterState: role === 'owner' ? row.after_state : redactAuditPii(row.after_state),
+              createdAt: row.created_at,
+            })),
+            more: rows.length > 50,
+          });
+        }
+        case 'export': {
+          if (role !== 'owner') throw new AccountError('owner_required', 403);
+          const format = req.query.format === 'csv' ? 'csv' : 'json';
+          const [metrics, dbHealth, svcHealth, insights] = await Promise.all([
+            telemetry.snapshot(pgliteDataDir),
+            readDatabaseHealth({ db: database, pool: accounts.pool, pgliteDataDir }),
+            readServiceHealth({ db: database, telemetry, registeredRoomTypes }),
+            readAppInsights({ db: database, telemetry, matchMakerRooms }),
+          ]);
+          const payload = {
+            exportedAt: new Date().toISOString(),
+            environment: origin.startsWith('https://dashboard-alpha.') ? 'Alpha' : 'Staging',
+            revision: process.env.RDO_IMAGE_REVISION ?? null,
+            metrics,
+            databaseHealth: dbHealth,
+            serviceHealth: svcHealth,
+            insights,
+          };
+          if (format === 'csv') {
+            const csvRows = [
+              ['section', 'metric', 'value'],
+              ['meta', 'exported_at', payload.exportedAt],
+              ['meta', 'environment', payload.environment],
+              ['meta', 'revision', String(payload.revision ?? 'not_collected')],
+              ['server', 'uptime_seconds', String(Math.round(metrics.uptimeSeconds))],
+              ['server', 'rss_bytes', String(metrics.rssBytes)],
+              ['server', 'ws_open', String(metrics.network.ws.openConnections)],
+              ['server', 'http_429', String(metrics.network.http.status429)],
+              ['database', 'engine', `${dbHealth.engine.type}:${dbHealth.engine.mode}`],
+              ['database', 'latency_ms', String(dbHealth.engine.latencyMs ?? 'unreachable')],
+              ['database', 'migrations_applied', `${dbHealth.migrations.appliedCount}/${dbHealth.migrations.expectedCount}`],
+              ['service', 'overall_status', svcHealth.overallStatus],
+              ['service', 'ads_status', svcHealth.svc6Ads.status],
+              ['insights', 'multiplayer_rooms', String(insights.i1Rooms.multiplayerRooms.length)],
+              ['insights', 'singleplayer_sessions', String(insights.i1Rooms.singleplayerCount)],
+              ['insights', 'open_reports', String(insights.i5Moderation.openReports)],
+            ];
+            const csvBody = csvRows.map((cols) => cols.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+            res.setHeader('Content-Disposition', 'attachment; filename="rdo-dashboard-diagnostics.csv"');
+            return res.send(csvBody);
+          }
+          res.setHeader('Content-Disposition', 'attachment; filename="rdo-dashboard-diagnostics.json"');
+          return res.json(payload);
         }
         case 'registrations': {
           if (!canViewOperations) throw new AccountError('dashboard_forbidden', 403);
@@ -390,10 +602,26 @@ export function createDashboardApp(accounts: AccountRuntimeResult, origin: strin
   return app;
 }
 
-export function startDashboardListener(accounts: AccountRuntimeResult, roomTotals: RoomTotals): (() => Promise<void>) | undefined {
+export function startDashboardListener(
+  accounts: AccountRuntimeResult,
+  roomTotals: RoomTotals,
+  registeredRoomTypes?: () => string[],
+  matchMakerRooms?: () => Promise<MatchmakerRoomDetail[]>,
+  roomControl?: RoomControlHandler,
+): (() => Promise<void>) | undefined {
   const { RDO_DASHBOARD_ORIGIN: origin, RDO_DASHBOARD_INTERNAL_KEY: key } = process.env;
   if (!origin && !key) return;
-  const app = createDashboardApp(accounts, origin ?? '', key ?? '', roomTotals);
+  const app = createDashboardApp(
+    accounts,
+    origin ?? '',
+    key ?? '',
+    roomTotals,
+    serverTelemetry,
+    process.env.PGLITE_DATA_DIR,
+    registeredRoomTypes,
+    matchMakerRooms,
+    roomControl,
+  );
   const listener = app.listen(2568, '0.0.0.0');
   listener.on('error', () => console.error('[Dashboard] Private listener unavailable.'));
   return () => new Promise<void>(resolve => listener.close(() => resolve()));
