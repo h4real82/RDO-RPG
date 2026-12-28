@@ -12,6 +12,7 @@ import {
   IcosahedronGeometry,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
+  LinearFilter,
   LineBasicMaterial,
   LineLoop,
   LineSegments,
@@ -68,7 +69,47 @@ export function makeTerrain(terrain: Terrain): Mesh {
   return surface;
 }
 
-export function makeTerrainGrid(terrain: Terrain, radarRadius = { value: -1 }) {
+/** Rasterizes the smooth closed boundary polygon into an anti-aliased mask texture for exact GPU clipping. */
+function makeBoundaryMaskTexture(
+  terrain: Terrain,
+  boundaryPolygon: readonly XZ[],
+): CanvasTexture | undefined {
+  if (typeof document === 'undefined' || boundaryPolygon.length < 3) return undefined;
+  const smooth = smoothBoundaryPolygon(boundaryPolygon, 3);
+  const { origin, step, columns, rows } = terrain;
+  const worldW = Math.max(1, (columns - 1) * step);
+  const worldH = Math.max(1, (rows - 1) * step);
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return undefined;
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, size, size);
+  ctx.beginPath();
+  for (let i = 0; i < smooth.length; i++) {
+    const px = ((smooth[i][0] - origin[0]) / worldW) * size;
+    const py = ((smooth[i][1] - origin[1]) / worldH) * size;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  const texture = new CanvasTexture(canvas);
+  texture.flipY = false;
+  texture.minFilter = LinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+export function makeTerrainGrid(
+  terrain: Terrain,
+  radarRadius = { value: -1 },
+  boundaryPolygon?: readonly XZ[],
+) {
   const visual = fillVisualTerrainGaps(terrain);
   const { columns, rows, origin, step, heights, cellMask } = visual;
   const origins: number[] = [];
@@ -86,8 +127,11 @@ export function makeTerrainGrid(terrain: Terrain, radarRadius = { value: -1 }) {
   geometry.setAttribute('cellOrigin', new InstancedBufferAttribute(new Float32Array(origins), 2));
   geometry.setAttribute('cellHeights', new InstancedBufferAttribute(new Float32Array(corners), 4));
   geometry.instanceCount = origins.length / 2;
-  const halfWidth = (columns - 1) * step / 2;
-  const halfDepth = (rows - 1) * step / 2;
+  const worldW = (columns - 1) * step;
+  const worldH = (rows - 1) * step;
+  const halfWidth = worldW / 2;
+  const halfDepth = worldH / 2;
+  const maskTexture = boundaryPolygon ? makeBoundaryMaskTexture(terrain, boundaryPolygon) : undefined;
   const grid = new Mesh(geometry, new ShaderMaterial({
     vertexShader: terrainVertex,
     fragmentShader: terrainFragment,
@@ -96,6 +140,10 @@ export function makeTerrainGrid(terrain: Terrain, radarRadius = { value: -1 }) {
       radarRadius,
       radarCentre: { value: new Vector2(origin[0] + halfWidth, origin[1] + halfDepth) },
       radarExtent: { value: Math.hypot(halfWidth, halfDepth) + 22 },
+      boundaryMask: { value: maskTexture ?? null },
+      terrainOrigin: { value: new Vector2(origin[0], origin[1]) },
+      terrainSize: { value: new Vector2(Math.max(1, worldW), Math.max(1, worldH)) },
+      useBoundaryMask: { value: maskTexture ? 1 : 0 },
     },
   }));
   grid.frustumCulled = false;

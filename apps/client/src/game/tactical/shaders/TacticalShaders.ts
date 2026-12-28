@@ -15,6 +15,10 @@ export const terrainFragment = /* glsl */ `
   uniform float radarRadius;
   uniform vec2 radarCentre;
   uniform float radarExtent;
+  uniform sampler2D boundaryMask;
+  uniform vec2 terrainOrigin;
+  uniform vec2 terrainSize;
+  uniform float useBoundaryMask;
   varying vec3 vTerrain;
   float lineAt(float value, float width) {
     float distanceToLine = abs(fract(value + 0.5) - 0.5);
@@ -23,6 +27,12 @@ export const terrainFragment = /* glsl */ `
       * (1.0 - smoothstep(0.18, 0.5, pixel));
   }
   void main() {
+    float edgeMask = 1.0;
+    if (useBoundaryMask > 0.5) {
+      vec2 bUv = (vTerrain.xz - terrainOrigin) / terrainSize;
+      edgeMask = texture2D(boundaryMask, bUv).r;
+      if (edgeMask < 0.05) discard;
+    }
     vec3 normal = normalize(cross(dFdx(vTerrain), dFdy(vTerrain)));
     float light = clamp(dot(normal, normalize(vec3(-0.35, 1.0, -0.45))), 0.0, 1.0);
     float minor = lineAt(vTerrain.y / 2.0, 0.28);
@@ -37,7 +47,10 @@ export const terrainFragment = /* glsl */ `
       float trail = smoothstep(-1.0, 3.0, behind) * (1.0 - smoothstep(3.0, 24.0, behind));
       base += vec3(0.04, 0.22, 0.20) * (front + 0.45 * trail) * smoothstep(0.0, 0.045, radarRadius);
     }
-    gl_FragColor = vec4(base + contours, 0.92);
+    // Subtle inner cyan rim fade where the terrain meets the smooth boundary vector line.
+    float rimGlow = (1.0 - smoothstep(0.05, 0.92, edgeMask)) * 0.35;
+    vec3 color = base + contours + vec3(0.18, 0.85, 0.95) * rimGlow;
+    gl_FragColor = vec4(color, 0.92 * smoothstep(0.05, 0.65, edgeMask));
     #include <colorspace_fragment>
   }
 `;

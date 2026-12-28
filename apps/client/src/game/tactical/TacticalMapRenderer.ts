@@ -190,7 +190,7 @@ export class TacticalMapRenderer {
     this.buildings = makeProxies(atlas);
     this.particles = makeDataParticles(atlas.terrain, this.particleClock);
     this.terrain = makeTerrain(atlas.terrain);
-    this.grid = makeTerrainGrid(atlas.terrain, this.radarRadius);
+    this.grid = makeTerrainGrid(atlas.terrain, this.radarRadius, atlas.boundaryPolygon);
 
     const { origin: [minX, minZ], step, columns, rows } = atlas.terrain;
     const maxX = minX + (columns - 1) * step;
@@ -260,12 +260,16 @@ export class TacticalMapRenderer {
     disposeTacticalScene(this.editorObjectsGroup);
     const builtObjects = makeEditorObjectsLayer(this.atlas.terrain, editorObjects);
     this.editorObjectMeshes = builtObjects.meshes;
-    this.editorObjectsGroup.add(...builtObjects.group.children);
+    while (builtObjects.group.children.length) {
+      this.editorObjectsGroup.add(builtObjects.group.children[0]);
+    }
     this.editorObjectsGroup.visible = this.layers.isVisible('editorObjects');
 
     disposeTacticalScene(this.roomsGroup);
     const builtRooms = makeRoomsLayer(this.atlas.terrain, rooms, this.datum);
-    this.roomsGroup.add(...builtRooms.children);
+    while (builtRooms.children.length) {
+      this.roomsGroup.add(builtRooms.children[0]);
+    }
     this.roomsGroup.visible = this.layers.isVisible('rooms');
     this.compactUpdated = -Infinity;
   }
@@ -612,6 +616,8 @@ export class TacticalMapRenderer {
     disposeTacticalScene(this.editorObjectsGroup);
     disposeTacticalScene(this.roomsGroup);
     disposeTacticalScene(this.pulsesGroup);
+    const maskTex = this.grid.material.uniforms.boundaryMask?.value;
+    if (maskTex && typeof maskTex.dispose === 'function') maskTex.dispose();
     disposeTacticalScene(this.scene);
     disposeTacticalScene(this.blurScene);
     disposeTacticalScene(this.compositeScene);

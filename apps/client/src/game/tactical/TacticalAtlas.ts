@@ -61,21 +61,22 @@ export function smoothBoundaryPolygon(
 }
 
 /**
- * Returns a visually continuous terrain grid by filling isolated null height gaps inside the
- * playable boundary using neighbour averaging (leaves original collision/height queries untouched).
+ * Returns a visually continuous terrain grid by filling ALL null height gaps inside and along
+ * the playable boundary via iterative neighbour expansion (leaves original collision/height queries untouched).
  */
 export function fillVisualTerrainGaps(terrain: TacticalAtlas['terrain']): TacticalAtlas['terrain'] {
   const { columns, rows, heights, origin, step } = terrain;
   const filled = [...heights];
-  for (let pass = 0; pass < 3; pass++) {
+  // Iteratively expand known heights outward across every gap inside the bounding grid
+  // so no corner near the smooth outer boundary ever stays empty.
+  const maxPasses = Math.max(columns, rows);
+  for (let pass = 0; pass < maxPasses; pass++) {
     let changed = false;
+    const next = [...filled];
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < columns; c++) {
         const idx = r * columns + c;
         if (filled[idx] != null) continue;
-        const x = origin[0] + c * step;
-        const z = origin[1] + r * step;
-        if (!boundary.contains({ x, z })) continue;
         let sum = 0;
         let count = 0;
         for (let dr = -1; dr <= 1; dr++) {
@@ -91,27 +92,41 @@ export function fillVisualTerrainGaps(terrain: TacticalAtlas['terrain']): Tactic
             }
           }
         }
-        if (count >= 2) {
-          filled[idx] = sum / count;
+        if (count >= 1) {
+          next[idx] = sum / count;
           changed = true;
         }
       }
     }
+    for (let i = 0; i < filled.length; i++) filled[i] = next[i];
     if (!changed) break;
   }
+
+  // Enable every cell that intersects or lies near the playable boundary polygon;
+  // the fragment shader clips each pixel exactly to the smooth Catmull-Rom boundary line.
   const mask = new Array<string>((rows - 1) * (columns - 1));
+  const pad = step * 1.5;
   for (let r = 0; r < rows - 1; r++) {
     for (let c = 0; c < columns - 1; c++) {
       const i = r * columns + c;
       const cellIdx = r * (columns - 1) + c;
       const corners = [filled[i], filled[i + 1], filled[i + columns], filled[i + columns + 1]];
-      if (corners.every(v => v != null)) {
-        const cx = origin[0] + (c + 0.5) * step;
-        const cz = origin[1] + (r + 0.5) * step;
-        mask[cellIdx] = terrain.cellMask[cellIdx] === '1' || boundary.contains({ x: cx, z: cz }) ? '1' : '0';
-      } else {
+      if (!corners.every(v => v != null)) {
         mask[cellIdx] = '0';
+        continue;
       }
+      if (terrain.cellMask[cellIdx] === '1') {
+        mask[cellIdx] = '1';
+        continue;
+      }
+      const cx = origin[0] + (c + 0.5) * step;
+      const cz = origin[1] + (r + 0.5) * step;
+      const hitsBoundary = boundary.contains({ x: cx, z: cz })
+        || boundary.contains({ x: cx - pad, z: cz })
+        || boundary.contains({ x: cx + pad, z: cz })
+        || boundary.contains({ x: cx, z: cz - pad })
+        || boundary.contains({ x: cx, z: cz + pad });
+      mask[cellIdx] = hitsBoundary ? '1' : '0';
     }
   }
   return { ...terrain, heights: filled, cellMask: mask.join('') };
