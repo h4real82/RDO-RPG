@@ -75,6 +75,7 @@ import type { loadTacticalAtlas } from './tactical/TacticalAtlas';
 import type { TacticalMapController } from './tactical/TacticalMapController';
 import { outdoorMinigameVariant, resolveTacticalOffers, sampleTacticalActivities } from './tactical/TacticalActivityLayer';
 import { TACTICAL_STABLE_RACE } from '@rdo-rpg/shared';
+import type { HudMinimapSettings } from '../app/AppSettings';
 import { bindTacticalSession, type TacticalSessionPort } from './tactical/TacticalSessionPort';
 import { TacticalSessionStore, tacticalGeometryKey, tacticalPlayerPin } from './tactical/TacticalSessionStore';
 import { TacticalNpcLayer, type TacticalNpcMarker } from './tactical/TacticalNpcLayer';
@@ -378,6 +379,9 @@ export interface ValentineRuntimeOptions {
   signal?: AbortSignal;
   isInputCaptured?: () => boolean;
   reducedMotion?: () => boolean;
+  readHudMinimapSettings?: () => HudMinimapSettings;
+  updateHudMinimapSettings?: (patch: Partial<HudMinimapSettings>) => void;
+  onTacticalMapReady?: (api: { open(): boolean; close(): void; readonly isOpen: boolean }) => void;
   mouseSensitivity?: () => number;
   scrollSensitivity?: () => number;
   onInteractionMenu?: (menu: {readonly isOpen: boolean;close(): void}) => void;
@@ -1672,9 +1676,14 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
   let tacticalMap: TacticalMapController | undefined;
   const loadSessionAtlas = async () => {
     const { loadTacticalAtlas } = await import('./tactical/TacticalAtlas');
-    return loadTacticalAtlas({ manifest: profileManifest, sourceManifest: manifest, buildings,
+    return loadTacticalAtlas({
+      manifest: profileManifest,
+      sourceManifest: manifest,
+      buildings,
       manifestSha256: options.profileRevision?.content.manifestSha256 ?? undefined,
-      pois: baseOnly ? [] : pois }, options.signal);
+      pois: baseOnly ? [] : pois,
+      publications: revisions,
+    }, options.signal);
   };
   const evidenceBuild = import.meta.env.VITE_RDO_SESSION_EVIDENCE === '1';
   const previewApi: Window['__rdoPreview'] = (import.meta.env.DEV || evidenceBuild) && !inspection ? {
@@ -2491,7 +2500,11 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
           canOpen: () => !inputCaptured() && !hotel.active && !lobbySeating.active && !coffeeUse?.active && !mazdaController.isDriving,
           capture: clearMovement,
           reducedMotion: () => options.reducedMotion?.() ?? false,
+          readHudSettings: options.readHudMinimapSettings,
+          updateHudSettings: options.updateHudMinimapSettings,
+          readHeading: () => Math.atan2(player.facing.x, -player.facing.z),
         });
+        options.onTacticalMapReady?.(tacticalMap);
       })
       .catch(error => console.error('Die Taktikkarte konnte nicht initialisiert werden.', error));
   }

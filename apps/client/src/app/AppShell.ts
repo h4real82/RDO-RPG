@@ -12,7 +12,16 @@ import {
 } from '../game/player/ValentineStartPoints';
 import './StartPointPicker.css';
 import { isDetachedTarget } from '../game/input/InputTarget';
-import { loadAppSettings, normalizeAppSettings, saveAppSettings, type AppSettings } from './AppSettings';
+import {
+  loadAppSettings,
+  normalizeAppSettings,
+  normalizeHudMinimapSettings,
+  saveAppSettings,
+  validateHudShortcut,
+  type AppSettings,
+  type HudMinimapSettings,
+  type HudMinimapShortcuts,
+} from './AppSettings';
 import './AppShell.css';
 import { AccountController } from './AccountController';
 import { LocalAccountStore } from '../game/economy/LocalAccountStore';
@@ -255,6 +264,20 @@ export function startAppShell(root: HTMLElement): ()=>void {
       profile.isOwner || ['admin', 'server_admin', 'gamemaster', 'owner'].includes(role)
     ));
   };
+  let tacticalMapApi: { open(): boolean; close(): void; readonly isOpen: boolean } | undefined;
+  let hudShortcutError = '';
+  const updateHudMinimapSettings = (patch: Partial<HudMinimapSettings>): void => {
+    settings = normalizeAppSettings({
+      ...settings,
+      hudMinimap: {
+        ...settings.hudMinimap,
+        ...patch,
+        shortcuts: patch.shortcuts ? { ...settings.hudMinimap.shortcuts, ...patch.shortcuts } : settings.hudMinimap.shortcuts,
+      },
+    }, systemReducedMotion);
+    applySettings();
+    persist();
+  };
   const controller: AppSessionController=new AppSessionController(()=>{
     const prof=accounts.state==='authenticated'?accounts.profile:undefined;
     const modelSelection = readPlayerModelSelection(storage, prof?.id ?? 'guest',
@@ -263,6 +286,9 @@ export function startAppShell(root: HTMLElement): ()=>void {
     pixelRatioCap:settings.pixelRatioCap,runtimeOptions:{startPointId:selectedStart,newGame:true,profileRevision:launchRevision,initialPlayerState:launchState,
       onRestoreNotice:(notice)=>{saveMessage=notice;},onAccountChanged:()=>{void accounts.load();},
       isInputCaptured:()=>controller.inputCaptured,reducedMotion:()=>settings.reducedMotion,
+      readHudMinimapSettings:()=>settings.hudMinimap,
+      updateHudMinimapSettings,
+      onTacticalMapReady:(api)=>{tacticalMapApi=api;},
       mouseSensitivity:()=>settings.mouseSensitivity/100,scrollSensitivity:()=>settings.scrollSensitivity/100,
       ...modelSelection},
     };
@@ -724,8 +750,14 @@ export function startAppShell(root: HTMLElement): ()=>void {
         case 'loading': content=modelConflict ? conflictView(modelConflict)
           : `${title('','Valentine wird geladen','Der gewählte Startpunkt wird vorbereitet.')}<div class="app-loading" role="status">Die Welt wird geladen …</div>${button('leave','Laden abbrechen')}`;break;
         case 'spawn': content=ledgerFrame(`<h2>Startpunkt wählen</h2>${startPointPicker()}`);break;
-        case 'system': content=`${title('Du bist in Valentine','Systemmenü','Die lokale Bewegung und Kamerasteuerung ruhen, solange dieses Menü geöffnet ist.')}<nav class="app-system-nav" aria-label="Systemmenü"><div class="app-system-nav-top"><div>${controller.recovering?'<button type="button" disabled>Fortsetzen</button>':button('resume','Fortsetzen',true)}${controller.recovering?'<button type="button" disabled>Straßenpunkt wird geprüft …</button>':button('recover','Zur Straße zurücksetzen')}</div><button type="button" class="app-fullscreen-btn app-system-fullscreen-btn" data-action="toggle-fullscreen" aria-label="Vollbild umschalten" title="Vollbild umschalten"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/></svg></button></div>${accounts.state==='authenticated'&&activeSessionOwnerId===accounts.profile?.id?button('save-game',saveBusy?'Speichert …':'Spielstand speichern',true):accounts.state==='authenticated'?'':'<p>Gastspiel: Speichern ist nur mit Konto verfügbar.</p>'}${button('activities','Anleitung & Minigames')}${button('settings','Einstellungen')}${button('status','Projektstand')}${button('leave','Solo-Vorschau beenden')}</nav><p data-save-message role="status">${escapeAccount(saveMessage)}</p><p data-recovery-status role="status"></p>`;break;
-        case 'settings': content=ledgerFrame(`<div class="app-eyebrow">Dein Gerät, deine Ansicht</div><h1>Einstellungen</h1><div class="app-settings-card"><div class="app-settings"><label for="app-text-scale">Textgröße <output id="app-scale-value">${settings.uiScale}%</output></label><input id="app-text-scale" data-setting="uiScale" type="range" min="100" max="150" step="25" value="${settings.uiScale}"><label for="app-mouse-sensitivity">Maus- und Touchempfindlichkeit <output id="app-mouse-value">${settings.mouseSensitivity}%</output></label><input id="app-mouse-sensitivity" data-setting="mouseSensitivity" type="range" min="50" max="150" step="25" value="${settings.mouseSensitivity}"><label for="app-scroll-sensitivity">Scrollgeschwindigkeit der Kamera <output id="app-scroll-value">${settings.scrollSensitivity}%</output></label><input id="app-scroll-sensitivity" data-setting="scrollSensitivity" type="range" min="50" max="150" step="25" value="${settings.scrollSensitivity}"><label for="app-pixel-ratio">Render-Auflösung: maximaler Gerätefaktor</label><select id="app-pixel-ratio" data-setting="pixelRatioCap">${[1,1.5,2].map(v=>`<option value="${v}"${settings.pixelRatioCap===v?' selected':''}>${v}×${v===2?' · Standard':''}</option>`).join('')}</select><label class="app-check"><input data-setting="reducedMotion" type="checkbox"${settings.reducedMotion?' checked':''}>Kamera- und Menüanimationen reduzieren</label><p data-save-state role="status">${persisted?'Auf diesem Gerät gespeichert.':'Nur für diese Sitzung: Browser-Speicher nicht verfügbar.'}</p>${button('reset-settings','Einstellungen zurücksetzen')}</div></div>`);break;
+        case 'system': content=`${title('Du bist in Valentine','Systemmenü','Die lokale Bewegung und Kamerasteuerung ruhen, solange dieses Menü geöffnet ist.')}<nav class="app-system-nav" aria-label="Systemmenü"><div class="app-system-nav-top"><div>${controller.recovering?'<button type="button" disabled>Fortsetzen</button>':button('resume','Fortsetzen',true)}${controller.recovering?'<button type="button" disabled>Straßenpunkt wird geprüft …</button>':button('recover','Zur Straße zurücksetzen')}</div><button type="button" class="app-fullscreen-btn app-system-fullscreen-btn" data-action="toggle-fullscreen" aria-label="Vollbild umschalten" title="Vollbild umschalten"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/></svg></button></div>${accounts.state==='authenticated'&&activeSessionOwnerId===accounts.profile?.id?button('save-game',saveBusy?'Speichert …':'Spielstand speichern',true):accounts.state==='authenticated'?'':'<p>Gastspiel: Speichern ist nur mit Konto verfügbar.</p>'}${button('open-tactical-map','Taktikkarte')}${button('activities','Anleitung & Minigames')}${button('settings','Einstellungen')}${button('status','Projektstand')}${button('leave','Solo-Vorschau beenden')}</nav><p data-save-message role="status">${escapeAccount(saveMessage)}</p><p data-recovery-status role="status"></p>`;break;
+        case 'settings': {
+          const hm = settings.hudMinimap;
+          const shortcutRow = (key: keyof HudMinimapShortcuts, label: string) =>
+            `<label for="hud-sc-${key}">${label}</label><input id="hud-sc-${key}" data-hud-shortcut="${key}" type="text" maxlength="3" value="${escapeAccount(hm.shortcuts[key].toUpperCase())}" placeholder="—">`;
+          content=ledgerFrame(`<div class="app-eyebrow">Dein Gerät, deine Ansicht</div><h1>Einstellungen</h1><div class="app-settings-card"><div class="app-settings"><label for="app-text-scale">Textgröße <output id="app-scale-value">${settings.uiScale}%</output></label><input id="app-text-scale" data-setting="uiScale" type="range" min="100" max="150" step="25" value="${settings.uiScale}"><label for="app-mouse-sensitivity">Maus- und Touchempfindlichkeit <output id="app-mouse-value">${settings.mouseSensitivity}%</output></label><input id="app-mouse-sensitivity" data-setting="mouseSensitivity" type="range" min="50" max="150" step="25" value="${settings.mouseSensitivity}"><label for="app-scroll-sensitivity">Scrollgeschwindigkeit der Kamera <output id="app-scroll-value">${settings.scrollSensitivity}%</output></label><input id="app-scroll-sensitivity" data-setting="scrollSensitivity" type="range" min="50" max="150" step="25" value="${settings.scrollSensitivity}"><label for="app-pixel-ratio">Render-Auflösung: maximaler Gerätefaktor</label><select id="app-pixel-ratio" data-setting="pixelRatioCap">${[1,1.5,2].map(v=>`<option value="${v}"${settings.pixelRatioCap===v?' selected':''}>${v}×${v===2?' · Standard':''}</option>`).join('')}</select><label class="app-check"><input data-setting="reducedMotion" type="checkbox"${settings.reducedMotion?' checked':''}>Kamera- und Menüanimationen reduzieren</label><hr><h2>Taktikkarte &amp; HUD-Minikarte</h2><label class="app-check"><input data-hud-setting="enabled" type="checkbox"${hm.enabled?' checked':''}>HUD-Minikarte im Spiel anzeigen (Opt-in)</label><label for="hud-opacity">Deckkraft der Minikarte <output id="hud-opacity-value">${hm.opacity}%</output></label><input id="hud-opacity" data-hud-setting="opacity" type="range" min="20" max="90" step="5" value="${hm.opacity}"><label for="hud-shape">Form der Minikarte</label><select id="hud-shape" data-hud-setting="shape"><option value="rounded-rect"${hm.shape==='rounded-rect'?' selected':''}>Abgerundetes Rechteck · Standard</option><option value="circle"${hm.shape==='circle'?' selected':''}>Kreis</option><option value="chamfer"${hm.shape==='chamfer'?' selected':''}>Abgeschrägter Rahmen</option></select><label for="hud-position">Position auf dem Bildschirm</label><select id="hud-position" data-hud-setting="position"><option value="bottom-left"${hm.position==='bottom-left'?' selected':''}>Unten links · Standard</option><option value="bottom-right"${hm.position==='bottom-right'?' selected':''}>Unten rechts</option><option value="top-left"${hm.position==='top-left'?' selected':''}>Oben links</option><option value="top-right"${hm.position==='top-right'?' selected':''}>Oben rechts</option></select><label for="hud-size">Größe der Minikarte <output id="hud-size-value">${hm.size}%</output></label><input id="hud-size" data-hud-setting="size" type="range" min="70" max="160" step="10" value="${hm.size}"><label for="hud-zoom">Zoomlevel (Sichtbereich) <output id="hud-zoom-value">${hm.zoomLevel} m</output></label><input id="hud-zoom" data-hud-setting="zoomLevel" type="range" min="60" max="240" step="20" value="${hm.zoomLevel}"><label for="hud-display-mode">Anzeigemodus</label><select id="hud-display-mode" data-hud-setting="displayMode"><option value="minimal"${hm.displayMode==='minimal'?' selected':''}>Minimal</option><option value="navigation"${hm.displayMode==='navigation'?' selected':''}>Navigation · Standard</option><option value="full"${hm.displayMode==='full'?' selected':''}>Vollständig</option></select><label for="hud-orientation">Kartenausrichtung</label><select id="hud-orientation" data-hud-setting="orientation"><option value="north-up"${hm.orientation==='north-up'?' selected':''}>Nord oben</option><option value="heading-up"${hm.orientation==='heading-up'?' selected':''}>Blickrichtung oben</option></select><label class="app-check"><input data-hud-setting="showPlayers" type="checkbox"${hm.showPlayers?' checked':''}>Spieler auf HUD anzeigen</label><label class="app-check"><input data-hud-setting="showNpcs" type="checkbox"${hm.showNpcs?' checked':''}>NPCs auf HUD anzeigen</label><label class="app-check"><input data-hud-setting="showActivities" type="checkbox"${hm.showActivities?' checked':''}>Minigames &amp; Ereignisse auf HUD anzeigen</label><label class="app-check"><input data-hud-setting="showEditorObjects" type="checkbox"${hm.showEditorObjects?' checked':''}>World-Editor-Objekte auf HUD anzeigen</label><h3>Shortcut-Tasten (Taktikkarte &amp; HUD)</h3>${shortcutRow('openBriefing','Taktikkarte öffnen/schließen')}${shortcutRow('toggleHud','HUD-Minikarte an/aus')}${shortcutRow('cycleHudDisplay','HUD-Anzeigemodus wechseln')}${shortcutRow('hudZoomIn','HUD heranzoomen')}${shortcutRow('hudZoomOut','HUD herauszoomen')}${hudShortcutError?`<p role="alert" style="color:#ff9a8a">${escapeAccount(hudShortcutError)}</p>`:''}<p data-save-state role="status">${persisted?'Auf diesem Gerät gespeichert.':'Nur für diese Sitzung: Browser-Speicher nicht verfügbar.'}</p>${button('reset-settings','Einstellungen zurücksetzen')}</div></div>`);
+          break;
+        }
         case 'activities': content=ledgerFrame(buildActivitiesView(selectedMinigameId));break;
         case 'status': content=ledgerFrame(buildStatusView(accounts.state==='checking'?'wird geprüft':accounts.state==='unavailable'?'derzeit nicht erreichbar':'erreichbar'));break;
         case 'about': content=ledgerFrame(`<div class="app-eyebrow">The Valentine Chronicles</div><h1>About</h1><p class="app-lead">RDO RPG ist ein gemeinsames, browserbasiertes Rollenspielprojekt rund um Valentine.</p><section class="app-about-legal" aria-labelledby="about-legal-heading"><h2 id="about-legal-heading">Rechtliches</h2><p>Informationen zur Nutzung des Spiels und zum Umgang mit Daten.</p><p><a href="/legal/terms.html" target="_blank" rel="noopener noreferrer">Nutzungsbedingungen <span aria-hidden="true">↗</span></a></p><p><a href="/legal/privacy.html" target="_blank" rel="noopener noreferrer">Datenschutzerklärung <span aria-hidden="true">↗</span></a></p></section><p class="app-about-note">Fragen zum Projekt oder zu diesen Hinweisen? Nutze den <a href="https://github.com/h4real82/RDO-RPG/issues" target="_blank" rel="noopener noreferrer">Projektkontakt auf GitHub</a>.</p>`);break;
@@ -1103,7 +1135,13 @@ export function startAppShell(root: HTMLElement): ()=>void {
     else if(action==='resume' && !pairNetworkStatus) controller.resume();
     else if(action==='leave' || action==='main-menu') controller.leave();
     else if(action==='back') goBack();
-    else if(action==='reset-settings') {settings=normalizeAppSettings(null,systemReducedMotion);persist();applySettings();render();}
+    else if(action==='open-tactical-map') {
+      if (controller.state === 'paused') controller.resume();
+      screen = 'game';
+      render();
+      window.setTimeout(() => { tacticalMapApi?.open(); }, 0);
+    }
+    else if(action==='reset-settings') {hudShortcutError='';settings=normalizeAppSettings(null,systemReducedMotion);persist();applySettings();render();}
   });
   async function accountAction(path:string,body:unknown,navigate=false,method='POST'):Promise<void>{
     try{
@@ -1283,6 +1321,42 @@ export function startAppShell(root: HTMLElement): ()=>void {
       return;
     }
     if(target instanceof HTMLSelectElement && target.dataset.adminProfileSelect) {selectedProfileId=target.value;render();return;}
+    const hudShortcutKey = target.dataset.hudShortcut as keyof HudMinimapShortcuts | undefined;
+    if (hudShortcutKey && target instanceof HTMLInputElement) {
+      const check = validateHudShortcut(target.value, hudShortcutKey, settings.hudMinimap.shortcuts);
+      if (check.ok) {
+        hudShortcutError = '';
+        updateHudMinimapSettings({ shortcuts: { ...settings.hudMinimap.shortcuts, [hudShortcutKey]: check.key } });
+        target.value = check.key.toUpperCase();
+      } else {
+        hudShortcutError = check.reason;
+        target.value = settings.hudMinimap.shortcuts[hudShortcutKey].toUpperCase();
+      }
+      render();
+      return;
+    }
+    const hudKey = target.dataset.hudSetting as keyof HudMinimapSettings | undefined;
+    if (hudKey) {
+      const val = target instanceof HTMLInputElement && target.type === 'checkbox'
+        ? target.checked
+        : ['opacity', 'size', 'zoomLevel'].includes(hudKey)
+          ? Number(target.value)
+          : target.value;
+      const nextHud = normalizeHudMinimapSettings({ ...settings.hudMinimap, [hudKey]: val });
+      settings = { ...settings, hudMinimap: nextHud };
+      applySettings(); persist();
+      const hudOutputs: Partial<Record<keyof HudMinimapSettings, [string, string]>> = {
+        opacity: ['#hud-opacity-value', `${nextHud.opacity}%`],
+        size: ['#hud-size-value', `${nextHud.size}%`],
+        zoomLevel: ['#hud-zoom-value', `${nextHud.zoomLevel} m`],
+      };
+      const out = hudOutputs[hudKey];
+      if (out) {
+        const el = app.querySelector<HTMLOutputElement>(out[0]);
+        if (el) el.value = out[1];
+      }
+      return;
+    }
     const key=target.dataset.setting;
     if(key==='uiScale') settings=normalizeAppSettings({...settings,uiScale:Number(target.value)});
     else if(key==='pixelRatioCap') settings=normalizeAppSettings({...settings,pixelRatioCap:Number(target.value)});

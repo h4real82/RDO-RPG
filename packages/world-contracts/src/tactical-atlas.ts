@@ -23,8 +23,8 @@ export const tacticalReferenceSchema = z.discriminatedUnion('status', [
 const imageSource = z.object({ path: id, sha256, size: z.tuple([z.number().int().positive(), z.number().int().positive()]) }).strict();
 const vertexIndex = z.number().int().nonnegative();
 const silhouette = z.object({
-  vertices: z.array(axis).min(3).max(256),
-  triangles: z.array(z.tuple([vertexIndex, vertexIndex, vertexIndex])).min(1).max(512),
+  vertices: z.array(axis).min(3).max(512),
+  triangles: z.array(z.tuple([vertexIndex, vertexIndex, vertexIndex])).min(1).max(1024),
 }).strict().refine(({ vertices, triangles }) => triangles.every(triangle =>
   new Set(triangle).size === 3 && triangle.every(index => index < vertices.length)),
   'Invalid silhouette triangle indices');
@@ -35,6 +35,7 @@ export const tacticalAtlasSchema = z.object({
   manifestVersion: worldManifestSchema.shape.version,
   manifestSha256: sha256,
   contentSha256: sha256,
+  boundaryPolygon: z.array(xz).min(3).optional(),
   registration: z.object({
     sectorImage: imageSource,
     buildingImage: imageSource,

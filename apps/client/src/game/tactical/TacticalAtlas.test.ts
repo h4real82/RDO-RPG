@@ -89,10 +89,14 @@ describe('Valentine tactical atlas', () => {
 
     const moved = { ...manifest, placements: manifest.placements.map(placement => placement.id === station.sourcePlacementIds[0]
       ? { ...placement, position: { ...placement.position, x: placement.position.x + 5 } } : placement) };
-    const revised = makeProxies(resolveTacticalAtlas(atlas, { ...scene, manifest: moved, sourceManifest: manifest }));
+    const revisedAtlas = resolveTacticalAtlas(atlas, { ...scene, manifest: moved, sourceManifest: manifest });
+    expect(revisedAtlas.references.find(ref => ref.referenceId === '1')?.syncState).toBe('transformed');
+    const revised = makeProxies(revisedAtlas);
     revised.select('1');
-    expect(revised.meshes.some(mesh => mesh.userData.referenceId === '1' || mesh.children[0].visible)).toBe(false);
-    expect(revised.selectionMarkerLayer.children[0].visible).toBe(false);
+    const movedStation = revised.meshes.find(mesh => mesh.userData.referenceId === '1')!;
+    expect(movedStation.userData.syncState).toBe('transformed');
+    expect(movedStation.children[0].visible).toBe(true);
+    expect(revised.selectionMarkerLayer.children[0].visible).toBe(true);
     disposeTacticalScene(revised.group);
   });
 

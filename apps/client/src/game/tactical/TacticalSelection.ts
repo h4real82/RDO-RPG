@@ -1,11 +1,28 @@
-export type TacticalKind = 'sector' | 'building' | 'player' | 'npc' | 'minigame' | 'event';
+export type TacticalKind =
+  | 'sector'
+  | 'building'
+  | 'editorObject'
+  | 'room'
+  | 'player'
+  | 'npc'
+  | 'minigame'
+  | 'event';
 
 export interface TacticalIdentity {
   kind: TacticalKind;
   entityId: string;
 }
 
-export const tacticalKinds: readonly TacticalKind[] = ['event', 'minigame', 'npc', 'player', 'building', 'sector'];
+export const tacticalKinds: readonly TacticalKind[] = [
+  'event',
+  'minigame',
+  'npc',
+  'player',
+  'editorObject',
+  'room',
+  'building',
+  'sector',
+];
 
 export function selectionKey({ kind, entityId }: TacticalIdentity): string {
   return `${kind}:${entityId}`;
@@ -24,7 +41,7 @@ export function reconcileSelection<T extends TacticalIdentity>(
   return selected && !scopeChanged && visible(selected.kind) ? objects.get(selectionKey(selected)) : undefined;
 }
 
-export function sectorContains(polygon: readonly [number, number][], x: number, z: number): boolean {
+export function sectorContains(polygon: readonly (readonly [number, number])[], x: number, z: number): boolean {
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const [ax, az] = polygon[i], [bx, bz] = polygon[j];

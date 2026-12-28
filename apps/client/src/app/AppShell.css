@@ -822,3 +822,31 @@
 .app-concept .app-save-delete-btn:hover:not(:disabled) { border-color: var(--red); color: var(--red); }
 .app-concept .app-save-delete-confirm { display: flex; align-items: center; gap: .5rem; margin-left: .5rem; font-size: .85rem; }
 .app-concept .app-save-delete-btn-danger { min-height: 32px; padding: .3em .7em; background: var(--red); color: #fff; border-color: var(--red); }
+
+.app-settings hr {
+  border: 0;
+  border-top: 1px solid rgba(198, 146, 57, 0.25);
+  margin: 1rem 0 0.75rem;
+}
+.app-settings h2,
+.app-settings h3 {
+  margin: 0.4rem 0 0.35rem;
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #f4ead5;
+}
+.app-settings input[data-hud-shortcut] {
+  width: 5rem;
+  text-align: center;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  background: rgba(23, 17, 13, 0.92);
+  color: #f4ead5;
+  border: 1px solid rgba(198, 146, 57, 0.45);
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
+}
+.app-settings input[data-hud-shortcut]:focus-visible {
+  outline: 2px solid #f0b35e;
+  outline-offset: 2px;
+}
