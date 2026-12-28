@@ -2478,6 +2478,7 @@ export async function startValentineRuntime(root: HTMLElement, renderer: WebGLRe
           ground, collision, traversal: new SourceTraversal(ground, collision, boundary),
           context: () => spatial.current, onFoot: () => !mountPilot?.active && !mazdaController.isDriving,
           ready: (x, z) => world.isTraversalReady(x, z),
+          readyRevision: () => world.traversalRevision,
           inside: point => buildings.playable.some(building => building.floors.some(floor => onFloor(floor, point))),
           within: point => boundary.allowsMove(point, point),
         }, options.signal);

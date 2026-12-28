@@ -58,6 +58,23 @@ describe('RouteState', () => {
     expect(plan).toHaveBeenCalledTimes(5);
   });
 
+  it('replans a missing route once world streaming advances even after blind retries are exhausted', () => {
+    const { state, plan } = create();
+    plan.mockReturnValue({ reason: 'missing' });
+    const streaming = { ...scope, streamingRevision: 1 };
+    state.update(scope, start, 0);
+    state.select(target, start, 0);
+    state.update(streaming, start, 100);
+    for (let time = 200; time < 8000; time += 100) state.update(streaming, start, time);
+    expect(state.read().status).toBe('missing');
+    const callsBeforeChunkReady = plan.mock.calls.length;
+
+    plan.mockReturnValue({ legs: [[start, middle], [middle, end]] });
+    state.update({ ...streaming, streamingRevision: 2 }, start, 9000);
+    expect(plan).toHaveBeenCalledTimes(callsBeforeChunkReady + 1);
+    expect(state.read()).toMatchObject({ status: 'active', waypoint: middle, remaining: 10 });
+  });
+
   it('hides a newly blocked route immediately and replans after the cooldown', () => {
     const { state, plan } = create();
     state.update(scope, start, 200, () => false);

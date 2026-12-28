@@ -92,7 +92,7 @@ export class TacticalMapController {
       const position = this.options.position?.();
       if (route && position) {
         route.state.update(scope && { room: scope.roomId, generation, profile: scope.profileRevisionId,
-          geometry: route.geometry, ready: status === 'ready' }, position, now, route.recheck);
+          geometry: route.geometry, ready: status === 'ready', streamingRevision: route.readyRevision() }, position, now, route.recheck);
         const snapshot = route.state.read();
         const text = routeLabel(snapshot);
         this.view.setRoute(text, snapshot.status);

@@ -17,6 +17,7 @@ export class WorldChunkManager {
   private readonly loadedPlacementIds = new Map<string, Set<string>>();
   private readonly completeChunks = new Set<string>();
   private readonly failedChunks = new Set<string>();
+  private readinessRevision = 0;
   private updateQueue: Promise<void> = Promise.resolve();
   private pendingPosition: { x: number; z: number } | undefined;
   private updating = false;
@@ -106,7 +107,10 @@ export class WorldChunkManager {
       else {
         this.loadedChunks.set(chunkId, resources);
         this.loadedPlacementIds.set(chunkId, loaded);
-        if (loaded.size >= allPlacements.length) this.completeChunks.add(chunkId);
+        if (loaded.size >= allPlacements.length) {
+          this.completeChunks.add(chunkId);
+          this.readinessRevision++;
+        }
       }
     }
     for (const [chunkId, resources] of this.loadedChunks) {
@@ -116,6 +120,7 @@ export class WorldChunkManager {
       this.loadedPlacementIds.delete(chunkId);
       this.completeChunks.delete(chunkId);
       this.failedChunks.delete(chunkId);
+      this.readinessRevision++;
     }
   }
 
@@ -127,6 +132,10 @@ export class WorldChunkManager {
     this.loadedPlacementIds.clear();
     this.completeChunks.clear();
     this.failedChunks.clear();
+  }
+
+  get traversalRevision(): number {
+    return this.readinessRevision;
   }
 
   isRegionReady(x: number, z: number): boolean {

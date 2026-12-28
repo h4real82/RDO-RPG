@@ -15,6 +15,7 @@ interface WorldProbe {
   traversal: SourceTraversal;
   context(): SpatialContext;
   ready(x: number, z: number): boolean;
+  readyRevision?(): number;
   onFoot(): boolean;
   inside(point: Position): boolean;
   within(point: Position): boolean;
@@ -125,6 +126,7 @@ export async function makeTacticalRouteNavigation(atlas: ResolvedAtlas | undefin
     return missing && 'reason' in best ? { reason: 'missing' } : best;
   });
   return { state, geometry: JSON.stringify([geometry, graph?.revision]),
+    readyRevision: () => world.readyRevision?.() ?? 0,
     recheck: (leg: RouteLeg) => world.onFoot() && 'points' in check(leg[0], leg.at(-1)!, world.inside(leg[0])) };
 }
 

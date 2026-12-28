@@ -5,7 +5,15 @@ export type RouteTarget =
   | { kind: 'building'; referenceId: string; label: string }
   | { kind: 'terrain'; point: Position; label: string }
   | { kind: 'unavailable'; label: string };
-export interface RouteScope { room: string; generation: number; profile: string; geometry: string; ready: boolean }
+export interface RouteScope {
+  room: string;
+  generation: number;
+  profile: string;
+  geometry: string;
+  ready: boolean;
+  /** Increments when world chunk streaming completes/unloads so 'missing' routes replan cleanly. */
+  streamingRevision?: number;
+}
 export interface RouteView {
   target?: RouteTarget;
   waypoint?: Position;
@@ -72,6 +80,11 @@ export class RouteState {
     }
     if (!previous?.ready || scope.generation !== previous.generation
       || scope.profile !== previous.profile || scope.geometry !== previous.geometry) {
+      this.retries = 0;
+      this.replan(position, now);
+    } else if (this.value.status === 'missing'
+      && scope.streamingRevision !== undefined
+      && scope.streamingRevision !== previous?.streamingRevision) {
       this.retries = 0;
       this.replan(position, now);
     } else if (['missing', 'waiting'].includes(this.value.status) && this.retries < 3 && now >= this.planAfter) {

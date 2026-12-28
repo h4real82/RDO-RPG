@@ -25,13 +25,17 @@ describe('WorldChunkManager', () => {
     const instantiate = vi.fn<[WorldPlacement], Promise<{ dispose(): void }>>(async () => ({ dispose() {} }));
     const manager = new WorldChunkManager(manifest, instantiate);
 
+    expect(manager.traversalRevision).toBe(0);
     await manager.prepareSpawnRegion(1, 1);
 
     expect(instantiate.mock.calls.map(([placement]) => placement.id)).toEqual(['saloon']);
     expect(manager.isPositionReady(1, 1)).toBe(true);
     expect(manager.isRegionReady(1, 1)).toBe(false);
+    const afterSpawn = manager.traversalRevision;
+    expect(afterSpawn).toBeGreaterThan(0);
     await manager.update(1, 1);
     expect(manager.isRegionReady(1, 1)).toBe(true);
+    expect(manager.traversalRevision).toBeGreaterThan(afterSpawn);
     manager.dispose();
   });
 
