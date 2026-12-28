@@ -156,6 +156,18 @@ export async function activatePendingRegistration(
       [pending.display_name]
     );
     const accountId = String(created[0].account_id);
+    const { rows: charRows } = await tx.query(
+      `insert into public.characters (account_id, username)
+       values ($1, $2) on conflict (account_id) do nothing returning id`,
+      [accountId, pending.display_name]
+    );
+    if (charRows[0]?.id) {
+      await tx.query(
+        `insert into public.inventory_items (character_id, item_id, quantity, slot_index)
+         values ($1, 'potion_red', 3, 0)`,
+        [charRows[0].id]
+      );
+    }
     await tx.query(
       `insert into public.user_credentials (account_id, email, email_normalized, password_hash, email_confirmed_at)
        values ($1, $2, $3, $4, now())`,

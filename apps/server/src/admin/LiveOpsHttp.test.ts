@@ -157,6 +157,13 @@ test('private LiveOps uses current owner access and separate revocable sessions'
     const actJson = await actResp.json();
     assert.equal(actJson.email, 'pending@example.test');
     assert.ok(actJson.temporaryPassword);
+    await accounts.db!.query("update public.player_profiles set role='admin' where account_id=$1", [actJson.accountId]);
+    const activatedLogin = await fetch(url + '/auth/login', {
+      method: 'POST',
+      headers: { 'x-liveops-service': key, 'content-type': 'application/json', origin, 'x-rdo-request': '1' },
+      body: JSON.stringify({ identifier: 'pending@example.test', password: actJson.temporaryPassword }),
+    });
+    assert.equal(activatedLogin.status, 200);
 
     const priorInviteKey = process.env.RDO_STAGING_INVITE_KEY;
     const priorMailKey = process.env.RDO_MAIL_API_KEY;

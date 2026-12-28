@@ -708,6 +708,7 @@ if (login && notice) {
         await Promise.all([
           updateOverview(),
           session.canViewOperations && updateMetrics(),
+          session.canViewOperations && activeView === 'accounts' && typeof updateRegistrations === 'function' && updateRegistrations(),
           session.role === 'owner' && activeView === 'staging-access' && updateStagingInvites(),
         ]);
       }

@@ -520,3 +520,10 @@ Backup <Name> | verifizierter SHA-256 <…> | neuer Bind-Mount <…> | PGlite-Da
 Vor Neustart /api/me <Status> | nach Neustart /health <Status> | /api/me <Status>
 Erwartetes Profil und dieselbe Sitzung nach Neustart bestätigt <ja/nein>
 ```
+
+
+## RDO-61 · Bot-Challenge-Ausfallpfad & Discord-Client-Ausnahme
+
+- **Fail-Closed bei Turnstile-/Provider-Ausfall:** Ist `RDO_TURNSTILE_SECRET` konfiguriert und Cloudflare Turnstile nicht erreichbar, antwortet der Server bei öffentlichen Registrierungen/Resets defensiv mit HTTP `503` (kein offenes Bypass-Fallback) und loggt nur den Statuscode ohne Token- oder Secret-Werte. Bereits aktive, gültige Sitzungscookies (`rdo_session`) und bestehende Logins bleiben unter ihren regulären Rate-Limits nutzbar.
+- **Eskalation & Betrieb:** Bei anhaltendem Provider-Ausfall prüft der Betreiber den Cloudflare-Status, informiert Tester über das geschlossene Staging-Gate und aktiviert erst nach Wiederherstellung bzw. expliziter Operator-Entscheidung vorübergehende Einmal-Einladungen (`RDO-65`).
+- **Discord-Activity-Ausnahme:** Embedded Discord-Clients werden über den signierten Discord-Activity-Ticket-Exchange authentifiziert (nicht über Browser-Turnstile). Sie unterliegen weiterhin denselben Server-Rate-Limits (`429` + `Retry-After`) sowie den Origin-/WSS-Prüfungen und sind ausschließlich bei aktiver Discord-Capability freigeschaltet.
