@@ -3,6 +3,7 @@ import {
   DEFAULT_HUD_MINIMAP_SETTINGS,
   loadAppSettings,
   normalizeAppSettings,
+  resetShortcutOverrides,
   saveAppSettings,
   validateHudShortcut,
 } from './AppSettings';
@@ -19,6 +20,7 @@ describe('local app settings', () => {
       mouseSensitivity: 150,
       scrollSensitivity: 75,
       hudMinimap: DEFAULT_HUD_MINIMAP_SETTINGS,
+      shortcutOverrides: {},
     });
   });
 
@@ -31,7 +33,8 @@ describe('local app settings', () => {
 
     expect(validateHudShortcut('w', 'openBriefing', DEFAULT_HUD_MINIMAP_SETTINGS.shortcuts).ok).toBe(false);
     expect(validateHudShortcut('k', 'openBriefing', DEFAULT_HUD_MINIMAP_SETTINGS.shortcuts).ok).toBe(false);
-    expect(validateHudShortcut('g', 'toggleHud', DEFAULT_HUD_MINIMAP_SETTINGS.shortcuts)).toEqual({ ok: true, key: 'g' });
+    expect(validateHudShortcut('g', 'toggleHud', DEFAULT_HUD_MINIMAP_SETTINGS.shortcuts).ok).toBe(false);
+    expect(validateHudShortcut('n', 'toggleHud', DEFAULT_HUD_MINIMAP_SETTINGS.shortcuts)).toEqual({ ok: true, key: 'n' });
 
     let stored = '';
     const storage = { getItem: () => stored, setItem: (_key: string, value: string) => { stored = value; } };
@@ -43,10 +46,29 @@ describe('local app settings', () => {
       mouseSensitivity: 125,
       scrollSensitivity: 75,
       hudMinimap: { ...DEFAULT_HUD_MINIMAP_SETTINGS, enabled: true, opacity: 60, shape: 'circle', position: 'top-right' },
+      shortcutOverrides: { 'tactical.toggleHud': { key: 'n' } },
     });
+    expect(custom.hudMinimap.shortcuts.toggleHud).toBe('n');
     expect(saveAppSettings(storage, custom)).toBe(true);
     expect(loadAppSettings(storage)).toEqual(custom);
+    expect(resetShortcutOverrides(custom).shortcutOverrides).toEqual({});
+    expect(resetShortcutOverrides(custom).hudMinimap.shortcuts.toggleHud).toBe('k');
     expect(loadAppSettings({ getItem: () => { throw new Error('blocked'); } }).uiScale).toBe(100);
     expect(saveAppSettings({ setItem: () => { throw new Error('blocked'); } }, loadAppSettings(storage))).toBe(false);
+  });
+
+  it('migrates legacy RDO-100 hudMinimap.shortcuts into shortcutOverrides', () => {
+    const loaded = normalizeAppSettings({
+      version: 1,
+      hudMinimap: {
+        ...DEFAULT_HUD_MINIMAP_SETTINGS,
+        shortcuts: {
+          ...DEFAULT_HUD_MINIMAP_SETTINGS.shortcuts,
+          toggleHud: 'o',
+        },
+      },
+    });
+    expect(loaded.shortcutOverrides['tactical.toggleHud']).toEqual({ key: 'o' });
+    expect(loaded.hudMinimap.shortcuts.toggleHud).toBe('o');
   });
 });

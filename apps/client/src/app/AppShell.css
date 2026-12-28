@@ -850,3 +850,341 @@
   outline: 2px solid #f0b35e;
   outline-offset: 2px;
 }
+
+/* Settings Two-Panel Slide Stage & Shortcuts Configuration */
+.app-concept .app-settings-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.app-concept .app-settings-stage {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+}
+.app-concept .app-settings-track {
+  display: grid;
+  grid-template-columns: 100% 100%;
+  width: 100%;
+  transform: translateX(0%);
+}
+.app-concept .app-settings-stage[data-panel="shortcuts"] .app-settings-track {
+  transform: translateX(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-concept:not([data-reduced-motion="true"]) .app-settings-track {
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+.app-concept .app-settings-panel {
+  min-width: 0;
+  width: 100%;
+}
+.app-concept .app-settings-panel[aria-hidden="true"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.app-concept .app-settings-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid rgba(198, 146, 57, 0.25);
+}
+.app-concept .app-settings-card-top h2 {
+  margin: 0;
+}
+.app-concept .app-shortcuts-trigger {
+  min-height: 40px;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--brass);
+  border-radius: 4px;
+  background: rgba(198, 146, 57, 0.14);
+  color: #f4ead5;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+.app-concept .app-shortcuts-trigger:hover:not(:disabled) {
+  background: rgba(198, 146, 57, 0.28);
+}
+.app-concept .app-shortcuts-card {
+  max-width: 780px;
+}
+.app-concept .app-shortcuts-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(198, 146, 57, 0.25);
+}
+.app-concept .app-shortcuts-header h2 {
+  margin: 0.2rem 0 0;
+}
+.app-concept .app-shortcuts-back {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--brass);
+  border-radius: 4px;
+  background: rgba(23, 17, 13, 0.9);
+  color: var(--brass);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.app-concept .app-shortcuts-back:hover:not(:disabled) {
+  background: rgba(198, 146, 57, 0.22);
+  color: #f4ead5;
+}
+.app-concept .app-shortcuts-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1rem 0 0.75rem;
+}
+.app-concept .app-shortcuts-toolbar button {
+  min-height: 38px;
+  padding: 0.4rem 0.9rem;
+  border-radius: 4px;
+}
+.app-concept .app-shortcut-hint {
+  color: var(--muted);
+  font-size: 0.85em;
+  margin: 0.35rem 0 1rem;
+}
+.app-concept .app-shortcut-hint kbd {
+  margin: 0 0.2rem;
+}
+.app-concept .app-shortcut-feedback {
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 4px;
+  border: 1px solid rgba(198, 146, 57, 0.4);
+  background: rgba(23, 17, 13, 0.85);
+  font-size: 0.9em;
+}
+.app-concept .app-shortcut-feedback.is-error {
+  border-color: #d45d50;
+  color: #ffb4aa;
+}
+.app-concept .app-shortcut-feedback.is-warn {
+  border-color: var(--brass);
+  color: #f5d393;
+}
+.app-concept .app-shortcut-feedback.is-ok {
+  border-color: #4f9e6d;
+  color: #bfe6cd;
+}
+.app-concept .app-fixed-keys-panel {
+  margin: 0.75rem 0 1.25rem;
+  padding: 1rem;
+  border: 1px solid rgba(198, 146, 57, 0.45);
+  border-radius: 6px;
+  background: rgba(15, 11, 8, 0.92);
+}
+.app-concept .app-fixed-keys-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+}
+.app-concept .app-fixed-keys-head h3 {
+  margin: 0;
+}
+.app-concept .app-fixed-keys-head p {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.86em;
+}
+.app-concept .app-fixed-keys-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.6rem;
+}
+.app-concept .app-fixed-key-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid rgba(198, 146, 57, 0.2);
+  border-radius: 4px;
+  background: rgba(25, 20, 15, 0.75);
+}
+.app-concept .app-fixed-key-item kbd {
+  margin: 0;
+  min-width: 3.4rem;
+  text-align: center;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid rgba(198, 146, 57, 0.5);
+  border-radius: 3px;
+  background: #14100c;
+  color: var(--brass);
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.app-concept .app-fixed-key-item strong {
+  display: block;
+  font-size: 0.88em;
+}
+.app-concept .app-fixed-key-item span {
+  display: block;
+  font-size: 0.78em;
+  color: var(--muted);
+}
+.app-concept .app-shortcut-group {
+  margin: 1.25rem 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(198, 146, 57, 0.22);
+}
+.app-concept .app-shortcut-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.app-concept .app-shortcut-group-head h3 {
+  margin: 0;
+}
+.app-concept .app-shortcut-scope {
+  font-size: 0.72em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.5rem;
+  border: 1px solid rgba(198, 146, 57, 0.4);
+  border-radius: 999px;
+  color: var(--brass);
+}
+.app-concept .app-shortcut-group-desc {
+  margin: 0.25rem 0 0.7rem;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.app-concept .app-shortcut-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.app-concept .app-shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid rgba(198, 146, 57, 0.18);
+  border-radius: 4px;
+  background: rgba(20, 16, 12, 0.72);
+}
+.app-concept .app-shortcut-row.is-readonly {
+  background: rgba(20, 16, 12, 0.45);
+}
+.app-concept .app-shortcut-meta {
+  min-width: 0;
+}
+.app-concept .app-shortcut-meta strong {
+  display: block;
+  font-size: 0.92em;
+  color: var(--ink);
+}
+.app-concept .app-shortcut-meta span {
+  display: block;
+  font-size: 0.8em;
+  color: var(--muted);
+}
+.app-concept .app-shortcut-meta em {
+  color: #e4b96c;
+  font-style: normal;
+}
+.app-concept .app-sc-alt {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.82em;
+}
+.app-concept .app-shortcut-badge {
+  font-size: 0.74em;
+  font-weight: 600;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  background: rgba(198, 146, 57, 0.18);
+  color: var(--brass);
+}
+.app-concept .app-shortcut-keybtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-width: 5.5rem;
+  min-height: 36px;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid rgba(198, 146, 57, 0.55);
+  border-radius: 4px;
+  background: rgba(23, 17, 13, 0.94);
+  color: #f4ead5;
+  cursor: pointer;
+}
+.app-concept .app-shortcut-keybtn kbd {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.app-concept .app-shortcut-keybtn.is-capturing {
+  border-color: #f0b35e;
+  background: rgba(166, 28, 28, 0.35);
+  color: #fff3db;
+}
+.app-concept .app-shortcut-readonly-key {
+  margin: 0;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid rgba(198, 146, 57, 0.3);
+  border-radius: 3px;
+  color: var(--brass);
+  font-size: 0.82em;
+  white-space: nowrap;
+}
+.app-concept .app-shortcut-ref-wrap {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(198, 146, 57, 0.25);
+}
+.app-concept .app-shortcut-ref {
+  margin-top: 0.6rem;
+  border: 1px solid rgba(198, 146, 57, 0.22);
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  background: rgba(18, 14, 10, 0.6);
+}
+.app-concept .app-shortcut-ref summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 600;
+  color: var(--ink);
+}
+.app-concept .app-shortcut-ref[open] summary {
+  margin-bottom: 0.45rem;
+}
+@media (max-width: 700px) {
+  .app-concept .app-settings-card-top {
+    flex-wrap: wrap;
+  }
+  .app-concept .app-shortcut-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

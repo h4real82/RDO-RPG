@@ -218,4 +218,46 @@ describe('AppShell Login Modal & Universal Placeholders', () => {
     expect(root.querySelector('.app-ledger-nav')).toBeNull();
     expect(root.querySelector('.app-admin-fullscreen-meta')?.textContent).toContain('Valentine_Main');
   });
+
+  it('opens the slide-in Shortcuts panel, shows fixed keys, blocks conflicts, and saves free keys', async () => {
+    cleanup = startAppShell(root);
+    root.querySelector<HTMLButtonElement>('button[data-action="settings"]')?.click();
+    await vi.waitFor(() => expect(root.querySelector('button[data-action="open-shortcuts"]')).not.toBeNull());
+
+    const trigger = root.querySelector<HTMLButtonElement>('button[data-action="open-shortcuts"]')!;
+    expect(trigger.textContent).toContain('Shortcuts');
+    expect(root.querySelector('.app-settings-stage')?.getAttribute('data-panel')).toBe('general');
+
+    trigger.click();
+    await vi.waitFor(() => expect(root.querySelector('.app-settings-stage')?.getAttribute('data-panel')).toBe('shortcuts'));
+    expect(root.querySelector('button[data-action="close-shortcuts"]')?.textContent?.trim()).toBe('<');
+
+    // Toggle fixed game keys viewer
+    root.querySelector<HTMLButtonElement>('button[data-action="toggle-fixed-keys"]')?.click();
+    await vi.waitFor(() => expect(root.querySelector('.app-fixed-keys-panel')).not.toBeNull());
+    expect(root.querySelector('.app-fixed-keys-panel')?.textContent).toContain('Leertaste');
+    expect(root.querySelector('.app-fixed-keys-panel')?.textContent).toContain('Shift');
+
+    // Escape first closes fixed keys panel
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await vi.waitFor(() => expect(root.querySelector('.app-fixed-keys-panel')).toBeNull());
+    expect(root.querySelector('.app-settings-stage')?.getAttribute('data-panel')).toBe('shortcuts');
+
+    // Capture a conflicting/fixed key (W) -> must be rejected
+    root.querySelector<HTMLButtonElement>('button[data-shortcut-capture="tactical.openBriefing"]')?.click();
+    await vi.waitFor(() => expect(root.querySelector('.app-shortcut-keybtn.is-capturing')).not.toBeNull());
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', code: 'KeyW' }));
+    await vi.waitFor(() => expect(root.querySelector('.app-shortcut-feedback.is-error')).not.toBeNull());
+    expect(root.querySelector('.app-shortcut-feedback.is-error')?.textContent).toContain('feste Spieltaste');
+
+    // Capture a free key (N) -> must be saved
+    root.querySelector<HTMLButtonElement>('button[data-shortcut-capture="tactical.toggleHud"]')?.click();
+    await vi.waitFor(() => expect(root.querySelector('.app-shortcut-keybtn.is-capturing')).not.toBeNull());
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', code: 'KeyN' }));
+    await vi.waitFor(() => expect(root.querySelector('.app-shortcut-feedback.is-ok')?.textContent).toContain('N'));
+
+    // Back button '<' rolls back to general settings panel
+    root.querySelector<HTMLButtonElement>('button[data-action="close-shortcuts"]')?.click();
+    await vi.waitFor(() => expect(root.querySelector('.app-settings-stage')?.getAttribute('data-panel')).toBe('general'));
+  });
 });

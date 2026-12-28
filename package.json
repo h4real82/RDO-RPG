@@ -17,6 +17,7 @@
     "clean": "pnpm -r exec rm -rf dist node_modules",
     "gatekeeper": "node scripts/verify-governance-handoff.mjs",
     "assets:audit": "node scripts/asset-catalog-audit.mjs",
+    "shortcuts:check": "node scripts/check-shortcuts.mjs",
     "handoff:gemini": "node scripts/gemini-handoff.mjs prepare",
     "handoff:test": "node --test scripts/gemini-handoff.test.mjs"
   },
