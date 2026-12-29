@@ -41,7 +41,7 @@ app.use((_req, res, next) => {
   res.on('finish', () => serverTelemetry.recordHttpResponse(res.statusCode));
   next();
 });
-app.use(createStagingGate(accounts.db));
+app.use(createStagingGate(accounts.db, process.env, accounts.requireSession));
 app.use(cors({ origin: (origin, done) => done(null, allowedOrigin(origin, publicOrigin)), credentials: true }));
 app.use(express.json({ limit: '16kb' }));
 
