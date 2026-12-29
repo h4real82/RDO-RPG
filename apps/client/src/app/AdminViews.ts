@@ -32,7 +32,7 @@ export function resolveAssetManagerUrl(profileId?: string): string {
   if (!base && typeof window !== 'undefined') {
     const { hostname, protocol } = window.location;
     if (hostname === 'alpha.rdo-rpg.de') base = `${protocol}//assets-alpha.rdo-rpg.de`;
-    else if (hostname === 'staging.rdo-rpg.de') base = `${protocol}//assets-staging.rdo-rpg.de`;
+    else if (hostname === 'staging.rdo-rpg.de') return '/api/staging-gate/asset-manager';
     else base = '/assets.html';
   }
   if (!base) base = '/assets.html';
@@ -53,7 +53,7 @@ export function resolveWorldEditorUrl(params?: {
   if (!base && typeof window !== 'undefined') {
     const { hostname, protocol } = window.location;
     if (hostname === 'alpha.rdo-rpg.de') base = `${protocol}//world-editor-alpha.rdo-rpg.de`;
-    else if (hostname === 'staging.rdo-rpg.de') base = `${protocol}//world-editor-staging.rdo-rpg.de`;
+    else if (hostname === 'staging.rdo-rpg.de') return '/api/staging-gate/world-editor';
     else base = '/world-editor.html';
   }
   if (!base) base = '/world-editor.html';

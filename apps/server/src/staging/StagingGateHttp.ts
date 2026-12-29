@@ -47,8 +47,10 @@ if (form && button && status && token && /^[A-Za-z0-9_.-]{1,100}$/.test(token)) 
 const scriptHash = createHash('sha256').update(confirmationScript).digest('base64');
 const assetOrigin = 'https://assets-staging.rdo-rpg.de';
 const assetExchangePath = '/api/staging-gate/asset-exchange';
-const assetLaunchScript = "document.getElementById('asset-launch')?.requestSubmit();";
-const assetLaunchHash = createHash('sha256').update(assetLaunchScript).digest('base64');
+const worldEditorOrigin = 'https://world-editor-staging.rdo-rpg.de';
+const worldEditorExchangePath = '/api/staging-gate/world-editor-exchange';
+const launchScript = "document.getElementById('sso-launch')?.requestSubmit();";
+const launchHash = createHash('sha256').update(launchScript).digest('base64');
 
 type SessionRequester = (req: Request) => Promise<{ profile: { isOwner?: boolean; role?: string } }>;
 
@@ -86,9 +88,8 @@ export function createStagingGate(
   const trustProxy = exactProxyPeers(env.RDO_APP_TRUSTED_PROXIES);
   const parseForm = urlencoded({ extended: false, limit: '1kb', parameterLimit: 2 });
   const lastSeenTouchMs = new Map<string, number>();
-  const assetHandoffs = new Map<string, { gate: string; session: string; expiresAt: number }>();
 
-  if (env.RDO_STAGING_ASSET_MANAGER === '1' && requireSession) {
+  if (requireSession) {
     const activeGate = async (gate: string | undefined): Promise<string | null> => {
       const verified = verifyStagingToken(gate, 'cookie', cookieKey);
       if (!verified || !gate) return null;
@@ -99,76 +100,101 @@ export function createStagingGate(
       return rows.length && !rows[0].revoked_at ? gate : null;
     };
 
-    router.get('/api/staging-gate/asset-manager', async (req, res) => {
-      privateResponse(res);
-      if (req.get('host') !== new URL(STAGING_ORIGIN).host) {
-        res.sendStatus(403);
-        return;
-      }
-      try {
-        const gate = await activeGate(readStagingCookie(req));
-        if (!gate) {
-          res.sendStatus(403);
-          return;
-        }
-        const session = req.headers.cookie?.match(/(?:^|;\s*)rdo_session=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
-        if (!session) {
-          res.sendStatus(401);
-          return;
-        }
-        const { profile } = await requireSession(req);
-        if (!profile.isOwner && profile.role !== 'admin' && profile.role !== 'gamemaster') {
-          res.sendStatus(403);
-          return;
-        }
-        const now = Date.now();
-        for (const [code, handoff] of assetHandoffs) {
-          if (handoff.expiresAt <= now || handoff.session === session) assetHandoffs.delete(code);
-        }
-        if (assetHandoffs.size >= 256) {
-          res.sendStatus(503);
-          return;
-        }
-        const code = randomBytes(32).toString('base64url');
-        assetHandoffs.set(code, { gate, session, expiresAt: now + 60_000 });
-        // A no-referrer policy would serialize Origin as null on this form POST.
-        res.set('Referrer-Policy', 'strict-origin');
-        res.set('Content-Security-Policy',
-          `default-src 'none'; script-src 'sha256-${assetLaunchHash}'; form-action ${assetOrigin}; base-uri 'none'; frame-ancestors 'none'`);
-        res.type('html').send(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Asset-Manager öffnen</title></head>
-<body><form id="asset-launch" method="post" action="${assetOrigin}${assetExchangePath}">
-<input type="hidden" name="code" value="${code}"><button type="submit">Asset-Manager öffnen</button>
-</form><script>${assetLaunchScript}</script></body></html>`);
-      } catch {
-        res.sendStatus(403);
-      }
-    });
+    const mountSubdomainHandoff = (cfg: {
+      launchPath: string;
+      exchangePath: string;
+      targetOrigin: string;
+      title: string;
+    }): void => {
+      const handoffs = new Map<string, { gate: string; session: string; expiresAt: number }>();
 
-    router.post(assetExchangePath, parseForm, async (req, res) => {
-      privateResponse(res);
-      if (req.get('origin') !== STAGING_ORIGIN || req.get('host') !== new URL(assetOrigin).host) {
-        res.sendStatus(403);
-        return;
-      }
-      const code = req.body?.code;
-      if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(code)) {
-        res.sendStatus(403);
-        return;
-      }
-      const handoff = assetHandoffs.get(code);
-      assetHandoffs.delete(code);
-      try {
-        if (!handoff || handoff.expiresAt <= Date.now() || !await activeGate(handoff.gate)) {
+      router.get(cfg.launchPath, async (req, res) => {
+        privateResponse(res);
+        if (req.get('host') !== new URL(STAGING_ORIGIN).host) {
           res.sendStatus(403);
           return;
         }
-        const cookieOptions = { httpOnly: true, secure: true, sameSite: 'lax' as const };
-        res.cookie(STAGING_COOKIE, handoff.gate, { ...cookieOptions, path: '/' });
-        res.cookie('rdo_session', handoff.session, { ...cookieOptions, path: '/api' });
-        res.redirect(303, '/');
-      } catch {
-        res.sendStatus(503);
-      }
+        try {
+          const gate = await activeGate(readStagingCookie(req));
+          if (!gate) {
+            res.sendStatus(403);
+            return;
+          }
+          const session = req.headers.cookie?.match(/(?:^|;\s*)rdo_session=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
+          if (!session) {
+            res.sendStatus(401);
+            return;
+          }
+          const { profile } = await requireSession(req);
+          if (!profile.isOwner && profile.role !== 'admin' && profile.role !== 'gamemaster') {
+            res.sendStatus(403);
+            return;
+          }
+          const now = Date.now();
+          for (const [code, handoff] of handoffs) {
+            if (handoff.expiresAt <= now || handoff.session === session) handoffs.delete(code);
+          }
+          if (handoffs.size >= 256) {
+            res.sendStatus(503);
+            return;
+          }
+          const code = randomBytes(32).toString('base64url');
+          handoffs.set(code, { gate, session, expiresAt: now + 60_000 });
+          // A no-referrer policy would serialize Origin as null on this form POST.
+          res.set('Referrer-Policy', 'strict-origin');
+          res.set('Content-Security-Policy',
+            `default-src 'none'; script-src 'sha256-${launchHash}'; form-action ${cfg.targetOrigin}; base-uri 'none'; frame-ancestors 'none'`);
+          res.type('html').send(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${cfg.title}</title></head>
+<body><form id="sso-launch" method="post" action="${cfg.targetOrigin}${cfg.exchangePath}">
+<input type="hidden" name="code" value="${code}"><button type="submit">${cfg.title}</button>
+</form><script>${launchScript}</script></body></html>`);
+        } catch {
+          res.sendStatus(403);
+        }
+      });
+
+      router.post(cfg.exchangePath, parseForm, async (req, res) => {
+        privateResponse(res);
+        if (req.get('origin') !== STAGING_ORIGIN || req.get('host') !== new URL(cfg.targetOrigin).host) {
+          res.sendStatus(403);
+          return;
+        }
+        const code = req.body?.code;
+        if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(code)) {
+          res.sendStatus(403);
+          return;
+        }
+        const handoff = handoffs.get(code);
+        handoffs.delete(code);
+        try {
+          if (!handoff || handoff.expiresAt <= Date.now() || !await activeGate(handoff.gate)) {
+            res.sendStatus(403);
+            return;
+          }
+          const cookieOptions = { httpOnly: true, secure: true, sameSite: 'lax' as const };
+          res.cookie(STAGING_COOKIE, handoff.gate, { ...cookieOptions, path: '/' });
+          res.cookie('rdo_session', handoff.session, { ...cookieOptions, path: '/api' });
+          res.redirect(303, '/');
+        } catch {
+          res.sendStatus(503);
+        }
+      });
+    };
+
+    if (env.RDO_STAGING_ASSET_MANAGER === '1') {
+      mountSubdomainHandoff({
+        launchPath: '/api/staging-gate/asset-manager',
+        exchangePath: assetExchangePath,
+        targetOrigin: assetOrigin,
+        title: 'Asset-Manager öffnen',
+      });
+    }
+
+    mountSubdomainHandoff({
+      launchPath: '/api/staging-gate/world-editor',
+      exchangePath: worldEditorExchangePath,
+      targetOrigin: worldEditorOrigin,
+      title: 'World-Editor öffnen',
     });
   }
 
