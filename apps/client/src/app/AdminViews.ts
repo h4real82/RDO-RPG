@@ -30,9 +30,9 @@ export function resolveAssetManagerUrl(profileId?: string): string {
   const configured = (import.meta.env.VITE_ASSET_MANAGER_URL as string | undefined)?.trim();
   let base = configured ? configured.replace(/\/+$/, '') : '';
   if (!base && typeof window !== 'undefined') {
-    const { hostname, protocol } = window.location;
-    if (hostname === 'alpha.rdo-rpg.de') base = `${protocol}//assets-alpha.rdo-rpg.de`;
-    else if (hostname === 'staging.rdo-rpg.de') return '/api/staging-gate/asset-manager';
+    const { hostname } = window.location;
+    if (hostname === 'alpha.rdo-rpg.de') base = '/api/alpha-sso/asset-manager';
+    else if (hostname === 'staging.rdo-rpg.de') base = '/api/staging-gate/asset-manager';
     else base = '/assets.html';
   }
   if (!base) base = '/assets.html';
@@ -51,9 +51,9 @@ export function resolveWorldEditorUrl(params?: {
   const configured = (import.meta.env.VITE_WORLD_EDITOR_URL as string | undefined)?.trim();
   let base = configured ? configured.replace(/\/+$/, '') : '';
   if (!base && typeof window !== 'undefined') {
-    const { hostname, protocol } = window.location;
-    if (hostname === 'alpha.rdo-rpg.de') base = `${protocol}//world-editor-alpha.rdo-rpg.de`;
-    else if (hostname === 'staging.rdo-rpg.de') return '/api/staging-gate/world-editor';
+    const { hostname } = window.location;
+    if (hostname === 'alpha.rdo-rpg.de') base = '/api/alpha-sso/world-editor';
+    else if (hostname === 'staging.rdo-rpg.de') base = '/api/staging-gate/world-editor';
     else base = '/world-editor.html';
   }
   if (!base) base = '/world-editor.html';
@@ -106,12 +106,14 @@ export function resolveLogicManagerUrl(params?: {
 }
 
 export function resolveDashboardUrl(dashboardOrigin = ''): string {
+  if (typeof window !== 'undefined' && window.location.hostname === 'staging.rdo-rpg.de') {
+    return '/api/staging-gate/dashboard';
+  }
   const configured = dashboardOrigin.trim().replace(/\/+$/, '');
   if (configured) return configured;
   if (typeof window !== 'undefined') {
     const { hostname, protocol } = window.location;
     if (hostname === 'alpha.rdo-rpg.de') return `${protocol}//dashboard-alpha.rdo-rpg.de`;
-    if (hostname === 'staging.rdo-rpg.de') return `${protocol}//dashboard-staging.rdo-rpg.de`;
   }
   return '';
 }
@@ -152,7 +154,7 @@ export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles 
             <p>Außen- &amp; Innenansichten, Wand/Raum-Tool, Texturen &amp; Asset-Freigaben (öffnet in neuem Fenster).</p>
           </div>
           <div class="app-admin-card-actions">
-            <a class="primary" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.85em 1em;text-decoration:none;width:100%;" href="${escapeAdmin(resolveWorldEditorUrl({ profileId: activeProfileName }))}" target="_blank" rel="noopener noreferrer" data-action="admin-tool-worldeditor">World-Editor öffnen ↗</a>
+            <a class="primary" href="${escapeAdmin(resolveWorldEditorUrl({ profileId: activeProfileName }))}" target="_blank" rel="noopener noreferrer" data-action="admin-tool-worldeditor">World-Editor öffnen ↗</a>
           </div>
         </article>
 
@@ -166,7 +168,7 @@ export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles 
             <p>Globale 3D-Bibliothek, Thumbnails, Detailprüfung und World-Editor-Freigaben (öffnet in neuem Fenster).</p>
           </div>
           <div class="app-admin-card-actions">
-            <a class="primary" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.85em 1em;text-decoration:none;width:100%;" href="${escapeAdmin(resolveAssetManagerUrl())}" target="_blank" rel="noopener noreferrer" data-action="admin-tool-assets">Asset-Manager öffnen ↗</a>
+            <a class="primary" href="${escapeAdmin(resolveAssetManagerUrl())}" target="_blank" rel="noopener noreferrer" data-action="admin-tool-assets">Asset-Manager öffnen ↗</a>
           </div>
         </article>
 
@@ -195,7 +197,7 @@ export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles 
             <p>Live-Telemetrie, Konten, Moderation, Staging-Zugänge und Betriebsstatus (öffnet in neuem Fenster).</p>
           </div>
           <div class="app-admin-card-actions">
-            <a class="primary" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.85em 1em;text-decoration:none;width:100%;" href="${escapeAdmin(dashboardUrl)}" target="_blank" rel="noopener noreferrer" data-action="admin-tool-dashboard">Dashboard öffnen ↗</a>
+            <a class="primary" href="${escapeAdmin(dashboardUrl)}" target="_blank" rel="noopener noreferrer" data-action="admin-tool-dashboard">Dashboard öffnen ↗</a>
           </div>
         </article>` : ''}
       </div>
