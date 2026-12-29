@@ -20,6 +20,7 @@ import { MountWasteStore } from './accounts/MountWasteStore';
 import { SessionStore } from './accounts/SessionStore';
 import { readValentineVariants } from './rooms/ValentineAppearanceRuntime';
 import { createStagingGate } from './staging/StagingGateHttp';
+import { createAlphaSubdomainSso } from './accounts/AlphaSubdomainSso';
 import { allowedOrigin, createAuthBudget, createRequestBudget, exactProxyPeers, forwardedAddress } from './accounts/AuthPolicy';
 
 // Defensive process event handlers to prevent unhandled errors from terminating dev server
@@ -42,6 +43,7 @@ app.use((_req, res, next) => {
   next();
 });
 app.use(createStagingGate(accounts.db, process.env, accounts.requireSession));
+app.use(createAlphaSubdomainSso(process.env, accounts.requireSession));
 app.use(cors({ origin: (origin, done) => done(null, allowedOrigin(origin, publicOrigin)), credentials: true }));
 app.use(express.json({ limit: '16kb' }));
 

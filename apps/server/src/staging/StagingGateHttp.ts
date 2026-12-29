@@ -49,8 +49,21 @@ const assetOrigin = 'https://assets-staging.rdo-rpg.de';
 const assetExchangePath = '/api/staging-gate/asset-exchange';
 const worldEditorOrigin = 'https://world-editor-staging.rdo-rpg.de';
 const worldEditorExchangePath = '/api/staging-gate/world-editor-exchange';
+const dashboardExchangePath = '/api/staging-gate/dashboard-exchange';
 const launchScript = "document.getElementById('sso-launch')?.requestSubmit();";
 const launchHash = createHash('sha256').update(launchScript).digest('base64');
+
+function safeHandoffRedirect(query: Request['query']): string {
+  const qs = new URLSearchParams();
+  for (const key of ['profile', 'assetId', 'targetId', 'building', 'floor'] as const) {
+    const val = query[key];
+    if (typeof val === 'string' && /^[A-Za-z0-9._:-]{1,96}$/.test(val)) {
+      qs.set(key, val);
+    }
+  }
+  const encoded = qs.toString();
+  return encoded ? `/?${encoded}` : '/';
+}
 
 type SessionRequester = (req: Request) => Promise<{ profile: { isOwner?: boolean; role?: string } }>;
 
@@ -105,8 +118,10 @@ export function createStagingGate(
       exchangePath: string;
       targetOrigin: string;
       title: string;
+      ownerOnly?: boolean;
+      forwardSessionCookie?: boolean;
     }): void => {
-      const handoffs = new Map<string, { gate: string; session: string; expiresAt: number }>();
+      const handoffs = new Map<string, { gate: string; session: string; redirectTo: string; expiresAt: number }>();
 
       router.get(cfg.launchPath, async (req, res) => {
         privateResponse(res);
@@ -126,7 +141,10 @@ export function createStagingGate(
             return;
           }
           const { profile } = await requireSession(req);
-          if (!profile.isOwner && profile.role !== 'admin' && profile.role !== 'gamemaster') {
+          const allowed = cfg.ownerOnly
+            ? Boolean(profile.isOwner)
+            : Boolean(profile.isOwner || profile.role === 'admin' || profile.role === 'gamemaster');
+          if (!allowed) {
             res.sendStatus(403);
             return;
           }
@@ -139,7 +157,8 @@ export function createStagingGate(
             return;
           }
           const code = randomBytes(32).toString('base64url');
-          handoffs.set(code, { gate, session, expiresAt: now + 60_000 });
+          const redirectTo = cfg.ownerOnly ? '/' : safeHandoffRedirect(req.query);
+          handoffs.set(code, { gate, session, redirectTo, expiresAt: now + 60_000 });
           // A no-referrer policy would serialize Origin as null on this form POST.
           res.set('Referrer-Policy', 'strict-origin');
           res.set('Content-Security-Policy',
@@ -173,8 +192,10 @@ export function createStagingGate(
           }
           const cookieOptions = { httpOnly: true, secure: true, sameSite: 'lax' as const };
           res.cookie(STAGING_COOKIE, handoff.gate, { ...cookieOptions, path: '/' });
-          res.cookie('rdo_session', handoff.session, { ...cookieOptions, path: '/api' });
-          res.redirect(303, '/');
+          if (cfg.forwardSessionCookie !== false) {
+            res.cookie('rdo_session', handoff.session, { ...cookieOptions, path: '/api' });
+          }
+          res.redirect(303, handoff.redirectTo);
         } catch {
           res.sendStatus(503);
         }
@@ -196,6 +217,17 @@ export function createStagingGate(
       targetOrigin: worldEditorOrigin,
       title: 'World-Editor öffnen',
     });
+
+    if (env.RDO_DASHBOARD_ORIGIN === dashboardOrigin) {
+      mountSubdomainHandoff({
+        launchPath: '/api/staging-gate/dashboard',
+        exchangePath: dashboardExchangePath,
+        targetOrigin: dashboardOrigin,
+        title: 'Dashboard öffnen',
+        ownerOnly: true,
+        forwardSessionCookie: false,
+      });
+    }
   }
 
   router.get(INVITE_PATH, (_req, res) => {

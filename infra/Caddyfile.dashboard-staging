@@ -15,6 +15,16 @@ dashboard-staging.rdo-rpg.de {
 	handle /api/staging-gate/verify {
 		respond 403
 	}
+	@dashboard_exchange {
+		path /api/staging-gate/dashboard-exchange
+		method POST
+	}
+	handle @dashboard_exchange {
+		reverse_proxy 127.0.0.1:8081 {
+			header_up -Connection
+			header_up -Upgrade
+		}
+	}
 	handle {
 		forward_auth 127.0.0.1:8081 {
 			uri /api/staging-gate/verify
