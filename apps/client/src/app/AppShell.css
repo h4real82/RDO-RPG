@@ -1138,6 +1138,8 @@
 }
 .app-concept .app-shortcut-keybtn kbd {
   margin: 0;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.06em;
 }
@@ -1152,6 +1154,8 @@
   border: 1px solid rgba(198, 146, 57, 0.3);
   border-radius: 3px;
   color: var(--brass);
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  text-transform: uppercase;
   font-size: 0.82em;
   white-space: nowrap;
 }
