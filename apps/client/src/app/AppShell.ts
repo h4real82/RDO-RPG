@@ -1224,8 +1224,8 @@ export function startAppShell(root: HTMLElement): ()=>void {
       if(!canAccessAdmin())return;
       returnFocusAction=action;open('admin');
     }
-    else if(action==='admin-tool-worldeditor') {returnFocusAction=action;open('admin-worldeditor');}
-    else if(action==='admin-tool-assets') {returnFocusAction=action;open('admin-assets-preview');}
+    else if(action==='admin-tool-worldeditor') { return; }
+    else if(action==='admin-tool-assets') { return; }
     else if(action==='admin-tool-logic') {returnFocusAction=action;open('admin-logic-preview');}
     else if(action==='admin-tool-ads') {
       const u=UserSessionStore.getUser();
