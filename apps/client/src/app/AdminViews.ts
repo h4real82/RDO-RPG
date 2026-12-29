@@ -105,11 +105,23 @@ export function resolveLogicManagerUrl(params?: {
   return `${base}${sep}${query}`;
 }
 
+export function resolveDashboardUrl(dashboardOrigin = ''): string {
+  const configured = dashboardOrigin.trim().replace(/\/+$/, '');
+  if (configured) return configured;
+  if (typeof window !== 'undefined') {
+    const { hostname, protocol } = window.location;
+    if (hostname === 'alpha.rdo-rpg.de') return `${protocol}//dashboard-alpha.rdo-rpg.de`;
+    if (hostname === 'staging.rdo-rpg.de') return `${protocol}//dashboard-staging.rdo-rpg.de`;
+  }
+  return '';
+}
+
 export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles = '', activeProfileName = 'Standard', minigameCount = 15, dashboardOrigin = '', adsAllowed = false): string {
   const user = UserSessionStore.getUser();
   const isOwner = Boolean(user?.isOwner ?? profile?.isOwner);
   const role = user?.role ?? profile?.role ?? 'user';
   const displayName = user?.username ?? profile?.displayName ?? 'Administrator';
+  const dashboardUrl = isOwner ? resolveDashboardUrl(dashboardOrigin) : '';
 
   return `
     <div class="app-admin-hub">
@@ -119,7 +131,6 @@ export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles 
         Kompakte Steuerung des aktiven Session-Profils. Angemeldet als <strong>${escapeAdmin(displayName)}</strong> (<code>${escapeAdmin(role)}</code>${isOwner ? ' · Owner' : ''}).
       </p>
 
-      ${isOwner && dashboardOrigin ? `<p><a class="app-dashboard-link" href="${escapeAdmin(dashboardOrigin)}" target="_blank" rel="noopener noreferrer">Dashboard ↗</a></p>` : ''}
       ${isOwner && adsAllowed ? '<p><button type="button" class="app-dashboard-link" data-action="admin-tool-ads">Ads-Management</button></p>' : ''}
       ${sessionProfiles}
 
@@ -173,6 +184,20 @@ export function adminGatewayView(profile: PlayerAccount | null, sessionProfiles 
             <button type="button" class="primary" data-action="admin-tool-logic">Logikwerkzeuge (Vollbild) ↗</button>
           </div>
         </article>
+
+        ${dashboardUrl ? `<!-- Tool 4: Operations Dashboard (Owner) -->
+        <article class="app-admin-card" data-card="dashboard">
+          <div>
+            <div class="app-admin-card-header">
+              <span class="app-admin-status-chip implemented">Owner</span>
+            </div>
+            <h2>Dashboard</h2>
+            <p>Live-Telemetrie, Konten, Moderation, Staging-Zugänge und Betriebsstatus (öffnet in neuem Fenster).</p>
+          </div>
+          <div class="app-admin-card-actions">
+            <a class="primary" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.85em 1em;text-decoration:none;width:100%;" href="${escapeAdmin(dashboardUrl)}" target="_blank" rel="noopener noreferrer" data-action="admin-tool-dashboard">Dashboard öffnen ↗</a>
+          </div>
+        </article>` : ''}
       </div>
     </div>
   `;
