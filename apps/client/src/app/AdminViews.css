@@ -2717,6 +2717,30 @@ button.text-btn:hover {
   min-height: 40px;
   padding: .6rem .9rem;
 }
+.app-concept .app-admin-card-actions a.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  padding: .6rem .9rem;
+  border: 1px solid var(--red);
+  border-left-width: 4px;
+  background: linear-gradient(100deg, #671614, #281411);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  transition: border-color .15s, background .15s;
+}
+.app-concept .app-admin-card-actions a.primary:hover {
+  background: #8a211d;
+  border-color: #d34a3b;
+}
+.app-concept .app-admin-card-actions a.primary:focus-visible {
+  outline: 2px solid #e5b259;
+  outline-offset: 4px;
+}
 .app-concept .app-admin-fullscreen {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
